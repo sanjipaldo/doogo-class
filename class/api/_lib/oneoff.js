@@ -1674,6 +1674,79 @@ function storePopOn(get) {
   return { writes: { meta: Object.assign({}, meta, { vod: v }) }, result: { popup: "켬 (기본 문구)" } };
 }
 
+/* ---------- 셀러훈 → 시바 강사 데뷔 (대표님 요청 2026-11-30) ----------
+ * 중국 구매대행 셀러 · 월매출 1억 · 최소 마진 30% — 새 사진(시바 가면 · 검정 후드) · 이름 ‘시바’ · 강사가 보낸 배너 문구(돈벌어 시바! · 늦긴 뭐가 늦어, 시바!)
+ * 1) 두고클래스: 셀러훈 클래스(크리에이터 이름 셀러훈 · 또는 그 강사 계정) — 크리에이터 이름 · 사진 · 한 줄 소개 · 강사 소개 · 설명의 ‘셀러훈’ → ‘시바’
+ *    · 첫 화면 배너 vb-seller 를 새 문구로 다시 켜요(자리 그대로) · 스토어 곳곳 남은 ‘셀러훈’ 글자(회원 태그 등)도 ‘시바’ · 예전 강사 키 ext:셀러훈 → ext:시바
+ * 2) 두잉고: 그 강사 계정의 보이는 이름(displayName) · 브랜드 이름 · AI 조교 이름 · 로그인 화면 문구. 강사센터 로그인 아이디(name)는 그대로
+ *    (사진은 같은 자리 파일 assets/home/sellerhoon-profile.webp 도 새 사진으로 바꿔서, 예전 주소가 남은 곳도 새 사진이에요) */
+const SHIBA = { name: "시바", photo: "assets/home/shiba-profile.webp", tagline: "중국 구매대행 셀러 · 월매출 1억", field: "중국 구매대행 · 월매출 1억 · 마진 30%",
+  hook: "늦긴 뭐가 늦어, 시바!",
+  bio: "시바는 월매출 1억, 최소 마진 30%로 중국 구매대행을 하고 있는 현역 셀러예요. 타오바오 · 1688에서 팔릴 상품을 고르는 기준부터 스마트스토어 등록 · 배송 · CS까지, 매일 실제로 쓰는 방법을 강의로 정리했어요. 늦긴 뭐가 늦어요 — 당신의 새로운 시작을 응원합니다.",
+  banner: { eyebrow: "NEW · 돈벌어 시바!", title: "늦긴 뭐가 늦어, 시바!\n중국 구매대행 월매출 1억", sub: "최소 마진 30% · 상품 찾기부터 첫 판매까지", color: ["#1d1500", "#f5b300"], on: true },
+  login: "늦긴 뭐가 늦어,\n시바와 함께 시작해요" };
+// 셀러훈(받침 있음) → 시바(받침 없음): 뒤에 붙은 조사도 같이 바꿔요 — 셀러훈과 → 시바와 · 셀러훈이 → 시바가 · 셀러훈은 → 시바는 …
+const SELLER_RE = /셀러훈(이에요|이라는|이라고|이지만|으로|이랑|이나|이며|이고|이죠|이다|이야|은|이|과|을|아)?/g;
+const SELLER_J = { "이에요": "예요", "이라는": "라는", "이라고": "라고", "이지만": "지만", "으로": "로", "이랑": "랑", "이나": "나", "이며": "며", "이고": "고", "이죠": "죠", "이다": "다", "이야": "야", "은": "는", "이": "가", "과": "와", "을": "를", "아": "야" };
+const toShiba = (m, j) => "시바" + (j ? SELLER_J[j] : "");
+function sellerToShiba(get, keys) {
+  const writes = {}, result = {}, iids = new Set();
+  keys("ins:").forEach((k) => { const x = get(k); if (isObj(x) && (x.displayName === "셀러훈" || x.name === "셀러훈")) iids.add(x.id || k.slice(4)); });
+  const meta = get("meta");
+  if (isObj(meta) && isObj(meta.vod)) {
+    const v = clone(meta.vod); let n = 0, pn = 0;
+    (Array.isArray(v.products) ? v.products : []).forEach((p) => {
+      if (!isObj(p) || !(/^셀러훈$/.test(String(p.creator || "").trim()) || (p.iid && iids.has(p.iid)))) return;
+      pn++; if (p.iid) iids.add(p.iid);
+      if (p.creator && p.creator !== SHIBA.name) { p.creator = SHIBA.name; n++; }
+      if (!p.creatorPhoto || /sellerhoon-profile/.test(String(p.creatorPhoto))) { p.creatorPhoto = SHIBA.photo; n++; }
+      if (p.tagline === "중국 구매대행 셀러") { p.tagline = SHIBA.tagline; n++; }
+      if (p.hook === "재고 없이 시작하는 구매대행") { p.hook = SHIBA.hook; n++; }
+      if (typeof p.creatorBio === "string" && /셀러훈은 중국 구매대행으로 직접 상품을 찾고 팔아 온 셀러예요/.test(p.creatorBio)) { p.creatorBio = SHIBA.bio; n++; }
+      if (typeof p.pitch === "string" && /직접 판매해 온 셀러훈이/.test(p.pitch)) { p.pitch = p.pitch.replace("직접 판매해 온 셀러훈이", "월매출 1억 · 최소 마진 30%로 지금도 직접 판매하고 있는 시바가"); n++; }
+    });
+    // 예전 강사 키(두잉고 계정 없이 올린 클래스) ext:셀러훈 → ext:시바 — 스토어 노출 · 정산 비율 · 강사진 순서 (값은 그대로)
+    const OK = "ext:셀러훈", NK = "ext:" + SHIBA.name;
+    if (Array.isArray(v.insOff) && v.insOff.indexOf(OK) >= 0) { v.insOff = v.insOff.map((x) => (x === OK ? NK : x)); n++; }
+    if (isObj(v.insRates) && v.insRates[OK] && !v.insRates[NK]) { v.insRates[NK] = v.insRates[OK]; delete v.insRates[OK]; n++; }
+    (Array.isArray(v.homeRails) ? v.homeRails : []).forEach((r) => { if (isObj(r) && Array.isArray(r.picks) && r.picks.indexOf(OK) >= 0) { r.picks = r.picks.map((x) => (x === OK ? NK : x)); n++; } });
+    // 첫 화면 배너: 새 문구로 다시 켜기 (자리 그대로 · 마스터가 이미 시바 문구로 고쳤으면 그대로)
+    const b = (Array.isArray(v.banners) ? v.banners : []).find((x) => isObj(x) && x.id === "vb-seller");
+    const bp = b && (Array.isArray(v.products) ? v.products : []).find((p) => isObj(p) && p.id === b.pid); // 배너 클래스가 있고 판매 중일 때만 켜요
+    if (b && bp && bp.status === "on" && (b.eyebrow !== SHIBA.banner.eyebrow || b.on === false)) { Object.assign(b, clone(SHIBA.banner)); n++; result.banner = "새 문구로 켬"; }
+    else result.banner = !b ? "배너 없음" : !bp || bp.status !== "on" ? "배너 클래스가 없거나 판매 중이 아님 (그대로)" : "이미 시바 문구 · 켜짐";
+    n += renameWordDeep(v, SELLER_RE, toShiba);
+    if (n) { writes.meta = Object.assign({}, meta, { vod: v }); }
+    result.products = pn; result.vod = n;
+  } else result.vod = "두고클래스 데이터 없음";
+  let mn = 0;
+  keys("vm:").forEach((k) => {
+    const m = get(k); if (!isObj(m) || !Array.isArray(m.tags)) return;
+    const tags = m.tags.map((t) => (typeof t === "string" ? t.replace(SELLER_RE, toShiba) : t)).filter((t, i, a) => a.indexOf(t) === i);
+    if (tags.length !== m.tags.length || tags.some((t, i) => t !== m.tags[i])) { writes[k] = Object.assign({}, m, { tags }); mn++; }
+  });
+  result.members = mn;
+  // 두잉고 강사 계정 · 콘텐츠 (로그인 아이디 name 은 그대로)
+  iids.forEach((iid) => {
+    const ik = "ins:" + iid, ins = get(ik);
+    if (isObj(ins)) { let n = 0; if (ins.displayName !== SHIBA.name) { ins.displayName = SHIBA.name; n++; } if (isObj(ins.brand)) n += renameWordDeep(ins.brand, SELLER_RE, toShiba); if (n) writes[ik] = ins; }
+    const ck = "content:" + iid, c = get(ck);
+    if (isObj(c)) {
+      let n = 0;
+      if (isObj(c.brand)) {
+        if (c.brand.loginHeadline === "셀러훈\n함께 시작해요") { c.brand.loginHeadline = SHIBA.login; n++; }
+        if (!c.brand.field) { c.brand.field = SHIBA.field; n++; }
+        if (!c.brand.photo || /sellerhoon-profile/.test(String(c.brand.photo))) { c.brand.photo = SHIBA.photo; n++; }
+      }
+      n += renameWordDeep(c, SELLER_RE, toShiba);
+      if (n) writes[ck] = c;
+    }
+  });
+  result.instructors = iids.size;
+  if (!Object.keys(writes).length) return { writes: {}, result: Object.assign({ skipped: "이미 시바" }, result) };
+  return { writes, result };
+}
+
 const OPS = [
   { id: "2026-10-08-docs-guide-6", note: "문대표 서류 준비 가이드를 6단계로", run: docsGuideSix },
   { id: "2026-10-08-motivation-videos", note: "문대표 동기부여 채널에 유튜브 영상 6개", run: motivationVideos },
@@ -1736,6 +1809,7 @@ const OPS = [
   { id: "2026-11-26-prog-restore-3", note: "수강생 진도 되살리기 3번째 (같은 작업 · 3기 수강생 ‘어제 8개 → 오늘 4개’): 배포 전 자동 백업(최근 7일)에 있던 제출이 지금 없으면 더해요 · 아무것도 안 지움 · 며칠에 걸친 제출이 있는 체험 표시는 풀어요", run: progRestore },
   { id: "2026-11-26-moon-pt-inq-clear", note: "두고 파트너스 지원: 이미 두고클래스 VOD 강사인 문대표의 지원서(처리 중 · 활동명 문대표 · 같은 이름 · 강사센터 DOOGO CLASS 열기 신청)만 지우기 + 문대표 계정의 ‘열기 신청 중’ 표시 지우기 (문대표가 VOD 강사가 아니면 · 처리 끝난 지원 · 따로 만든 계정이 있는 지원은 그대로 · 3건 넘으면 안 지움)", run: moonPtInqClear },
   { id: "2026-11-30-moon-design-channel", note: "문대표 1:1 상담: 두고바이오(STEP 1) 다음에 두바디자인 · 패키지 로고 제작(STEP 2 · 수강생 특가 · 카카오톡 채널) 카드 · 개별 카톡방은 STEP 3 — 이미 있으면 · 강사가 고친 머리말은 그대로", run: moonDesignChannel },
+  { id: "2026-11-30-seller-to-shiba", note: "셀러훈 → 시바 강사 데뷔: 두고클래스 클래스 크리에이터 이름 · 새 사진 · 한 줄 소개(중국 구매대행 셀러 · 월매출 1억) · 강사 소개(최소 마진 30%) · 첫 화면 배너 새 문구로 다시 켜기(돈벌어 시바! · 늦긴 뭐가 늦어, 시바!) · 두잉고 강사 보이는 이름 · 브랜드 · AI 조교 이름 (로그인 아이디는 그대로)", run: sellerToShiba },
 ];
 
-module.exports = { OPS, moonDesignChannel, MOON_DESIGN_CH, moonPtInqClear, progRestore, progDiag, progDiag2, storePopOn, storeHomeOrder, STORE_PINS, choiHomeOff, choiStoreOff, choiStoreOn,moonSeniorCats, moonSeniorDropBb, SENIOR_CATS, launchOrdersClean, TEST_NOS, moonLibItems, moonLibFiles, LIB_FILES, pgFee75, partnersTabLinks, familyDemo, bookCoupon, moon3W5Online, MOON3_W5, moonBookFinal, BOOK_OLD_TXT, moonW2Title3, demoResetNow, moonW2Benchmark, W2B_DESC, W2B_FILE, moonAciPartners, MOON_ACI_CH, MOON_PARTNERS_1109, menuOrder, menuSeq, moon3CurMain, v2Teaser, V2_TEASER, liveLectures, MOON3_LEC, moonCalV2, moonCohortDates, launchTestClean, demoPartnerClear, demoInqClear, moonCoachesLive, plans612, demoStaffStop, mediaDoogomd, mediaDoogomdChannel, storeChoiToYuna, fullProgress, docsGuideSix, motivationVideos, moonDemoAccounts, moonProfile, billingVatIncluded, menuNamesV15, logicToBualnam, foodQuickLinkDesc, farmerToGodFarmer, vodDemoMember, hanaSecondCourse, moonBook, storeBank, STORE_BANK, launchReset, moon4th, moonApplyLink, MOON_APPLY, moonFree1117, MOON_FREE, moonFreeMission, MOON_MISSION };
+module.exports = { OPS, sellerToShiba, SHIBA, moonDesignChannel, MOON_DESIGN_CH, moonPtInqClear, progRestore, progDiag, progDiag2, storePopOn, storeHomeOrder, STORE_PINS, choiHomeOff, choiStoreOff, choiStoreOn,moonSeniorCats, moonSeniorDropBb, SENIOR_CATS, launchOrdersClean, TEST_NOS, moonLibItems, moonLibFiles, LIB_FILES, pgFee75, partnersTabLinks, familyDemo, bookCoupon, moon3W5Online, MOON3_W5, moonBookFinal, BOOK_OLD_TXT, moonW2Title3, demoResetNow, moonW2Benchmark, W2B_DESC, W2B_FILE, moonAciPartners, MOON_ACI_CH, MOON_PARTNERS_1109, menuOrder, menuSeq, moon3CurMain, v2Teaser, V2_TEASER, liveLectures, MOON3_LEC, moonCalV2, moonCohortDates, launchTestClean, demoPartnerClear, demoInqClear, moonCoachesLive, plans612, demoStaffStop, mediaDoogomd, mediaDoogomdChannel, storeChoiToYuna, fullProgress, docsGuideSix, motivationVideos, moonDemoAccounts, moonProfile, billingVatIncluded, menuNamesV15, logicToBualnam, foodQuickLinkDesc, farmerToGodFarmer, vodDemoMember, hanaSecondCourse, moonBook, storeBank, STORE_BANK, launchReset, moon4th, moonApplyLink, MOON_APPLY, moonFree1117, MOON_FREE, moonFreeMission, MOON_MISSION };

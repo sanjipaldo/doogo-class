@@ -628,7 +628,8 @@
     if (!v.products.some((p) => p.id === "v14")) v.products.push(sellerHoon());
     if (Array.isArray(v.banners) && !v.banners.some((b) => b.id === "vb-seller")) {
       const at = v.banners.findIndex((b) => b.pid === "v1");
-      v.banners.splice(at >= 0 ? at : Math.min(1, v.banners.length), 0, { id: "vb-seller", eyebrow: "NEW · 셀러훈", title: "중국 구매대행,\n상품 찾기부터 첫 판매까지", sub: "타오바오 · 1688 소싱 · 스마트스토어 판매", pid: "v14", color: ["#2b0d0d", "#ff4d2e"], on: true });
+      // 2026-11-30 셀러훈 → 시바 (강사가 보낸 배너 문구 · 운영 데이터는 서버 일회성 작업 2026-11-30-seller-to-shiba 가 같은 문구로)
+      v.banners.splice(at >= 0 ? at : Math.min(1, v.banners.length), 0, { id: "vb-seller", eyebrow: "NEW · 돈벌어 시바!", title: "늦긴 뭐가 늦어, 시바!\n중국 구매대행 월매출 1억", sub: "최소 마진 30% · 상품 찾기부터 첫 판매까지", pid: "v14", color: ["#1d1500", "#f5b300"], on: true });
     }
   }
   /* v21: 문대표 종이책 (전자책 메뉴 · 택배 배송) + 배송 설정 기본값 — 정식 서버는 배포 때 일회성 작업(api/_lib/books.js · oneoff.js)이 같은 책을 넣어요 */
@@ -672,15 +673,16 @@
     v.settings = v.settings || {}; if (!v.settings.ship) v.settings.ship = Object.assign({}, SHIP_DEF);
   }
   function sellerHoon() {
-    return ids({ id: "v14", status: "on", type: "vod", title: "중국 구매대행, 상품 찾기부터 첫 판매까지", sub: "타오바오 · 1688 소싱 · 스마트스토어 등록 · 배송 · CS까지 한 번에", cat: "commerce", iid: "", creator: "셀러훈", creatorPhoto: "assets/home/sellerhoon-profile.webp",
+    // 2026-11-30 셀러훈 → 시바 (중국 구매대행 셀러 · 월매출 1억 · 최소 마진 30% — 서버 일회성 작업 2026-11-30-seller-to-shiba 와 같은 값)
+    return ids({ id: "v14", status: "on", type: "vod", title: "중국 구매대행, 상품 찾기부터 첫 판매까지", sub: "타오바오 · 1688 소싱 · 스마트스토어 등록 · 배송 · CS까지 한 번에", cat: "commerce", iid: "", creator: "시바", creatorPhoto: "assets/home/shiba-profile.webp",
       price: 249000, sale: 179000, saleEnd: "", accessDays: 365, level: "입문 · 초급", thumbText: "중국 구매대행\n첫 판매까지", base: 0, likeBase: 0, createdAt: now(), share: null,
-      color: ["#1c1c1e", "#ff4d2e"], hook: "재고 없이 시작하는 구매대행", tagline: "중국 구매대행 셀러", headline: "중국 구매대행,\n상품 찾기부터 첫 판매까지.", badges: ["NEW"],
-      creatorBio: "셀러훈은 중국 구매대행으로 직접 상품을 찾고 팔아 온 셀러예요. 타오바오 · 1688에서 상품을 고르는 기준부터 스마트스토어 등록 · 배송 · CS까지 실제로 쓰는 방법을 강의로 정리했어요.",
+      color: ["#1c1c1e", "#ff4d2e"], hook: "늦긴 뭐가 늦어, 시바!", tagline: "중국 구매대행 셀러 · 월매출 1억", headline: "중국 구매대행,\n상품 찾기부터 첫 판매까지.", badges: ["NEW"],
+      creatorBio: "시바는 월매출 1억, 최소 마진 30%로 중국 구매대행을 하고 있는 현역 셀러예요. 타오바오 · 1688에서 팔릴 상품을 고르는 기준부터 스마트스토어 등록 · 배송 · CS까지, 매일 실제로 쓰는 방법을 강의로 정리했어요. 늦긴 뭐가 늦어요 — 당신의 새로운 시작을 응원합니다.",
       who: ["재고 부담 없이 온라인 판매를 시작하고 싶은 분", "중국 구매대행이 궁금하지만 어디서부터 해야 할지 모르는 분", "스마트스토어를 열었는데 올릴 상품이 없는 분"],
       learn: ["타오바오 · 1688에서 팔릴 상품을 고르는 기준", "원가 · 배송비 · 관부가세를 넣은 판매가 계산", "스마트스토어 상품 등록과 상세페이지 만들기", "배송 대행지 · 통관 · 반품 · CS 처리"],
       intro: "중국 구매대행은 주문이 들어온 뒤에 상품을 사서 보내는 방식이라, 재고 없이 시작할 수 있어요.\n\n이 클래스는 ‘무엇을 팔지’부터 ‘주문이 들어온 뒤 무엇을 할지’까지 순서대로 따라 할 수 있게 만들었어요. 수입은 보장하지 않으며, 결과는 실행과 시장 상황에 따라 달라져요.",
       pains: ["구매대행, 무슨 상품을 올려야 팔릴까?", "판매가를 얼마로 해야 남는지 계산이 안 된다.", "주문이 들어오면 배송 · 통관 · 반품은 어떻게 하지?"],
-      pitch: "그런 분들을 위해 중국 구매대행으로 직접 판매해 온 셀러훈이, 상품 찾기부터 스마트스토어 등록 · 배송 · CS까지 실제로 쓰는 방법을 순서대로 알려 드립니다! 타오바오 · 1688에서 상품을 고르는 기준, 원가 · 배송비 · 관부가세까지 넣은 가격 계산, 배송 대행지 고르기와 통관, 반품 · 교환 응대까지. 재고 없이 시작해서 첫 주문을 받는 데 필요한 것만 담았어요.",
+      pitch: "그런 분들을 위해 중국 구매대행으로 월매출 1억 · 최소 마진 30%로 지금도 직접 판매하고 있는 시바가, 상품 찾기부터 스마트스토어 등록 · 배송 · CS까지 실제로 쓰는 방법을 순서대로 알려 드립니다! 타오바오 · 1688에서 상품을 고르는 기준, 원가 · 배송비 · 관부가세까지 넣은 가격 계산, 배송 대행지 고르기와 통관, 반품 · 교환 응대까지. 재고 없이 시작해서 첫 주문을 받는 데 필요한 것만 담았어요.",
       tags: ["구매대행", "중국소싱", "타오바오", "1688", "스마트스토어"],
       faq: [["완전 초보도 들을 수 있나요?", "네. 사업자 등록 · 통신판매업 신고 같은 시작 준비부터 설명해요."], ["강의는 언제까지 볼 수 있나요?", "결제할 때 고른 수강권 기간(6개월 · 12개월) 동안 횟수 제한 없이 볼 수 있어요. 기간이 끝나면 재수강 할인가로 진도 그대로 다시 들을 수 있어요."], ["클래스를 들으면 수입이 보장되나요?", "수입은 보장하지 않아요. 시작에 필요한 방법과 준비 과정을 다루며, 실제 결과는 실행과 시장 조건에 따라 달라져요."]],
       curriculum: [CH("시작하기 전에", [L("중국 구매대행은 어떻게 돈이 남을까", 12, { preview: true }), L("사업자 · 통신판매업 · 판매 채널 준비", 15)]),
@@ -826,7 +828,7 @@
   const tkey = (p) => (p ? p.iid || (p.creator ? "ext:" + p.creator : "") : "");
   /** 강사 사진: 두잉고 강사 브랜드 사진 → 클래스에 넣은 강사 사진(두잉고 계정 없는 강사) */
   // 두잉고 계정이 없는 강사의 기본 사진 (클래스에 사진을 따로 올리면 그 사진, ‘사진 지우기’를 하면 "none" 으로 안 보여요)
-  const EXT_PH = { "셀러훈": "assets/home/sellerhoon-profile.webp" };
+  const EXT_PH = { "시바": "assets/home/shiba-profile.webp", "셀러훈": "assets/home/shiba-profile.webp" }; // 2026-11-30 셀러훈 → 시바 (예전 이름이 남은 데이터도 새 사진)
   const extPh = (name) => EXT_PH[String(name || "").trim()] || "";
   const phOf = (p) => (p ? insPhoto(p.iid) || (p.creatorPhoto === "none" ? "" : p.creatorPhoto || extPh(p.creator)) : "");
   /* 강사 스토어 노출 (마스터 › VOD 클래스 관리 › 강사 노출): 끈 강사의 클래스 · 배너 · 강사진 카드는 스토어에서 빠지고 새로 살 수 없어요.

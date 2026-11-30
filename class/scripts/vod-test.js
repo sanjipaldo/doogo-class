@@ -4618,7 +4618,7 @@ const hookDeposit = (oid, secret) => hook({ createdAt: new Date().toISOString(),
     const vm = require("vm"), sb = { console, Date, Math, JSON, Intl, localStorage: { getItem: () => null, setItem: () => {}, removeItem: () => {}, key: () => null, length: 0 } };
     sb.window = sb; vm.createContext(sb); ["shared/dates.js", "shared/data-rules.js", "shared/schedule.js", "data.js", "coach-perms.js", "db.js"].forEach((f) => vm.runInContext(fs.readFileSync(path.join(ROOT, f), "utf8"), sb, { filename: f }));
     const seed = vm.runInContext("typeof MOON_CONTENT !== 'undefined' ? JSON.parse(JSON.stringify(MOON_CONTENT.channels)) : null", sb), seedIds = (seed || []).map((x) => x.id).join(",");
-    ok(!!op && op.run === OO.moonDesignChannel && OO.OPS.indexOf(op) === OO.OPS.length - 1 && sb.DB.CHANNEL_ICONS.some((x) => x[0] === OO.MOON_DESIGN_CH.icon) && /\bpalette: '/.test(fs.readFileSync(path.join(ROOT, "icons.js"), "utf8")) && !!seed &&
+    ok(!!op && op.run === OO.moonDesignChannel && OO.OPS.indexOf(op) > OO.OPS.findIndex((x) => x.id === "2026-11-26-moon-pt-inq-clear") && sb.DB.CHANNEL_ICONS.some((x) => x[0] === OO.MOON_DESIGN_CH.icon) && /\bpalette: '/.test(fs.readFileSync(path.join(ROOT, "icons.js"), "utf8")) && !!seed &&
       (seed ? seedIds.indexOf("ch-bio,ch-design,ch-oem") === 0 && seed[2].tag === "STEP 3 · 제조 입금 후" && JSON.stringify(seed[1]) === JSON.stringify(OO.MOON_DESIGN_CH) : true),
       "일회성 작업 맨 뒤에 · 팔레트 아이콘이 강사센터 아이콘 고르기에 있어요 · 처음 데이터(data.js)도 같은 순서 · 같은 카드");
   }
@@ -4688,6 +4688,41 @@ const hookDeposit = (oid, secret) => hook({ createdAt: new Date().toISOString(),
     ok(menus.length === 27 && menus.every((m) => PV.has(m)) && !/라이브 다시보기/.test(home) && /data-m="' \+ m \+ '"/.test(home) && /pvAside\(\)/.test(home) &&
       /\.bw-pv \{ position: sticky;/.test(hcss) && /\.hm #hm-teachers \{ overflow: clip; \}/.test(hcss) && /body\.hm-pv-in \.xm-snowbtn/.test(hcss),
       "메뉴 ON/OFF 실시간 미리보기: 메뉴 " + menus.length + "개 모두 빠지는 곳이 있어요 · 따라오는 판(sticky) · 휴대폰은 눈 단추가 가리지 않게 · ‘정규교육 다시보기’ 새 이름");
+  }
+
+  {
+    console.log("94) 셀러훈 → 시바 강사 데뷔 (2026-11-30) — 이름 · 새 사진 · 소개(중국 구매대행 · 월매출 1억 · 마진 30%) · 배너 새 문구 · 로그인 아이디 그대로");
+    const O = require(path.join(ROOT, "api/_lib/oneoff.js")), src = fs.readFileSync(path.join(ROOT, "vod.js"), "utf8");
+    const DBM = {
+      meta: { vod: { products: [{ id: "v14", status: "on", creator: "셀러훈", iid: "ins9", creatorPhoto: "assets/home/sellerhoon-profile.webp", tagline: "중국 구매대행 셀러", hook: "재고 없이 시작하는 구매대행",
+        creatorBio: "셀러훈은 중국 구매대행으로 직접 상품을 찾고 팔아 온 셀러예요. 타오바오 …", pitch: "그런 분들을 위해 중국 구매대행으로 직접 판매해 온 셀러훈이, 상품 찾기부터 …", intro: "셀러훈과 함께" },
+        { id: "v3", status: "on", creator: "갓농부", iid: "farmer", tagline: "귤" }],
+        banners: [{ id: "vb-v3", pid: "v3", on: true }, { id: "vb-seller", eyebrow: "NEW · 셀러훈", pid: "v14", on: false }], insRates: { "ext:셀러훈": { vod: 1 } }, crm: { tags: ["셀러훈 팬"] } } },
+      "ins:ins9": { id: "ins9", name: "셀러훈", displayName: "셀러훈", status: "active" },
+      "content:ins9": { brand: { name: "셀러훈", instructor: "셀러훈", botName: "셀러훈 AI 조교", loginHeadline: "셀러훈\n함께 시작해요" } },
+      "ins:farmer": { id: "farmer", name: "갓농부", displayName: "갓농부" },
+      "vm:1": { tags: ["셀러훈 팬", "VIP"] }
+    };
+    const get = (k) => (DBM[k] === undefined ? null : JSON.parse(JSON.stringify(DBM[k]))), keys = (p) => Object.keys(DBM).filter((k) => k.indexOf(p) === 0);
+    const r1 = O.sellerToShiba(get, keys); Object.assign(DBM, r1.writes);
+    const r2 = O.sellerToShiba(get, keys);
+    const v = DBM.meta.vod, p = v.products[0], b = v.banners.find((x) => x.id === "vb-seller"), c = DBM["content:ins9"].brand, i9 = DBM["ins:ins9"];
+    ok(p.creator === "시바" && p.creatorPhoto === "assets/home/shiba-profile.webp" && /월매출 1억/.test(p.tagline) && /최소 마진 30%/.test(p.creatorBio) && /시바가/.test(p.pitch) && p.intro === "시바와 함께" &&
+      b.on === true && b.eyebrow === "NEW · 돈벌어 시바!" && /늦긴 뭐가 늦어, 시바!/.test(b.title) && v.banners[1].id === "vb-seller" &&
+      !!v.insRates["ext:시바"] && !v.insRates["ext:셀러훈"] && v.crm.tags[0] === "시바 팬" && DBM["vm:1"].tags[0] === "시바 팬" &&
+      i9.displayName === "시바" && i9.name === "셀러훈" && c.name === "시바" && c.botName === "시바 AI 조교" && /시바와 함께 시작해요/.test(c.loginHeadline) && c.photo === "assets/home/shiba-profile.webp" &&
+      DBM["ins:farmer"].displayName === "갓농부" && v.products[1].creator === "갓농부" && !Object.keys(r2.writes).length && O.OPS.some((x) => x.id === "2026-11-30-seller-to-shiba"),
+      "일회성 작업: 크리에이터 이름 · 사진 · 한 줄 소개 · 강사 소개 · 설명 · 배너(새 문구 · 다시 켬 · 자리 그대로) · 정산 키 · 회원 태그 · 두잉고 보이는 이름 · 브랜드 · AI 조교 이름 → 시바 · 로그인 아이디 그대로 · 다른 강사 그대로 · 두 번째는 할 일 없음",
+      { r1: r1.result, r2: r2.result });
+    // 클래스가 없거나 판매 중이 아니면 배너는 켜지 않아요
+    const D2 = { meta: { vod: { products: [], banners: [{ id: "vb-seller", eyebrow: "NEW · 셀러훈", pid: "v14", on: false }] } } };
+    const r3 = O.sellerToShiba((k) => (D2[k] === undefined ? null : JSON.parse(JSON.stringify(D2[k]))), (pf) => Object.keys(D2).filter((k) => k.indexOf(pf) === 0));
+    const b3 = r3.writes.meta ? r3.writes.meta.vod.banners[0] : D2.meta.vod.banners[0];
+    ok(b3.on === false, "배너 클래스가 없으면 배너는 그대로 꺼 둬요", r3.result);
+    const img = path.join(ROOT, "assets/home/shiba-profile.webp"), old = path.join(ROOT, "assets/home/sellerhoon-profile.webp");
+    ok(fs.existsSync(img) && fs.statSync(img).size > 30000 && fs.readFileSync(img).equals(fs.readFileSync(old)) && /const EXT_PH = \{ "시바": "assets\/home\/shiba-profile\.webp", "셀러훈": "assets\/home\/shiba-profile\.webp" \}/.test(src) &&
+      /creator: "시바", creatorPhoto: "assets\/home\/shiba-profile\.webp"/.test(src) && /eyebrow: "NEW · 돈벌어 시바!"/.test(src),
+      "새 사진(assets/home/shiba-profile.webp · 예전 자리 sellerhoon-profile.webp 도 같은 사진) · 이름 → 사진 표 · 처음 데이터(v14 · 배너)도 시바");
   }
   console.log("\n결과: " + pass + "개 통과 · " + failN + "개 실패");
   fs.rmSync(TMP, { recursive: true, force: true });

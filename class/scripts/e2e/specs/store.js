@@ -151,9 +151,10 @@ module.exports = {
           return { slides: Array.from(document.querySelectorAll(".vd-slide[data-i]")).filter((a) => a.getAttribute("data-i") !== "").map(pid), nw: row("vd-r-new"), best: row("vd-r-now") };
         });
       }
-      const o = out.off, ok8 = (x) => !!x && x.slides.indexOf("v3") >= 0 && x.slides.indexOf("v14") < 0 && x.nw[0] === "v4" && x.nw[x.nw.length - 1] === "v14" && x.best.slice(0, 3).join() === "v3,v4,v8";
+      // 2026-11-30 셀러훈 → 시바 데뷔(일회성 작업 2026-11-30-seller-to-shiba): 중국 구매대행(v14) 배너가 ‘돈벌어 시바!’ 새 문구로 다시 켜져요 — ‘귤’(v3) 배너 바로 뒤
+      const o = out.off, ok8 = (x) => !!x && x.slides.indexOf("v3") >= 0 && x.slides.indexOf("v14") === x.slides.indexOf("v3") + 1 && x.nw[0] === "v4" && x.nw[x.nw.length - 1] === "v14" && x.best.slice(0, 3).join() === "v3,v4,v8";
       await run.check(ok8(o) && ok8(out.all) && JSON.stringify(o) === JSON.stringify(out.all),
-        "첫 화면: 중국 구매대행 배너 대신 ‘귤 하나로 월매출 10억’ 배너 · 새로 올라온 클래스는 v4 먼저 · 중국 구매대행 맨 뒤 · 가장 많이 듣는 클래스 v3 · v4 · v8 먼저 (예전 화면 = React)", out, pub);
+        "첫 화면: ‘귤 하나로 월매출 10억’ 배너 다음에 시바(중국 구매대행) 배너 · 새로 올라온 클래스는 v4 먼저 · 중국 구매대행 맨 뒤 · 가장 많이 듣는 클래스 v3 · v4 · v8 먼저 (예전 화면 = React)", out, pub);
       await pub.context().close();
     }
     // 9) 스토어 팝업 (2026-11-24 · 와디즈 메인 팝업처럼 · 일회성 작업 2026-11-24-store-pop-on 이 켜요):
