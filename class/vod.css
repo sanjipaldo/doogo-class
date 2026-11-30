@@ -4850,39 +4850,96 @@ html.vd-pop-open, html.vd-pop-open body { overflow: hidden; }
 @media (max-width: 340px) { .vd-pop-b { max-width: none; } .vd-pop-img { width: 30%; } }
 @media (prefers-reduced-motion: reduce) { .vd-pop-bg, .vd-pop-wrap, .vd-pop-img { animation: none !important; } .vd-pop-cta { transition: none; } }
 
-/* ===== 연말 시즌 (2026-11-30 · 대표님 요청) — 11/25 ~ 12/31(한국 날짜) <html class="dc-xmas"> (vod.js SEASON · 주소 ?season=xmas 미리 보기 / ?season=off 끄기 / ?season=auto 날짜대로)
- * 화면 구조는 그대로 두고 꾸밈만(::before · ::after) — 예전 화면 = React 같은 모양 · 누르기 · 글자 읽기를 막지 않게 pointer-events: none
- *  ① 첫 화면 배너 위 반짝이는 전구 줄 ② 배너 위로 내리는 눈 · 배너 아래 쌓인 눈 ③ 카테고리 아이콘 위 눈 모자 ④ 섹션 머리말 눈송이
- *  ⑤ 로고 산타 모자 ⑥ ‘왜 DOOGO CLASS’ 칸 호랑가시 장식 · 눈 ⑦ 배너 점 빨강 — 움직임 줄이기 설정이면 멈춰 있어요 */
+/* ===== 연말 시즌 (2026-11-30 · 대표님 요청 · 같은 날 v2) — 11/25 ~ 12/31(한국 날짜) <html class="dc-xmas"> (vod.js SEASON · 주소 ?season=xmas 미리 보기 / ?season=off 끄기 / ?season=auto 날짜대로)
+ * v2 대표님 피드백: 배너 위 전구 줄 · 배너 아래 흰 눈 띠는 뺐어요 → 화면 전체에 내리는 눈(vod.js 캔버스 .xm-snow) + 왼쪽 아래 ‘눈 내리기 ON/OFF’ 단추(.xm-snowbtn)
+ *  3D 크리스마스 그림(assets/vod/xmas — 이번에 새로 만든 그림): ① 첫 화면 배너 모서리 트리 · 눈사람 · 산타 + 배너 글 배지 산타 모자 ② 로고 · BEST 배지 산타 모자
+ *  ③ 메뉴 줄 이름 앞 작은 그림 ④ 클래스 상세 배너 트리 · 결제 상자 지팡이 사탕 ⑤ 메뉴 화면(전체 클래스 · VOD · 전자책 · 강사진 · 오픈 예정) 머리말 그림
+ *  ⑥ 마이페이지 프로필 칸 · 양말 · 빈 화면 산타 ⑦ 카테고리 아이콘 눈 모자 · 섹션 머리말 눈송이 · ‘왜 DOOGO CLASS’ 호랑가시
+ * 화면 구조는 그대로 두고 꾸밈만(::before · ::after) — 예전 화면 = React 같은 모양 · 누르기 · 글자 읽기를 막지 않게 pointer-events: none */
 .dc-xmas { --xm-red: #e5243b; }
 .dc-xmas .vd-logo { position: relative; }
-.dc-xmas .vd-logo::before { content: ""; position: absolute; left: -9px; top: -12px; width: 22px; height: 19px; background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 34'%3E %3Cpath d='M7 25 C9 13 16 4 27 4 C33 4 36 8 37 13 C35 11 32 11 31 13 C33 17 34 21 34 25 Z' fill='%23e5243b'/%3E %3Cpath d='M14 10 C18 6 23 5 27 5' fill='none' stroke='%23ff6a7a' stroke-width='1.6' stroke-linecap='round'/%3E %3Crect x='4' y='23' width='33' height='8' rx='4' fill='%23ffffff' stroke='%23e9eef5' stroke-width='1'/%3E %3Ccircle cx='36' cy='14' r='4' fill='%23ffffff' stroke='%23e9eef5' stroke-width='1'/%3E %3C/svg%3E") center / contain no-repeat; transform: rotate(-16deg); pointer-events: none; filter: drop-shadow(0 1px 1px rgba(0, 0, 0, .12)); }
-.dc-xmas .vd-hero { position: relative; padding-top: 40px; }
-.dc-xmas .vd-hero::before { content: ""; position: absolute; left: 0; right: 0; top: 2px; height: 24px; background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='132' height='24' viewBox='0 0 132 24'%3E %3Cpath d='M0 2 Q16.5 12 33 2 T66 2 T99 2 T132 2' fill='none' stroke='%232d3b31' stroke-width='1.3'/%3E %3Crect x='15' y='6' width='3' height='3.2' rx='.8' fill='%233e4b40'/%3E%3Cellipse cx='16.5' cy='14' rx='3.6' ry='5' fill='%23ff3b4a'/%3E%3Cellipse cx='15.3' cy='12.3' rx='1' ry='1.6' fill='%23fff' fill-opacity='.7'/%3E %3Crect x='48' y='6' width='3' height='3.2' rx='.8' fill='%233e4b40'/%3E%3Cellipse cx='49.5' cy='14' rx='3.6' ry='5' fill='%23ffc531'/%3E%3Cellipse cx='48.3' cy='12.3' rx='1' ry='1.6' fill='%23fff' fill-opacity='.7'/%3E %3Crect x='81' y='6' width='3' height='3.2' rx='.8' fill='%233e4b40'/%3E%3Cellipse cx='82.5' cy='14' rx='3.6' ry='5' fill='%231fbf75'/%3E%3Cellipse cx='81.3' cy='12.3' rx='1' ry='1.6' fill='%23fff' fill-opacity='.7'/%3E %3Crect x='114' y='6' width='3' height='3.2' rx='.8' fill='%233e4b40'/%3E%3Cellipse cx='115.5' cy='14' rx='3.6' ry='5' fill='%233fa9ff'/%3E%3Cellipse cx='114.3' cy='12.3' rx='1' ry='1.6' fill='%23fff' fill-opacity='.7'/%3E %3C/svg%3E") 0 0 / 132px 24px repeat-x; pointer-events: none; z-index: 4; animation: xmTwinkle 2.6s ease-in-out infinite; }
-@keyframes xmTwinkle { 0%, 100% { filter: drop-shadow(0 0 2px rgba(255, 197, 49, .55)); } 50% { filter: drop-shadow(0 0 6px rgba(255, 197, 49, .95)) saturate(1.25) brightness(1.08); } }
-.dc-xmas .vd-hero-vp { position: relative; }
-.dc-xmas .vd-hero-vp::after { content: ""; position: absolute; inset: 0; z-index: 3; pointer-events: none; opacity: .95;
-  background-image: radial-gradient(2.4px 2.4px at 12% 18%, #fff 60%, transparent 62%), radial-gradient(1.6px 1.6px at 28% 64%, #fff 60%, transparent 62%), radial-gradient(2px 2px at 46% 32%, #fff 60%, transparent 62%), radial-gradient(1.4px 1.4px at 63% 80%, #fff 60%, transparent 62%), radial-gradient(2.6px 2.6px at 78% 12%, #fff 60%, transparent 62%), radial-gradient(1.8px 1.8px at 91% 55%, #fff 60%, transparent 62%), radial-gradient(3.4px 3.4px at 8% 72%, rgba(255, 255, 255, .9) 60%, transparent 62%), radial-gradient(3px 3px at 37% 8%, rgba(255, 255, 255, .9) 60%, transparent 62%), radial-gradient(3.6px 3.6px at 58% 52%, rgba(255, 255, 255, .9) 60%, transparent 62%), radial-gradient(3.2px 3.2px at 86% 86%, rgba(255, 255, 255, .9) 60%, transparent 62%), radial-gradient(1.2px 1.2px at 20% 40%, rgba(255, 255, 255, .8) 60%, transparent 62%), radial-gradient(1.2px 1.2px at 52% 90%, rgba(255, 255, 255, .8) 60%, transparent 62%), radial-gradient(1.2px 1.2px at 72% 30%, rgba(255, 255, 255, .8) 60%, transparent 62%), radial-gradient(1.2px 1.2px at 96% 6%, rgba(255, 255, 255, .8) 60%, transparent 62%);
-  background-size: 260px 260px, 260px 260px, 260px 260px, 260px 260px, 260px 260px, 260px 260px, 420px 420px, 420px 420px, 420px 420px, 420px 420px, 180px 180px, 180px 180px, 180px 180px, 180px 180px;
-  animation: xmSnow 14s linear infinite; }
-@keyframes xmSnow { from { background-position: 0 0, 0 0, 0 0, 0 0, 0 0, 0 0, 0 0, 0 0, 0 0, 0 0, 0 0, 0 0, 0 0, 0 0; } to { background-position: 30px 260px, 30px 260px, 30px 260px, 30px 260px, 30px 260px, 30px 260px, -40px 840px, -40px 840px, -40px 840px, -40px 840px, 20px 180px, 20px 180px, 20px 180px, 20px 180px; } }
-.dc-xmas .vd-slide::after { content: ""; position: absolute; left: -2px; right: -2px; bottom: -2px; height: 15%; min-height: 26px; background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1200 80' preserveAspectRatio='none'%3E %3Cpath d='M0 46 C70 30 130 40 190 50 C260 62 320 34 400 38 C470 42 520 60 600 54 C680 48 730 28 810 34 C880 40 930 58 1010 52 C1080 46 1130 30 1200 38 V80 H0 Z' fill='%23ffffff' fill-opacity='.55'/%3E %3Cpath d='M0 60 C80 48 150 58 230 62 C320 66 380 50 460 52 C540 54 600 68 690 64 C770 60 830 48 910 52 C990 56 1060 68 1130 62 C1160 59 1180 56 1200 56 V80 H0 Z' fill='%23ffffff'/%3E %3C/svg%3E") bottom / 100% 100% no-repeat; pointer-events: none; z-index: 2; filter: drop-shadow(0 -2px 3px rgba(17, 24, 39, .08)); }
+.dc-xmas .vd-logo::before { content: ""; position: absolute; left: -11px; top: -14px; width: 26px; height: 23px; background: url("/assets/vod/xmas/xm-hat.webp") center / contain no-repeat; transform: rotate(-18deg); pointer-events: none; z-index: 1; }
+
+/* ③ 메뉴 줄: 메뉴 이름 앞 작은 3D 그림 (가운데 폭 1024~1199px 는 줄이 넘치지 않게 빼요) */
+.dc-xmas .vd-nav-l > a::before { content: ""; width: 18px; height: 18px; margin-right: 5px; flex: none; background: center / contain no-repeat; pointer-events: none; }
+.dc-xmas .vd-nav-l > a:nth-of-type(6n + 1)::before { background-image: url("/assets/vod/xmas/xm-gifts.webp"); }
+.dc-xmas .vd-nav-l > a:nth-of-type(6n + 2)::before { background-image: url("/assets/vod/xmas/xm-tree.webp"); }
+.dc-xmas .vd-nav-l > a:nth-of-type(6n + 3)::before { background-image: url("/assets/vod/xmas/xm-ornament.webp"); }
+.dc-xmas .vd-nav-l > a:nth-of-type(6n + 4)::before { background-image: url("/assets/vod/xmas/xm-candy.webp"); }
+.dc-xmas .vd-nav-l > a:nth-of-type(6n + 5)::before { background-image: url("/assets/vod/xmas/xm-hat.webp"); width: 20px; }
+.dc-xmas .vd-nav-l > a:nth-of-type(6n + 6)::before { background-image: url("/assets/vod/xmas/xm-stocking.webp"); }
+@media (min-width: 1024px) and (max-width: 1199px) { .dc-xmas .vd-nav-l > a::before { display: none; } }
+
+/* ① 첫 화면 배너: 오른쪽 아래 3D 그림(사진 배너 = 트리 · 별 모양 배너 = 눈사람 · 이미지 배너 = 산타) + 배너 글 배지에 산타 모자. 흰 눈 띠 · 전구 줄은 없어요 */
 .dc-xmas .vd-dots button.on { background: var(--xm-red) !important; box-shadow: 0 0 0 3px rgba(229, 36, 59, .14); }
+.dc-xmas .vd-slide-t small { position: relative; }
+.dc-xmas .vd-slide-t small::before { content: ""; position: absolute; left: -13px; top: -17px; width: 29px; height: 26px; background: url("/assets/vod/xmas/xm-hat.webp") center / contain no-repeat; transform: rotate(-20deg); pointer-events: none; filter: drop-shadow(0 2px 3px rgba(0, 0, 0, .2)); }
+.dc-xmas .vd-slide::after { content: ""; position: absolute; right: 1.4%; bottom: 0; z-index: 3; width: 22%; height: 46%; background: url("/assets/vod/xmas/xm-tree.webp") right bottom / contain no-repeat; pointer-events: none; filter: drop-shadow(0 8px 12px rgba(0, 0, 0, .25)); }
+.dc-xmas .vd-slide:has(.vd-burst)::after { background-image: url("/assets/vod/xmas/xm-snowman.webp"); height: 42%; }
+.dc-xmas .vd-slide.img::after { background-image: url("/assets/vod/xmas/xm-santa.webp"); height: 42%; }
+
+/* ② 카드: BEST(첫 배지)에 산타 모자 */
+.dc-xmas .vd-ovs > :first-child { position: relative; }
+.dc-xmas .vd-ovs > :first-child::before { content: ""; position: absolute; left: -9px; top: -7px; width: 22px; height: 19px; background: url("/assets/vod/xmas/xm-hat.webp") center / contain no-repeat; transform: rotate(-22deg); pointer-events: none; filter: drop-shadow(0 1px 2px rgba(0, 0, 0, .25)); }
+
+/* ④ 클래스 상세: 배너 오른쪽 아래 트리 · 배너 글 첫 배지 산타 모자 · PC 결제 상자 위쪽 지팡이 사탕 줄무늬 (결제 칸은 스크롤 칸이라 밖으로 삐져나온 그림은 잘려요) */
+.dc-xmas .vd-pdt-banner::after { content: ""; position: absolute; right: 1.2%; bottom: 0; z-index: 4; width: 17%; height: 42%; background: url("/assets/vod/xmas/xm-tree.webp") right bottom / contain no-repeat; pointer-events: none; filter: drop-shadow(0 8px 12px rgba(0, 0, 0, .3)); }
+.dc-xmas .vd-bn-lb { position: relative; }
+.dc-xmas .vd-bn-lb::before { content: ""; position: absolute; left: -.85em; top: -1.15em; width: 1.75em; height: 1.55em; background: url("/assets/vod/xmas/xm-hat.webp") center / contain no-repeat; transform: rotate(-20deg); pointer-events: none; filter: drop-shadow(0 2px 3px rgba(0, 0, 0, .25)); }
+@media (min-width: 1024px) { .dc-xmas .vd-pd8 .vd-pc8 { position: relative; } .dc-xmas .vd-pc8::before { content: ""; position: absolute; left: -1px; right: -1px; top: -1px; height: 8px; border-radius: 16px 16px 0 0; background: repeating-linear-gradient(-45deg, #e5243b 0 9px, #fff 9px 18px); box-shadow: inset 0 -1px 0 rgba(229, 36, 59, .18); pointer-events: none; } }
+
+/* ⑤ 메뉴 화면 머리말: 오른쪽에 3D 그림이 탭 줄 위에 서 있게 */
+.dc-xmas .vd-all, .dc-xmas .vd-tpg, .dc-xmas .vd-list { position: relative; }
+.dc-xmas .vd-all::before, .dc-xmas .vd-tpg::before, .dc-xmas .vd-list::before { content: ""; position: absolute; right: 6px; pointer-events: none; background-repeat: no-repeat; filter: drop-shadow(0 8px 10px rgba(17, 24, 39, .14)); }
+.dc-xmas .vd-all::before { top: 30px; width: 190px; height: 126px; background-image: url("/assets/vod/xmas/xm-gifts.webp"), url("/assets/vod/xmas/xm-snowman.webp"), url("/assets/vod/xmas/xm-tree.webp"); background-size: auto 46%, auto 88%, auto 100%; background-position: right 70px bottom 0, right 96px bottom 0, right 0 bottom 0; }
+.dc-xmas .vd-tpg::before { top: 18px; width: 170px; height: 140px; background-image: url("/assets/vod/xmas/xm-gifts.webp"), url("/assets/vod/xmas/xm-santa.webp"); background-size: auto 44%, auto 100%; background-position: right 0 bottom 0, right 40px bottom 0; }
+.dc-xmas .vd-list::before { top: 16px; width: 150px; height: 120px; background-image: url("/assets/vod/xmas/xm-gifts.webp"), url("/assets/vod/xmas/xm-tree.webp"); background-size: auto 48%, auto 100%; background-position: right 0 bottom 0, right 34px bottom 0; }
+
+/* ⑥ 마이페이지: 프로필 칸 연한 빨강 · 양말 · 아바타 산타 모자 · 제목 옆 선물 · 빈 화면 산타 */
+.dc-xmas .vd-my-prof { position: relative; border-radius: 16px; background: linear-gradient(180deg, #fff1f3 0%, #fff 62%); box-shadow: inset 0 0 0 1px #ffd6dc; }
+.dc-xmas .vd-my-prof::after { content: ""; position: absolute; right: 12px; top: -18px; width: 32px; height: 52px; background: url("/assets/vod/xmas/xm-stocking.webp") center / contain no-repeat; transform: rotate(10deg); transform-origin: 50% 0; pointer-events: none; filter: drop-shadow(0 3px 4px rgba(0, 0, 0, .14)); }
+.dc-xmas .vd-me-av.lg { position: relative; }
+.dc-xmas .vd-me-av.lg::before { content: ""; position: absolute; left: -7px; top: -15px; width: 34px; height: 30px; background: url("/assets/vod/xmas/xm-hat.webp") center / contain no-repeat; transform: rotate(-18deg); pointer-events: none; }
+.dc-xmas .vd-my-h2::after { content: ""; display: inline-block; width: 1.15em; height: 1.15em; margin-left: .3em; vertical-align: -.16em; background: url("/assets/vod/xmas/xm-gifts.webp") center / contain no-repeat; }
+.dc-xmas .vd-my-empty { border-radius: 16px; background: linear-gradient(180deg, #fff4f5 0%, var(--s1, #f5f5f6) 100%); }
+.dc-xmas .vd-my-empty::before { content: ""; width: 78px; height: 86px; background: url("/assets/vod/xmas/xm-santa.webp") center / contain no-repeat; }
+
+/* ⑦ 카테고리 아이콘 눈 모자 · 섹션 머리말 눈송이 · ‘왜 DOOGO CLASS’ 호랑가시 */
 .dc-xmas .vd-tile-ic::before { content: ""; position: absolute; left: -5px; right: -5px; top: -12px; height: 25px; background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 80 26'%3E %3Cpath d='M3 17 C4 12 9 9 15 9 C18 5 24 3 30 5 C34 1 44 1 49 4 C55 2 62 4 65 9 C71 9 76 12 77 17 C77 20 74 21 72 19 C71 24 65 25 63 20 C60 23 55 23 54 19 C51 25 44 25 42 19 C39 23 34 23 32 19 C29 24 23 24 22 19 C19 22 14 21 13 18 C9 21 3 21 3 17 Z' fill='%23ffffff'/%3E %3Cpath d='M17 11 C21 8 26 7 30 8 M50 7 C55 6 60 8 63 11' fill='none' stroke='%23eef3f9' stroke-width='1.3' stroke-linecap='round'/%3E %3C/svg%3E") center top / 100% 100% no-repeat; pointer-events: none; z-index: 1; filter: drop-shadow(0 1px 1.5px rgba(37, 52, 79, .18)); }
 .dc-xmas .vd-tile:nth-child(3n + 2) .vd-tile-ic::before { transform: scaleX(-1); }
 .dc-xmas .vd-tile-ic em { z-index: 2; }
 .dc-xmas .vd-tag::before { content: ""; width: 12px; height: 12px; margin-right: 4px; flex: none; background: currentColor; -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E %3Cpath d='M12 2v20M3.3 7l17.4 10M20.7 7 3.3 17'/%3E%3Cpath d='M9 3.8 12 6l3-2.2M9 20.2 12 18l3 2.2M3.6 10.6l3.4.4-1.3 3.2M20.4 13.4 17 13l1.3-3.2M5.7 9.8 7 13l-3.4.4M18.3 14.2 17 11l3.4-.4'/%3E %3C/svg%3E") center / contain no-repeat; mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E %3Cpath d='M12 2v20M3.3 7l17.4 10M20.7 7 3.3 17'/%3E%3Cpath d='M9 3.8 12 6l3-2.2M9 20.2 12 18l3 2.2M3.6 10.6l3.4.4-1.3 3.2M20.4 13.4 17 13l1.3-3.2M5.7 9.8 7 13l-3.4.4M18.3 14.2 17 11l3.4-.4'/%3E %3C/svg%3E") center / contain no-repeat; }
 .dc-xmas .vd-why-in { position: relative; overflow: hidden; background-color: #f4f5f7; background-image: radial-gradient(2px 2px at 14% 22%, #d3dcea 60%, transparent 62%), radial-gradient(1.6px 1.6px at 36% 70%, #d3dcea 60%, transparent 62%), radial-gradient(2.4px 2.4px at 62% 18%, #d3dcea 60%, transparent 62%), radial-gradient(1.8px 1.8px at 84% 60%, #d3dcea 60%, transparent 62%), radial-gradient(2px 2px at 50% 92%, #d3dcea 60%, transparent 62%); background-size: 220px 220px; }
 .dc-xmas .vd-why-in::after { content: ""; position: absolute; right: 14px; top: 8px; width: 120px; height: 90px; background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 120 90'%3E %3Cpath d='M58 46 C46 34 30 34 16 40 C22 44 22 50 18 54 C26 52 30 56 30 62 C36 56 42 58 44 64 C46 56 52 52 58 46 Z' fill='%231f9d5c'/%3E %3Cpath d='M58 46 C44 48 30 50 22 50' stroke='%23157a46' stroke-width='1.6' fill='none' stroke-linecap='round'/%3E %3Cpath d='M62 44 C70 28 86 20 102 20 C98 26 100 32 106 34 C98 36 96 42 98 48 C90 44 84 48 84 54 C78 48 70 48 66 52 C68 50 64 48 62 44 Z' fill='%2327b56c'/%3E %3Cpath d='M62 44 C74 36 88 30 98 28' stroke='%23178a50' stroke-width='1.6' fill='none' stroke-linecap='round'/%3E %3Ccircle cx='58' cy='50' r='6' fill='%23e5243b'/%3E%3Ccircle cx='68' cy='54' r='5.5' fill='%23d61f35'/%3E%3Ccircle cx='62' cy='60' r='5.5' fill='%23ef3348'/%3E %3Ccircle cx='56.5' cy='48.5' r='1.6' fill='%23fff' fill-opacity='.75'/%3E%3Ccircle cx='66.8' cy='52.6' r='1.4' fill='%23fff' fill-opacity='.7'/%3E %3C/svg%3E") center / contain no-repeat; pointer-events: none; transform: rotate(8deg); }
+
+/* 눈 내리기 캔버스 · ON/OFF 단추 (vod.js 가 body 끝에 붙여요 · 스토어 화면에서만) */
+.xm-snow { position: fixed; inset: 0; width: 100%; height: 100%; z-index: 55; pointer-events: none; }
+.xm-snow[hidden], .xm-snowbtn[hidden] { display: none !important; }
+.xm-snowbtn { position: fixed; left: 20px; bottom: 20px; z-index: 65; display: inline-flex; align-items: center; gap: 8px; height: 40px; padding: 0 8px 0 6px; border: 0; border-radius: 999px; background: #fff; color: #171b1f; box-shadow: 0 10px 26px -10px rgba(17, 24, 39, .42), 0 0 0 1px rgba(17, 24, 39, .07); font: 700 13px/1 var(--vd-font, "Pretendard Variable", Pretendard, sans-serif); letter-spacing: -0.02em; cursor: pointer; transition: bottom .45s cubic-bezier(.2, .85, .2, 1), transform .15s ease; -webkit-tap-highlight-color: transparent; }
+.xm-snowbtn:hover { transform: translateY(-1px); }
+.xm-snowbtn:focus-visible { outline: 2px solid #e5243b; outline-offset: 2px; }
+.xm-snowbtn i { display: grid; place-items: center; width: 28px; height: 28px; border-radius: 50%; background: #e5243b; color: #fff; transition: background-color .2s ease; }
+.xm-snowbtn i svg { width: 17px; height: 17px; display: block; }
+.xm-snowbtn b { display: grid; place-items: center; min-width: 38px; height: 22px; padding: 0 8px; border-radius: 11px; background: #e5243b; color: #fff; font-size: 11px; font-weight: 800; letter-spacing: .03em; transition: background-color .2s ease, color .2s ease; }
+.xm-snowbtn[aria-pressed="false"] i { background: #b9bfc8; }
+.xm-snowbtn[aria-pressed="false"] b { background: #eef0f3; color: #7d848e; }
+body:has(.vd-fbar.on) .xm-snowbtn { bottom: 100px; }
+
 @media (max-width: 1023px) {
-  .dc-xmas .vd-hero { padding-top: 34px; }
   .dc-xmas .vd-why-in::after { width: 84px; height: 63px; right: 8px; top: 4px; }
 }
+@media (max-width: 860px) { body:has(.vd-has-mbuy) .xm-snowbtn { bottom: calc(88px + env(safe-area-inset-bottom)); } }
 @media (max-width: 639px) {
-  .dc-xmas .vd-hero { padding-top: 30px; }
-  .dc-xmas .vd-hero::before { height: 20px; background-size: 110px 20px; top: 0; }
-  .dc-xmas .vd-slide::after { height: 12%; min-height: 18px; }
+  .dc-xmas .vd-logo::before { left: -8px; top: -11px; width: 20px; height: 18px; }
+  .dc-xmas .vd-nav-l > a::before { width: 16px; height: 16px; margin-right: 4px; }
+  .dc-xmas .vd-slide-t small::before { left: -10px; top: -13px; width: 22px; height: 20px; }
+  .dc-xmas .vd-slide::after { right: 2%; width: 24%; height: 40%; }
   .dc-xmas .vd-tile-ic::before { top: -9px; height: 19px; left: -4px; right: -4px; }
-  .dc-xmas .vd-logo::before { left: -7px; top: -10px; width: 18px; height: 16px; }
+  .dc-xmas .vd-all::before { top: 14px; width: 120px; height: 80px; background-position: right 44px bottom 0, right 60px bottom 0, right 0 bottom 0; }
+  .dc-xmas .vd-tpg::before { top: 10px; width: 104px; height: 86px; background-position: right 0 bottom 0, right 26px bottom 0; }
+  .dc-xmas .vd-list::before { top: 2px; width: 82px; height: 58px; background-position: right 0 bottom 0, right 18px bottom 0; }
+  .xm-snowbtn { left: 12px; bottom: calc(70px + env(safe-area-inset-bottom)); height: 36px; gap: 5px; padding: 0 6px 0 5px; font-size: 12px; }
+  .xm-snowbtn span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; } /* 휴대폰: 아이콘 + ON/OFF 만 (읽어 주기용 글은 그대로) */
+  .xm-snowbtn i { width: 26px; height: 26px; }
 }
-@media (prefers-reduced-motion: reduce) { .dc-xmas .vd-hero::before, .dc-xmas .vd-hero-vp::after { animation: none; } }
+@media print { .xm-snow, .xm-snowbtn { display: none !important; } }

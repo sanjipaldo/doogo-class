@@ -4622,6 +4622,36 @@ const hookDeposit = (oid, secret) => hook({ createdAt: new Date().toISOString(),
       (seed ? seedIds.indexOf("ch-bio,ch-design,ch-oem") === 0 && seed[2].tag === "STEP 3 · 제조 입금 후" && JSON.stringify(seed[1]) === JSON.stringify(OO.MOON_DESIGN_CH) : true),
       "일회성 작업 맨 뒤에 · 팔레트 아이콘이 강사센터 아이콘 고르기에 있어요 · 처음 데이터(data.js)도 같은 순서 · 같은 카드");
   }
+
+  {
+    console.log("92) 스토어 연말 시즌 v2 (2026-11-30) — 11/25~12/31 · 화면 전체 눈 내리기 + ON/OFF · 전구 · 흰 눈 띠 없음 · 3D 그림");
+    const src = fs.readFileSync(path.join(ROOT, "vod.js"), "utf8"), css = fs.readFileSync(path.join(ROOT, "vod.css"), "utf8");
+    // SEASON 계산만 떼어 날짜별로 (한국 날짜 · ?season= 미리 보기 / 끄기)
+    const a = src.indexOf("const SEASON = (() => {"), b = src.indexOf("})();", a) + 5, body = src.slice(a, b);
+    const run = (iso, search, store) => {
+      const fixed = new Date(iso).getTime(), RD = Date;
+      const FD = class extends RD { constructor(...x) { super(...(x.length ? x : [fixed])); } static now() { return fixed; } };
+      const mem = store || {}, ss = { get: (k) => (k in mem ? mem[k] : null), set: (k, v) => { if (v == null) delete mem[k]; else mem[k] = v; } };
+      return new Function("Date", "location", "ss", "URLSearchParams", body + "; return SEASON;")(FD, { search: search || "" }, ss, URLSearchParams);
+    };
+    ok(a > 0 && run("2026-11-24T14:59:00Z") === "" && run("2026-11-24T15:00:00Z") === "xmas" && run("2026-12-31T14:59:00Z") === "xmas" && run("2026-12-31T15:00:00Z") === "" &&
+      run("2026-12-10T00:00:00Z", "?season=off") === "" && run("2026-03-10T00:00:00Z", "?season=xmas") === "xmas",
+      "시즌: 한국 날짜 11/25 0시 ~ 12/31 끝 · ?season=off 끄기 · ?season=xmas 미리 보기");
+    // 눈 내리기: 시즌일 때만 · body 끝(#root 밖)에 캔버스 + 단추 · 고른 값 기억(dc-snow) · 움직임 줄이기면 처음엔 꺼짐 · 스토어 화면에서만 · 숨겨진 창이면 멈춤
+    const sn = src.slice(src.indexOf("if (SEASON === \"xmas\") (function snow()"), src.indexOf("/* ================= 데이터 ================= */"));
+    ok(sn.length > 500 && /document\.body\.appendChild\(cv\); document\.body\.appendChild\(btn\)/.test(sn) && !/querySelector\("#root|getElementById\("root"\)/.test(sn) &&
+      /const KEY = "dc-snow"/.test(sn) && /prefers-reduced-motion: reduce/.test(sn) && /querySelector\("\.vd-top"\)/.test(sn) && /document\.hidden/.test(sn) &&
+      /aria-pressed/.test(sn) && /pointer-events|aria-hidden", "true"/.test(sn),
+      "눈 내리기: 시즌일 때만 · #root 밖 body 끝 캔버스 + ‘눈 내리기 ON/OFF’ 단추(aria-pressed) · 이 브라우저에 기억 · 움직임 줄이기면 처음엔 꺼짐 · 스토어 화면에서만 · 창이 숨으면 멈춤");
+    // CSS: 전구 줄 · 배너 흰 눈 띠 · 배너 위 CSS 눈 없음 · 그림 파일이 다 있어요 · 캔버스는 누르기를 막지 않고 인쇄에선 숨김
+    const blk = css.slice(css.indexOf("/* ===== 연말 시즌 (2026-11-30"));
+    const imgs = [...new Set((blk.match(/\/assets\/vod\/xmas\/xm-[a-z]+\.webp/g) || []))];
+    ok(blk.length > 1000 && !/xmTwinkle|xmSnow|\.vd-hero::before|\.vd-hero-vp::after/.test(blk) && !/\.vd-hero \{ position: relative; padding-top/.test(blk) &&
+      imgs.length >= 8 && imgs.every((u) => fs.existsSync(path.join(ROOT, u.slice(1)))) &&
+      /\.xm-snow \{ position: fixed; inset: 0;[^}]*pointer-events: none/.test(blk) && /@media print \{ \.xm-snow, \.xm-snowbtn \{ display: none/.test(blk) &&
+      /body:has\(\.vd-has-mbuy\) \.xm-snowbtn/.test(blk),
+      "CSS: 전구 줄 · 배너 흰 눈 띠 · 배너 CSS 눈 뺌 · 3D 그림 " + imgs.length + "개 파일 있음 · 캔버스 누르기 안 막음 · 인쇄 숨김 · 구매 바 위로 단추 올림");
+  }
   console.log("\n결과: " + pass + "개 통과 · " + failN + "개 실패");
   fs.rmSync(TMP, { recursive: true, force: true });
   process.exit(failN ? 1 : 0);

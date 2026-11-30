@@ -37,6 +37,111 @@
     } catch (e) { return ""; }
   })();
   try { if (SEASON) document.documentElement.classList.add("dc-" + SEASON); } catch (e) {}
+  // 연말 눈 내리기 (2026-11-30 v2 · 대표님 요청): 배너 위 전구 · 흰 눈 띠 대신 화면 전체에 눈이 내려요. 왼쪽 아래 ‘눈 내리기 ON/OFF’ 단추로 멈추고,
+  //  고른 값은 이 브라우저에 기억(localStorage dc-snow). 캔버스 · 단추는 #root 밖(body 끝)에 붙여서 예전 화면 = React 화면 구조는 그대로예요.
+  //  스토어 화면(.vd-top)일 때만 보이고, 기기에서 ‘움직임 줄이기’를 켠 분은 처음엔 꺼져 있어요(단추로 켤 수 있어요). 창이 숨겨지면 멈춰요.
+  if (SEASON === "xmas") (function snow() {
+    const KEY = "dc-snow";
+    let cv = null, btn = null, ctx = null, raf = 0, last = 0, W = 0, H = 0, dpr = 1, flakes = [], sprites = [];
+    const reduce = () => { try { return matchMedia("(prefers-reduced-motion: reduce)").matches; } catch (e) { return false; } };
+    const isOn = () => { const v = ls.get(KEY); return v ? v === "on" : !reduce(); };
+    const store = () => !!document.querySelector(".vd-top");
+    // 눈송이 그림(동그란 눈 · 육각 결정)을 미리 그려 두고 찍어요 — 흰 바탕에서도 보이게 옅은 파란 그림자
+    const sprite = (kind, size) => {
+      const pad = 4, s = Math.ceil((size + pad * 2) * dpr), c = document.createElement("canvas");
+      c.width = c.height = s;
+      const x = c.getContext("2d");
+      x.scale(dpr, dpr);
+      const h = s / dpr / 2;
+      x.shadowColor = "rgba(92, 122, 168, .5)"; x.shadowBlur = 3;
+      if (kind === "dot") {
+        const gr = x.createRadialGradient(h, h, 0, h, h, size / 2);
+        gr.addColorStop(0, "rgba(255,255,255,1)"); gr.addColorStop(.7, "rgba(255,255,255,.95)"); gr.addColorStop(1, "rgba(255,255,255,.55)");
+        x.fillStyle = gr; x.beginPath(); x.arc(h, h, size / 2, 0, Math.PI * 2); x.fill();
+      } else {
+        const r = size / 2;
+        x.strokeStyle = "#fff"; x.lineCap = "round"; x.lineWidth = Math.max(1.2, size / 11);
+        x.translate(h, h);
+        for (let i = 0; i < 6; i++) {
+          x.rotate(Math.PI / 3);
+          x.beginPath(); x.moveTo(0, 0); x.lineTo(0, -r);
+          x.moveTo(0, -r * .55); x.lineTo(-r * .28, -r * .78); x.moveTo(0, -r * .55); x.lineTo(r * .28, -r * .78);
+          x.stroke();
+        }
+        x.beginPath(); x.arc(0, 0, Math.max(1, size / 12), 0, Math.PI * 2); x.fillStyle = "#fff"; x.fill();
+      }
+      return { c, s: s / dpr };
+    };
+    const make = (redraw) => {
+      if (redraw) sprites = [2.2, 3.2, 4.4, 5.8].map((z) => sprite("dot", z)).concat([11, 14, 18].map((z) => sprite("star", z)));
+      const n = Math.max(40, Math.min(90, Math.round((W * H) / 14000)));
+      while (flakes.length < n) flakes.push(seed(true));
+      flakes.length = n;
+    };
+    const seed = (any) => {
+      const star = Math.random() < .28, k = star ? 4 + Math.floor(Math.random() * 3) : Math.floor(Math.random() * 4);
+      const big = star ? 0 : k * 9;
+      return { k, x: Math.random() * W, y: any ? Math.random() * H : -20 - Math.random() * 40, vy: star ? 30 + Math.random() * 22 : 34 + big + Math.random() * 16,
+        amp: 10 + Math.random() * 22, w: .5 + Math.random() * .9, ph: Math.random() * 6.3, rot: Math.random() * 6.3, vr: (Math.random() - .5) * (star ? 1.2 : 0), a: .7 + Math.random() * .3 };
+    };
+    const resize = () => {
+      if (!cv) return;
+      const d = Math.min(1.5, window.devicePixelRatio || 1), w = window.innerWidth, h = window.innerHeight;
+      if (d === dpr && w === W && h === H && sprites.length) return; // 휴대폰 주소창이 들어갔다 나올 때 같은 크기면 그대로
+      const redraw = d !== dpr || !sprites.length;
+      dpr = d; W = w; H = h;
+      cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr);
+      flakes.forEach((f) => { if (f.x > W) f.x = Math.random() * W; if (f.y > H) f.y = Math.random() * H; });
+      make(redraw);
+    };
+    const tick = (t) => {
+      raf = requestAnimationFrame(tick);
+      const dt = Math.min(.05, last ? (t - last) / 1000 : 0); last = t;
+      ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.clearRect(0, 0, cv.width, cv.height);
+      const tt = t / 1000;
+      for (const f of flakes) {
+        f.y += f.vy * dt; f.x += (Math.sin(tt * f.w + f.ph) * f.amp + 6) * dt; f.rot += f.vr * dt;
+        if (f.y > H + 24) Object.assign(f, seed(false));
+        if (f.x > W + 24) f.x = -20; else if (f.x < -24) f.x = W + 20;
+        const sp = sprites[f.k];
+        ctx.globalAlpha = f.a;
+        if (f.vr) { ctx.setTransform(dpr * Math.cos(f.rot), dpr * Math.sin(f.rot), -dpr * Math.sin(f.rot), dpr * Math.cos(f.rot), f.x * dpr, f.y * dpr); ctx.drawImage(sp.c, -sp.s / 2, -sp.s / 2, sp.s, sp.s); }
+        else { ctx.setTransform(dpr, 0, 0, dpr, 0, 0); ctx.drawImage(sp.c, f.x - sp.s / 2, f.y - sp.s / 2, sp.s, sp.s); }
+      }
+      ctx.globalAlpha = 1;
+    };
+    const stop = () => { if (raf) cancelAnimationFrame(raf); raf = 0; last = 0; if (ctx) { ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.clearRect(0, 0, cv.width, cv.height); } };
+    let shown = "";
+    const check = () => {
+      if (!cv) return;
+      const here = store(), on = isOn(), key = (here ? 1 : 0) + "" + (on ? 1 : 0);
+      if (key !== shown) { // 바뀐 때만 단추 · 캔버스를 고쳐요 (1초마다 같은 값을 다시 쓰지 않게)
+        shown = key;
+        btn.hidden = !here; cv.hidden = !(here && on);
+        btn.setAttribute("aria-pressed", on ? "true" : "false");
+        btn.title = on ? "눈 내리는 애니메이션 끄기" : "눈 내리는 애니메이션 켜기";
+        btn.lastChild.textContent = on ? "ON" : "OFF";
+      }
+      if (here && on && !document.hidden) { if (!raf) raf = requestAnimationFrame(tick); } else stop();
+    };
+    const mount = () => {
+      if (cv || !document.body) return;
+      cv = document.createElement("canvas"); cv.className = "xm-snow"; cv.setAttribute("aria-hidden", "true");
+      ctx = cv.getContext("2d");
+      btn = document.createElement("button"); btn.type = "button"; btn.className = "xm-snowbtn";
+      // 눈송이 아이콘 (lucide snowflake 모양)
+      const flake = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12h20M12 2v20m8-6-4-4 4-4M4 8l4 4-4 4M16 4l-4 4-4-4m0 16 4-4 4 4"/></svg>';
+      btn.innerHTML = '<i aria-hidden="true">' + flake + "</i><span>눈 내리기</span><b aria-hidden=\"true\">ON</b>";
+      btn.addEventListener("click", () => { ls.set(KEY, isOn() ? "off" : "on"); check(); });
+      document.body.appendChild(cv); document.body.appendChild(btn);
+      resize(); check();
+      window.addEventListener("resize", resize, { passive: true });
+      document.addEventListener("visibilitychange", check);
+      setInterval(check, 1000); // 화면이 바뀌어 스토어가 아니면(강의실 · 센터 등) 숨겨요
+    };
+    // React 화면이 다 붙은 뒤에 붙여요 (#root 밖이라 화면 구조에는 안 섞여요)
+    if (document.readyState === "complete") setTimeout(mount, 300); else window.addEventListener("load", () => setTimeout(mount, 300), { once: true });
+  })();
 
   /* ================= 데이터 ================= */
   const CATS = [
