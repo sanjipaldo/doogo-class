@@ -22,7 +22,7 @@
   const ACC = ["#d4f53c", "#19e3a1", "#ff2d87", "#ff9f1a", "#3fb6ff", "#ff3b3b"];
   const ss = { get: (k) => { try { return sessionStorage.getItem(k); } catch (e) { return null; } }, set: (k, v) => { try { v == null ? sessionStorage.removeItem(k) : sessionStorage.setItem(k, v); } catch (e) {} } };
   const ls = { get: (k) => { try { return localStorage.getItem(k); } catch (e) { return null; } }, set: (k, v) => { try { v == null ? localStorage.removeItem(k) : localStorage.setItem(k, v); } catch (e) {} } };
-  // 연말 시즌 테마 (2026-11-30 · 대표님 요청): 12/1 ~ 12/31(한국 날짜) 스토어에 눈 · 크리스마스 꾸밈 — <html class="dc-xmas"> + vod.css 맨 아래 ‘연말 시즌’.
+  // 연말 시즌 테마 (2026-11-30 · 대표님 요청): 11/25 ~ 12/31(한국 날짜) 스토어에 눈 · 크리스마스 꾸밈 — <html class="dc-xmas"> + vod.css 맨 아래 ‘연말 시즌’.
   //  주소에 ?season=xmas 를 붙이면 미리 보기 · ?season=off 면 끄기 (이 창에서만 기억). 화면 구조(#root)는 그대로라 예전 화면 = React 모양 그대로예요
   const SEASON = (() => {
     try {
@@ -31,7 +31,9 @@
       const pick = ss.get("dc-season");
       if (pick === "off") return "";
       if (pick === "xmas") return "xmas";
-      return new Date(Date.now() + 9 * 3600e3).getUTCMonth() === 11 ? "xmas" : "";
+      // 처음엔 12/1부터였는데 같은 날 "배포했는데 안 보인다"는 요청으로 11/25부터(블랙프라이데이 무렵부터 연말 분위기)
+      const kst = new Date(Date.now() + 9 * 3600e3), m = kst.getUTCMonth(), d = kst.getUTCDate();
+      return m === 11 || (m === 10 && d >= 25) ? "xmas" : "";
     } catch (e) { return ""; }
   })();
   try { if (SEASON) document.documentElement.classList.add("dc-" + SEASON); } catch (e) {}
