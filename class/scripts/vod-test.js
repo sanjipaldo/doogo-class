@@ -4596,6 +4596,32 @@ const hookDeposit = (oid, secret) => hook({ createdAt: new Date().toISOString(),
       "일회성 작업: 점검 2 → 되살리기 3 순서 · 배포 때 작업에 사건 기록 읽기 도구를 넘겨요");
   }
 
+  {
+    console.log("91) 문대표 1:1 상담 두바디자인 · 패키지 로고 제작 (2026-11-30) — STEP 1 두고바이오 → STEP 2 두바디자인 → STEP 3 개별 카톡방");
+    const OO = require(path.join(ROOT, "api/_lib/oneoff.js"));
+    const ch0 = [{ id: "ch-bio", tag: "STEP 1 · 제조 상담", title: "두고바이오" }, { id: "ch-oem", tag: "STEP 2 · 제조 입금 후", title: "개별 카톡방" }, { id: "ch-food", title: "두고푸드" }, { id: "ch-aci", title: "ACI EXPRESS" }];
+    const st = { "content:moon": { brand: { instructor: "문대표" }, channels: ch0 } }, g = (k) => JSON.parse(JSON.stringify(st[k] || null));
+    const r1 = OO.moonDesignChannel(g), w1 = r1.writes["content:moon"];
+    st["content:moon"] = w1; const r2 = OO.moonDesignChannel(g);
+    const d = w1 && w1.channels[1];
+    ok(!!w1 && w1.channels.map((x) => x.id).join(",") === "ch-bio,ch-design,ch-oem,ch-food,ch-aci" && d.url === "https://pf.kakao.com/_xjxbuxeX" && d.title === "두바디자인 · 패키지 로고 제작" && /^STEP 2/.test(d.tag) && /수강생 특가/.test(d.desc) && d.type === "kakao" && !!d.label &&
+      w1.channels[2].tag === "STEP 3 · 제조 입금 후" && w1.brand.instructor === "문대표" && !Object.keys(r2.writes).length && !!r2.result.already,
+      "일회성 2026-11-30-moon-design-channel: 두고바이오 다음에 두바디자인(카톡 채널 · 수강생 특가) · 개별 카톡방 STEP 3 · 다른 카드 · 내용 그대로 · 두 번 돌려도 그대로");
+    // 강사가 머리말을 고쳤거나 같은 링크 카드를 이미 넣었으면 그대로 · 두고바이오가 없으면 맨 앞에
+    const st2 = { "content:moon": { channels: [{ id: "x1", url: "https://pf.kakao.com/_xjxbuxeX", title: "디자인" }, { id: "ch-oem", tag: "입금 후 상담" }] } };
+    const r3 = OO.moonDesignChannel((k) => JSON.parse(JSON.stringify(st2[k] || null)));
+    const st3 = { "content:moon": { channels: [{ id: "ch-food" }] } }, r4 = OO.moonDesignChannel((k) => JSON.parse(JSON.stringify(st3[k] || null)));
+    const r5 = OO.moonDesignChannel(() => null);
+    ok(!Object.keys(r3.writes).length && r4.writes["content:moon"].channels.map((x) => x.id).join(",") === "ch-design,ch-food" && !Object.keys(r5.writes).length && !!r5.result.skipped,
+      "같은 링크 카드가 이미 있거나 머리말을 고쳤으면 그대로 · 두고바이오가 없으면 맨 앞 · 문대표 콘텐츠가 없으면 건너뜀");
+    const op = OO.OPS.find((x) => x.id === "2026-11-30-moon-design-channel");
+    const vm = require("vm"), sb = { console, Date, Math, JSON, Intl, localStorage: { getItem: () => null, setItem: () => {}, removeItem: () => {}, key: () => null, length: 0 } };
+    sb.window = sb; vm.createContext(sb); ["shared/dates.js", "shared/data-rules.js", "shared/schedule.js", "data.js", "coach-perms.js", "db.js"].forEach((f) => vm.runInContext(fs.readFileSync(path.join(ROOT, f), "utf8"), sb, { filename: f }));
+    const seed = vm.runInContext("typeof MOON_CONTENT !== 'undefined' ? JSON.parse(JSON.stringify(MOON_CONTENT.channels)) : null", sb), seedIds = (seed || []).map((x) => x.id).join(",");
+    ok(!!op && op.run === OO.moonDesignChannel && OO.OPS.indexOf(op) === OO.OPS.length - 1 && sb.DB.CHANNEL_ICONS.some((x) => x[0] === OO.MOON_DESIGN_CH.icon) && /\bpalette: '/.test(fs.readFileSync(path.join(ROOT, "icons.js"), "utf8")) && !!seed &&
+      (seed ? seedIds.indexOf("ch-bio,ch-design,ch-oem") === 0 && seed[2].tag === "STEP 3 · 제조 입금 후" && JSON.stringify(seed[1]) === JSON.stringify(OO.MOON_DESIGN_CH) : true),
+      "일회성 작업 맨 뒤에 · 팔레트 아이콘이 강사센터 아이콘 고르기에 있어요 · 처음 데이터(data.js)도 같은 순서 · 같은 카드");
+  }
   console.log("\n결과: " + pass + "개 통과 · " + failN + "개 실패");
   fs.rmSync(TMP, { recursive: true, force: true });
   process.exit(failN ? 1 : 0);

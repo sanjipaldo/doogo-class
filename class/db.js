@@ -389,7 +389,7 @@
     { key: "other", label: "기타 링크", icon: "link", color: "", ink: "" }
   ];
   // 카드마다 아이콘 · 색을 따로 고를 수 있다 (같은 카카오톡 채널이어도 구분되게)
-  const CHANNEL_ICONS = [["factory", "공장 (제조)"], ["chatLock", "잠긴 말풍선 (개별 방)"], ["globe", "지구 (해외 · 유통)"], ["store", "가게 (도매몰)"], ["message", "말풍선"], ["users", "사람들 (단체방)"], ["headset", "헤드셋 (상담)"], ["mail", "메일"], ["phone", "전화"], ["camera", "카메라"], ["link", "링크"], ["truck", "트럭 (배송 · 배송대행)"]];
+  const CHANNEL_ICONS = [["factory", "공장 (제조)"], ["chatLock", "잠긴 말풍선 (개별 방)"], ["globe", "지구 (해외 · 유통)"], ["store", "가게 (도매몰)"], ["message", "말풍선"], ["users", "사람들 (단체방)"], ["headset", "헤드셋 (상담)"], ["mail", "메일"], ["phone", "전화"], ["camera", "카메라"], ["link", "링크"], ["truck", "트럭 (배송 · 배송대행)"], ["palette", "팔레트 (디자인)"]];
   const CHANNEL_COLORS = [["#0a5de2", "파랑"], ["#7c3aed", "보라"], ["#ea580c", "주황"], ["#03c75a", "초록"], ["#e1306c", "분홍"], ["#0e0f0c", "검정"], ["#fee500", "카카오 노랑"], ["#5e4bff", "채널톡 보라"]];
   function inkOn(hex) {
     const m = /^#?([0-9a-f]{6})$/i.exec(hex || ""); if (!m) return "#ffffff";

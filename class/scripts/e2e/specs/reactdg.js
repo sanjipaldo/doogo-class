@@ -258,9 +258,11 @@ module.exports = {
           await page.click("#modal-root .modal-actions [data-action='modal-close']"); await page.waitForTimeout(300); modal.push(await page.evaluate(() => document.getElementById("modal-root").innerHTML.trim()));
         }
         await go("#/notes");
-        if (await page.$("[data-journal]")) {
-          await step(out, () => page.fill("[data-journal]", "E2E 회고 한 줄"), 1000);
-          await step(out, () => page.fill("[data-journal]", ""), 1000);
+        // 학습 노트는 ‘이번 주’ 주차만 펼쳐 둬요(details open) — 날짜가 지나 이번 주가 바뀌어도 펼쳐진 주차 칸에 적어요 (2026-11-30: 1주차가 접히면 멈추던 일)
+        const JQ = ".nt-week[open] [data-journal]";
+        if (await page.$(JQ)) {
+          await step(out, () => page.fill(JQ, "E2E 회고 한 줄"), 1000);
+          await step(out, () => page.fill(JQ, ""), 1000);
         }
         await go("#/glossary");
         if ((await page.$$("[data-action='gl-cat']")).length > 1) await step(out, () => page.$$eval("[data-action='gl-cat']", (els) => els[1].click()));
@@ -541,11 +543,11 @@ module.exports = {
         wc.lessons.concat(wc.missions).every((x) => !oldIds.has(x.id));
       await run.check(lessonOk && missionOk && dOk0 && docOk && weekOk, "수정 창 ‘복사’: 강의(원본 바로 아래 · 저장 안 한 고침까지 · 원본 그대로) · 과제(다른 주차 끝 · 자동검수 그대로) · 실무 체크리스트 · 주차(맨 끝 · 새 번호)",
         { lessonOk, m1, lc: { t: lc.title, id: lc.id }, missionOk, m2, mc: { t: mc.title, check: mc.check, kind: mc.kind }, docOk, dc: dc.title, weekOk, m4, wc: { no: wc.no, t: wc.title } }, ap);
-      // (마) 수강생 주차별 강의에 복사본 (예전 화면 = React)
+      // (마) 수강생 주차별 강의에 복사본 (예전 화면 = React) — 주차별 강의는 한 주씩 보여 줘서 복사한 주차(?w=)를 열어요 (날짜가 지나 이번 주가 바뀌어도 · 2026-11-30)
       const sp = await L.newPage(browser, { viewport: { width: 1280, height: 900 } });
       run.watch(sp, "복사 · 수강생");
       await FL.student(sp, base, info); const seen = {};
-      for (const mode of ["off", "all"]) { await L.reactCookie(sp, base, mode); await L.open(sp, base, "/curriculum"); await sp.waitForTimeout(600); seen[mode] = await sp.evaluate((t) => document.body.innerText.indexOf(t) >= 0, l0.title + " 새판 (복사)"); seen[mode + "S"] = await L.domShape(sp); }
+      for (const mode of ["off", "all"]) { await L.reactCookie(sp, base, mode); await L.open(sp, base, "/curriculum"); await sp.evaluate((n) => { window.ROUTE.hash = "#/curriculum?w=" + n; }, wk.no); await sp.waitForTimeout(800); seen[mode] = await sp.evaluate((t) => document.body.innerText.indexOf(t) >= 0, l0.title + " 새판 (복사)"); seen[mode + "S"] = await L.domShape(sp); }
       await sp.context().close();
       const dS = L.shapeDiff(seen.offS, seen.allS);
       await run.check(seen.off && seen.all && !dS, "수강생 주차별 강의: 복사한 강의가 보여요 (예전 화면 = React)", { off: seen.off, all: seen.all, d: dS });

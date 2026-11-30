@@ -1034,6 +1034,27 @@ function moonAciPartners(get) {
   return { writes: { [k]: Object.assign({}, c, ch ? { channels: ch } : {}, { partners: ps }) }, result: res };
 }
 
+/* ---------- 문대표 1:1 상담 두바디자인 (2026-11-30 · 대표님 요청) ----------
+ * 순서: STEP 1 두고바이오(제조 상담) → STEP 2 두바디자인(로고 · 패키지 · 상세페이지 · 수강생 특가 · 카카오톡 채널) → STEP 3 제조 입금 후 개별 카톡방 → 두고푸드 · ACI EXPRESS.
+ * 두바디자인 카드는 두고바이오 바로 다음에 (같은 id · 같은 링크가 이미 있으면 건너뜀) · 개별 카톡방 머리말 ‘STEP 2 · 제조 입금 후’ → ‘STEP 3 · 제조 입금 후’(강사가 고친 머리말은 그대로) */
+const MOON_DESIGN_CH = { id: "ch-design", type: "kakao", icon: "palette", color: "#e1306c", tag: "STEP 2 · 디자인 제작", title: "두바디자인 · 패키지 로고 제작",
+  desc: "로고 · 패키지 · 상세페이지 제작을 수강생 특가로 진행해요. 뉴질랜드 두바디자인에 직접 맡기시면 패키지 제작을 특가로 받아보세요.",
+  url: "https://pf.kakao.com/_xjxbuxeX", hours: "", label: "두바디자인 상담하기" };
+function moonDesignChannel(get) {
+  const k = "content:moon", c = get(k);
+  if (!isObj(c) || !Array.isArray(c.channels)) return { writes: {}, result: { skipped: "문대표 1:1 상담 카드 없음" } };
+  const ch = c.channels.map((x) => (isObj(x) ? Object.assign({}, x) : x)), res = { design: "그대로", oem: "그대로" };
+  if (!ch.some((x) => isObj(x) && (x.id === MOON_DESIGN_CH.id || x.url === MOON_DESIGN_CH.url))) {
+    const bi = ch.findIndex((x) => isObj(x) && x.id === "ch-bio");
+    ch.splice(bi + 1, 0, Object.assign({}, MOON_DESIGN_CH));
+    res.design = "두바디자인 더함 (" + (bi + 2) + "번째)";
+  }
+  const oem = ch.find((x) => isObj(x) && x.id === "ch-oem");
+  if (oem && oem.tag === "STEP 2 · 제조 입금 후") { oem.tag = "STEP 3 · 제조 입금 후"; res.oem = "STEP 3 으로"; }
+  if (res.design === "그대로" && res.oem === "그대로") return { writes: {}, result: { already: "이미 있어요" } };
+  return { writes: { [k]: Object.assign({}, c, { channels: ch }) }, result: res };
+}
+
 /* ---------- 문대표 2주차 시장조사 → 벤치마킹 과제 (2026-11-09 · 대표님 요청) ----------
  * 한국 마켓에 팔 상품이라 NZD 는 필요 없어요: 벤치마킹하고 싶은 브랜드를 찾고, 공식몰 판매가와 국내 최저 판매가를 찾는 과제.
  * 문대표 모든 커리큘럼(기본 + 다른 커리큘럼)의 2주차 ‘시장조사’ 과제(id m2-1 이거나 자동검수 단어에 NZD 가 있는 시장조사 과제)에서
@@ -1714,6 +1735,7 @@ const OPS = [
   { id: "2026-11-26-prog-diag-2", note: "진도 점검 2(읽기만 · 바꾸지 않음): 백업 이유(마스터 되돌리기 · 불러오기) · 백업마다 + 지금 제출 하나하나 비교해 빠진 적 있는 수강생 시간순 · 수강생 기록 변화 · 문서 만든/바뀐 시각 · 같은 이름+뒷자리 · 체험 표시 · 서버 사건 기록 — 빌드 기록에 한 줄씩", run: progDiag2 },
   { id: "2026-11-26-prog-restore-3", note: "수강생 진도 되살리기 3번째 (같은 작업 · 3기 수강생 ‘어제 8개 → 오늘 4개’): 배포 전 자동 백업(최근 7일)에 있던 제출이 지금 없으면 더해요 · 아무것도 안 지움 · 며칠에 걸친 제출이 있는 체험 표시는 풀어요", run: progRestore },
   { id: "2026-11-26-moon-pt-inq-clear", note: "두고 파트너스 지원: 이미 두고클래스 VOD 강사인 문대표의 지원서(처리 중 · 활동명 문대표 · 같은 이름 · 강사센터 DOOGO CLASS 열기 신청)만 지우기 + 문대표 계정의 ‘열기 신청 중’ 표시 지우기 (문대표가 VOD 강사가 아니면 · 처리 끝난 지원 · 따로 만든 계정이 있는 지원은 그대로 · 3건 넘으면 안 지움)", run: moonPtInqClear },
+  { id: "2026-11-30-moon-design-channel", note: "문대표 1:1 상담: 두고바이오(STEP 1) 다음에 두바디자인 · 패키지 로고 제작(STEP 2 · 수강생 특가 · 카카오톡 채널) 카드 · 개별 카톡방은 STEP 3 — 이미 있으면 · 강사가 고친 머리말은 그대로", run: moonDesignChannel },
 ];
 
-module.exports = { OPS, moonPtInqClear, progRestore, progDiag, progDiag2, storePopOn, storeHomeOrder, STORE_PINS, choiHomeOff, choiStoreOff, choiStoreOn,moonSeniorCats, moonSeniorDropBb, SENIOR_CATS, launchOrdersClean, TEST_NOS, moonLibItems, moonLibFiles, LIB_FILES, pgFee75, partnersTabLinks, familyDemo, bookCoupon, moon3W5Online, MOON3_W5, moonBookFinal, BOOK_OLD_TXT, moonW2Title3, demoResetNow, moonW2Benchmark, W2B_DESC, W2B_FILE, moonAciPartners, MOON_ACI_CH, MOON_PARTNERS_1109, menuOrder, menuSeq, moon3CurMain, v2Teaser, V2_TEASER, liveLectures, MOON3_LEC, moonCalV2, moonCohortDates, launchTestClean, demoPartnerClear, demoInqClear, moonCoachesLive, plans612, demoStaffStop, mediaDoogomd, mediaDoogomdChannel, storeChoiToYuna, fullProgress, docsGuideSix, motivationVideos, moonDemoAccounts, moonProfile, billingVatIncluded, menuNamesV15, logicToBualnam, foodQuickLinkDesc, farmerToGodFarmer, vodDemoMember, hanaSecondCourse, moonBook, storeBank, STORE_BANK, launchReset, moon4th, moonApplyLink, MOON_APPLY, moonFree1117, MOON_FREE, moonFreeMission, MOON_MISSION };
+module.exports = { OPS, moonDesignChannel, MOON_DESIGN_CH, moonPtInqClear, progRestore, progDiag, progDiag2, storePopOn, storeHomeOrder, STORE_PINS, choiHomeOff, choiStoreOff, choiStoreOn,moonSeniorCats, moonSeniorDropBb, SENIOR_CATS, launchOrdersClean, TEST_NOS, moonLibItems, moonLibFiles, LIB_FILES, pgFee75, partnersTabLinks, familyDemo, bookCoupon, moon3W5Online, MOON3_W5, moonBookFinal, BOOK_OLD_TXT, moonW2Title3, demoResetNow, moonW2Benchmark, W2B_DESC, W2B_FILE, moonAciPartners, MOON_ACI_CH, MOON_PARTNERS_1109, menuOrder, menuSeq, moon3CurMain, v2Teaser, V2_TEASER, liveLectures, MOON3_LEC, moonCalV2, moonCohortDates, launchTestClean, demoPartnerClear, demoInqClear, moonCoachesLive, plans612, demoStaffStop, mediaDoogomd, mediaDoogomdChannel, storeChoiToYuna, fullProgress, docsGuideSix, motivationVideos, moonDemoAccounts, moonProfile, billingVatIncluded, menuNamesV15, logicToBualnam, foodQuickLinkDesc, farmerToGodFarmer, vodDemoMember, hanaSecondCourse, moonBook, storeBank, STORE_BANK, launchReset, moon4th, moonApplyLink, MOON_APPLY, moonFree1117, MOON_FREE, moonFreeMission, MOON_MISSION };
