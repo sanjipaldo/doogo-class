@@ -46,7 +46,8 @@
     let cv = null, btn = null, ctx = null, raf = 0, last = 0, W = 0, H = 0, dpr = 1, flakes = [], sprites = [];
     ls.set(KEY, null); // 예전(v2 첫 배포)에 이 브라우저에 기억해 둔 OFF 는 지워요 — 이제는 방문마다 ON 으로 시작
     const isOn = () => ss.get(KEY) !== "off";
-    const store = () => !!document.querySelector(".vd-top");
+    // 스토어 화면(.vd-top) + 두잉고 소개 화면(.hm-top · 2026-11-30 같은 날 ‘두잉고도 두고클래스처럼’)에서만 — 강의실 · 센터에는 안 내려요
+    const store = () => !!document.querySelector(".vd-top, .hm-top");
     // 눈송이 그림(동그란 눈 · 육각 결정)을 미리 그려 두고 찍어요 — 흰 바탕에서도 보이게 옅은 파란 그림자
     const sprite = (kind, size) => {
       const pad = 4, s = Math.ceil((size + pad * 2) * dpr), c = document.createElement("canvas");
@@ -1336,33 +1337,58 @@
    * 예전 화면 · React 화면이 같이 써요 — 본문(#root) 바깥 #vd-pop-root 에 그리고 버튼은 여기서 바로 받아요 */
   const POP_DEF = { on: false, eyebrow: "두고클래스 정식 런칭 안내", title: "정식 런칭은\n12월 중순에 시작됩니다", body: "현재 토스페이먼츠와 PG 심사를 진행하고 있어요.\n더 좋은 모습으로 만나뵙겠습니다!", btn: "클래스 둘러보기", img: "assets/vod/pop-tosspayments.png", imgAlt: "토스페이먼츠", to: "" };
   const POP_PAGES = ["", "c", "search", "p", "teachers", "about", "dg"];
-  const POP_TODAY = "dc_pop_until", POP_SESSION = "dc_pop_x";
-  function popCfg() { const s = V().popup && typeof V().popup === "object" ? V().popup : {}, o = Object.assign({}, POP_DEF); Object.keys(s).forEach((k) => { if (s[k] !== "" && s[k] != null) o[k] = s[k]; }); o.on = !!s.on; o.to = s.to || ""; if (s.noImg) o.img = ""; return o; }
+  /* 두잉고 팝업 (2026-11-30 · 대표님 요청 ‘두잉고 첫 런칭’) — 두잉고 소개 화면(/doinggo · home.js render 가 불러요)에서만.
+   *  두고클래스 팝업과 같은 모양 · 같은 버튼(닫기 = 이번 방문 · ‘오늘 하루 안보기’ = 오늘 하루) — 색만 두잉고(검정 · 빨강).
+   *  마스터 › DOOGO CLASS › VOD 전시 · 쿠폰 · 설정 › ‘두잉고 팝업’에서 켜고 끄고 · 문구 · 끝나는 날 (저장: meta.vod.dgPopup).
+   *  처음엔 켜져 있어요 — 마스터가 끄기 전까지(dgPopup.on === false 면 꺼짐). 주소 ?pop=1 = 미리보기 */
+  const DG_POP_DEF = { on: true, eyebrow: "두잉고 첫 런칭 안내", title: "두잉고가\n첫 런칭했습니다!", body: "강사님 이름으로 운영하는\n강의 플랫폼, 지금 만나 보세요.", btn: "두잉고 둘러보기", img: "assets/brand/dg-icon-512.png", imgAlt: "두잉고", to: "" };
+  const POPS = {
+    store: { key: "popup", def: POP_DEF, today: "dc_pop_until", session: "dc_pop_x", onDef: false },
+    dg: { key: "dgPopup", def: DG_POP_DEF, today: "dg_pop_until", session: "dg_pop_x", onDef: true }
+  };
+  let popKind = "store"; // 지금 떠 있는 팝업 (닫을 때 어느 쪽에 기억할지)
+  function popCfg(kind) {
+    const P = POPS[kind] || POPS.store, raw = V()[P.key], s = raw && typeof raw === "object" ? raw : {}, o = Object.assign({}, P.def);
+    Object.keys(s).forEach((k) => { if (s[k] !== "" && s[k] != null) o[k] = s[k]; });
+    o.on = P.onDef ? s.on !== false : !!s.on; o.to = s.to || ""; if (s.noImg) o.img = ""; return o;
+  }
   const popLive = (c) => !!c.on && (!c.to || today() <= c.to);
-  function popHidden() { try { if (sessionStorage.getItem(POP_SESSION) === "1") return true; const u = localStorage.getItem(POP_TODAY) || ""; return !!u && today() <= u; } catch (e) { return false; } }
+  function popHidden(kind) { const P = POPS[kind] || POPS.store; try { if (sessionStorage.getItem(P.session) === "1") return true; const u = localStorage.getItem(P.today) || ""; return !!u && today() <= u; } catch (e) { return false; } }
   function popClose(today1) {
-    try { sessionStorage.setItem(POP_SESSION, "1"); if (today1) localStorage.setItem(POP_TODAY, today()); } catch (e) { /* 저장 못 해도 닫기는 해요 */ }
+    const P = POPS[popKind] || POPS.store;
+    try { sessionStorage.setItem(P.session, "1"); if (today1) localStorage.setItem(P.today, today()); } catch (e) { /* 저장 못 해도 닫기는 해요 */ }
     const r = document.getElementById("vd-pop-root"); if (r) r.innerHTML = "";
     document.documentElement.classList.remove("vd-pop-open");
   }
-  function popHtml(c) {
+  function popHtml(c, kind) {
     const lines = (s) => esc(s || "").replace(/\n/g, "<br>");
-    return '<div class="vd-pop-bg" data-pop="bg"><div class="vd-pop-wrap" role="dialog" aria-modal="true" aria-labelledby="vd-pop-t" tabindex="-1"><div class="vd-pop">' +
+    return '<div class="vd-pop-bg" data-pop="bg"><div class="vd-pop-wrap" role="dialog" aria-modal="true" aria-labelledby="vd-pop-t" tabindex="-1"><div class="vd-pop' + (kind === "dg" ? " vd-pop-dg" : "") + '">' +
       '<button type="button" class="vd-pop-x" data-pop="x" aria-label="닫기">' + icon("x", "sm") + "</button>" +
       (c.eyebrow ? '<p class="vd-pop-ey">' + lines(c.eyebrow) + "</p>" : "") + '<h2 class="vd-pop-t" id="vd-pop-t">' + lines(c.title) + "</h2>" + (c.body ? '<p class="vd-pop-b">' + lines(c.body) + "</p>" : "") +
       '<button type="button" class="vd-pop-cta" data-pop="x">' + esc(c.btn || "확인") + "</button>" +
       (c.img ? '<img class="vd-pop-img" src="' + esc(c.img) + '" alt="' + esc(c.imgAlt || "") + '" draggable="false">' : "") + "</div>" +
-      '<button type="button" class="vd-pop-today" data-pop="today">오늘 그만 보기</button></div></div>';
+      '<button type="button" class="vd-pop-today" data-pop="today">오늘 하루 안보기</button></div></div>';
   }
-  /** 화면을 그린 뒤마다 불러요 (예전 render · React 스토어 틀) — 떠야 하면 한 번 띄워요 */
-  function popCheck() {
-    if (document.body.dataset.mode !== "vod") return; // 스토어 쪽만 (예전 화면 · React 화면 둘 다 body[data-mode="vod"])
-    const r = route(), a = r.path[0] || "", force = r.qs.get("pop") === "1", c = popCfg();
+  /** 화면을 그린 뒤마다 불러요 (예전 render · React 스토어 틀 · 두잉고 home.js render("dg")) — 떠야 하면 한 번 띄워요 */
+  function popCheck(kind) {
+    kind = kind === "dg" ? "dg" : "store";
+    const r = route(), force = r.qs.get("pop") === "1";
+    if (kind === "store") {
+      if (document.body.dataset.mode !== "vod") return; // 스토어 쪽만 (예전 화면 · React 화면 둘 다 body[data-mode="vod"])
+      if (!force && POP_PAGES.indexOf(r.path[0] || "") < 0) return;
+    } else {
+      // 두잉고 소개 첫 화면만 (사용법 영상 · 입점 문의 팝업이 열린 주소는 빼요)
+      if (document.body.dataset.mode !== "home") return;
+      const h = window.ROUTE ? ROUTE.hash : location.hash;
+      if (/^#\/(doinggo\/guide|partner)/.test(h)) return;
+    }
+    const c = popCfg(kind);
     let root = document.getElementById("vd-pop-root");
     if (root && root.firstChild) return; // 이미 떠 있어요
-    if (!force && (!popLive(c) || POP_PAGES.indexOf(a) < 0 || popHidden())) return;
+    if (!force && (!popLive(c) || popHidden(kind))) return;
     if (!root) { root = document.createElement("div"); root.id = "vd-pop-root"; document.body.appendChild(root); }
-    root.innerHTML = popHtml(c);
+    popKind = kind;
+    root.innerHTML = popHtml(c, kind);
     document.documentElement.classList.add("vd-pop-open");
     root.querySelectorAll("[data-pop]").forEach((b) => b.addEventListener("click", (e) => { const k = b.dataset.pop; if (k === "bg" && e.target !== b) return; e.preventDefault(); popClose(k === "today"); }));
     const wrap = root.querySelector(".vd-pop-wrap"); if (wrap) try { wrap.focus({ preventScroll: true }); } catch (e) { /* 초점은 없어도 돼요 */ } // 대화창 자체에 초점 (버튼에 주면 처음부터 파란 테두리가 보여요)
@@ -1480,7 +1506,7 @@
       '<i class="vd-art-go" aria-hidden="true">' + icon("arrowUpRight", "xs") + "</i></span>";
   }
 
-  window.VOD = { popCheck, popCfg, POP_DEF, storeAs, STORE_AS, BANKS, bankName, acctFields, acctRead, extPh, phOf, RATE_KEYS, rateAt, rateDef, rateKeyOf, rateKeyOfP, keyOfOrder, shareVal, TAX_MODES, taxMode, PG_FEE_DEF, payKeyOf, pgRate, pgFeeOf, settleFeePct, settleFeeOf, insBase, RS_DEF, rsRules, rsRateOf, rsCode, rsProduct, rsOf, rsUrl, rsFor, buyersOf, vodOrdersOf, vodAccess, findBuyer, enterDg, dgOpen, dgCard, pctDone, prog, last4, V, save, CATS, TYPE, cats, catOf, typeOf, isEvent, products, product, priceOf, pctOf, monthOf, lessons, totalMin, durTxt, reviewsOf, ratingOf, paidOrders, soldOf, seatsLeft, shareOf, accessTxt, metaOf, fmtEvent, thumbArt, insPhoto, owns, bankInfo, seed, nickOf, likeCount, pledgesOf, couponOf, couponTxt, couponCond, ACC, TOPICS };
+  window.VOD = { popCheck, popCfg, POP_DEF, DG_POP_DEF,storeAs, STORE_AS, BANKS, bankName, acctFields, acctRead, extPh, phOf, RATE_KEYS, rateAt, rateDef, rateKeyOf, rateKeyOfP, keyOfOrder, shareVal, TAX_MODES, taxMode, PG_FEE_DEF, payKeyOf, pgRate, pgFeeOf, settleFeePct, settleFeeOf, insBase, RS_DEF, rsRules, rsRateOf, rsCode, rsProduct, rsOf, rsUrl, rsFor, buyersOf, vodOrdersOf, vodAccess, findBuyer, enterDg, dgOpen, dgCard, pctDone, prog, last4, V, save, CATS, TYPE, cats, catOf, typeOf, isEvent, products, product, priceOf, pctOf, monthOf, lessons, totalMin, durTxt, reviewsOf, ratingOf, paidOrders, soldOf, seatsLeft, shareOf, accessTxt, metaOf, fmtEvent, thumbArt, insPhoto, owns, bankInfo, seed, nickOf, likeCount, pledgesOf, couponOf, couponTxt, couponCond, ACC, TOPICS };
 
   /* ================= 두잉고 강의 묶음 (전체 클래스) ================= */
   // 무료강의 = 무료 VOD + 두잉고 강사 무료 LIVE(#/free) · 프리미엄강의 = LIVE · 오프라인 상품 + 두잉고 기수 강의(#/p) · VOD강의 = 유료 VOD · 전자책

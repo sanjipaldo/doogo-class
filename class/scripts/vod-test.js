@@ -4640,9 +4640,9 @@ const hookDeposit = (oid, secret) => hook({ createdAt: new Date().toISOString(),
     // 눈 내리기: 시즌일 때만 · body 끝(#root 밖)에 캔버스 + 단추 · 고른 값 기억(dc-snow) · 움직임 줄이기면 처음엔 꺼짐 · 스토어 화면에서만 · 숨겨진 창이면 멈춤
     const sn = src.slice(src.indexOf("if (SEASON === \"xmas\") (function snow()"), src.indexOf("/* ================= 데이터 ================= */"));
     ok(sn.length > 500 && /document\.body\.appendChild\(cv\); document\.body\.appendChild\(btn\)/.test(sn) && !/querySelector\("#root|getElementById\("root"\)/.test(sn) &&
-      /const KEY = "dc-snow"/.test(sn) && /querySelector\("\.vd-top"\)/.test(sn) && /document\.hidden/.test(sn) &&
+      /const KEY = "dc-snow"/.test(sn) && /querySelector\("\.vd-top, \.hm-top"\)/.test(sn) && /document\.hidden/.test(sn) &&
       /aria-pressed/.test(sn) && /pointer-events|aria-hidden", "true"/.test(sn),
-      "눈 내리기: 시즌일 때만 · #root 밖 body 끝 캔버스 + ‘눈 내리기 ON/OFF’ 단추(aria-pressed) · 스토어 화면에서만 · 창이 숨으면 멈춤");
+      "눈 내리기: 시즌일 때만 · #root 밖 body 끝 캔버스 + ‘눈 내리기 ON/OFF’ 단추(aria-pressed) · 스토어 · 두잉고 소개 화면에서만 · 창이 숨으면 멈춤");
     // 처음 들어오면 무조건 ON (같은 날 대표님 요청): 움직임 줄이기 설정을 보지 않고 · OFF 는 이번 방문(sessionStorage)만 · 예전 localStorage OFF 는 지움 · 그림이 다 받아지기 전(DOMContentLoaded)에 시작
     const isOnSrc = (sn.match(/const isOn = [^;]+;/) || [""])[0];
     ok(!/prefers-reduced-motion/.test(sn) && isOnSrc === 'const isOn = () => ss.get(KEY) !== "off";' && /ls\.set\(KEY, null\)/.test(sn) && !/ls\.set\(KEY, isOn/.test(sn) &&
@@ -4658,6 +4658,29 @@ const hookDeposit = (oid, secret) => hook({ createdAt: new Date().toISOString(),
       // 처음 들어오면 뜨는 안내 팝업(.vd-pop-bg) 위에서도 눈이 보이게 — 캔버스 z 가 팝업보다 높아요
       +((blk.match(/\.xm-snow \{[^}]*z-index: (\d+)/) || [])[1] || 0) > +((css.match(/\.vd-pop-bg \{[^}]*z-index: (\d+)/) || [])[1] || 999),
       "CSS: 전구 줄 · 배너 흰 눈 띠 · 배너 CSS 눈 뺌 · 3D 그림 " + imgs.length + "개 파일 있음 · 캔버스 누르기 안 막음 · 인쇄 숨김 · 구매 바 위로 단추 올림");
+  }
+
+  {
+    console.log("93) 두잉고 첫 런칭 팝업 · 오늘 하루 안보기 · 두잉고 소개 연말 꾸밈 (2026-11-30)");
+    const src = fs.readFileSync(path.join(ROOT, "vod.js"), "utf8"), css = fs.readFileSync(path.join(ROOT, "vod.css"), "utf8");
+    const home = fs.readFileSync(path.join(ROOT, "home.js"), "utf8"), adm = fs.readFileSync(path.join(ROOT, "admin.js"), "utf8"), e2e = fs.readFileSync(path.join(ROOT, "scripts/e2e/lib.js"), "utf8");
+    // 팝업 두 개: 스토어(기본 꺼짐 · 마스터가 켬) · 두잉고(기본 켜짐) — 따로 기억(오늘 하루 · 이번 방문)
+    const pops = src.slice(src.indexOf("const POPS = {"), src.indexOf("let popKind"));
+    ok(/store: \{ key: "popup", def: POP_DEF, today: "dc_pop_until", session: "dc_pop_x", onDef: false \}/.test(pops) &&
+      /dg: \{ key: "dgPopup", def: DG_POP_DEF, today: "dg_pop_until", session: "dg_pop_x", onDef: true \}/.test(pops) &&
+      /const DG_POP_DEF = \{[^}]*title: "두잉고가\\n첫 런칭했습니다!"/.test(src) && /img: "assets\/brand\/dg-icon-512\.png"/.test(src) && fs.existsSync(path.join(ROOT, "assets/brand/dg-icon-512.png")),
+      "팝업 두 개: 스토어(기본 꺼짐) · 두잉고(기본 켜짐 · ‘두잉고가 첫 런칭했습니다!’ · 두잉고 아이콘 그림) — 오늘 하루 · 이번 방문을 따로 기억");
+    ok(/class="vd-pop-today" data-pop="today">오늘 하루 안보기<\/button>/.test(src) && !/오늘 그만 보기<\/button>/.test(src) &&
+      /document\.body\.dataset\.mode !== "home"/.test(src) && /window\.VOD\.popCheck\("dg"\)/.test(home) &&
+      /\.vd-pop\.vd-pop-dg \{/.test(css) && /dg_pop_until/.test(e2e),
+      "‘오늘 하루 안보기’ 단추 (두 팝업 모두) · 두잉고 팝업은 두잉고 소개(body[data-mode=home])에서만 · 두잉고 색 · 자동 시험은 미리 닫아 둠");
+    ok(/function dgPopCard\(v\)/.test(adm) && /case "vda-dgpop-on":/.test(adm) && /"vda-dgpop-form": saveDgPop/.test(adm) && /v\.dgPopup = /.test(adm),
+      "마스터 › VOD 전시: ‘두잉고 팝업’ 카드 (켜기/끄기 스위치 · 글 · 그림 · 버튼 주소 고치기)");
+    // 두잉고 소개 연말 꾸밈: 로고 모자 · 강사 카드 배지 모자 · 섹션 아이콘 눈 · 기능 그림 옆 선물 · 마지막 안내 눈사람 · 휴대폰 아래 바 위로 단추
+    const blk = css.slice(css.indexOf("/* ===== 연말 시즌 (2026-11-30"));
+    ok(/\.dc-xmas \.hm-logo::before/.test(blk) && /\.dc-xmas \.hm-tc-tag::before/.test(blk) && /\.dc-xmas \.hm-shead-ic::before/.test(blk) &&
+      /\.dc-xmas \.hm-frow-art::after/.test(blk) && /\.dc-xmas \.hm-final-copy::after/.test(blk) && /body:has\(\.bw-dock\.on\) \.xm-snowbtn/.test(blk),
+      "두잉고 소개 연말 꾸밈: 로고 · 강사 배지 산타 모자 · 섹션 아이콘 눈 · 기능 그림 선물 · 마지막 안내 눈사람 · 휴대폰 아래 바 위로 눈 단추");
   }
   console.log("\n결과: " + pass + "개 통과 · " + failN + "개 실패");
   fs.rmSync(TMP, { recursive: true, force: true });

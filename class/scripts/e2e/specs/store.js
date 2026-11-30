@@ -203,6 +203,43 @@ module.exports = {
       const s1 = await sw(), s2 = await sw();
       await run.check(s1.before === "true" && s1.after === "false" && !s1.shown && s2.after === "true" && s2.shown,
         "마스터 › VOD 전시 · 쿠폰 · 설정 › ‘스토어 팝업’ 스위치: 끄면 스토어에 안 뜨고 다시 켜면 떠요", { s1, s2 }, adm);
+      // 9-2) 두잉고 첫 런칭 팝업 (2026-11-30 · 스토어 팝업과 같은 모양 · 기본 켜짐): /doinggo 에 뜨고 · ‘오늘 하루 안보기’ = 오늘 하루 안 뜸 ·
+      //      스토어(/vod)엔 안 뜸 · 마스터 ‘두잉고 팝업’ 스위치를 끄면 안 뜨고 다시 켜면 떠요
+      const dg = {};
+      {
+        const pub = await L.newPage(browser, { pop: true }); run.watch(pub, "두잉고 팝업");
+        await L.open(pub, base, "/vod"); await pub.waitForTimeout(900);
+        dg.store = await pub.evaluate(() => !!document.querySelector("#vd-pop-root .vd-pop-dg"));
+        await pub.evaluate(() => sessionStorage.setItem("dc_pop_x", "1"));
+        await L.open(pub, base, "/doinggo"); await pub.waitForTimeout(900);
+        dg.first = await has(pub); dg.dgCls = await pub.evaluate(() => !!document.querySelector("#vd-pop-root .vd-pop-dg"));
+        if (dg.first) { await pub.click("#vd-pop-root .vd-pop-x"); await pub.waitForTimeout(250); }
+        dg.closed = !(await has(pub));
+        await pub.reload(); await L.ready(pub); await pub.waitForTimeout(900);
+        dg.sameVisit = !!(await has(pub));
+        await pub.evaluate(() => sessionStorage.removeItem("dg_pop_x")); await pub.reload(); await L.ready(pub); await pub.waitForTimeout(900);
+        if (await has(pub)) { await pub.click("#vd-pop-root .vd-pop-today"); await pub.waitForTimeout(250); }
+        dg.until = await pub.evaluate(() => localStorage.getItem("dg_pop_until") || "");
+        await pub.evaluate(() => sessionStorage.removeItem("dg_pop_x")); await pub.reload(); await L.ready(pub); await pub.waitForTimeout(900);
+        dg.todayOff = !(await has(pub));
+        await pub.context().close();
+      }
+      await run.check(!dg.store && !!dg.first && /첫 런칭/.test(dg.first.t) && dg.first.today && dg.first.lock && dg.dgCls && dg.closed && !dg.sameVisit && /^\d{4}-\d{2}-\d{2}$/.test(dg.until) && dg.until < "9999" && dg.todayOff,
+        "두잉고 팝업: /doinggo 에 ‘두잉고가 첫 런칭했습니다!’ (오늘 하루 안보기) · X = 이번 방문 동안 안 뜸 · ‘오늘 하루 안보기’ = 오늘 하루 안 뜸 · 스토어엔 안 뜸", dg);
+      const dsw = async () => {
+        await L.open(adm, base, "/center/master/vod-display"); await adm.waitForTimeout(500);
+        const b = await adm.$('.vda-dgpop [data-action="vda-dgpop-on"]'), before = b ? await b.getAttribute("aria-checked") : "";
+        if (b) await b.click();
+        await adm.waitForTimeout(400); await L.flushed(adm); await L.sleep(1800);
+        const after = await adm.$eval('.vda-dgpop [data-action="vda-dgpop-on"]', (x) => x.getAttribute("aria-checked")).catch(() => "");
+        const pub = await L.newPage(browser, { pop: true }); run.watch(pub, "두잉고 팝업 스위치");
+        await L.open(pub, base, "/doinggo"); await pub.waitForTimeout(900);
+        const shown = !!(await pub.$("#vd-pop-root .vd-pop-dg")); await pub.context().close();
+        return { before, after, shown };
+      };
+      const d1 = await dsw(), d2 = await dsw();
+      await run.check(d1.before === "true" && d1.after === "false" && !d1.shown && d2.after === "true" && d2.shown,
+        "마스터 › VOD 전시 · 쿠폰 · 설정 › ‘두잉고 팝업’ 스위치: 끄면 /doinggo 에 안 뜨고 다시 켜면 떠요", { d1, d2 }, adm);
     }
     // 10) 회원 탈퇴 (2026-11-24 · 카카오로 1초 가입한 회원도 스스로): 회원 정보 수정 아래 ‘회원 탈퇴’ → 탈퇴 화면(남는 것 · 지워지는 것) →
     //     동의 없이 → 빨간 안내 · 비밀번호 틀림 → 서버 안내 · 맞으면 탈퇴 → 로그아웃 · 스토어 첫 화면 · 같은 이메일로 다시 로그인 안 됨 → 마스터 회원 목록에 ‘탈퇴 · 이유’ (예전 화면 = React)

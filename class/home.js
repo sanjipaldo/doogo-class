@@ -765,6 +765,8 @@
     bwStage();
     if (/^#\/partner/.test(ROUTE.hash)) openApply();
     if (pendingScroll) { const id = pendingScroll; pendingScroll = ""; setTimeout(() => scrollToId(id), 60); }
+    // 두잉고 첫 런칭 팝업 (2026-11-30 · vod.js popCheck("dg") — 두고클래스 팝업과 같은 모양 · ‘오늘 하루 안보기’)
+    if (window.VOD && window.VOD.popCheck) window.VOD.popCheck("dg");
   }
   function mount() { root.innerHTML = ""; render(); window.scrollTo(0, 0); }
 

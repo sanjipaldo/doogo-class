@@ -5186,7 +5186,7 @@
     const fld = (id, label, inner) => '<div class="a-field"><label for="' + id + '">' + label + "</label>" + inner + "</div>";
     return '<section class="a-card vda-pop"><div class="a-card-head"><h2>스토어 팝업</h2>' + st +
       '<button type="button" class="a-switch vda-ml' + (on ? " on" : "") + '" data-action="vda-pop-on" role="switch" aria-checked="' + on + '" aria-label="스토어 팝업 켜기"><i></i></button>' + vdStoreBtn("#/vod?pop=1", "팝업 미리보기") + "</div>" +
-      '<p class="a-muted p-small">스토어(홈 · 클래스 목록 · 상세 · 검색 · 강사진 · 소개)에 처음 들어오면 가운데에 떠요. 닫기를 누르면 이번 방문 동안, ‘오늘 그만 보기’를 누르면 오늘 하루 안 떠요. 결제 · 로그인 · 마이페이지에는 안 떠요.</p>' +
+      '<p class="a-muted p-small">스토어(홈 · 클래스 목록 · 상세 · 검색 · 강사진 · 소개)에 처음 들어오면 가운데에 떠요. 닫기를 누르면 이번 방문 동안, ‘오늘 하루 안보기’를 누르면 오늘 하루 안 떠요. 결제 · 로그인 · 마이페이지에는 안 떠요.</p>' +
       '<form id="vda-pop-form" class="a-form" novalidate><div class="a-grid-2">' +
         fld("vp-eyebrow", "작은 머리말", '<input class="a-input" id="vp-eyebrow" name="eyebrow" maxlength="30" value="' + esc(s.eyebrow || "") + '" placeholder="' + esc(X.POP_DEF.eyebrow) + '">') +
         fld("vp-btn", "버튼 글자 <small>(누르면 팝업이 닫혀요)</small>", '<input class="a-input" id="vp-btn" name="btn" maxlength="16" value="' + esc(s.btn || "") + '" placeholder="' + esc(X.POP_DEF.btn) + '">') +
@@ -5194,12 +5194,34 @@
         fld("vp-body", "설명 <small>(줄바꿈 그대로)</small>", '<textarea class="a-input" id="vp-body" name="body" rows="3" maxlength="120" placeholder="' + esc(X.POP_DEF.body) + '">' + esc(s.body || "") + "</textarea>") +
         fld("vp-to", "노출 마지막 날 <small>(비우면 끌 때까지)</small>", '<input class="a-input" type="date" id="vp-to" name="to" value="' + esc(s.to || "") + '">') +
         '<div class="a-field"><span class="a-label">오른쪽 아래 이미지</span><label class="a-check"><input type="checkbox" name="img"' + (s.noImg ? "" : " checked") + "><span>토스페이먼츠 이미지 보이기</span></label></div>" +
-      '</div><p class="a-muted p-small">칸을 비우면 흐린 글자(기본 문구)로 떠요.</p><div class="a-form-actions"><button class="a-btn a-btn-primary" type="submit">팝업 문구 저장</button></div></form></section>';
+      '</div><p class="a-muted p-small">칸을 비우면 흐린 글자(기본 문구)로 떠요.</p><div class="a-form-actions"><button class="a-btn a-btn-primary" type="submit">팝업 문구 저장</button></div></form></section>' + dgPopCard(v);
+  }
+  /* 두잉고 팝업 (2026-11-30 · ‘두잉고 첫 런칭’) — 두잉고 소개 화면(/doinggo)에 처음 들어오면 한 번 (저장: meta.vod.dgPopup · 처음엔 켜짐) */
+  function dgPopCard(v) {
+    const X = VX(), D = X.DG_POP_DEF || {}, c = X.popCfg("dg"), s = v.dgPopup || {}, on = !!c.on, over = !!(on && c.to && todayStr() > c.to);
+    const st = !on ? pill("꺼짐 · 두잉고에 안 떠요", "mute") : over ? pill("노출 기간이 끝났어요 · 안 떠요", "warn") : pill("켜짐 · 두잉고에 떠요", "ok");
+    const fld = (id, label, inner) => '<div class="a-field"><label for="' + id + '">' + label + "</label>" + inner + "</div>";
+    return '<section class="a-card vda-pop vda-dgpop"><div class="a-card-head"><h2>두잉고 팝업</h2>' + st +
+      '<button type="button" class="a-switch vda-ml' + (on ? " on" : "") + '" data-action="vda-dgpop-on" role="switch" aria-checked="' + on + '" aria-label="두잉고 팝업 켜기"><i></i></button><a class="a-btn a-btn-ghost a-btn-sm" href="/doinggo?pop=1" target="_blank" rel="noopener">팝업 미리보기</a></div>' +
+      '<p class="a-muted p-small">두잉고 소개 화면(/doinggo)에 처음 들어오면 가운데에 떠요. 닫기를 누르면 이번 방문 동안, ‘오늘 하루 안보기’를 누르면 오늘 하루 안 떠요. 사용법 영상 · 입점 문의 화면에는 안 떠요.</p>' +
+      '<form id="vda-dgpop-form" class="a-form" novalidate><div class="a-grid-2">' +
+        fld("vdp-eyebrow", "작은 머리말", '<input class="a-input" id="vdp-eyebrow" name="eyebrow" maxlength="30" value="' + esc(s.eyebrow || "") + '" placeholder="' + esc(D.eyebrow || "") + '">') +
+        fld("vdp-btn", "버튼 글자 <small>(누르면 팝업이 닫혀요)</small>", '<input class="a-input" id="vdp-btn" name="btn" maxlength="16" value="' + esc(s.btn || "") + '" placeholder="' + esc(D.btn || "") + '">') +
+        fld("vdp-title", "큰 제목 <small>(줄바꿈 그대로)</small>", '<textarea class="a-input" id="vdp-title" name="title" rows="2" maxlength="60" placeholder="' + esc(D.title || "") + '">' + esc(s.title || "") + "</textarea>") +
+        fld("vdp-body", "설명 <small>(줄바꿈 그대로)</small>", '<textarea class="a-input" id="vdp-body" name="body" rows="3" maxlength="120" placeholder="' + esc(D.body || "") + '">' + esc(s.body || "") + "</textarea>") +
+        fld("vdp-to", "노출 마지막 날 <small>(비우면 끌 때까지)</small>", '<input class="a-input" type="date" id="vdp-to" name="to" value="' + esc(s.to || "") + '">') +
+        '<div class="a-field"><span class="a-label">오른쪽 아래 이미지</span><label class="a-check"><input type="checkbox" name="img"' + (s.noImg ? "" : " checked") + "><span>두잉고 로고 이미지 보이기</span></label></div>" +
+      '</div><p class="a-muted p-small">칸을 비우면 흐린 글자(기본 문구)로 떠요.</p><div class="a-form-actions"><button class="a-btn a-btn-primary" type="submit">두잉고 팝업 문구 저장</button></div></form></section>';
   }
   function saveVodPop(f) {
     const v = VD(), val = (k) => (f[k] ? f[k].value.replace(/\r/g, "").trim() : "");
     v.popup = Object.assign({}, v.popup || {}, { eyebrow: val("eyebrow"), title: val("title"), body: val("body"), btn: val("btn"), to: val("to"), noImg: !f.img.checked });
     commit("팝업 문구를 저장했어요." + (v.popup.on ? "" : " (지금은 꺼져 있어요)"));
+  }
+  function saveDgPop(f) {
+    const v = VD(), val = (k) => (f[k] ? f[k].value.replace(/\r/g, "").trim() : "");
+    v.dgPopup = Object.assign({}, v.dgPopup || {}, { eyebrow: val("eyebrow"), title: val("title"), body: val("body"), btn: val("btn"), to: val("to"), noImg: !f.img.checked });
+    commit("두잉고 팝업 문구를 저장했어요." + (VX().popCfg("dg").on ? "" : " (지금은 꺼져 있어요)"));
   }
   function pageMasterVodDisplay() {
     const v = VD(), s = v.settings, b = DB.billingInfo ? DB.billingInfo() : {};
@@ -6445,6 +6467,7 @@
       case "vda-rv-hide": { const r = v.reviews.find((x) => x.id === d.id); if (!r) break; r.hidden = !r.hidden; commit(r.hidden ? "후기를 숨겼어요. 스토어에 안 보여요." : "후기를 다시 보이게 했어요."); break; }
       case "vda-ban-add": vdBanForm(null); break;
       case "vda-tile-add": vtSync(); v.tiles.push({ id: DB.uid("vt"), key: "", label: "새 아이콘", href: "#/vod/c/all", img: "", badge: "", on: true }); commit("아이콘을 추가했어요. 이름 · 링크를 채워 주세요."); break;
+      case "vda-dgpop-on": { const v = VD(), was = VX().popCfg("dg").on; v.dgPopup = Object.assign({}, v.dgPopup || {}, { on: !was }); commit(!was ? "두잉고 팝업을 켰어요." : "두잉고 팝업을 껐어요."); break; }
       case "vda-pop-on": { const v = VD(); v.popup = Object.assign({}, v.popup || {}); v.popup.on = !v.popup.on; commit(v.popup.on ? "스토어 팝업을 켰어요." : "스토어 팝업을 껐어요."); break; }
       case "vda-biz": { const v = VD(); v.biz = Object.assign({}, VX().BIZ_DEF, v.biz || {}); v.biz[d.k] = !v.biz[d.k]; commit(BIZ_NAME[d.k] + (v.biz[d.k] ? " 판매 영역을 켰어요." : " 판매 영역을 껐어요.")); break; }
       case "vda-rail-on": { const rs = railSync(), r = rs.find((x) => x.k === d.k); if (!r) break; r.on = !r.on; commit(r.on ? "‘" + hmName(r) + "’ 섹션을 보이게 했어요." : "‘" + hmName(r) + "’ 섹션을 숨겼어요."); break; }
@@ -9347,7 +9370,7 @@
       render(); toast("입금 계좌 · 부가세 설정을 저장했어요.");
       return;
     }
-    const forms = { "vda-shipbulk-form": saveShipBulk, "bo-no-form": saveBoNo, "fin-fee-form": saveFinFee, "vda-form": saveVodClass, "vu-form": saveVodUpd, "vda-ban-form": saveVodBanner, "vda-pop-form": saveVodPop, "q-edit-form": saveQEdit, "vda-tile-form": saveVodTiles, "vda-rails-form": saveVodRails, "vda-cat-form": saveVodCats, "vda-topic-form": saveVodTopics, "vda-set-form": saveVodSettings, "vp-copy-form": saveVpCopy, "vda-rate-form": saveVodRate, "vda-tax-form": saveVodTax, "vda-ad-form": saveVodAd, "vs-prof-form": saveVsProfile, "vda-ref-form": saveVodRefund, "vs-inv-form": saveVsInvoice, "vda-cp-form": saveVodCoupon, "vda-iq-form": saveVodAnswer, "aff-lead-form": saveAffLead, "an-form": saveAffNotice, "sla-form": saveSla, "ct-form": saveContract, "st-form": saveStaff, "aff-form": saveAff, "aff-set-form": saveAffSet, "aff-pw-form": saveAffPw, "aff-bank-form": saveAffBank, "bill-form": saveBillForm, "pay-form": saveBillStep, "inv-form": saveBillStep, "open-form": saveBillStep, "cur-form": saveCur, "a-login-form": doLogin, "student-form": saveStudent, "plan-form": savePlan, "coll-form": saveItem, "brand-form": saveBrand, "ins-form": saveIns, "ext-link-form": saveLinkExt, "vins-form": saveVodIns, "vins-edit-form": saveVinsEdit, "trk-apply-form": saveTrackApply, "menu-item-form": saveMenuItem, "page-form": savePage, "libnote-form": saveLibNote, "libcat-form": saveLibCat, "coach-form": saveCoach };
+    const forms = { "vda-shipbulk-form": saveShipBulk, "bo-no-form": saveBoNo, "fin-fee-form": saveFinFee, "vda-form": saveVodClass, "vu-form": saveVodUpd, "vda-ban-form": saveVodBanner, "vda-pop-form": saveVodPop, "vda-dgpop-form": saveDgPop,"q-edit-form": saveQEdit, "vda-tile-form": saveVodTiles, "vda-rails-form": saveVodRails, "vda-cat-form": saveVodCats, "vda-topic-form": saveVodTopics, "vda-set-form": saveVodSettings, "vp-copy-form": saveVpCopy, "vda-rate-form": saveVodRate, "vda-tax-form": saveVodTax, "vda-ad-form": saveVodAd, "vs-prof-form": saveVsProfile, "vda-ref-form": saveVodRefund, "vs-inv-form": saveVsInvoice, "vda-cp-form": saveVodCoupon, "vda-iq-form": saveVodAnswer, "aff-lead-form": saveAffLead, "an-form": saveAffNotice, "sla-form": saveSla, "ct-form": saveContract, "st-form": saveStaff, "aff-form": saveAff, "aff-set-form": saveAffSet, "aff-pw-form": saveAffPw, "aff-bank-form": saveAffBank, "bill-form": saveBillForm, "pay-form": saveBillStep, "inv-form": saveBillStep, "open-form": saveBillStep, "cur-form": saveCur, "a-login-form": doLogin, "student-form": saveStudent, "plan-form": savePlan, "coll-form": saveItem, "brand-form": saveBrand, "ins-form": saveIns, "ext-link-form": saveLinkExt, "vins-form": saveVodIns, "vins-edit-form": saveVinsEdit, "trk-apply-form": saveTrackApply, "menu-item-form": saveMenuItem, "page-form": savePage, "libnote-form": saveLibNote, "libcat-form": saveLibCat, "coach-form": saveCoach };
     if (forms[f.id]) { e.preventDefault(); forms[f.id](f); return; }
     if (f.classList.contains("vda-price")) { e.preventDefault(); saveVodPrice(f); return; }
     if (f.classList.contains("a-q-form")) {
