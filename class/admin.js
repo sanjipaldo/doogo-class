@@ -3518,7 +3518,7 @@
         }).join("") + "</tbody></table></div>" : emptyBox("store", "강사 플랫폼이 없어요.")) + "</section>";
   }
   function pageMasterInstructors() {
-    return head("강사 플랫폼 관리", "LIVE 두잉고 강사는 ‘새 강사 플랫폼’(문대표 플랫폼 구성 · 기수 · 이용료), DOOGO CLASS VOD 강사는 ‘VOD 강사 등록’(계정만 · VOD 판매 정산)으로 만들어요. 강사는 이름 + 전화번호 뒷자리로 강사센터에 로그인하고, 잠긴 영역은 자물쇠를 눌러 신청해요(‘수정’에서 바로 열 수도 있어요).", dgSplitBtn((DB.data.instructors.find((i) => i.status === "active") || {}).id ? "room:" + DB.data.instructors.find((i) => i.status === "active").id : "home", "강의실 미리보기") + btn(icon("monitorPlay", "sm") + "VOD 강사 등록", "vins-add", "a-btn-outline") + btn(icon("plus", "sm") + "새 강사 플랫폼 (LIVE)", "ins-add", "a-btn-primary")) + insTable();
+    return head("강사 플랫폼 관리", "LIVE 두잉고 강사는 ‘새 강사 플랫폼’(문대표 플랫폼 구성 · 기수 · 이용료), DOOGO CLASS VOD 강사는 ‘VOD 강사 등록’(계정만 · VOD 판매 정산)으로 만들어요. 강사는 이름 + 전화번호 뒷자리로 강사센터에 로그인하고, 잠긴 영역은 자물쇠를 눌러 신청해요(‘수정’에서 바로 열 수도 있어요).", dgSplitBtn((DB.data.instructors.find((i) => i.status === "active") || {}).id ? "room:" + DB.data.instructors.find((i) => i.status === "active").id : "home", "강의실 미리보기") + btn(icon("monitorPlay", "sm") + "VOD 강사 등록", "vins-add", "a-btn-outline") + btn(icon("plus", "sm") + "새 강사 플랫폼 (LIVE)", "ins-add", "a-btn-primary")) + insTable() + dgOrderCard();
   }
   function pageMasterStudents() {
     const ins = DB.data.instructors;
@@ -5223,6 +5223,36 @@
     v.dgPopup = Object.assign({}, v.dgPopup || {}, { eyebrow: val("eyebrow"), title: val("title"), body: val("body"), btn: val("btn"), to: val("to"), noImg: !f.img.checked });
     commit("두잉고 팝업 문구를 저장했어요." + (VX().popCfg("dg").on ? "" : " (지금은 꺼져 있어요)"));
   }
+  /* 두잉고 소개 강사 카드 순서 (2026-11-30 · 대표님 ‘두잉고 카드 순서도 마스터에서 바꾸게’) — 마스터 › 강사 플랫폼 관리 아래 카드 (예전 화면 = React 같은 HTML)
+   *  · 줄은 vod.js VOD.dgLineup() — 두잉고 소개 화면과 같은 값(소개 목록 OFF 강사 빼고 · VOD 만 하는 강사 카드 포함)
+   *  · ‘맨 앞’ · ↑ · ↓ 를 누르면 바로 저장(meta.vod.dgOrder) · 숨긴 강사는 저장된 자리를 지켜요(다시 켜면 그 자리) · ‘기본 순서로’ = 저장한 순서 지우기 */
+  function dgOrderCard() {
+    const X = VX(), list = X && X.dgLineup ? X.dgLineup() : [], saved = Array.isArray(VD().dgOrder) && VD().dgOrder.length > 0;
+    const phOf = (e) => (e.live ? (((DB.content(e.k) || {}).brand || {}).photo || "") : X.phOf ? X.phOf(e.p) : "");
+    const mv = (k, to, ic, lab, dis) => '<button type="button" class="a-icon-btn" data-action="hk-dgord" data-k="' + esc(k) + '" data-to="' + to + '" aria-label="' + lab + '"' + (dis ? " disabled" : "") + ">" + icon(ic, "sm") + "</button>";
+    const row = (e, i) => { const ph = phOf(e);
+      return '<li class="hk-it"><span class="hk-no">' + (i + 1) + '</span><span class="hk-th hk-av">' + (ph ? '<img src="' + esc(ph) + '" alt="">' : esc((e.name || "?").slice(0, 1))) + '</span><span class="hk-tx"><b>' + esc(e.name || "") + "</b><small>" +
+        (e.live ? "두잉고 LIVE 강사" : "VOD 클래스 · " + esc((e.p && e.p.title) || "")) + "</small></span>" +
+        '<span class="hk-act"><button type="button" class="a-btn a-btn-ghost a-btn-sm hk-top" data-action="hk-dgord" data-k="' + esc(e.k) + '" data-to="0"' + (i === 0 ? " disabled" : "") + ">맨 앞</button>" +
+        mv(e.k, i - 1, "arrowUp", esc(e.name) + " 앞으로", i === 0) + mv(e.k, i + 1, "arrowDown", esc(e.name) + " 뒤로", i === list.length - 1) + "</span></li>"; };
+    return '<section class="a-card a-dgord"><div class="a-card-head"><h2>두잉고 소개 강사 카드 순서</h2><span class="a-muted">' + list.length + "명 · " + (saved ? "마스터가 정한 순서" : "기본 순서") + "</span>" +
+      '<a class="a-btn a-btn-ghost a-btn-sm vda-ml" href="/doinggo" target="_blank" rel="noopener">' + icon("eye", "sm") + "두잉고 소개에서 보기</a></div>" +
+      '<p class="a-muted p-small hk-note">두잉고 소개(/doinggo) ‘지금 두잉고로 강의하는 강사님’ 카드가 이 순서로 보여요. ‘맨 앞’ · 화살표를 누르면 바로 저장돼요. 새로 들어온 강사는 맨 뒤에 붙어요. 카드에서 빼려면 위 표에서 강사 ‘수정’ › ‘두잉고 소개 · 수강생 로그인 강사 목록에 보이기’를 꺼요. VOD 클래스 카드는 스토어에서 판매 중 · 오픈 예정인 클래스가 있을 때만 보여요.</p>' +
+      (list.length ? '<ol class="hk-items">' + list.map(row).join("") + "</ol>" : '<p class="hk-empty">두잉고 소개에 보일 강사가 없어요.</p>') +
+      (saved ? '<div class="a-form-actions"><button type="button" class="a-btn a-btn-ghost a-btn-sm" data-action="hk-dgord-reset">기본 순서로 (문대표 → 초이 → 나머지 LIVE → VOD 카드)</button></div>' : "") + "</section>";
+  }
+  /** 카드 k 를 보이는 줄의 to 번째 자리로 옮겨 저장 — 저장된 순서에만 있는 숨긴 강사(소개 목록 OFF 등)는 제자리를 지켜요 */
+  function dgReorder(k, to) {
+    const X = VX(), vis = X.dgLineup().map((e) => e.k), v = VD(), i = vis.indexOf(k);
+    if (i < 0 || !(to >= 0 && to < vis.length) || to === i) return false;
+    const full = (Array.isArray(v.dgOrder) ? v.dgOrder : []).filter((x, n, a) => typeof x === "string" && x && a.indexOf(x) === n);
+    vis.forEach((x) => { if (full.indexOf(x) < 0) full.push(x); }); // 저장 없이 보이던 강사는 지금 보이는 순서대로 뒤에 (지금 화면 = full 의 보이는 강사 순서)
+    const nv = vis.slice(); nv.splice(i, 1); nv.splice(to, 0, k);
+    const slots = full.map((x, n) => (vis.indexOf(x) >= 0 ? n : -1)).filter((n) => n >= 0); // 보이는 강사가 앉은 자리 — 그 자리에 새 순서를 차례로 앉혀요
+    slots.forEach((n, j) => { full[n] = nv[j]; });
+    v.dgOrder = full;
+    return true;
+  }
   function pageMasterVodDisplay() {
     const v = VD(), s = v.settings, b = DB.billingInfo ? DB.billingInfo() : {};
     const tv0 = v.topicVotes || {}, ts = (v.stat && v.stat.topics) || {}, tv = {}; (v.topics || []).forEach((t) => { tv[t] = (Number(tv0[t]) || 0) + (Number(ts[t]) || 0); });
@@ -6468,6 +6498,8 @@
       case "vda-ban-add": vdBanForm(null); break;
       case "vda-tile-add": vtSync(); v.tiles.push({ id: DB.uid("vt"), key: "", label: "새 아이콘", href: "#/vod/c/all", img: "", badge: "", on: true }); commit("아이콘을 추가했어요. 이름 · 링크를 채워 주세요."); break;
       case "vda-dgpop-on": { const v = VD(), was = VX().popCfg("dg").on; v.dgPopup = Object.assign({}, v.dgPopup || {}, { on: !was }); commit(!was ? "두잉고 팝업을 켰어요." : "두잉고 팝업을 껐어요."); break; }
+      case "hk-dgord": { const nm = (VX().dgLineup().find((x) => x.k === d.k) || {}).name || ""; if (dgReorder(d.k, Number(d.to))) commit(nm + " 카드 자리를 옮겼어요."); break; }
+      case "hk-dgord-reset": { if (!Array.isArray(v.dgOrder) || !v.dgOrder.length) break; if (!window.confirm("두잉고 소개 강사 카드를 기본 순서(문대표 → 초이 → 나머지 LIVE → VOD 카드)로 돌릴까요?\n지금 정한 순서는 지워져요.")) break; delete v.dgOrder; commit("기본 순서로 돌렸어요."); break; }
       case "vda-pop-on": { const v = VD(); v.popup = Object.assign({}, v.popup || {}); v.popup.on = !v.popup.on; commit(v.popup.on ? "스토어 팝업을 켰어요." : "스토어 팝업을 껐어요."); break; }
       case "vda-biz": { const v = VD(); v.biz = Object.assign({}, VX().BIZ_DEF, v.biz || {}); v.biz[d.k] = !v.biz[d.k]; commit(BIZ_NAME[d.k] + (v.biz[d.k] ? " 판매 영역을 켰어요." : " 판매 영역을 껐어요.")); break; }
       case "vda-rail-on": { const rs = railSync(), r = rs.find((x) => x.k === d.k); if (!r) break; r.on = !r.on; commit(r.on ? "‘" + hmName(r) + "’ 섹션을 보이게 했어요." : "‘" + hmName(r) + "’ 섹션을 숨겼어요."); break; }
@@ -9504,7 +9536,7 @@
     labelTables, ktInit, vdurFill, notifyBills, notifyPartnerMsgs, notifyPartnerSide,
     // 대시보드
     counts, studentProgressRows, allSubmissions, annFor, billBanner, newCohortBtn, levelBoard, progressTable, weekStrip, libDashCard, resPills, libCatAdmin, accessChip, lvBadge, levelOfStudent, reviewPill, revWho, revWhoName, revBulkBtns, cohortName, VD_APP, coachMenusCard, coachCore, coachMore, homeOf, coachCourse, schedCal,
-    vdShareStrip, vodAddonTodo, vdStoreBtn, vdPopCard, qThreadHtml, Q_PH, Q_PH_CO, vdThumb, vbName, vdPaidIn, vdSum, vdInsAmt, won, VD, VX, mdDow, COHORT_CLS, STU,
+    vdShareStrip, vodAddonTodo, vdStoreBtn, vdPopCard, dgOrderCard, qThreadHtml, Q_PH, Q_PH_CO, vdThumb, vbName, vdPaidIn, vdSum, vdInsAmt, won, VD, VX, mdDow, COHORT_CLS, STU,
     // 수강생 · 기수 · 과제 검수 · 1:1 요청 · 다음 기수 신청
     classText, planChips, billGuide, billCard,
     // 수강생 화면 콘텐츠 편집 (커리큘럼 · 과제 · 캘린더 · 공지 · FAQ · 가이드 · 체크리스트 · 상담 채널 …)

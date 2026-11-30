@@ -58,6 +58,8 @@ export function MasterInstructors() {
     <Head title="강사 플랫폼 관리" sub="LIVE 두잉고 강사는 ‘새 강사 플랫폼’(문대표 플랫폼 구성 · 기수 · 이용료), DOOGO CLASS VOD 강사는 ‘VOD 강사 등록’(계정만 · VOD 판매 정산)으로 만들어요. 강사는 이름 + 전화번호 뒷자리로 강사센터에 로그인하고, 잠긴 영역은 자물쇠를 눌러 신청해요(‘수정’에서 바로 열 수도 있어요)."
       right={<><Isl html={A.dgSplitBtn(act && act.id ? "room:" + act.id : "home", "강의실 미리보기")} /><Btn action="vins-add" cls="a-btn-outline"><Icon n="monitorPlay" c="sm" />VOD 강사 등록</Btn><Btn action="ins-add" cls="a-btn-primary"><Icon n="plus" c="sm" />새 강사 플랫폼 (LIVE)</Btn></>} />
     <InsTable />
+    {/* 두잉고 소개 강사 카드 순서 (2026-11-30) — 예전 admin.js dgOrderCard 그대로 · 누르기는 예전 admin.js 이벤트(hk-dgord)가 받아요 */}
+    <Isl html={A.dgOrderCard()} />
   </>;
 }
 

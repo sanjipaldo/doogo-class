@@ -4738,7 +4738,7 @@ const hookDeposit = (oid, secret) => hook({ createdAt: new Date().toISOString(),
       sb.eyebrow === "NEW · 돈벌어 시바!" && /^늦긴 뭐가 늦어, 시바!\n/.test(sb.title) &&
       si.displayName === "시바쌤" && si.name === "셀러훈" && sc.name === "시바쌤" && sc.instructor === "시바쌤" && sc.botName === "시바쌤 AI 조교" && /시바쌤과 함께 시작해요/.test(sc.loginHeadline) &&
       DBM["vm:1"].tags[0] === "시바쌤 팬" && w.crm.tags[0] === "시바쌤 팬" && w.products.find((x) => x.id === "v4").intro === "부알남과 시바쌤" && DBM["ins:logic"].displayName === "부알남" &&
-      !Object.keys(s2.writes).length && O.OPS[O.OPS.length - 1].id === "2026-11-30-shiba-ssam-order",
+      !Object.keys(s2.writes).length && O.OPS.some((x) => x.id === "2026-11-30-shiba-ssam-order"),
       "이름 시바 → 시바쌤(조사 시바쌤은 · 시바쌤이 · 시바쌤과 · AI 조교 · 로그인 문구 · 회원 태그) · 구호 ‘돈벌어 시바!’ · ‘늦긴 뭐가 늦어, 시바!’ 그대로 · 로그인 아이디 그대로 · 이미 ‘시바쌤’은 두 번 안 바꿈 · 두 번째는 할 일 없음",
       { s1: s1.result, s2: s2.result });
     ok(JSON.stringify(tch.picks) === JSON.stringify(["moon", "choi", "farmer", "ins9", "logic"]) && JSON.stringify(w.dgOrder) === JSON.stringify(["moon", "choi", "ins9", "farmer", "logic"]),
@@ -4755,9 +4755,34 @@ const hookDeposit = (oid, secret) => hook({ createdAt: new Date().toISOString(),
     ok(w4.products[0].creator === "시바쌤" && !!w4.insRates["ext:시바쌤"] && !w4.insRates["ext:시바"] && w4.insOff[0] === "ext:시바쌤" && w4.homeRails[0].hide[0] === "ext:시바쌤" &&
       JSON.stringify(w4.homeRails[0].picks) === JSON.stringify(["ext:시바쌤", "logic"]) && JSON.stringify(w4.dgOrder) === JSON.stringify(["moon", "choi", "ext:시바쌤", "logic"]),
       "계정 없는 클래스: 강사 키 ext:시바 → ext:시바쌤 (정산 비율 · 숨김 · 강사진 순서) · 순서도 새 키로", s4.result);
-    const hsrc = fs.readFileSync(path.join(ROOT, "home.js"), "utf8");
-    ok(/const dgOrder = \(\) =>/.test(hsrc) && /window\.VOD\.V\(\)\.dgOrder/.test(hsrc) && /function classesBase\(\)/.test(hsrc) && /id: x\.id, k: x\.id,/.test(hsrc) && /out\.push\(\{ id: p\.id, k, vod:/.test(hsrc),
-      "두잉고 소개 강사 카드: 저장된 순서(meta.vod.dgOrder)대로 · 없는 강사는 뒤에 · 저장 없으면 예전 규칙");
+    const hsrc = fs.readFileSync(path.join(ROOT, "home.js"), "utf8"), vsrc = src, asrc = fs.readFileSync(path.join(ROOT, "admin.js"), "utf8"), msrc = fs.readFileSync(path.join(ROOT, "..", "ui/center/Master.jsx"), "utf8");
+    ok(/X\.dgLineup\(\)\.map\(\(e\) => \(e\.live \? liveCard\(e\.ins\) : vodCard\(e\.p, e\.k, e\.name\)\)\)/.test(hsrc) && /function liveCard\(x\)/.test(hsrc) && /id: x\.id, k: x\.id,/.test(hsrc) && /out\.push\(vodCard\(p, k, nm\)\)/.test(hsrc) &&
+      /function dgLineup\(\)/.test(vsrc) && /Array\.isArray\(V\(\)\.dgOrder\) \? V\(\)\.dgOrder : \[\]/.test(vsrc) && /const DG_FIRST = \["moon", "choi"\]/.test(vsrc) && /insShown, dgLineup \}\);/.test(vsrc),
+      "두잉고 소개 강사 카드: 줄 · 순서는 vod.js VOD.dgLineup() 한 곳(저장된 순서 meta.vod.dgOrder · 없는 강사는 뒤에 · 저장 없으면 문대표 → 초이 → 나머지 → VOD 카드) · home.js 는 그 줄대로 그리기 (vod.js 가 없으면 예전 규칙)");
+    ok(/function dgOrderCard\(\)/.test(asrc) && /function dgReorder\(k, to\)/.test(asrc) && /case "hk-dgord":/.test(asrc) && /case "hk-dgord-reset":/.test(asrc) && /insTable\(\) \+ dgOrderCard\(\);/.test(asrc) && /vdPopCard, dgOrderCard,/.test(asrc) &&
+      /<Isl html=\{A\.dgOrderCard\(\)\} \/>/.test(msrc),
+      "마스터 › 강사 플랫폼 관리 ‘두잉고 소개 강사 카드 순서’: 맨 앞 · ↑ · ↓ 바로 저장 · 기본 순서로(확인 창) · 예전 화면 = React(같은 HTML · 같은 이벤트)");
+
+    console.log("96) 시바쌤 소개 문구 (2026-11-30) — ‘월매출 1억’ 빼고 마진 40% 이상 빠른 소싱법 · 아무도 모르는 소싱 비법 · 초보 입문 코스는 무조건 시바쌤");
+    // 95번이 끝난 DB(운영과 같은 모양: 클래스 · 배너 · 브랜드에 예전 문구)
+    DBM["content:ins9"].brand.field = "중국 구매대행 · 월매출 1억 · 마진 30%";
+    DBM.meta.vod.banners.find((x) => x.id === "vb-seller").sub = "최소 마진 30% · 상품 찾기부터 첫 판매까지";
+    const c1 = O.shibaCopy(get, keys); Object.assign(DBM, c1.writes);
+    const c2 = O.shibaCopy(get, keys);
+    const cp = DBM.meta.vod.products.find((x) => x.id === "v14"), cb = DBM.meta.vod.banners.find((x) => x.id === "vb-seller"), cc = DBM["content:ins9"].brand, C = O.SSAM_COPY;
+    const allTxt = JSON.stringify([cp, cb, cc]);
+    ok(cp.tagline === C.tagline && cp.creatorBio === C.bio && /무조건 시바쌤/.test(cp.creatorBio) && /아무도 모르는 소싱 비법/.test(cp.creatorBio) && /마진 40% 이상/.test(cp.creatorBio) &&
+      /^그런 분들을 위해 지금도 중국 구매대행으로 직접 판매하고 있는 시바쌤이, 마진 40% 이상 제품을 빠르게 소싱하는 방법과 아무도 모르는 소싱 비법, 상품 찾기부터/.test(cp.pitch) &&
+      cb.title === C.title && /^늦긴 뭐가 늦어, 시바!\n/.test(cb.title) && cb.sub === C.sub && cb.eyebrow === "NEW · 돈벌어 시바!" && cp.hook === "늦긴 뭐가 늦어, 시바!" && cc.field === C.field &&
+      !/월매출 ?1억|마진 ?30/.test(allTxt) && !Object.keys(c2.writes).length && O.OPS[O.OPS.length - 1].id === "2026-11-30-shiba-copy" && DBM["ins:logic"].displayName === "부알남",
+      "일회성 작업: 한 줄 소개 · 강사 소개 · 상세 글 · 배너 제목 · 아래 글 · 브랜드 분야에서 ‘월매출 1억’ · ‘마진 30%’ 빼고 새 문구 · 구호 그대로 · 두 번째는 할 일 없음", { c1: c1.result, c2: c2.result });
+    // 마스터가 직접 고친 글(예전 문구 없음)은 그대로
+    const D5 = JSON.parse(JSON.stringify(DBM)); const p5 = D5.meta.vod.products.find((x) => x.id === "v14"); p5.tagline = "대표님이 고친 한 줄"; p5.creatorBio = "대표님이 고친 소개";
+    const c5 = O.shibaCopy((k) => (D5[k] === undefined ? null : JSON.parse(JSON.stringify(D5[k]))), (pf) => Object.keys(D5).filter((k) => k.indexOf(pf) === 0));
+    ok(!Object.keys(c5.writes).length, "마스터가 고친 글은 그대로 (예전 문구가 있을 때만 바꿔요)", c5.result);
+    ok(!/월매출 1억|최소 마진 30%/.test(src.slice(src.indexOf("function sellerHoon"), src.indexOf("function sellerHoon") + 4000)) && /tagline: "중국 구매대행 셀러 · 마진 40% 이상 소싱"/.test(src) &&
+      /title: "늦긴 뭐가 늦어, 시바!\\n초보 입문은 무조건 시바쌤", sub: "마진 40% 이상 빠른 소싱법 · 아무도 모르는 소싱 비법"/.test(src),
+      "처음 데이터(v14 · 배너)도 새 문구 · ‘월매출 1억’ 없음");
   }
   console.log("\n결과: " + pass + "개 통과 · " + failN + "개 실패");
   fs.rmSync(TMP, { recursive: true, force: true });

@@ -175,6 +175,42 @@ module.exports = {
         "강사 이름 시바쌤(‘시바’만 남은 곳 없음 · 구호는 그대로) · 두고클래스 강사진 갓농부 → 시바쌤 → 부알남(첫 화면 · 강사진 메뉴 · 예전 화면 = React) · 두잉고 소개 문대표 → 초이 → 시바쌤 → 갓농부 → 부알남", tch, pub);
       await pub.context().close();
     }
+    // 8-3) 마스터 › 강사 플랫폼 관리 ‘두잉고 소개 강사 카드 순서’ (2026-11-30 · 대표님 ‘두잉고 카드 순서도 마스터에서’):
+    //      두잉고 소개와 같은 줄 · 화살표로 옮기면 바로 저장 → 두잉고 소개에 그대로 · 숨긴 강사(시험 DB 의 초이 · 소개 목록 OFF)는 저장된 자리 그대로 ·
+    //      ‘기본 순서로’ = 저장 지우기 → 예전 규칙(VOD 카드는 맨 뒤) · 예전 화면 = React
+    {
+      const NM = ["문대표", "초이", "갓농부", "시바쌤", "부알남"], dg = {};
+      const ma = await L.newPage(browser);
+      run.watch(ma, "두잉고 카드 순서");
+      ma.on("dialog", (d) => d.accept().catch(() => {}));
+      const card = () => ma.$$eval(".a-dgord .hk-it .hk-tx b", (bs) => bs.map((b) => b.textContent.trim()));
+      const saved = () => ma.evaluate(() => fetch("/api/bootstrap", { credentials: "same-origin", cache: "no-store" }).then((r) => r.json()).then((j) => { const m = (j.docs || []).find((d) => d[0] === "meta"); return (m && m[1] && m[1].vod && m[1].vod.dgOrder) || null; }));
+      const dgNames = async () => { const p = await L.newPage(browser); await p.goto(base + "/doinggo", { waitUntil: "load" }); await L.ready(p).catch(() => {}); await p.waitForTimeout(800);
+        const r = await p.evaluate((nm) => Array.from(document.querySelectorAll(".hm-tcs > *")).map((e) => { const t = e.innerText || ""; let b = null, at = 1e9; nm.forEach((n) => { const i = t.indexOf(n); if (i >= 0 && i < at) { at = i; b = n; } }); return b; }).filter(Boolean), NM);
+        await p.context().close(); return r; };
+      const open = async (mode) => { await L.reactCookie(ma, base, mode); await FL.master(ma, base, info); await L.open(ma, base, "/center/master/instructors"); await ma.waitForSelector(".a-dgord .hk-it", { timeout: 15000 }).catch(() => {}); };
+      // 예전 화면: 처음 줄 = 두잉고 소개 · 시바쌤 ‘뒤로’ → 저장 · 두잉고 소개에 그대로 · 숨긴 초이 자리 그대로
+      await open("off");
+      dg.before = await dgNames(); dg.card0 = await card(); dg.saved0 = await saved();
+      await ma.click('.a-dgord [data-action="hk-dgord"][aria-label="시바쌤 뒤로"]'); await ma.waitForTimeout(500); await L.flushed(ma);
+      dg.toast = await L.toasts(ma); dg.card1 = await card(); dg.saved1 = await saved(); dg.after = await dgNames();
+      // React 화면: 같은 줄이 보이고 · ‘맨 앞’ 으로 부알남을 맨 앞으로 → 두잉고 소개에 그대로 → ‘기본 순서로’
+      await open("all");
+      dg.card2 = await card();
+      await ma.click('.a-dgord .hk-it:last-child [data-action="hk-dgord"][data-to="0"]'); await ma.waitForTimeout(500); await L.flushed(ma);
+      dg.card3 = await card(); dg.saved3 = await saved(); dg.after3 = await dgNames();
+      await ma.click('.a-dgord [data-action="hk-dgord-reset"]'); await ma.waitForTimeout(500); await L.flushed(ma);
+      dg.card4 = await card(); dg.saved4 = await saved(); dg.after4 = await dgNames();
+      const eq = (a, b) => JSON.stringify(a) === JSON.stringify(b), ix = (a, k) => (a || []).indexOf(k);
+      const s1 = dg.saved1 || [], shibaK = s1.find((k) => /시바쌤/.test(k)) || "";
+      await run.check(eq(dg.card0, dg.before) && eq(dg.before, ["문대표", "시바쌤", "갓농부", "부알남"]) && eq(dg.card1, ["문대표", "갓농부", "시바쌤", "부알남"]) && eq(dg.after, dg.card1) && /시바쌤 카드 자리를 옮겼어요/.test(dg.toast) &&
+        ix(s1, "choi") === ix(dg.saved0, "choi") && ix(s1, "choi") >= 0 && ix(s1, "farmer") < ix(s1, shibaK),
+        "마스터(예전 화면): 두잉고 카드 순서 칸 = 두잉고 소개와 같은 줄 · 시바쌤 ‘뒤로’ → 바로 저장 · 두잉고 소개도 문대표 → 갓농부 → 시바쌤 → 부알남 · 숨긴 초이는 저장된 자리 그대로", dg, ma);
+      await run.check(eq(dg.card2, dg.card1) && eq(dg.card3, ["부알남", "문대표", "갓농부", "시바쌤"]) && eq(dg.after3, dg.card3) && ix(dg.saved3, "logic") >= 0 &&
+        !dg.saved4 && dg.card4[dg.card4.length - 1] === "시바쌤" && eq(dg.after4, dg.card4),
+        "마스터(React 화면): 같은 순서 칸 · ‘맨 앞’ → 두잉고 소개 맨 앞 · ‘기본 순서로’ → 저장 지움 · 예전 규칙(VOD 카드 시바쌤 맨 뒤)", { card2: dg.card2, card3: dg.card3, after3: dg.after3, card4: dg.card4, after4: dg.after4, saved4: dg.saved4 }, ma);
+      await ma.context().close();
+    }
     // 9) 스토어 팝업 (2026-11-24 · 와디즈 메인 팝업처럼 · 일회성 작업 2026-11-24-store-pop-on 이 켜요):
     //    첫 화면에 ‘정식 런칭 12월 중순 · 토스페이먼츠 PG 심사 중’ 팝업 → 닫기(X)는 이번 방문 동안 · ‘오늘 그만 보기’는 오늘 하루 · Esc 로도 닫혀요 ·
     //    로그인 화면엔 안 떠요 · 마스터 › VOD 전시 › ‘스토어 팝업’ 스위치를 끄면 안 떠요 (예전 화면 = React)

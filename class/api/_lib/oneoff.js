@@ -1832,6 +1832,57 @@ function shibaSsam(get, keys) {
   return { writes, result };
 }
 
+/* ---------- 시바쌤 소개 문구: ‘월매출 1억’ 빼기 (대표님 요청 2026-11-30) ----------
+ * ‘월매출 1억’ 이야기는 지우고 → 마진 40% 이상 제품을 빠르게 소싱하는 방법 · 아무도 모르는 소싱 비법 · 중국 구매대행 초보 입문 코스는 무조건 시바쌤
+ * (최소 마진 30% → 마진 40% 이상으로 맞춤) · 바꾸는 곳: 클래스 한 줄 소개(강사진 카드 · 두잉고 카드) · 강사 소개 · 상세 글 · 첫 화면 배너 제목 · 아래 글 · 두잉고 브랜드 분야
+ * 예전 문구(월매출 1억 · 마진 30%)가 남아 있을 때만 바꿔요 — 마스터가 직접 고친 글은 그대로 · 구호 ‘돈벌어 시바!’ · ‘늦긴 뭐가 늦어, 시바!’도 그대로 */
+const SSAM_COPY = {
+  tagline: "중국 구매대행 셀러 · 마진 40% 이상 소싱",
+  field: "중국 구매대행 · 마진 40% 이상 소싱 · 초보 입문",
+  bio: "시바쌤은 마진 40% 이상 나는 제품을 빠르게 찾아내는 현역 중국 구매대행 셀러예요. 아무도 모르는 소싱 비법부터 타오바오 · 1688에서 팔릴 상품을 고르는 기준, 스마트스토어 등록 · 배송 · CS까지 매일 실제로 쓰는 방법을 강의로 정리했어요. 중국 구매대행 초보 입문 코스는 무조건 시바쌤! 늦긴 뭐가 늦어요 — 당신의 새로운 시작을 응원합니다.",
+  pitchFrom: /중국 구매대행으로 월매출 1억 · 최소 마진 30%로 지금도 직접 판매하고 있는 시바(쌤이|가), 상품 찾기부터/,
+  pitchTo: "지금도 중국 구매대행으로 직접 판매하고 있는 시바쌤이, 마진 40% 이상 제품을 빠르게 소싱하는 방법과 아무도 모르는 소싱 비법, 상품 찾기부터",
+  title: "늦긴 뭐가 늦어, 시바!\n초보 입문은 무조건 시바쌤",
+  sub: "마진 40% 이상 빠른 소싱법 · 아무도 모르는 소싱 비법"
+};
+const OLD_COPY = /월매출 ?1억|마진 ?30 ?%/;
+function shibaCopy(get, keys) {
+  const writes = {}, result = {}, iids = new Set();
+  keys("ins:").forEach((k) => { const x = get(k); if (isObj(x) && (x.displayName === SSAM || x.displayName === "시바")) iids.add(x.id || k.slice(4)); });
+  const meta = get("meta");
+  const left = []; // 바꾼 뒤에도 남은 예전 문구 (마스터가 고친 글 등 — 결과에 어디인지만)
+  const scan = (o, path) => { if (typeof o === "string") { if (OLD_COPY.test(o)) left.push(path); return; } if (o && typeof o === "object") Object.keys(o).forEach((k) => scan(o[k], path + "." + k)); };
+  if (isObj(meta) && isObj(meta.vod)) {
+    const v = clone(meta.vod), ps = Array.isArray(v.products) ? v.products : [], pids = new Set(), ch = [];
+    ps.forEach((p) => {
+      if (!isObj(p) || !((p.iid && iids.has(p.iid)) || /^시바(쌤)?$/.test(String(p.creator || "").trim()))) return;
+      pids.add(p.id);
+      if (typeof p.tagline === "string" && OLD_COPY.test(p.tagline)) { p.tagline = SSAM_COPY.tagline; ch.push(p.id + " 한 줄 소개"); }
+      if (typeof p.creatorBio === "string" && OLD_COPY.test(p.creatorBio)) { p.creatorBio = SSAM_COPY.bio; ch.push(p.id + " 강사 소개"); }
+      if (typeof p.pitch === "string" && SSAM_COPY.pitchFrom.test(p.pitch)) { p.pitch = p.pitch.replace(SSAM_COPY.pitchFrom, SSAM_COPY.pitchTo); ch.push(p.id + " 상세 글"); }
+      scan(p, p.id);
+    });
+    (Array.isArray(v.banners) ? v.banners : []).forEach((b) => {
+      if (!isObj(b) || !pids.has(b.pid)) return;
+      if (typeof b.title === "string" && OLD_COPY.test(b.title)) { b.title = SSAM_COPY.title; ch.push("배너 제목"); }
+      if (typeof b.sub === "string" && OLD_COPY.test(b.sub)) { b.sub = SSAM_COPY.sub; ch.push("배너 아래 글"); }
+      scan(b, "배너 " + b.id);
+    });
+    if (ch.length) writes.meta = Object.assign({}, meta, { vod: v });
+    result.vod = ch.length ? ch.join(" · ") : "바꿀 것 없음";
+  } else result.vod = "두고클래스 데이터 없음";
+  iids.forEach((iid) => {
+    const ck = "content:" + iid, c = get(ck);
+    if (!isObj(c) || !isObj(c.brand)) return;
+    if (typeof c.brand.field === "string" && OLD_COPY.test(c.brand.field)) { c.brand.field = SSAM_COPY.field; writes[ck] = c; result.brand = "분야 바꿈"; }
+    scan(c.brand, "브랜드");
+  });
+  result.instructors = iids.size;
+  if (left.length) result.left = left;
+  if (!Object.keys(writes).length) return { writes: {}, result: Object.assign({ skipped: "이미 새 문구" }, result) };
+  return { writes, result };
+}
+
 const OPS = [
   { id: "2026-10-08-docs-guide-6", note: "문대표 서류 준비 가이드를 6단계로", run: docsGuideSix },
   { id: "2026-10-08-motivation-videos", note: "문대표 동기부여 채널에 유튜브 영상 6개", run: motivationVideos },
@@ -1896,6 +1947,7 @@ const OPS = [
   { id: "2026-11-30-moon-design-channel", note: "문대표 1:1 상담: 두고바이오(STEP 1) 다음에 두바디자인 · 패키지 로고 제작(STEP 2 · 수강생 특가 · 카카오톡 채널) 카드 · 개별 카톡방은 STEP 3 — 이미 있으면 · 강사가 고친 머리말은 그대로", run: moonDesignChannel },
   { id: "2026-11-30-seller-to-shiba", note: "셀러훈 → 시바 강사 데뷔: 두고클래스 클래스 크리에이터 이름 · 새 사진 · 한 줄 소개(중국 구매대행 셀러 · 월매출 1억) · 강사 소개(최소 마진 30%) · 첫 화면 배너 새 문구로 다시 켜기(돈벌어 시바! · 늦긴 뭐가 늦어, 시바!) · 두잉고 강사 보이는 이름 · 브랜드 · AI 조교 이름 (로그인 아이디는 그대로)", run: sellerToShiba },
   { id: "2026-11-30-shiba-ssam-order", note: "시바 → 시바쌤(클래스 · 강사 소개 · 강사 보이는 이름 · 브랜드 · AI 조교 · 로그인 문구 — 구호 ‘돈벌어 시바!’ · ‘늦긴 뭐가 늦어, 시바!’는 그대로 · 로그인 아이디 그대로) · 두고클래스 강사진 시바쌤을 부알남 앞으로(문대표 → 유나 → 갓농부 → 시바쌤 → 부알남) · 두잉고 소개 강사 카드 순서 문대표 → 초이 → 시바쌤 → 갓농부 → 부알남", run: shibaSsam },
+  { id: "2026-11-30-shiba-copy", note: "시바쌤 소개 문구에서 ‘월매출 1억’ 빼기 → 마진 40% 이상 제품 빠르게 소싱하는 방법 · 아무도 모르는 소싱 비법 · 중국 구매대행 초보 입문 코스는 무조건 시바쌤 (한 줄 소개 · 강사 소개 · 상세 글 · 첫 화면 배너 · 두잉고 브랜드 분야 — 예전 문구일 때만 · 구호는 그대로)", run: shibaCopy },
 ];
 
-module.exports = { OPS, shibaSsam, SHIBA_RE, sellerToShiba, SHIBA, moonDesignChannel, MOON_DESIGN_CH, moonPtInqClear, progRestore, progDiag, progDiag2, storePopOn, storeHomeOrder, STORE_PINS, choiHomeOff, choiStoreOff, choiStoreOn,moonSeniorCats, moonSeniorDropBb, SENIOR_CATS, launchOrdersClean, TEST_NOS, moonLibItems, moonLibFiles, LIB_FILES, pgFee75, partnersTabLinks, familyDemo, bookCoupon, moon3W5Online, MOON3_W5, moonBookFinal, BOOK_OLD_TXT, moonW2Title3, demoResetNow, moonW2Benchmark, W2B_DESC, W2B_FILE, moonAciPartners, MOON_ACI_CH, MOON_PARTNERS_1109, menuOrder, menuSeq, moon3CurMain, v2Teaser, V2_TEASER, liveLectures, MOON3_LEC, moonCalV2, moonCohortDates, launchTestClean, demoPartnerClear, demoInqClear, moonCoachesLive, plans612, demoStaffStop, mediaDoogomd, mediaDoogomdChannel, storeChoiToYuna, fullProgress, docsGuideSix, motivationVideos, moonDemoAccounts, moonProfile, billingVatIncluded, menuNamesV15, logicToBualnam, foodQuickLinkDesc, farmerToGodFarmer, vodDemoMember, hanaSecondCourse, moonBook, storeBank, STORE_BANK, launchReset, moon4th, moonApplyLink, MOON_APPLY, moonFree1117, MOON_FREE, moonFreeMission, MOON_MISSION };
+module.exports = { OPS, shibaCopy, SSAM_COPY, shibaSsam, SHIBA_RE, sellerToShiba, SHIBA, moonDesignChannel, MOON_DESIGN_CH, moonPtInqClear, progRestore, progDiag, progDiag2, storePopOn, storeHomeOrder, STORE_PINS, choiHomeOff, choiStoreOff, choiStoreOn,moonSeniorCats, moonSeniorDropBb, SENIOR_CATS, launchOrdersClean, TEST_NOS, moonLibItems, moonLibFiles, LIB_FILES, pgFee75, partnersTabLinks, familyDemo, bookCoupon, moon3W5Online, MOON3_W5, moonBookFinal, BOOK_OLD_TXT, moonW2Title3, demoResetNow, moonW2Benchmark, W2B_DESC, W2B_FILE, moonAciPartners, MOON_ACI_CH, MOON_PARTNERS_1109, menuOrder, menuSeq, moon3CurMain, v2Teaser, V2_TEASER, liveLectures, MOON3_LEC, moonCalV2, moonCohortDates, launchTestClean, demoPartnerClear, demoInqClear, moonCoachesLive, plans612, demoStaffStop, mediaDoogomd, mediaDoogomdChannel, storeChoiToYuna, fullProgress, docsGuideSix, motivationVideos, moonDemoAccounts, moonProfile, billingVatIncluded, menuNamesV15, logicToBualnam, foodQuickLinkDesc, farmerToGodFarmer, vodDemoMember, hanaSecondCourse, moonBook, storeBank, STORE_BANK, launchReset, moon4th, moonApplyLink, MOON_APPLY, moonFree1117, MOON_FREE, moonFreeMission, MOON_MISSION };

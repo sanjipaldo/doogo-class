@@ -629,7 +629,7 @@
     if (Array.isArray(v.banners) && !v.banners.some((b) => b.id === "vb-seller")) {
       const at = v.banners.findIndex((b) => b.pid === "v1");
       // 2026-11-30 셀러훈 → 시바 (강사가 보낸 배너 문구 · 운영 데이터는 서버 일회성 작업 2026-11-30-seller-to-shiba 가 같은 문구로)
-      v.banners.splice(at >= 0 ? at : Math.min(1, v.banners.length), 0, { id: "vb-seller", eyebrow: "NEW · 돈벌어 시바!", title: "늦긴 뭐가 늦어, 시바!\n중국 구매대행 월매출 1억", sub: "최소 마진 30% · 상품 찾기부터 첫 판매까지", pid: "v14", color: ["#1d1500", "#f5b300"], on: true });
+      v.banners.splice(at >= 0 ? at : Math.min(1, v.banners.length), 0, { id: "vb-seller", eyebrow: "NEW · 돈벌어 시바!", title: "늦긴 뭐가 늦어, 시바!\n초보 입문은 무조건 시바쌤", sub: "마진 40% 이상 빠른 소싱법 · 아무도 모르는 소싱 비법", pid: "v14", color: ["#1d1500", "#f5b300"], on: true });
     }
   }
   /* v21: 문대표 종이책 (전자책 메뉴 · 택배 배송) + 배송 설정 기본값 — 정식 서버는 배포 때 일회성 작업(api/_lib/books.js · oneoff.js)이 같은 책을 넣어요 */
@@ -673,16 +673,16 @@
     v.settings = v.settings || {}; if (!v.settings.ship) v.settings.ship = Object.assign({}, SHIP_DEF);
   }
   function sellerHoon() {
-    // 2026-11-30 셀러훈 → 시바쌤 (중국 구매대행 셀러 · 월매출 1억 · 최소 마진 30% — 서버 일회성 작업 seller-to-shiba · shiba-ssam 과 같은 값 · 구호 ‘늦긴 뭐가 늦어, 시바!’는 그대로)
+    // 2026-11-30 셀러훈 → 시바쌤 (중국 구매대행 셀러 · 마진 40% 이상 소싱 · 아무도 모르는 소싱 비법 · 초보 입문 코스 — 서버 일회성 작업 seller-to-shiba · shiba-ssam · shiba-copy 와 같은 값 · 구호 ‘늦긴 뭐가 늦어, 시바!’는 그대로 · 매출 숫자 문구는 쓰지 않아요)
     return ids({ id: "v14", status: "on", type: "vod", title: "중국 구매대행, 상품 찾기부터 첫 판매까지", sub: "타오바오 · 1688 소싱 · 스마트스토어 등록 · 배송 · CS까지 한 번에", cat: "commerce", iid: "", creator: "시바쌤", creatorPhoto: "assets/home/shiba-profile.webp",
       price: 249000, sale: 179000, saleEnd: "", accessDays: 365, level: "입문 · 초급", thumbText: "중국 구매대행\n첫 판매까지", base: 0, likeBase: 0, createdAt: now(), share: null,
-      color: ["#1c1c1e", "#ff4d2e"], hook: "늦긴 뭐가 늦어, 시바!", tagline: "중국 구매대행 셀러 · 월매출 1억", headline: "중국 구매대행,\n상품 찾기부터 첫 판매까지.", badges: ["NEW"],
-      creatorBio: "시바쌤은 월매출 1억, 최소 마진 30%로 중국 구매대행을 하고 있는 현역 셀러예요. 타오바오 · 1688에서 팔릴 상품을 고르는 기준부터 스마트스토어 등록 · 배송 · CS까지, 매일 실제로 쓰는 방법을 강의로 정리했어요. 늦긴 뭐가 늦어요 — 당신의 새로운 시작을 응원합니다.",
+      color: ["#1c1c1e", "#ff4d2e"], hook: "늦긴 뭐가 늦어, 시바!", tagline: "중국 구매대행 셀러 · 마진 40% 이상 소싱", headline: "중국 구매대행,\n상품 찾기부터 첫 판매까지.", badges: ["NEW"],
+      creatorBio: "시바쌤은 마진 40% 이상 나는 제품을 빠르게 찾아내는 현역 중국 구매대행 셀러예요. 아무도 모르는 소싱 비법부터 타오바오 · 1688에서 팔릴 상품을 고르는 기준, 스마트스토어 등록 · 배송 · CS까지 매일 실제로 쓰는 방법을 강의로 정리했어요. 중국 구매대행 초보 입문 코스는 무조건 시바쌤! 늦긴 뭐가 늦어요 — 당신의 새로운 시작을 응원합니다.",
       who: ["재고 부담 없이 온라인 판매를 시작하고 싶은 분", "중국 구매대행이 궁금하지만 어디서부터 해야 할지 모르는 분", "스마트스토어를 열었는데 올릴 상품이 없는 분"],
       learn: ["타오바오 · 1688에서 팔릴 상품을 고르는 기준", "원가 · 배송비 · 관부가세를 넣은 판매가 계산", "스마트스토어 상품 등록과 상세페이지 만들기", "배송 대행지 · 통관 · 반품 · CS 처리"],
       intro: "중국 구매대행은 주문이 들어온 뒤에 상품을 사서 보내는 방식이라, 재고 없이 시작할 수 있어요.\n\n이 클래스는 ‘무엇을 팔지’부터 ‘주문이 들어온 뒤 무엇을 할지’까지 순서대로 따라 할 수 있게 만들었어요. 수입은 보장하지 않으며, 결과는 실행과 시장 상황에 따라 달라져요.",
       pains: ["구매대행, 무슨 상품을 올려야 팔릴까?", "판매가를 얼마로 해야 남는지 계산이 안 된다.", "주문이 들어오면 배송 · 통관 · 반품은 어떻게 하지?"],
-      pitch: "그런 분들을 위해 중국 구매대행으로 월매출 1억 · 최소 마진 30%로 지금도 직접 판매하고 있는 시바쌤이, 상품 찾기부터 스마트스토어 등록 · 배송 · CS까지 실제로 쓰는 방법을 순서대로 알려 드립니다! 타오바오 · 1688에서 상품을 고르는 기준, 원가 · 배송비 · 관부가세까지 넣은 가격 계산, 배송 대행지 고르기와 통관, 반품 · 교환 응대까지. 재고 없이 시작해서 첫 주문을 받는 데 필요한 것만 담았어요.",
+      pitch: "그런 분들을 위해 지금도 중국 구매대행으로 직접 판매하고 있는 시바쌤이, 마진 40% 이상 제품을 빠르게 소싱하는 방법과 아무도 모르는 소싱 비법, 상품 찾기부터 스마트스토어 등록 · 배송 · CS까지 실제로 쓰는 방법을 순서대로 알려 드립니다! 타오바오 · 1688에서 상품을 고르는 기준, 원가 · 배송비 · 관부가세까지 넣은 가격 계산, 배송 대행지 고르기와 통관, 반품 · 교환 응대까지. 재고 없이 시작해서 첫 주문을 받는 데 필요한 것만 담았어요.",
       tags: ["구매대행", "중국소싱", "타오바오", "1688", "스마트스토어"],
       faq: [["완전 초보도 들을 수 있나요?", "네. 사업자 등록 · 통신판매업 신고 같은 시작 준비부터 설명해요."], ["강의는 언제까지 볼 수 있나요?", "결제할 때 고른 수강권 기간(6개월 · 12개월) 동안 횟수 제한 없이 볼 수 있어요. 기간이 끝나면 재수강 할인가로 진도 그대로 다시 들을 수 있어요."], ["클래스를 들으면 수입이 보장되나요?", "수입은 보장하지 않아요. 시작에 필요한 방법과 준비 과정을 다루며, 실제 결과는 실행과 시장 조건에 따라 달라져요."]],
       curriculum: [CH("시작하기 전에", [L("중국 구매대행은 어떻게 돈이 남을까", 12, { preview: true }), L("사업자 · 통신판매업 · 판매 채널 준비", 15)]),
@@ -836,6 +836,30 @@
   const insOff = () => (Array.isArray(V().insOff) ? V().insOff : []);
   // showOff: 강사 노출을 꺼 둔 강사라도 이 상품만은 스토어에 보여요 (예: 강의는 다른 플랫폼 계약이라 숨기고, 종이책은 팔 때)
   const insShown = (p) => !p || !!p.showOff || insOff().indexOf(tkey(p)) < 0;
+  /** 두잉고 소개(/doinggo) 강사 카드 줄 (2026-11-30) — home.js 카드와 마스터 › 강사 플랫폼 관리 ‘두잉고 소개 강사 카드 순서’가 같이 써요
+   *  · 두잉고 LIVE 강사(마스터가 ‘두잉고 소개 · 수강생 로그인 강사 목록에 보이기’를 끈 강사 homeOff 빼고)
+   *  · VOD 만 하는 강사(두잉고 계정 없이 크리에이터 이름만 올린 클래스 · LIVE 가 잠긴 VOD 강사 계정) — 스토어 판매 중 · 오픈 예정 클래스가 있고 스토어 숨김이 아닐 때 · 강사마다 카드 하나
+   *  · 순서: 저장된 V().dgOrder(강사 키 — LIVE 강사는 id, VOD 카드는 tkey)가 있으면 그 순서, 목록에 없는 강사(새로 들어온 강사)는 그 뒤에 원래 순서
+   *    (저장이 없으면 문대표 → 초이 → 나머지 LIVE → VOD 카드) · 돌려주는 값 { k, live, ins(LIVE 강사) | p(VOD 클래스) · name } */
+  const DG_FIRST = ["moon", "choi"];
+  function dgLineup() {
+    const D = window.DB;
+    if (!D || !D.liveInstructors) return [];
+    const rank = (id) => { const i = DG_FIRST.indexOf(id); return i < 0 ? 99 : i; };
+    const out = D.liveInstructors().filter((x) => !x.homeOff).slice().sort((a, b) => rank(a.id) - rank(b.id)).map((x) => ({ k: x.id, live: true, ins: x, name: ((((D.content ? D.content(x.id) : null) || {}).brand || {}).instructor || x.displayName || "") })); // 두잉고 카드 제목과 같은 강사 이름 (스토어 이름 · 예: 유나 아님)
+    const off = insOff(), seen = {};
+    const vodAcc = (iid) => { const ins = D.instructor ? D.instructor(iid) : null; return !!ins && ins.status === "active" && !ins.homeOff && !!D.tracksOf && !D.tracksOf(ins).live; };
+    (V().products || []).filter((p) => (p.iid ? vodAcc(p.iid) && (p.creator || D.instructor(p.iid).displayName) : !!p.creator) && (p.status === "on" || p.status === "soon") && off.indexOf(tkey(p)) < 0).forEach((p) => {
+      const k = tkey(p);
+      if (seen[k]) return;
+      seen[k] = 1;
+      out.push({ k, live: false, p, name: p.creator || D.instructor(p.iid).displayName });
+    });
+    const ord = Array.isArray(V().dgOrder) ? V().dgOrder : [];
+    if (!ord.length) return out;
+    const at = (c) => { const i = ord.indexOf(c.k); return i < 0 ? ord.length : i; };
+    return out.map((c, i) => [c, i]).sort((a, b) => at(a[0]) - at(b[0]) || a[1] - b[1]).map((x) => x[0]);
+  }
   /** 강사별 정산 비율 (마스터 › 주문 · 매출 · 정산 › 강사별 비율 · 가격에서 강사와 조율해 확정) — 키는 두잉고 강사 iid, 두잉고 계정이 없으면 "ext:이름" */
   const insRate = (key) => (key && V().insRates && V().insRates[key]) || null;
   const rateNum = (r, k) => (r && r[k] != null && r[k] !== "" && Number(r[k]) >= 0 ? Number(r[k]) : null);
@@ -2999,7 +3023,7 @@
     (scope || document).querySelectorAll("[data-ts]:not([data-ts-on])").forEach((el) => { el.dataset.tsOn = "1"; loadJs("https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit").then(() => { if (window.turnstile) el.dataset.tsId = window.turnstile.render(el, { sitekey: k, size: "flexible" }); }, () => {}); });
   }
   const tsToken = (f) => { const el = f && f.querySelector("[data-ts]"); return el && window.turnstile && el.dataset.tsId != null ? window.turnstile.getResponse(el.dataset.tsId) || "" : ""; };
-  Object.assign(window.VOD, { loadCfg, payServer, kakaoServer, payApi, authApi, upsertMember, catalogSnap, catSoon, srvTrack, bankAuto, bankOf, tkey, phOf, insOff, insShown });
+  Object.assign(window.VOD, { loadCfg, payServer, kakaoServer, payApi, authApi, upsertMember, catalogSnap, catSoon, srvTrack, bankAuto, bankOf, tkey, phOf, insOff, insShown, dgLineup });
   /* ---------- 카카오로 1초 가입 (시안) ----------
    * 실제 서비스: 카카오싱크 동의 화면(카카오가 띄움) → 인가 코드 → 서버에서 토큰 · 사용자 정보 → 회원 DB에 via:"kakao" · 카카오 회원번호로 저장
    * 시안: 같은 동의 항목을 보여 주고, 체험용 카카오 계정으로 가입 · 로그인해요 (이 브라우저에 기억 → 다음부터는 바로 로그인) */

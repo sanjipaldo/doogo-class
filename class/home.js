@@ -199,37 +199,40 @@
     doogo: { name: "두고클래스", en: "DOOGO CLASS", url: "https://www.doogoclass.com", logo: "assets/brand/doogo-class-word.svg", tone: "doogo" }
   };
   const PLATFORM_OF = { moon: "ivy", choi: "gig" };
-  const ORDER = ["moon", "choi"]; // 저장된 순서가 없을 때 카드 순서: 문대표 → 초이 → 나머지 → VOD 카드
-  // 카드 순서 (2026-11-30 대표님 ‘문대표 - 초이 - 시바쌤 - 갓농부 - 부알남’): 저장된 순서 meta.vod.dgOrder(강사 id · VOD 카드는 강사 키)가 있으면 그 순서,
-  //  목록에 없는 강사(새로 들어온 강사)는 그 뒤에 원래 순서대로. 저장된 순서가 없으면 예전 규칙 그대로
-  const dgOrder = () => { try { const o = window.VOD && window.VOD.V ? window.VOD.V().dgOrder : null; return Array.isArray(o) ? o : []; } catch (e) { return []; } };
+  const ORDER = ["moon", "choi"]; // vod.js 가 없을 때만 쓰는 예전 순서: 문대표 → 초이 → 나머지 → VOD 카드
+  // 어떤 강사 카드가 어떤 순서로 나오는지는 vod.js VOD.dgLineup() 한 곳에서 정해요 (2026-11-30 · 마스터 › 강사 플랫폼 관리 ‘두잉고 소개 강사 카드 순서’와 같은 값)
+  //  · 마스터가 정한 순서(meta.vod.dgOrder)대로 · 새로 들어온 강사는 뒤에 · ‘두잉고 소개 · 수강생 로그인 강사 목록에 보이기’를 끈 강사(homeOff)는 빠져요
   function classes() {
-    const ord = dgOrder(), at = (c) => { const i = ord.indexOf(c.k); return i < 0 ? ord.length : i; };
-    const list = classesBase();
-    return ord.length ? list.map((c, i) => [c, i]).sort((a, b) => at(a[0]) - at(b[0]) || a[1] - b[1]).map((x) => x[0]) : list;
-  }
-  function classesBase() {
+    const X = window.VOD;
+    if (X && X.dgLineup) { try { return X.dgLineup().map((e) => (e.live ? liveCard(e.ins) : vodCard(e.p, e.k, e.name))); } catch (e) { /* 아래 예전 규칙으로 */ } }
     const rank = (id) => { const i = ORDER.indexOf(id); return i < 0 ? 99 : i; };
-    // 마스터 › 강사 플랫폼 관리에서 ‘두잉고 소개 · 수강생 로그인 강사 목록에 보이기’를 끈 강사(homeOff · 2026-11-23)는 카드에서 빼요 — 계정 · 강의실은 그대로
-    return DB.liveInstructors().filter((x) => !x.homeOff).slice().sort((a, b) => rank(a.id) - rank(b.id)).map((x) => {
-      const c = DB.content(x.id) || {};
-      const b = c.brand || {};
-      const t = DB.themeOf(b.theme);
-      const weeks = c.weeks || [];
-      const L = DB.landingOf ? DB.landingOf(x.id) : null;
-      const F = DB.freeOf ? DB.freeOf(x.id) : null;
-      const ct = (L && L.contact) || {};
-      const co = (DB.cohortsOf ? DB.cohortsOf(x.id) : []).filter((k) => k.recruiting && DB.cohortStatus(k) !== "ended").sort((p, q) => String(p.startDate).localeCompare(String(q.startDate)))[0] || null;
-      return {
-        id: x.id, k: x.id, name: b.name || x.displayName, who: b.instructor || x.displayName, title: b.courseTitle || "", t,
-        photo: b.photo || "", field: b.field || b.shortTitle || "",
-        yt: b.youtubeChannel || ct.youtube || "", ig: b.instagram || ct.instagram || "", kakao: b.kakaoChannel || ct.kakao || "",
-        // ‘N주 과정’은 지금 모집 중인 기수 기준 (예: 문대표 4기 4주) — 모집 중인 기수가 없으면 커리큘럼 주차 수
-        weeks: (co && DB.cohortWeeks(co)) || weeks.length, missions: weeks.reduce((n, w) => n + (w.missions || []).length, 0),
-        landing: !!(L && L.published), free: !!(F && F.published),
-        plat: PLATFORMS[b.platform] || PLATFORMS[PLATFORM_OF[x.id]] || PLATFORMS.doogo
-      };
-    }).concat(vodOnly());
+    return DB.liveInstructors().filter((x) => !x.homeOff).slice().sort((a, b) => rank(a.id) - rank(b.id)).map(liveCard).concat(vodOnly());
+  }
+  // LIVE 강사 카드 하나 (두잉고 브랜드 이름 · 사진 · ‘N주 과정’ · 강사 소개 · 무료 강의)
+  function liveCard(x) {
+    const c = DB.content(x.id) || {};
+    const b = c.brand || {};
+    const t = DB.themeOf(b.theme);
+    const weeks = c.weeks || [];
+    const L = DB.landingOf ? DB.landingOf(x.id) : null;
+    const F = DB.freeOf ? DB.freeOf(x.id) : null;
+    const ct = (L && L.contact) || {};
+    const co = (DB.cohortsOf ? DB.cohortsOf(x.id) : []).filter((k) => k.recruiting && DB.cohortStatus(k) !== "ended").sort((p, q) => String(p.startDate).localeCompare(String(q.startDate)))[0] || null;
+    return {
+      id: x.id, k: x.id, name: b.name || x.displayName, who: b.instructor || x.displayName, title: b.courseTitle || "", t,
+      photo: b.photo || "", field: b.field || b.shortTitle || "",
+      yt: b.youtubeChannel || ct.youtube || "", ig: b.instagram || ct.instagram || "", kakao: b.kakaoChannel || ct.kakao || "",
+      // ‘N주 과정’은 지금 모집 중인 기수 기준 (예: 문대표 4기 4주) — 모집 중인 기수가 없으면 커리큘럼 주차 수
+      weeks: (co && DB.cohortWeeks(co)) || weeks.length, missions: weeks.reduce((n, w) => n + (w.missions || []).length, 0),
+      landing: !!(L && L.published), free: !!(F && F.published),
+      plat: PLATFORMS[b.platform] || PLATFORMS[PLATFORM_OF[x.id]] || PLATFORMS.doogo
+    };
+  }
+  // VOD 카드 하나 (두잉고 기수 없이 DOOGO CLASS 에서 VOD 를 파는 강사 · 사진 · 클래스로 가는 카드)
+  function vodCard(p, k, nm) {
+    const X = window.VOD || {};
+    return { id: p.id, k, vod: "#/vod/p/" + p.id, name: nm, who: nm, title: p.title, t: null, photo: X.phOf ? X.phOf(p) : p.creatorPhoto || "", field: p.tagline || "",
+      yt: "", ig: "", kakao: "", weeks: 0, missions: 0, landing: false, free: false, plat: PLATFORMS.doogo };
   }
   // 두잉고 기수 없이 DOOGO CLASS 에서 VOD 를 파는 강사(예: 시바쌤) — 수강생은 두잉고 VOD 강의실에서 들어요. 사진 · 클래스로 가는 카드
   //  · 두잉고 계정 없는 강사(클래스 강사 칸이 비고 크리에이터 이름만) + VOD 강사로 등록한 계정(두잉고 LIVE 가 잠긴 강사 — 2026-11-06, 클래스를 계정으로 옮겨도 카드가 그대로)
@@ -243,8 +246,7 @@
       const k = key(p), nm = p.creator || DB.instructor(p.iid).displayName;
       if (seen[k]) return;
       seen[k] = 1;
-      out.push({ id: p.id, k, vod: "#/vod/p/" + p.id, name: nm, who: nm, title: p.title, t: null, photo: X.phOf ? X.phOf(p) : p.creatorPhoto || "", field: p.tagline || "",
-        yt: "", ig: "", kakao: "", weeks: 0, missions: 0, landing: false, free: false, plat: PLATFORMS.doogo });
+      out.push(vodCard(p, k, nm));
     });
     return out;
   }
