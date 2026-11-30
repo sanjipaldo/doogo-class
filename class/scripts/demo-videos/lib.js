@@ -1,11 +1,13 @@
 /* 첫 화면(home.js) 데모 영상 녹화 도구
  * 실제 화면을 CDP 스크린캐스트로 찍고(선명), 마우스 커서 · 클릭 효과를 그려 넣고, 이름은 OOO 로 가린다.
- * 화면이 바뀌어 영상을 다시 찍을 때:
- *   1) class/ 에서 정적 서버 켜기 (이 브라우저 저장 모드):  python3 -m http.server 4321
- *   2) node class/scripts/demo-videos/scenes.js lp free home care student admin
- *   3) out/ 의 v-*.mp4 · v-*.jpg 를 assets/home/ 으로 (jpg → webp, mp4 → webm, mp4 → v-*.anim.webp(자동 재생을 막는 앱용 움직이는 그림) 도 만들기, README 참고)
- *   4) 수강생 화면 · 강사센터 영상의 장(chapter) 시각이 바뀌면 home.js STUDENT_TABS · ADMIN_TABS 의 at 을 맞춘다
- *   수강생 화면 · 강의 페이지는 녹화할 때만 여기어때 레드(흰 바탕) 색으로 바꿔서 찍는다 (demoTheme, DEMO_THEME=none 이면 강사 색 그대로)
+ * 화면이 바뀌어 영상을 다시 찍을 때 (2026-11-30부터 — 운영과 같은 데이터 · 문대표 뉴질랜드 버전):
+ *   1) node class/scripts/demo-videos/record.js lp free student menus
+ *      → 시험 서버(e2e 시험 DB = 처음 데이터 + 일회성 작업 전부 · 운영 데이터는 안 써요)를 켜고 그 위에서 scenes.js 를 돌려요
+ *      (체험 수강생 · 강사 로그인 정보는 시험 DB 에서 읽어 환경 변수로만 넘겨요 — 화면 · 기록에 찍지 않아요)
+ *   2) out/ 의 v-*.mp4 · v-*.jpg 를 assets/home/ 으로 (jpg → webp, mp4 → webm, mp4 → v-*.anim.webp(자동 재생을 막는 앱용 움직이는 그림) 도 만들기, README 참고)
+ *   3) 수강생 화면 · 강사센터 영상의 장(chapter) 시각이 바뀌면 home.js STUDENT_TABS · ADMIN_TABS 의 at 을 맞춘다
+ *   색: 강사 색 그대로(문대표 = 뉴질랜드 남색). 예전처럼 빨간 시연 색으로 찍으려면 DEMO_THEME=red
+ *   예전 방식(정적 서버 · 이 브라우저 저장 모드): class/ 에서 python3 -m http.server 4321 → node scenes.js …
  * 필요한 것: playwright(크로미움), ffmpeg */
 let chromium;
 try { ({ chromium } = require("playwright")); } catch (e) { ({ chromium } = require("/opt/node22/lib/node_modules/playwright")); }
@@ -18,11 +20,13 @@ const SP = __dirname;
 const FFMPEG = process.env.FFMPEG || "ffmpeg";
 const CHROME = process.env.CHROME || "/opt/pw-browsers/chromium-1194/chrome-linux/chrome";
 
-// 화면에 보이는 실명 가리기 (긴 것부터)
-const MAP = [
-  ["두고보는 문대표", "두고보는 OOO"], ["이수진님", "OOO 수강생님"], ["1기 체험단님", "OOO 수강생님"], ["2기 체험단님", "OOO 수강생님"],
-  ["문원오 강사님", "OOO 강사님"], ["문원오 강사", "OOO 강사"], ["문대표", "OOO 강사"], ["이수진", "OOO"], ["1기 체험단", "OOO"], ["2기 체험단", "OOO"], ["문원오", "OOO"]
-];
+// 화면에 보이는 실명 가리기 (긴 것부터) — 강사 활동명 ‘문대표’는 그대로 보여요(문대표 뉴질랜드 버전 · 2026-11-30), 본명 · 수강생 이름만 가려요
+//   DEMO_MASK: 시험 DB 체험 수강생 이름처럼 그때그때 더 가릴 이름 (쉼표로 · record.js 가 넘겨요)
+const EXTRA = String(process.env.DEMO_MASK || "").split(",").map((s) => s.trim()).filter(Boolean);
+const MAP = [].concat(EXTRA.map((n) => [n + "님", "OOO 수강생님"]), [
+  ["이수진님", "OOO 수강생님"], ["1기 체험단님", "OOO 수강생님"], ["2기 체험단님", "OOO 수강생님"],
+  ["문원오 강사님", "문대표님"], ["문원오 강사", "문대표"], ["이수진", "OOO"], ["1기 체험단", "OOO"], ["2기 체험단", "OOO"], ["문원오", "문대표"]
+], EXTRA.map((n) => [n, "OOO"]));
 const CURSOR_SVG = '<svg width="30" height="30" viewBox="0 0 30 30" xmlns="http://www.w3.org/2000/svg"><path d="M6 3.5 L24 15.2 L16.2 16.6 L20.6 25.4 L17 27.1 L12.6 18.3 L6 23.6 Z" fill="#141a24" stroke="#ffffff" stroke-width="2" stroke-linejoin="round"/></svg>';
 
 const INIT = `(() => {
@@ -39,7 +43,7 @@ const INIT = `(() => {
     if (root.nodeType === 3) { fix(root); return; }
     if (root.nodeType !== 1) return;
     const w = document.createTreeWalker(root, NodeFilter.SHOW_TEXT); while (w.nextNode()) fix(w.currentNode);
-    root.querySelectorAll && root.querySelectorAll("input, textarea").forEach((i) => { if (/이수진|문원오|문대표/.test(i.value)) i.value = i.value.replace(/문원오|이수진/g, "OOO").replace(/문대표/g, "OOO 강사"); });
+    root.querySelectorAll && root.querySelectorAll("input, textarea").forEach((i) => { let v = i.value; for (const [a, b] of MAP) if (v.indexOf(a) > -1) v = v.split(a).join(b); if (v !== i.value) i.value = v; });
   };
   const start = () => {
     walk(document.body);
@@ -99,9 +103,11 @@ async function browser() {
 }
 async function context(b, kind) {
   const mobile = kind === "phone";
-  const c = await b.newContext(mobile
+  const c = await b.newContext(Object.assign(mobile
     ? { viewport: { width: 390, height: 792 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true }
-    : { viewport: { width: 1280, height: 800 }, deviceScaleFactor: 1.5 });
+    : { viewport: { width: 1280, height: 800 }, deviceScaleFactor: 1.5 }, { locale: "ko-KR", timezoneId: "Asia/Seoul" }));
+  // 안내 팝업(스토어 · 두잉고)은 녹화를 가리지 않게 ‘오늘 하루 안보기’로
+  await c.addInitScript(() => { try { localStorage.setItem("dc_pop_until", "9999-12-31"); localStorage.setItem("dg_pop_until", "9999-12-31"); } catch (e) { /* 저장 못 해도 녹화는 계속 */ } });
   // 유튜브 썸네일은 회색 그림으로 (녹화 환경에서 유튜브에 못 갈 때)
   const thumb = '<svg xmlns="http://www.w3.org/2000/svg" width="480" height="270"><rect width="480" height="270" fill="#3a3f47"/></svg>';
   await c.route(/ytimg|img\.youtube/, (r) => r.fulfill({ status: 200, contentType: "image/svg+xml", body: thumb }));
@@ -170,10 +176,12 @@ function encode(recs, out, w, h, crf) {
 
 /* 커서 조작 */
 async function box(p, sel, nth) {
-  const hs = await p.$$(sel);
-  const h = hs[nth || 0];
-  if (!h) throw new Error("없음: " + sel);
-  return { h, b: await h.boundingBox() };
+  // 화면에 실제로 보이는 것만 세어요 (접힌 탭 · 숨은 칸의 같은 단추는 건너뛰어요 — 2026-11-30)
+  const hs = await p.$$(sel), vis = [];
+  for (const h of hs) { const b = await h.boundingBox(); if (b && b.width && b.height) vis.push({ h, b }); }
+  const r = vis[nth || 0];
+  if (!r) throw new Error("없음: " + sel);
+  return r;
 }
 /** 요소가 화면 안에 오도록 부드럽게 스크롤 (at: 화면 위에서 몇 % 지점에 둘지) */
 async function reveal(p, sel, opts) {
@@ -231,13 +239,15 @@ async function studentLogin(p, name, pw) {
   for (let i = 0; i < 3; i++) { const m = await p.$("#modal-root > *"); if (!m) break; const btn = await p.$("#modal-root .btn-primary, #modal-root [data-action=modal-close], #modal-root button"); if (btn) await btn.click(); await sleep(300); }
 }
 
-// 데모 영상의 수강생 화면 · 강의 페이지는 두고 클래스 첫 화면과 같은 색(여기어때 레드 · 흰 바탕)으로 찍는다.
-// 녹화 브라우저 안(이 브라우저 저장 모드)에서만 바꾸고 실제 강사 데이터는 그대로. DEMO_THEME=none 이면 강사 색 그대로
-const DEMO_THEME = process.env.DEMO_THEME || "red";
+// 데모 영상 색: 2026-11-30부터 강사 색 그대로(문대표 = 뉴질랜드 남색 · DEMO_THEME=none 기본).
+// DEMO_THEME=red 처럼 주면 녹화 브라우저 안(이 브라우저 저장 모드)에서만 그 색으로 바꿔 찍어요 — 실제 강사 데이터는 그대로
+const DEMO_THEME = process.env.DEMO_THEME || "none";
+/** 녹화 브라우저의 시계를 그 시각부터 흐르게 (무료강의 카운트다운처럼 날짜에 따라 바뀌는 화면을 그날 모습으로) */
+async function clockAt(p, iso) { if (iso && p.clock) await p.clock.install({ time: new Date(iso) }); }
 async function demoTheme(p, id) {
   if (!DEMO_THEME || DEMO_THEME === "none") return;
   await p.evaluate(([who, t]) => { const c = DB.content(who); if (c && c.brand.theme !== t) { c.brand.theme = t; c.brand.themeSet = true; DB.save(); } }, [id || "moon", DEMO_THEME]);
   await p.reload(); await sleep(900);
 }
 
-module.exports = { B, SP, MAP, browser, context, record, encode, sleep, box, reveal, point, tap, scrollBy, scrollTop, moveTo, type, go, studentLogin, demoTheme };
+module.exports = { B, SP, MAP, browser, context, record, encode, sleep, box, reveal, point, tap, scrollBy, scrollTop, moveTo, type, go, studentLogin, demoTheme, clockAt };

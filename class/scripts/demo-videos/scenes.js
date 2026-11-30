@@ -1,4 +1,5 @@
-// 장면별 녹화: node scenes.js lp free home care student admin
+// 장면별 녹화: node record.js lp free student menus  (시험 서버를 켜고 이 파일을 돌려요 — record.js 참고)
+//            예전 방식: node scenes.js lp free home care student admin (정적 서버 · 이 브라우저 저장 모드)
 const L = require("./lib");
 const fs = require("fs");
 const path = require("path");
@@ -6,44 +7,51 @@ const OUT = path.join(L.SP, "out");
 fs.mkdirSync(OUT, { recursive: true });
 const PHONE = [640, 1300], DESK = [1440, 900];
 const S = L.sleep;
+// 체험 수강생 · 강사 로그인 (record.js 가 시험 DB 에서 읽어 환경 변수로 넘겨요 · 없으면 예전 처음 데이터 값)
+const STU = [process.env.DEMO_STU_NAME || "이수진", process.env.DEMO_STU_PIN || "2186"];
+const INS = [process.env.DEMO_INS_NAME || "문원오", process.env.DEMO_INS_PIN || "2186"];
+// 무료강의 페이지는 강의 전 날(카운트다운 · 선물 전자책이 하나씩 열리는 모습)로 찍어요 — 문대표 무료강의 11/17(화) 19:30
+const FREE_AT = process.env.DEMO_FREE_AT || "2026-11-12T13:00:00+09:00";
 
 const scenes = {
-  // 1) 강의 소개 페이지: 내려가며 둘러보고 → 수강 신청 버튼 → 신청 화면
+  // 1) 강의 소개 페이지 (문대표 뉴질랜드 버전): 내려가며 둘러보고 → 맨 아래 신청 버튼을 가리켜요 (신청은 외부 신청서라 누르지 않아요)
   async lp(b) {
     const c = await L.context(b, "phone"); const p = await c.newPage();
-    await p.goto(L.B + "#/p/moon"); await S(1500); await L.demoTheme(p);
+    await p.goto(L.B + "#/p/moon"); await S(1800); await L.demoTheme(p);
     const rec = await L.record(p, async () => {
       await S(900);
-      await L.point(p, ".lp-hero .lp-btn-primary", { fy: 0.5 }); await S(500);
+      await L.point(p, ".lp-hero .lp-btn-primary", { fy: 0.5 }); await S(600);
       await L.moveTo(p, 0.78, 0.7);
       await L.scrollBy(p, 760, 1300); await S(700);
       await L.scrollBy(p, 900, 1400); await S(800);
       await L.scrollBy(p, 1000, 1400); await S(700);
       await L.scrollBy(p, 1100, 1500); await S(800);
       await L.scrollBy(p, 1200, 1500); await S(700);
-      await L.scrollBy(p, 1200, 1500); await S(600);
-      await L.tap(p, 'a[href*="signup"]:has-text("수강 신청하기")', { nth: 1, after: 1500, at: 0.45 });
-      await L.point(p, "#lg-name, input", {}); await S(1200);
+      await L.scrollBy(p, 1200, 1500); await S(700);
+      const last = await p.$$('a:has-text("지금 신청하기")');
+      if (last.length) { await L.point(p, 'a:has-text("지금 신청하기")', { at: 0.5, ms: 1300 }); await S(1400); }
+      else { await L.scrollBy(p, 1200, 1500); await S(1200); }
     });
     await c.close();
     return L.encode([rec], path.join(OUT, "v-lp.mp4"), PHONE[0], PHONE[1], 28);
   },
 
-  // 2) 무료강의 · 선물 전자책 페이지: 카운트다운 → 영상 → 전자책 3권 → 자주 묻는 질문
+  // 2) 무료강의 · 선물 전자책 페이지 (문대표 뉴질랜드 버전): 카운트다운 → 뉴질랜드 이야기 → 선물 전자책 3권 → 자주 묻는 질문
   async free(b) {
     const c = await L.context(b, "phone"); const p = await c.newPage();
-    await p.goto(L.B + "#/free/moon"); await S(1600); await L.demoTheme(p);
+    await L.clockAt(p, FREE_AT);
+    await p.goto(L.B + "#/free/moon"); await S(1800); await L.demoTheme(p);
     const rec = await L.record(p, async () => {
-      await S(900);
+      await S(1000);
       await L.moveTo(p, 0.7, 0.62);
-      await L.scrollBy(p, 640, 1200); await S(1300);
-      await L.reveal(p, ".youtube-showcase", { at: 0.08, ms: 1200 }); await S(500);
-      const next = await p.$$(".carousel-control");
-      if (next.length > 1) { await L.tap(p, ".carousel-control", { nth: 1, after: 1100 }); }
+      await L.scrollBy(p, 640, 1200); await S(900);
+      if (await p.$(".countdown-card")) { await L.reveal(p, ".countdown-card", { at: 0.2, ms: 1100 }); await S(1300); }
+      if (await p.$(".nz-why")) { await L.reveal(p, ".nz-why", { at: 0.1, ms: 1300 }); await S(900); await L.scrollBy(p, 520, 1100); await S(700); }
       await L.reveal(p, ".gift-section", { at: 0.04, ms: 1300 }); await S(600);
       await L.point(p, ".gift-card", { nth: 0, fy: 0.45 }); await S(900);
       await L.reveal(p, ".gift-card", { nth: 1, at: 0.2, ms: 1000 }); await S(700);
-      await L.reveal(p, ".gift-timeline", { at: 0.45, ms: 1100 }); await S(700);
+      await L.reveal(p, ".gift-card", { nth: 2, at: 0.2, ms: 1000 }); await S(700);
+      if (await p.$(".gift-timeline")) { await L.reveal(p, ".gift-timeline", { at: 0.45, ms: 1100 }); await S(700); }
       await L.reveal(p, ".fc-faq", { at: 0.12, ms: 1400 }); await S(300);
       await L.tap(p, ".fc-faq summary", { nth: 1, after: 1200 });
       await L.tap(p, ".fc-faq summary", { nth: 2, after: 1300 });
@@ -54,7 +62,7 @@ const scenes = {
   // 3) 수강생 홈: 시작 가이드 체크 → 이번 주 할 일 · 진행률 → 다음 과제 열기
   async home(b) {
     const c = await L.context(b, "phone"); const p = await c.newPage();
-    await L.studentLogin(p, "이수진", "2186"); await L.demoTheme(p);
+    await L.studentLogin(p, STU[0], STU[1]); await L.demoTheme(p);
     await p.goto(L.B + "#/home"); await S(1000);
     const rec = await L.record(p, async () => {
       await S(900);
@@ -75,7 +83,7 @@ const scenes = {
   // 4) 커리큘럼 → 2주차 과제 → 과제 쓰고 제출 → 자동 검수 통과
   async care(b) {
     const c = await L.context(b, "phone"); const p = await c.newPage();
-    await L.studentLogin(p, "이수진", "2186"); await L.demoTheme(p);
+    await L.studentLogin(p, STU[0], STU[1]); await L.demoTheme(p);
     await p.goto(L.B + "#/curriculum"); await S(1000);
     const rec = await L.record(p, async () => {
       await S(900);
@@ -98,9 +106,10 @@ const scenes = {
   // 5) 수강생 화면 8가지 (첫 화면 탭 순서와 같은 장)
   async student(b) {
     const c = await L.context(b, "phone"); const p = await c.newPage();
-    await L.studentLogin(p, "이수진", "2186"); await L.demoTheme(p);
-    const c2 = await L.context(b, "phone"); const q = await c2.newPage();
-    await L.studentLogin(q, "1기 체험단", "1111"); await L.demoTheme(q);
+    await L.studentLogin(p, STU[0], STU[1]); await L.demoTheme(p);
+    // 수료증: 예전엔 수료한 수강생(1기 체험단)으로 따로 찍었어요 — 시험 서버의 체험 계정은 ‘체험 계정’ 예시 수료증이 보여서 같은 창으로 (2026-11-30)
+    const c2 = process.env.DEMO_CERT_SEP ? await L.context(b, "phone") : null, q = c2 ? await c2.newPage() : p;
+    if (c2) { await L.studentLogin(q, "1기 체험단", "1111"); await L.demoTheme(q); }
     await p.goto(L.B + "#/curriculum"); await S(900);
     const r1 = await L.record(p, async (mark) => {
       mark("tutorial");
@@ -146,7 +155,7 @@ const scenes = {
       await L.tap(p, '[data-action="cal-pick"]', { nth: Math.min(days.length - 1, 18), after: 1000 });
       await L.tap(p, '[data-action="cal-pick"]', { nth: Math.min(days.length - 1, 23), after: 1300 });
     });
-    await c.close(); await c2.close();
+    await c.close(); if (c2) await c2.close();
     return L.encode([r1, r2, r3], path.join(OUT, "v-student.mp4"), PHONE[0], PHONE[1], 29);
   },
 
@@ -185,6 +194,36 @@ const scenes = {
     });
     await c.close();
     return L.encode([rec], path.join(OUT, "v-admin.mp4"), DESK[0], DESK[1], 29);
+  },
+
+  // 7) 강사센터 ‘메뉴 구성’ ON/OFF (두잉고 소개 ‘필요한 것만, 편하게’ 영상 · 2026-11-30 문대표 뉴질랜드 버전):
+  //    1:1 상담 · 제휴 혜택을 빼면 → 오른쪽 메뉴 미리보기에서 바로 빠지고 → 저장 → 다시 더하면 그대로 돌아와요
+  async menus(b) {
+    const c = await L.context(b, "desk"); const p = await c.newPage();
+    await p.goto(L.B + "#/center/login"); await S(1200);
+    await p.click('[data-action="login-tab"][data-tab="instructor"]').catch(() => {});
+    await p.fill("#al-id", INS[0]); await p.fill("#al-pw", INS[1]); await p.press("#al-pw", "Enter"); await S(1800);
+    await L.go(p, "#/center/menus", 1500);
+    const off = (k) => '[data-action="menu-off"][data-key="' + k + '"]', on = (k) => '[data-action="menu-on"][data-key="' + k + '"]';
+    const rec = await L.record(p, async () => {
+      await S(900);
+      await L.point(p, ".a-menu-grid", { fx: 0.3, fy: 0.12 }); await S(500);
+      // 1:1 상담 빼기 → 미리보기에서 빠져요
+      await L.tap(p, off("channels"), { at: 0.5, ms: 1100, after: 900 });
+      await L.tap(p, off("partners"), { at: 0.5, ms: 900, after: 900 });
+      // 오른쪽 메뉴 미리보기로
+      await L.reveal(p, ".a-menu-grid .a-stack:last-child .a-card:nth-of-type(2)", { at: 0.2, ms: 1200 }).catch(() => {});
+      await L.point(p, ".a-menu-grid .a-stack:last-child", { fx: 0.5, fy: 0.6 }).catch(() => {}); await S(1200);
+      // 저장 (맨 위)
+      await L.scrollTop(p, 0, 900); await S(300);
+      await L.tap(p, '[data-action="menu-save"]', { after: 1400 });
+      // 다시 더하면 그대로 돌아와요
+      if (await p.$(on("partners"))) { await L.tap(p, on("partners"), { at: 0.45, ms: 1200, after: 1100 }); }
+      await L.scrollTop(p, 0, 900); await S(300);
+      if (await p.$('[data-action="menu-save"]:not([disabled])')) await L.tap(p, '[data-action="menu-save"]', { after: 1400 });
+    });
+    await c.close();
+    return L.encode([rec], path.join(OUT, "v-menus.mp4"), DESK[0], DESK[1], 29);
   }
 };
 
