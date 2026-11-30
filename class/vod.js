@@ -104,6 +104,7 @@
         if (f.y > H + 24) Object.assign(f, seed(false));
         if (f.x > W + 24) f.x = -20; else if (f.x < -24) f.x = W + 20;
         const sp = sprites[f.k];
+        if (!sp) continue;
         ctx.globalAlpha = f.a;
         if (f.vr) { ctx.setTransform(dpr * Math.cos(f.rot), dpr * Math.sin(f.rot), -dpr * Math.sin(f.rot), dpr * Math.cos(f.rot), f.x * dpr, f.y * dpr); ctx.drawImage(sp.c, -sp.s / 2, -sp.s / 2, sp.s, sp.s); }
         else { ctx.setTransform(dpr, 0, 0, dpr, 0, 0); ctx.drawImage(sp.c, f.x - sp.s / 2, f.y - sp.s / 2, sp.s, sp.s); }
