@@ -4720,9 +4720,44 @@ const hookDeposit = (oid, secret) => hook({ createdAt: new Date().toISOString(),
     const b3 = r3.writes.meta ? r3.writes.meta.vod.banners[0] : D2.meta.vod.banners[0];
     ok(b3.on === false, "배너 클래스가 없으면 배너는 그대로 꺼 둬요", r3.result);
     const img = path.join(ROOT, "assets/home/shiba-profile.webp"), old = path.join(ROOT, "assets/home/sellerhoon-profile.webp");
-    ok(fs.existsSync(img) && fs.statSync(img).size > 30000 && fs.readFileSync(img).equals(fs.readFileSync(old)) && /const EXT_PH = \{ "시바": "assets\/home\/shiba-profile\.webp", "셀러훈": "assets\/home\/shiba-profile\.webp" \}/.test(src) &&
-      /creator: "시바", creatorPhoto: "assets\/home\/shiba-profile\.webp"/.test(src) && /eyebrow: "NEW · 돈벌어 시바!"/.test(src),
-      "새 사진(assets/home/shiba-profile.webp · 예전 자리 sellerhoon-profile.webp 도 같은 사진) · 이름 → 사진 표 · 처음 데이터(v14 · 배너)도 시바");
+    ok(fs.existsSync(img) && fs.statSync(img).size > 30000 && fs.readFileSync(img).equals(fs.readFileSync(old)) && /const EXT_PH = \{ "시바쌤": "assets\/home\/shiba-profile\.webp", "시바": "assets\/home\/shiba-profile\.webp", "셀러훈": "assets\/home\/shiba-profile\.webp" \}/.test(src) &&
+      /creator: "시바쌤", creatorPhoto: "assets\/home\/shiba-profile\.webp"/.test(src) && /eyebrow: "NEW · 돈벌어 시바!"/.test(src),
+      "새 사진(assets/home/shiba-profile.webp · 예전 자리 sellerhoon-profile.webp 도 같은 사진) · 이름 → 사진 표(시바쌤 · 시바 · 셀러훈) · 처음 데이터(v14 시바쌤 · 배너 구호 그대로)");
+
+    console.log("95) 시바 → 시바쌤 · 강사진 순서 (2026-11-30) — 스토어 문대표 → 유나 → 갓농부 → 시바쌤 → 부알남 · 두잉고 소개 문대표 → 초이 → 시바쌤 → 갓농부 → 부알남");
+    // 운영과 같은 모양: 94번 작업(셀러훈 → 시바)이 끝난 DB + 다른 강사들 · 홈 강사진 순서 저장 없음
+    Object.assign(DBM, { "ins:moon": { id: "moon", displayName: "문대표" }, "ins:choi": { id: "choi", displayName: "초이" }, "ins:logic": { id: "logic", name: "로직메이커", displayName: "부알남" } });
+    DBM.meta.vod.products.push({ id: "v1", status: "on", creator: "문대표", iid: "moon" }, { id: "v2", status: "on", creator: "유나", iid: "choi" }, { id: "v4", status: "on", creator: "부알남", iid: "logic", intro: "부알남과 시바쌤" });
+    DBM.meta.vod.homeRails = [{ k: "best", on: true }, { k: "teach", on: true }];
+    DBM.meta.vod.banners[1].title = "늦긴 뭐가 늦어, 시바!\n중국 구매대행 월매출 1억";
+    const s1 = O.shibaSsam(get, keys); Object.assign(DBM, s1.writes);
+    const s2 = O.shibaSsam(get, keys);
+    const w = DBM.meta.vod, sp = w.products.find((x) => x.id === "v14"), sb = w.banners.find((x) => x.id === "vb-seller"), sc = DBM["content:ins9"].brand, si = DBM["ins:ins9"];
+    const tch = w.homeRails.find((r) => r.k === "teach");
+    ok(sp.creator === "시바쌤" && /^시바쌤은 월매출 1억/.test(sp.creatorBio) && /시바쌤이,/.test(sp.pitch) && sp.intro === "시바쌤과 함께" && sp.hook === "늦긴 뭐가 늦어, 시바!" &&
+      sb.eyebrow === "NEW · 돈벌어 시바!" && /^늦긴 뭐가 늦어, 시바!\n/.test(sb.title) &&
+      si.displayName === "시바쌤" && si.name === "셀러훈" && sc.name === "시바쌤" && sc.instructor === "시바쌤" && sc.botName === "시바쌤 AI 조교" && /시바쌤과 함께 시작해요/.test(sc.loginHeadline) &&
+      DBM["vm:1"].tags[0] === "시바쌤 팬" && w.crm.tags[0] === "시바쌤 팬" && w.products.find((x) => x.id === "v4").intro === "부알남과 시바쌤" && DBM["ins:logic"].displayName === "부알남" &&
+      !Object.keys(s2.writes).length && O.OPS[O.OPS.length - 1].id === "2026-11-30-shiba-ssam-order",
+      "이름 시바 → 시바쌤(조사 시바쌤은 · 시바쌤이 · 시바쌤과 · AI 조교 · 로그인 문구 · 회원 태그) · 구호 ‘돈벌어 시바!’ · ‘늦긴 뭐가 늦어, 시바!’ 그대로 · 로그인 아이디 그대로 · 이미 ‘시바쌤’은 두 번 안 바꿈 · 두 번째는 할 일 없음",
+      { s1: s1.result, s2: s2.result });
+    ok(JSON.stringify(tch.picks) === JSON.stringify(["moon", "choi", "farmer", "ins9", "logic"]) && JSON.stringify(w.dgOrder) === JSON.stringify(["moon", "choi", "ins9", "farmer", "logic"]),
+      "순서: 스토어 강사진(홈 꾸미기와 같은 저장) 문대표 → 유나 → 갓농부 → 시바쌤 → 부알남 · 두잉고 소개 카드 문대표 → 초이 → 시바쌤 → 갓농부 → 부알남", { picks: tch.picks, dg: w.dgOrder });
+    // 마스터가 이미 강사진 순서를 정해 둔 경우: 시바쌤만 부알남 바로 앞으로 (나머지 순서는 그대로)
+    const D3 = JSON.parse(JSON.stringify(DBM)); D3.meta.vod.homeRails.find((r) => r.k === "teach").picks = ["logic", "farmer", "ins9", "moon"]; delete D3.meta.vod.dgOrder;
+    const s3 = O.shibaSsam((k) => (D3[k] === undefined ? null : JSON.parse(JSON.stringify(D3[k]))), (pf) => Object.keys(D3).filter((k) => k.indexOf(pf) === 0));
+    ok(JSON.stringify(s3.writes.meta.vod.homeRails.find((r) => r.k === "teach").picks) === JSON.stringify(["ins9", "logic", "farmer", "moon"]),
+      "마스터가 정한 강사진 순서는 그대로 두고 시바쌤만 부알남 앞으로", s3.result);
+    // 두잉고 계정 없이 올린 클래스(처음 데이터 · 시험 DB): 강사 키 ext:시바 → ext:시바쌤 (정산 비율 · 숨김 · 순서 값 그대로)
+    const D4 = { meta: { vod: { products: [{ id: "v14", status: "on", iid: "", creator: "시바" }, { id: "v4", status: "on", iid: "logic", creator: "부알남" }], insRates: { "ext:시바": { vod: 1 } }, insOff: ["ext:시바"], homeRails: [{ k: "teach", on: true, hide: ["ext:시바"] }] } }, "ins:logic": { id: "logic", displayName: "부알남" } };
+    const s4 = O.shibaSsam((k) => (D4[k] === undefined ? null : JSON.parse(JSON.stringify(D4[k]))), (pf) => Object.keys(D4).filter((k) => k.indexOf(pf) === 0));
+    const w4 = s4.writes.meta.vod;
+    ok(w4.products[0].creator === "시바쌤" && !!w4.insRates["ext:시바쌤"] && !w4.insRates["ext:시바"] && w4.insOff[0] === "ext:시바쌤" && w4.homeRails[0].hide[0] === "ext:시바쌤" &&
+      JSON.stringify(w4.homeRails[0].picks) === JSON.stringify(["ext:시바쌤", "logic"]) && JSON.stringify(w4.dgOrder) === JSON.stringify(["moon", "choi", "ext:시바쌤", "logic"]),
+      "계정 없는 클래스: 강사 키 ext:시바 → ext:시바쌤 (정산 비율 · 숨김 · 강사진 순서) · 순서도 새 키로", s4.result);
+    const hsrc = fs.readFileSync(path.join(ROOT, "home.js"), "utf8");
+    ok(/const dgOrder = \(\) =>/.test(hsrc) && /window\.VOD\.V\(\)\.dgOrder/.test(hsrc) && /function classesBase\(\)/.test(hsrc) && /id: x\.id, k: x\.id,/.test(hsrc) && /out\.push\(\{ id: p\.id, k, vod:/.test(hsrc),
+      "두잉고 소개 강사 카드: 저장된 순서(meta.vod.dgOrder)대로 · 없는 강사는 뒤에 · 저장 없으면 예전 규칙");
   }
   console.log("\n결과: " + pass + "개 통과 · " + failN + "개 실패");
   fs.rmSync(TMP, { recursive: true, force: true });

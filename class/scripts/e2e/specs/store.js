@@ -155,6 +155,24 @@ module.exports = {
       const o = out.off, ok8 = (x) => !!x && x.slides.indexOf("v3") >= 0 && x.slides.indexOf("v14") === x.slides.indexOf("v3") + 1 && x.nw[0] === "v4" && x.nw[x.nw.length - 1] === "v14" && x.best.slice(0, 3).join() === "v3,v4,v8";
       await run.check(ok8(o) && ok8(out.all) && JSON.stringify(o) === JSON.stringify(out.all),
         "첫 화면: ‘귤 하나로 월매출 10억’ 배너 다음에 시바(중국 구매대행) 배너 · 새로 올라온 클래스는 v4 먼저 · 중국 구매대행 맨 뒤 · 가장 많이 듣는 클래스 v3 · v4 · v8 먼저 (예전 화면 = React)", out, pub);
+      // 8-2) 시바 → 시바쌤 · 강사진 순서 (2026-11-30 · 일회성 작업 2026-11-30-shiba-ssam-order):
+      //      두고클래스 강사진(첫 화면 줄 · 강사진 메뉴) … 갓농부 → 시바쌤 → 부알남 · 두잉고 소개 강사 카드 문대표 → (초이) → 시바쌤 → 갓농부 → 부알남
+      const NM = ["문대표", "유나", "초이", "갓농부", "시바쌤", "부알남"];
+      const names = (sel) => pub.evaluate(([s, nm]) => Array.from(document.querySelectorAll(s)).map((e) => { const t = e.innerText || ""; let b = null, at = 1e9; nm.forEach((n) => { const i = t.indexOf(n); if (i >= 0 && i < at) { at = i; b = n; } }); return b; }).filter(Boolean), [sel, NM]);
+      const tch = {};
+      for (const mode of ["off", "all"]) {
+        await L.reactCookie(pub, base, mode);
+        await L.open(pub, base, "/vod"); await pub.waitForTimeout(700);
+        tch[mode] = { home: await names("#vd-r-teach > *"), shiba: await pub.evaluate(() => /시바(?!쌤|!)/.test(document.body.innerText.replace(/돈벌어 시바!|늦긴 뭐가 늦어, 시바!/g, ""))) };
+        await L.open(pub, base, "/vod/teachers"); await pub.waitForTimeout(700);
+        tch[mode].page = Array.from(new Set(await names("a[href*='/vod/teachers/']")));
+      }
+      await pub.goto(base + "/doinggo", { waitUntil: "load" }); await L.ready(pub).catch(() => {}); await pub.waitForTimeout(900);
+      tch.dg = await names(".hm-tcs > *");
+      const ord = (a) => !!a && a.indexOf("갓농부") >= 0 && a.indexOf("시바쌤") === a.indexOf("부알남") - 1 && a.indexOf("갓농부") < a.indexOf("시바쌤");
+      const dgOk = (a) => !!a && a[0] === "문대표" && a.indexOf("시바쌤") > 0 && a.indexOf("시바쌤") < a.indexOf("갓농부") && a.indexOf("갓농부") < a.indexOf("부알남") && (a.indexOf("초이") < 0 || a.indexOf("초이") === 1);
+      await run.check(ord(tch.off.home) && ord(tch.all.home) && ord(tch.off.page) && ord(tch.all.page) && !tch.off.shiba && !tch.all.shiba && dgOk(tch.dg),
+        "강사 이름 시바쌤(‘시바’만 남은 곳 없음 · 구호는 그대로) · 두고클래스 강사진 갓농부 → 시바쌤 → 부알남(첫 화면 · 강사진 메뉴 · 예전 화면 = React) · 두잉고 소개 문대표 → 초이 → 시바쌤 → 갓농부 → 부알남", tch, pub);
       await pub.context().close();
     }
     // 9) 스토어 팝업 (2026-11-24 · 와디즈 메인 팝업처럼 · 일회성 작업 2026-11-24-store-pop-on 이 켜요):
