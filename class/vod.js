@@ -38,13 +38,14 @@
   })();
   try { if (SEASON) document.documentElement.classList.add("dc-" + SEASON); } catch (e) {}
   // 연말 눈 내리기 (2026-11-30 v2 · 대표님 요청): 배너 위 전구 · 흰 눈 띠 대신 화면 전체에 눈이 내려요. 왼쪽 아래 ‘눈 내리기 ON/OFF’ 단추로 멈추고,
-  //  고른 값은 이 브라우저에 기억(localStorage dc-snow). 캔버스 · 단추는 #root 밖(body 끝)에 붙여서 예전 화면 = React 화면 구조는 그대로예요.
-  //  스토어 화면(.vd-top)일 때만 보이고, 기기에서 ‘움직임 줄이기’를 켠 분은 처음엔 꺼져 있어요(단추로 켤 수 있어요). 창이 숨겨지면 멈춰요.
+  //  처음 들어오면 무조건 ON (같은 날 대표님 요청 — 기기 ‘움직임 줄이기’ 설정과 상관없이). OFF 를 누르면 이번 방문(이 탭)에서만 꺼져 있고(sessionStorage dc-snow),
+  //  새로 들어오면 다시 ON. 캔버스 · 단추는 #root 밖(body 끝)에 붙여서 예전 화면 = React 화면 구조는 그대로예요.
+  //  스토어 화면(.vd-top)일 때만 보이고, 창이 숨겨지면 멈춰요. 페이지 그림 · 영상이 다 받아질 때까지 기다리지 않고 화면 틀이 서면 바로 내려요.
   if (SEASON === "xmas") (function snow() {
     const KEY = "dc-snow";
     let cv = null, btn = null, ctx = null, raf = 0, last = 0, W = 0, H = 0, dpr = 1, flakes = [], sprites = [];
-    const reduce = () => { try { return matchMedia("(prefers-reduced-motion: reduce)").matches; } catch (e) { return false; } };
-    const isOn = () => { const v = ls.get(KEY); return v ? v === "on" : !reduce(); };
+    ls.set(KEY, null); // 예전(v2 첫 배포)에 이 브라우저에 기억해 둔 OFF 는 지워요 — 이제는 방문마다 ON 으로 시작
+    const isOn = () => ss.get(KEY) !== "off";
     const store = () => !!document.querySelector(".vd-top");
     // 눈송이 그림(동그란 눈 · 육각 결정)을 미리 그려 두고 찍어요 — 흰 바탕에서도 보이게 옅은 파란 그림자
     const sprite = (kind, size) => {
@@ -133,15 +134,21 @@
       // 눈송이 아이콘 (lucide snowflake 모양)
       const flake = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12h20M12 2v20m8-6-4-4 4-4M4 8l4 4-4 4M16 4l-4 4-4-4m0 16 4-4 4 4"/></svg>';
       btn.innerHTML = '<i aria-hidden="true">' + flake + "</i><span>눈 내리기</span><b aria-hidden=\"true\">ON</b>";
-      btn.addEventListener("click", () => { ls.set(KEY, isOn() ? "off" : "on"); check(); });
+      btn.addEventListener("click", () => { ss.set(KEY, isOn() ? "off" : null); check(); });
       document.body.appendChild(cv); document.body.appendChild(btn);
       resize(); check();
       window.addEventListener("resize", resize, { passive: true });
       document.addEventListener("visibilitychange", check);
+      setTimeout(check, 250);
       setInterval(check, 1000); // 화면이 바뀌어 스토어가 아니면(강의실 · 센터 등) 숨겨요
     };
-    // React 화면이 다 붙은 뒤에 붙여요 (#root 밖이라 화면 구조에는 안 섞여요)
-    if (document.readyState === "complete") setTimeout(mount, 300); else window.addEventListener("load", () => setTimeout(mount, 300), { once: true });
+    // 화면 틀(DOM)이 서면 조금 뒤(React 화면이 붙을 시간) 붙여요 — 그림 · 영상이 다 받아질 때(load)까지 기다리지 않아요. 둘 중 먼저 오는 쪽 한 번만
+    const go = (ms) => setTimeout(mount, ms);
+    if (document.readyState === "complete") go(300);
+    else {
+      if (document.readyState === "interactive") go(700); else document.addEventListener("DOMContentLoaded", () => go(700), { once: true });
+      window.addEventListener("load", () => go(300), { once: true });
+    }
   })();
 
   /* ================= 데이터 ================= */

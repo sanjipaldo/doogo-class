@@ -4640,16 +4640,23 @@ const hookDeposit = (oid, secret) => hook({ createdAt: new Date().toISOString(),
     // 눈 내리기: 시즌일 때만 · body 끝(#root 밖)에 캔버스 + 단추 · 고른 값 기억(dc-snow) · 움직임 줄이기면 처음엔 꺼짐 · 스토어 화면에서만 · 숨겨진 창이면 멈춤
     const sn = src.slice(src.indexOf("if (SEASON === \"xmas\") (function snow()"), src.indexOf("/* ================= 데이터 ================= */"));
     ok(sn.length > 500 && /document\.body\.appendChild\(cv\); document\.body\.appendChild\(btn\)/.test(sn) && !/querySelector\("#root|getElementById\("root"\)/.test(sn) &&
-      /const KEY = "dc-snow"/.test(sn) && /prefers-reduced-motion: reduce/.test(sn) && /querySelector\("\.vd-top"\)/.test(sn) && /document\.hidden/.test(sn) &&
+      /const KEY = "dc-snow"/.test(sn) && /querySelector\("\.vd-top"\)/.test(sn) && /document\.hidden/.test(sn) &&
       /aria-pressed/.test(sn) && /pointer-events|aria-hidden", "true"/.test(sn),
-      "눈 내리기: 시즌일 때만 · #root 밖 body 끝 캔버스 + ‘눈 내리기 ON/OFF’ 단추(aria-pressed) · 이 브라우저에 기억 · 움직임 줄이기면 처음엔 꺼짐 · 스토어 화면에서만 · 창이 숨으면 멈춤");
+      "눈 내리기: 시즌일 때만 · #root 밖 body 끝 캔버스 + ‘눈 내리기 ON/OFF’ 단추(aria-pressed) · 스토어 화면에서만 · 창이 숨으면 멈춤");
+    // 처음 들어오면 무조건 ON (같은 날 대표님 요청): 움직임 줄이기 설정을 보지 않고 · OFF 는 이번 방문(sessionStorage)만 · 예전 localStorage OFF 는 지움 · 그림이 다 받아지기 전(DOMContentLoaded)에 시작
+    const isOnSrc = (sn.match(/const isOn = [^;]+;/) || [""])[0];
+    ok(!/prefers-reduced-motion/.test(sn) && isOnSrc === 'const isOn = () => ss.get(KEY) !== "off";' && /ls\.set\(KEY, null\)/.test(sn) && !/ls\.set\(KEY, isOn/.test(sn) &&
+      /ss\.set\(KEY, isOn\(\) \? "off" : null\)/.test(sn) && /DOMContentLoaded/.test(sn),
+      "처음 들어오면 무조건 ON: 움직임 줄이기와 상관없이 · OFF 는 이번 방문만(sessionStorage) · 예전에 기억한 OFF 지움 · 화면 틀이 서면 바로 시작");
     // CSS: 전구 줄 · 배너 흰 눈 띠 · 배너 위 CSS 눈 없음 · 그림 파일이 다 있어요 · 캔버스는 누르기를 막지 않고 인쇄에선 숨김
     const blk = css.slice(css.indexOf("/* ===== 연말 시즌 (2026-11-30"));
     const imgs = [...new Set((blk.match(/\/assets\/vod\/xmas\/xm-[a-z]+\.webp/g) || []))];
     ok(blk.length > 1000 && !/xmTwinkle|xmSnow|\.vd-hero::before|\.vd-hero-vp::after/.test(blk) && !/\.vd-hero \{ position: relative; padding-top/.test(blk) &&
       imgs.length >= 8 && imgs.every((u) => fs.existsSync(path.join(ROOT, u.slice(1)))) &&
       /\.xm-snow \{ position: fixed; inset: 0;[^}]*pointer-events: none/.test(blk) && /@media print \{ \.xm-snow, \.xm-snowbtn \{ display: none/.test(blk) &&
-      /body:has\(\.vd-has-mbuy\) \.xm-snowbtn/.test(blk),
+      /body:has\(\.vd-has-mbuy\) \.xm-snowbtn/.test(blk) &&
+      // 처음 들어오면 뜨는 안내 팝업(.vd-pop-bg) 위에서도 눈이 보이게 — 캔버스 z 가 팝업보다 높아요
+      +((blk.match(/\.xm-snow \{[^}]*z-index: (\d+)/) || [])[1] || 0) > +((css.match(/\.vd-pop-bg \{[^}]*z-index: (\d+)/) || [])[1] || 999),
       "CSS: 전구 줄 · 배너 흰 눈 띠 · 배너 CSS 눈 뺌 · 3D 그림 " + imgs.length + "개 파일 있음 · 캔버스 누르기 안 막음 · 인쇄 숨김 · 구매 바 위로 단추 올림");
   }
   console.log("\n결과: " + pass + "개 통과 · " + failN + "개 실패");
