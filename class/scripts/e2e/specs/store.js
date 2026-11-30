@@ -136,8 +136,8 @@ module.exports = {
       await pub.context().close();
     }
     // 8) 첫 화면 배너 · 클래스 순서 (2026-11-23 · 일회성 작업 2026-11-23-store-home-order — 시험 DB 도 배포처럼 같은 작업이 돌아요):
-    //    중국 구매대행(v14) 배너는 안 보이고 ‘귤 하나로 월매출 10억’(v3) 배너 · 새로 올라온 클래스는 v4 먼저 · v14 맨 뒤 ·
-    //    가장 많이 듣는 클래스는 v3 · v4 · v8 먼저 (예전 화면 = React)
+    //    ‘귤 하나로 월매출 2억’(v3) 배너(2026-11-30 · 10억 → 2억) · 새로 올라온 클래스는 v4 먼저 · v14 맨 뒤 ·
+    //    가장 많이 듣는 클래스(BEST)는 시바쌤 v14 → v3 · v4 · v8 (2026-11-30 · 일회성 작업 2026-11-30-best-shiba · 예전 화면 = React)
     {
       const pub = await L.newPage(browser), out = {};
       run.watch(pub, "첫 화면 순서");
@@ -152,9 +152,9 @@ module.exports = {
         });
       }
       // 2026-11-30 셀러훈 → 시바 데뷔(일회성 작업 2026-11-30-seller-to-shiba): 중국 구매대행(v14) 배너가 ‘돈벌어 시바!’ 새 문구로 다시 켜져요 — ‘귤’(v3) 배너 바로 뒤
-      const o = out.off, ok8 = (x) => !!x && x.slides.indexOf("v3") >= 0 && x.slides.indexOf("v14") === x.slides.indexOf("v3") + 1 && x.nw[0] === "v4" && x.nw[x.nw.length - 1] === "v14" && x.best.slice(0, 3).join() === "v3,v4,v8";
+      const o = out.off, ok8 = (x) => !!x && x.slides.indexOf("v3") >= 0 && x.slides.indexOf("v14") === x.slides.indexOf("v3") + 1 && x.nw[0] === "v4" && x.nw[x.nw.length - 1] === "v14" && x.best.slice(0, 4).join() === "v14,v3,v4,v8";
       await run.check(ok8(o) && ok8(out.all) && JSON.stringify(o) === JSON.stringify(out.all),
-        "첫 화면: ‘귤 하나로 월매출 10억’ 배너 다음에 시바(중국 구매대행) 배너 · 새로 올라온 클래스는 v4 먼저 · 중국 구매대행 맨 뒤 · 가장 많이 듣는 클래스 v3 · v4 · v8 먼저 (예전 화면 = React)", out, pub);
+        "첫 화면: ‘귤 하나로 월매출 2억’ 배너 다음에 시바쌤(중국 구매대행) 배너 · 새로 올라온 클래스는 v4 먼저 · 중국 구매대행 맨 뒤 · 가장 많이 듣는 클래스 시바쌤 v14 → v3 · v4 · v8 (예전 화면 = React)", out, pub);
       // 8-2) 시바 → 시바쌤 · 강사진 순서 (2026-11-30 · 일회성 작업 2026-11-30-shiba-ssam-order):
       //      두고클래스 강사진(첫 화면 줄 · 강사진 메뉴) … 갓농부 → 시바쌤 → 부알남 · 두잉고 소개 강사 카드 문대표 → (초이) → 시바쌤 → 갓농부 → 부알남
       const NM = ["문대표", "유나", "초이", "갓농부", "시바쌤", "부알남"];
@@ -174,6 +174,27 @@ module.exports = {
       await run.check(ord(tch.off.home) && ord(tch.all.home) && ord(tch.off.page) && ord(tch.all.page) && !tch.off.shiba && !tch.all.shiba && dgOk(tch.dg),
         "강사 이름 시바쌤(‘시바’만 남은 곳 없음 · 구호는 그대로) · 두고클래스 강사진 갓농부 → 시바쌤 → 부알남(첫 화면 · 강사진 메뉴 · 예전 화면 = React) · 두잉고 소개 문대표 → 초이 → 시바쌤 → 갓농부 → 부알남", tch, pub);
       await pub.context().close();
+    }
+    // 8-4) (2026-11-30 · 대표님 요청) 갓농부 ‘월매출 2억’(10억 없음) · 부알남 v4 ‘블로그 수익화 입문’(43강 · 6개월 590,000원 · 12개월 790,000원 · 길이 모르는 강의에 ‘0분’ 없음)
+    //      · 첫 화면 3D 꾸밈 배너(강사 모집 = 3D 크롬 로고 · 스티커 대신 · 갓농부 · 시바쌤 · 유나 3D 그림) — 시험 DB 도 일회성 작업이 돌아요 (예전 화면 = React)
+    {
+      const pg = await L.newPage(browser), o = {};
+      run.watch(pg, "블로그 수익화 입문 · 3D 배너");
+      for (const mode of ["off", "all"]) {
+        await L.reactCookie(pg, base, mode);
+        await L.open(pg, base, "/vod"); await pg.waitForTimeout(900);
+        const home = await pg.evaluate(() => ({ ten: /월\s?매출\s?10\s?억/.test(document.body.innerText),
+          art: Array.from(document.querySelectorAll(".vd-slide.art[data-i]")).filter((s) => s.getAttribute("data-i") !== "").map((s) => (s.className.match(/art-(\w+)/) || [])[1] + ":" + s.querySelectorAll(".vd-art img").length).sort().join(","),
+          logo: !!document.querySelector('.vd-slide.art-recruit .vd-art-logo[src*="recruit-3d"]'), sticker: !!document.querySelector(".vd-slide.art-recruit .vd-burst") }));
+        await L.open(pg, base, "/vod/p/v4"); await pg.waitForTimeout(900);
+        const v4 = await pg.evaluate(() => { const t = document.body.innerText; return { title: /블로그 수익화 입문/.test((document.querySelector("h1") || {}).textContent || ""), p6: /590,000/.test(t), p12: /790,000/.test(t), zero: /(^|[^\d])0분/.test(t), lessons: document.querySelectorAll(".vd-ch li").length }; });
+        await L.open(pg, base, "/vod/p/v3"); await pg.waitForTimeout(700);
+        const v3 = await pg.evaluate(() => ({ two: /월매출 2억/.test(document.body.innerText), ten: /10\s?억/.test(document.body.innerText) }));
+        o[mode] = { home, v4, v3 };
+      }
+      const good = (x) => !!x && !x.home.ten && x.home.art === "farm:3,goods:3,parcel:3,recruit:3" && x.home.logo && !x.home.sticker && x.v4.title && x.v4.p6 && x.v4.p12 && !x.v4.zero && x.v4.lessons === 43 && x.v3.two && !x.v3.ten;
+      await run.check(good(o.off) && good(o.all), "갓농부 ‘월매출 2억’(10억 없음) · 부알남 블로그 수익화 입문(43강 · 6개월 590,000원 · 12개월 790,000원 · ‘0분’ 없음) · 첫 화면 3D 꾸밈 배너 4개(강사 모집 3D 크롬 로고) (예전 화면 = React)", o, pg);
+      await pg.context().close();
     }
     // 8-3) 마스터 › 강사 플랫폼 관리 ‘두잉고 소개 강사 카드 순서’ (2026-11-30 · 대표님 ‘두잉고 카드 순서도 마스터에서’):
     //      두잉고 소개와 같은 줄 · 화살표로 옮기면 바로 저장 → 두잉고 소개에 그대로 · 숨긴 강사(시험 DB 의 초이 · 소개 목록 OFF)는 저장된 자리 그대로 ·

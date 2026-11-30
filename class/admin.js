@@ -1218,11 +1218,38 @@
         (sub.result.pass ? (sub.result.ok.length ? "<span>" + esc(sub.result.ok.join(" · ")) + "</span>" : "") : "<span>" + esc(sub.result.reasons.join(" / ")) + "</span>") + "</div>" +
       (sub.review ? '<p class="a-muted">현재 검수: <b>' + (sub.review.status === "approved" ? "승인" : "보완 요청") + "</b> · " + (sub.review.by ? '<span class="a-by">' + icon("user", "xs") + esc(sub.review.by) + "</span> · " : "") + fmtStamp(sub.review.at) + "</p>" : "") +
       revLogHtml(sub) +
-      '<div class="a-field"><label for="rv-comment">수강생에게 남길 말 <small>(보완 요청 시 꼭 적어 주세요)</small></label><textarea class="a-input" id="rv-comment" rows="' + taRows(sub.review ? sub.review.comment : "", 3) + '" placeholder="예: 사업자등록증 전체가 보이게 다시 찍어 주세요.">' + esc(sub.review ? sub.review.comment || "" : "") + "</textarea></div>",
+      '<div class="a-field"><label for="rv-comment">수강생에게 남길 말 <small>(보완 요청 시 꼭 적어 주세요)</small></label><textarea class="a-input" id="rv-comment" rows="' + taRows(rvDraftOf(sid, mid, sub), 3) + '" placeholder="예: 사업자등록증 전체가 보이게 다시 찍어 주세요." data-key="' + esc(sid + "|" + mid) + '" data-saved="' + esc(sub.review ? sub.review.comment || "" : "") + '">' + esc(rvDraftOf(sid, mid, sub)) + "</textarea></div>",
       (DB.menuOn(IID(), "showcase") && can("showcase") ? btn(icon("trophy", "sm") + "모범 과제로 올리기", "showcase-from", "a-btn-ghost", ' data-sid="' + sid + '" data-mid="' + mid + '"') : "") +
       // 지금 상태에 맞는 버튼만 (2026-11-22): 승인된 과제엔 ‘승인’ 대신 ‘승인 취소’(검수 대기로) · 보완 요청한 과제엔 ‘보완 요청 취소’ · 보완 요청은 내용 고치기
       reviewBtns(sid, mid, revState(sub)), "lg");
+    mnavPut("rev", sid + "|" + mid);
   }
+  /* 이전 · 다음 넘기기 (2026-11-30 · 대표님 요청) — 과제 검수 창 · 1:1 요청 창 양옆 ‹ › (휴대폰은 창 위쪽 작은 ‹ 3 / 14 ›) · 키보드 ← →
+   *  순서는 창을 연 목록(과제 검수 표 · 대시보드 목록 · 1:1 요청 목록)에 보이던 순서 그대로 — 열 때 한 번 기억해 두고(ui.mnav),
+   *  승인 · 답변으로 목록이 바뀌어도 넘기던 순서는 그대로예요. 쓰던 말(검수 코멘트 · 답변)은 넘겨도 그 항목에 남아 있어요(저장 전까지 · ui.mDraft) */
+  function mnavFrom(kind, el, key, sel, keyOf) {
+    const box = (el && el.closest("table, .a-list, .a-stack, .a-card, main")) || document;
+    const keys = []; box.querySelectorAll(sel).forEach((x) => { const k = keyOf(x); if (k && keys.indexOf(k) < 0) keys.push(k); });
+    ui.mnav = { kind, keys: keys.indexOf(key) >= 0 ? keys : [key] };
+  }
+  function mnavPut(kind, key) {
+    const md = modalRoot.querySelector(".a-modal"), L = ui.mnav && ui.mnav.kind === kind ? ui.mnav.keys : [], i = L.indexOf(key);
+    if (!md || L.length < 2 || i < 0) return;
+    const b = (cls, k, lab, ic) => '<button type="button" class="' + cls + '" data-action="mnav" data-kind="' + kind + '" data-to="' + esc(k || "") + '"' + (k ? "" : " disabled") + ' aria-label="' + lab + '" title="' + lab + ' (키보드 ' + (ic === "chevLeft" ? "←" : "→") + ')">' + icon(ic, cls === "a-mnav-b" ? "sm" : "") + "</button>";
+    md.classList.add("has-mnav");
+    md.insertAdjacentHTML("beforeend", b("a-mnav prev", L[i - 1], "이전", "chevLeft") + b("a-mnav next", L[i + 1], "다음", "chevRight"));
+    const hd = md.querySelector(".a-modal-head [data-action=modal-close]");
+    if (hd) hd.insertAdjacentHTML("beforebegin", '<div class="a-mnav-mini">' + b("a-mnav-b", L[i - 1], "이전", "chevLeft") + "<span>" + (i + 1) + " / " + L.length + "</span>" + b("a-mnav-b", L[i + 1], "다음", "chevRight") + "</div>");
+  }
+  /** 넘기기 전에 쓰던 말을 그 항목에 남겨요 (저장한 말과 같으면 지워요) */
+  function mDraftKeep() {
+    const t = modalRoot.querySelector("#rv-comment, .a-q-form textarea[name=answer]");
+    if (!t || !t.dataset.key) return;
+    const m = ui.mDraft || (ui.mDraft = {}), k = (t.id === "rv-comment" ? "rev:" : "q:") + t.dataset.key;
+    if (t.value !== (t.dataset.saved || "")) m[k] = t.value; else delete m[k];
+  }
+  const rvDraftOf = (sid, mid, sub) => { const v = (ui.mDraft || {})["rev:" + sid + "|" + mid]; return v != null ? v : sub.review ? sub.review.comment || "" : ""; };
+  const mDraftDrop = (k) => { if (ui.mDraft) delete ui.mDraft[k]; };
   function reviewBtns(sid, mid, st) {
     const dd = ' data-sid="' + sid + '" data-mid="' + mid + '"';
     return '<span class="a-spacer"></span>' +
@@ -1265,6 +1292,19 @@
     DB.saveProgress(fm.dataset.sid, f.p); closeModal(); render(); toast(rid === "a" ? "답변을 고쳤어요." : "답글을 고쳤어요.");
   }
 
+  /* 1:1 요청 크게 보기 (2026-11-30) — 목록 카드와 같은 내용(요청 글 · 사진 · 답변 스레드 · 답글 칸)을 창으로 · ‹ › 로 다음 요청 */
+  function qModal(sid, qid) {
+    const x = DB.requests(IID()).find((r) => r.s.id === sid && r.q.id === qid);
+    if (!x) { closeModal(); toast("요청을 찾지 못했어요.", "warn"); return; }
+    openModal("#" + x.no + " " + x.q.title,
+      '<div class="a-q a-q-modal"><div class="a-q-head"><span class="a-avatar">' + esc(x.s.name.slice(0, 1)) + "</span><div><b>" + esc(x.s.name) + "</b><small>" + esc(cohortName(x.s.cohortId)) + studyTag(x.s) + " · " + fmtStamp(x.q.at) + "</small></div>" + pill(x.q.category || "기타", "mute") + (x.q.answer ? pill("답변 완료", "ok") : pill("답변 대기", "warn")) + "</div>" +
+        '<p class="a-q-body">' + esc(x.q.body) + "</p>" +
+        ((x.q.images || []).length ? '<div class="a-shots a-q-shots">' + x.q.images.map((im) => '<a class="a-shot" href="' + im.data + '" target="_blank" rel="noopener"><img src="' + im.data + '" alt="' + esc(im.name) + '"></a>').join("") + "</div>" : "") +
+        qThreadHtml(x, 4, Q_PH) + "</div>", "", "lg");
+    const t = modalRoot.querySelector(".a-q-form textarea[name=answer]"), v = (ui.mDraft || {})["q:" + sid + "|" + qid];
+    if (t) { t.dataset.key = sid + "|" + qid; t.dataset.saved = ""; if (v) { t.value = v; growTa(t); } }
+    mnavPut("q", sid + "|" + qid);
+  }
   /* ---------------- 강사: 문의 답변 ---------------- */
   // 수강 방식 표시 (2026-11-23 · 대표님 요청): 수강생 메모에 적은 ‘오프라인’ · ‘온라인’ (DB.studyMode) — React Questions.jsx 와 같은 모양
   const studyTag = (s) => { const k = DB.studyMode(s); return k ? ' · <span class="a-mode a-mode-' + k + '">' + DB.STUDY_MODE_LABEL[k] + "</span>" : ""; };
@@ -1277,7 +1317,7 @@
     return head("1:1 요청 답변", "수강생이 ‘질문 · 요청 → 1:1 요청’에 남긴 화면 오류·불편 신고예요. 모두 비공개로, 작성자와 강사님만 봐요. 답변하면 수강생 화면에 바로 보여요.") +
       '<section class="a-card"><div class="a-toolbar"><div class="a-tabs">' + tabs + "</div></div>" +
         (shown.length ? '<div class="a-stack">' + shown.map((x) =>
-          '<article class="a-q"><div class="a-q-head"><span class="a-avatar">' + esc(x.s.name.slice(0, 1)) + "</span><div><b>#" + x.no + " " + esc(x.q.title) + "</b><small>" + esc(x.s.name) + " · " + esc(cohortName(x.s.cohortId)) + studyTag(x.s) + " · " + fmtStamp(x.q.at) + "</small></div>" + pill(x.q.category || "기타", "mute") + (x.q.answer ? pill("답변 완료", "ok") : pill("답변 대기", "warn")) + "</div>" +
+          '<article class="a-q"><div class="a-q-head"><span class="a-avatar">' + esc(x.s.name.slice(0, 1)) + '</span><div><b><button type="button" class="a-q-open" data-action="q-open" data-sid="' + esc(x.s.id) + '" data-qid="' + esc(x.q.id) + '" title="크게 보기 · ‹ › 로 다음 요청">#' + x.no + " " + esc(x.q.title) + "</button></b><small>" + esc(x.s.name) + " · " + esc(cohortName(x.s.cohortId)) + studyTag(x.s) + " · " + fmtStamp(x.q.at) + "</small></div>" + pill(x.q.category || "기타", "mute") + (x.q.answer ? pill("답변 완료", "ok") : pill("답변 대기", "warn")) + "</div>" +
                     '<p class="a-q-body">' + esc(x.q.body) + "</p>" +
           ((x.q.images || []).length ? '<div class="a-shots a-q-shots">' + x.q.images.map((im) => '<a class="a-shot" href="' + im.data + '" target="_blank" rel="noopener"><img src="' + im.data + '" alt="' + esc(im.name) + '"></a>').join("") + "</div>" : "") +
           qThreadHtml(x, 3, Q_PH) + "</article>").join("") + "</div>"
@@ -5557,10 +5597,10 @@
           '<div class="a-field"><label for="vb-alt">배너 이름 · 대체 문구 <small>(화면 읽기 · 검색용 · 관리 목록에 보여요)</small></label><input class="a-input" id="vb-alt" name="alt" value="' + esc(x.alt || "") + '" maxlength="60" placeholder="예: 11월 블랙위크 최대 50% 할인"></div></div>' +
         '<div class="vb-only-art">' +
         '<div class="a-field"><label for="vb-eyebrow">작은 글씨 (위)</label><input class="a-input" id="vb-eyebrow" name="eyebrow" value="' + esc(x.eyebrow || "") + '" maxlength="30" placeholder="BEST · 문대표"></div>' +
-        '<div class="a-field"><label for="vb-eyebrow">작은 글씨 (위)</label><input class="a-input" id="vb-eyebrow" name="eyebrow" value="' + esc(x.eyebrow || "") + '" maxlength="30" placeholder="BEST · 문대표"></div>' +
         '<div class="a-field"><label for="vb-title">큰 제목 <small>(두 줄 권장 · 줄바꿈 가능)</small></label><textarea class="a-input" id="vb-title" name="title" rows="2" maxlength="60">' + esc(x.title || "") + "</textarea></div>" +
         '<div class="a-field"><label for="vb-sub">설명</label><input class="a-input" id="vb-sub" name="sub" value="' + esc(x.sub || "") + '" maxlength="60"></div>' +
         '<div class="a-field"><label for="vb-sticker">오른쪽 스티커 문구 <small>(선택 · 넣으면 사진 대신 검정 별 모양 스티커 · 줄바꿈 가능 · 첫 줄은 연두색)</small></label><textarea class="a-input" id="vb-sticker" name="sticker" rows="3" maxlength="40">' + esc(x.sticker || "") + "</textarea></div>" +
+        '<div class="a-field"><label for="vb-art">3D 꾸밈 <small>(선택 · 사진 둘레에 3D 그림이 떠 있어요 · ‘강사 모집’은 어두운 배경 + 3D 크롬 DOOGO CLASS 로고 — 고르면 스티커 · 색 대신 써요)</small></label><select class="a-input" id="vb-art" name="art"><option value="">없음</option>' + Object.keys(VX().HERO_ART || {}).map((k) => '<option value="' + esc(k) + '"' + (x.art === k ? " selected" : "") + ">" + esc(VX().HERO_ART[k].label) + "</option>").join("") + "</select></div>" +
         '<label class="a-check"><input type="checkbox" name="dark"' + (x.dark ? " checked" : "") + "><span>밝은 바탕이라 글자를 검정으로</span></label>" +
         '<div class="a-form-row"><div class="a-field"><label for="vb-c1">색 1</label><input class="a-input" id="vb-c1" name="c1" type="color" value="' + esc((x.color || [])[0] || "#141418") + '"></div><div class="a-field"><label for="vb-c2">색 2</label><input class="a-input" id="vb-c2" name="c2" type="color" value="' + esc((x.color || [])[1] || "#3a0f18") + '"></div></div>' +
         '<div class="a-field"><label for="vb-img">오른쪽 사진 <small>(선택 · 비우면 강사 사진)</small></label><input class="a-input" id="vb-img" name="img" type="file" accept="image/*">' + (x.img ? '<label class="a-check"><input type="checkbox" name="imgdel"><span>지금 사진 지우기</span></label>' : "") + "</div></div>" +
@@ -5584,7 +5624,7 @@
     const old = i == null ? { id: DB.uid("vb"), on: true } : v.banners[i];
     const link = { kind, pid: val("pid"), href, newTab: f.newTab.checked, from: val("from"), to: val("to") };
     if (kind === "img") { const x = Object.assign({}, old, link, { pc: dr.pc, m: dr.m || "", fit: f.dataset.fit === "contain" ? "contain" : "cover", bg: val("bg") || "#111111", alt: val("alt") }); if (i == null) v.banners.unshift(x); else v.banners[i] = x; ui.vbDraft = null; commit("배너를 " + (i == null ? "추가했어요." : "저장했어요.")); return; }
-    const done = (img) => { const x = Object.assign({}, old, link, { eyebrow: val("eyebrow"), title: f.title.value.replace(/\r/g, "").trim(), sub: val("sub"), sticker: f.sticker.value.replace(/\r/g, "").trim(), dark: f.dark.checked, color: [val("c1"), val("c2")], img: img }); if (i == null) v.banners.push(x); else v.banners[i] = x; ui.vbDraft = null; commit("배너를 " + (i == null ? "추가했어요." : "저장했어요.")); };
+    const done = (img) => { const x = Object.assign({}, old, link, { eyebrow: val("eyebrow"), title: f.title.value.replace(/\r/g, "").trim(), sub: val("sub"), sticker: f.sticker.value.replace(/\r/g, "").trim(), dark: f.dark.checked, art: f.art ? f.art.value : "", color: [val("c1"), val("c2")], img: img }); if (i == null) v.banners.push(x); else v.banners[i] = x; ui.vbDraft = null; commit("배너를 " + (i == null ? "추가했어요." : "저장했어요.")); };
     const file = f.img.files && f.img.files[0];
     if (!file) { done(f.imgdel && f.imgdel.checked ? "" : old.img || ""); return; }
     const rd = new FileReader(); rd.onload = () => { const img = new Image(); img.onload = () => { const sc = Math.min(1, 900 / img.height), cv = document.createElement("canvas"); cv.width = Math.round(img.width * sc); cv.height = Math.round(img.height * sc); cv.getContext("2d").drawImage(img, 0, 0, cv.width, cv.height); done(cv.toDataURL(/png|webp/.test(file.type) ? "image/png" : "image/jpeg", 0.85)); }; img.src = rd.result; }; rd.readAsDataURL(file);
@@ -9086,7 +9126,9 @@
       case "cohort-delete": { const co = DB.cohort(d.id); confirmModal("기수 삭제", esc(co.name) + "를 삭제할까요?", "삭제", true, () => { DB.data.cohorts = DB.data.cohorts.filter((x) => x.id !== d.id); DB.bills().filter((b) => b.cohortId === d.id).forEach((b) => { delete b.cohortId; b.cohortDeletedAt = todayStr(); DB.saveBill(b); }); commit("기수를 삭제했어요."); }); break; }
       // 검수 · 문의
       case "rev-tab": ui.revFilter = d.k; ui.revPicked.clear(); render(); break;
-      case "review-open": if (e.target.closest(".rev-pick, .w-check")) break; e.stopPropagation(); reviewModal(d.sid, d.mid); break;
+      case "review-open": if (e.target.closest(".rev-pick, .w-check")) break; e.stopPropagation(); mnavFrom("rev", a, d.sid + "|" + d.mid, "[data-action=review-open][data-sid]", (x) => x.dataset.sid + "|" + x.dataset.mid); reviewModal(d.sid, d.mid); break;
+      case "q-open": mnavFrom("q", a, d.sid + "|" + d.qid, "[data-action=q-open][data-sid]", (x) => x.dataset.sid + "|" + x.dataset.qid); qModal(d.sid, d.qid); break;
+      case "mnav": { if (!d.to) break; mDraftKeep(); const [s1, s2] = d.to.split("|"); if (d.kind === "rev") reviewModal(s1, s2); else if (d.kind === "q") qModal(s1, s2); break; }
       // 일괄 검수 (2026-11-22): 이미 그 상태인 과제는 건너뛰어요 — 승인된 과제를 또 승인하지 않게 · 몇 개가 바뀌는지 창에 먼저 보여 줘요
       case "rev-bulk-approve": {
         if (!ui.revPicked.size) { toast("승인할 과제를 선택해 주세요.", "warn"); break; }
@@ -9132,6 +9174,7 @@
         // 이미 승인된 과제를 또 승인하지 않아요 (같은 창을 두 번 누르거나 다른 기기에서 먼저 승인한 경우)
         if (!setReview(sub, d.status, comment.trim())) { closeModal(); render(); toast("이미 승인된 과제예요."); break; }
         DB.saveProgress(d.sid, p);
+        mDraftDrop("rev:" + d.sid + "|" + d.mid);
         closeModal(); render();
         toast(d.status === "approved" ? "승인했어요." : "보완을 요청했어요.");
         break;
@@ -9415,7 +9458,10 @@
       if (!q.answer) { q.answer = ans; q.answeredAt = now; q.answeredBy = ac.by; q.answeredById = ac.byId; }
       else (q.replies || (q.replies = [])).push({ id: DB.uid("r"), body: ans, at: now, by: ac.by, byId: ac.byId, role: ac.role });
       DB.saveProgress(f.dataset.sid, fq.p);
-      render(); toast(q.replies && q.replies.length && q.replies[q.replies.length - 1].at === now ? "답글을 달았어요." : "답변을 등록했어요.");
+      mDraftDrop("q:" + f.dataset.sid + "|" + f.dataset.qid);
+      const inModal = !!f.closest(".a-q-modal");
+      render(); if (inModal) qModal(f.dataset.sid, f.dataset.qid);
+      toast(q.replies && q.replies.length && q.replies[q.replies.length - 1].at === now ? "답글을 달았어요." : "답변을 등록했어요.");
     }
   });
   document.addEventListener("change", (e) => {
@@ -9520,6 +9566,11 @@
       return;
     }
     if (e.key === "Escape") { const app = document.getElementById("a-app"); if (app) app.classList.remove("nav-open"); } // 팝업은 ESC 로 닫지 않아요 (X 버튼만)
+    // 과제 검수 · 1:1 요청 창: ← → 로 이전 · 다음 (글 쓰는 칸 · 고르는 칸에 있을 땐 그대로)
+    if ((e.key === "ArrowLeft" || e.key === "ArrowRight") && !e.altKey && !e.ctrlKey && !e.metaKey && !(e.target.closest && e.target.closest("input, textarea, select, [contenteditable]"))) {
+      const b = modalRoot.querySelector(".a-modal.has-mnav > .a-mnav." + (e.key === "ArrowLeft" ? "prev" : "next"));
+      if (b && !b.disabled) { e.preventDefault(); b.click(); }
+    }
   });
 
   window.AdminApp = { render, mount };

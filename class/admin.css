@@ -3758,3 +3758,27 @@ body[data-ath="nz"] .a-vpbar-t small { color: #9cc3ee; }
 
 /* 날짜 빠른 버튼 (정규교육 다시보기 볼 수 있는 마지막 날 · 2026-11-23): 라이브 날짜 + 3 · 6개월 · 지우기 */
 .a-date-quick { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; }
+
+/* ---------- 과제 검수 · 1:1 요청 창 이전 · 다음 (2026-11-30 · admin.js mnavPut) ----------
+ * 넓은 화면: 창 양옆 큰 동그란 ‹ › · 좁은 화면(휴대폰 · 태블릿): 창 위쪽 제목 옆 작은 ‹ 3 / 14 › */
+.a-modal.has-mnav { position: relative; }
+.a-mnav { position: absolute; top: 50%; z-index: 2; display: grid; place-items: center; width: 56px; height: 56px; margin-top: -28px; border: 0; border-radius: 50%; background: #fff; color: var(--m-ink); box-shadow: 0 8px 24px rgba(0, 0, 0, .28); cursor: pointer; transition: transform .15s, background .15s; }
+.a-mnav .icon { width: 26px; height: 26px; }
+.a-mnav.prev { left: -76px; }
+.a-mnav.next { right: -76px; }
+.a-mnav:hover:not(:disabled) { transform: scale(1.08); background: var(--m-ink); color: #fff; }
+.a-mnav:focus-visible { outline: 3px solid var(--m-accent, #2563eb); outline-offset: 3px; }
+.a-mnav:disabled { opacity: .35; cursor: default; box-shadow: none; }
+.a-mnav-mini { display: inline-flex; align-items: center; gap: 2px; margin-left: auto; padding: 2px; border: 1px solid var(--m-hairline-soft); border-radius: 999px; font-size: 13px; font-weight: 600; color: var(--m-steel); white-space: nowrap; }
+.a-mnav-mini span { min-width: 48px; text-align: center; font-variant-numeric: tabular-nums; }
+.a-mnav-b { display: grid; place-items: center; width: 30px; height: 30px; border: 0; border-radius: 50%; background: transparent; color: var(--m-ink); cursor: pointer; }
+.a-mnav-b:hover:not(:disabled) { background: var(--m-hairline-soft); }
+.a-mnav-b:disabled { opacity: .3; cursor: default; }
+.a-modal.has-mnav .a-modal-head h3 { min-width: 0; }
+@media (max-width: 1080px) { .a-mnav { display: none; } }
+@media (min-width: 1081px) { .a-mnav-mini .a-mnav-b { display: none; } .a-mnav-mini { padding: 4px 10px; } }
+/* 1:1 요청 제목 = 크게 보기 버튼 (글자 모양 그대로) */
+.a-q-open { padding: 0; border: 0; background: none; font: inherit; color: inherit; text-align: left; cursor: pointer; }
+.a-q-open:hover { text-decoration: underline; text-underline-offset: 3px; }
+.a-q-modal { padding: 0; border: 0; }
+.a-q-modal .a-q-body { margin-top: 14px; white-space: pre-wrap; }

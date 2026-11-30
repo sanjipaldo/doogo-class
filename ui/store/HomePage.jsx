@@ -1,6 +1,6 @@
 "use client";
 /* 스토어 홈 (/vod) — 예전 vod.js pageHome 을 React 로 (Next.js 전환 · 스토어 공개 화면)
- *  배너(끝에서 처음으로 같은 방향으로 이어져요 · 5초마다 · 멈춤 · 휴대폰 밀기) → 카테고리 아이콘(없으면 분야 알약)
+ *  배너(끝에서 처음으로 같은 방향으로 이어져요 · 10초마다(VOD.HERO_MS · 2026-11-30 예전 5초의 2배) · 멈춤 · 휴대폰 밀기) → 카테고리 아이콘(없으면 분야 알약)
  *  → 홈 화면 섹션 (마스터 › 홈 꾸미기 순서 · 켜기): BEST · 학습 시스템 · 전자책 · 분야별 탭 · NEW · 무료 LIVE · 얼리버드 · 프리미엄 · 무료 · 오픈 예정 · 다루는 부업 · 강사진
  *  · 어떤 배너 · 섹션 · 클래스를 어떤 순서로 보여 줄지는 예전 계산 그대로 (VOD.liveBanners · homeRails · railItems · catTabs · teachHome)
  *  · 배너 몇 번째 · 멈춤 · 고른 분야 탭은 예전처럼 다른 화면에 다녀와도 남아요 (VOD.homeUi)
@@ -49,9 +49,9 @@ function Hero({ bs }) {
   useEffect(() => () => clearTimeout(jump.current), []);
   useEffect(() => {
     if (paused || n < 2) return undefined;
-    const t = setInterval(() => slide(1), 5000);
+    const t = setInterval(() => slide(1), X.HERO_MS || 10000);
     return () => clearInterval(t);
-  }, [paused, n, slide, restart]);
+  }, [X, paused, n, slide, restart]);
   // 휴대폰: 옆으로 밀면 넘기고 (자동 넘김은 처음부터 다시), 민 뒤의 누름은 막아요
   const sw = useRef({ x0: null, y0: 0, moved: false });
   const onTs = (e) => { sw.current = { x0: e.touches[0].clientX, y0: e.touches[0].clientY, moved: false }; };
@@ -73,11 +73,12 @@ function Hero({ bs }) {
           return <a key={j} className={"vd-slide img" + (b.fit === "contain" ? " fit" : "") + (on ? " on" : "")} href={href} target={b.newTab ? "_blank" : undefined} rel={b.newTab ? "noopener" : undefined} style={{ "--a": b.bg || (b.color || [])[0] || "#111" }} data-i={clone ? "" : i} tabIndex={on ? 0 : -1} aria-hidden={clone ? "true" : undefined}>
             <picture>{m && m !== pc ? <source media="(max-width: 639px)" {...imgP(m, "srcSet")} /> : null}<img {...imgP(pc, "src")} fetchPriority={hi} alt={clone ? "" : b.alt || String(b.title || "").replace(/\n/g, " ")} draggable="false" /></picture></a>;
         }
-        const sk = String(b.sticker || "").split("\n");
+        const sk = String(b.sticker || "").split("\n"), art = X.heroArtOf ? X.heroArtOf(b) : null;
         return (
-          <a key={j} className={"vd-slide" + (b.dark ? " dark" : "") + (on ? " on" : "")} href={href} style={{ "--a": (b.color || [])[0] || "#111", "--b": (b.color || [])[1] || (b.color || [])[0] || "#333" }} data-i={clone ? "" : i} tabIndex={on ? 0 : -1} aria-hidden={clone ? "true" : undefined}>
+          <a key={j} className={"vd-slide" + (b.dark && b.art !== "recruit" ? " dark" : "") + (art ? " art art-" + b.art : "") + (on ? " on" : "")} href={href} style={{ "--a": (b.color || [])[0] || "#111", "--b": (b.color || [])[1] || (b.color || [])[0] || "#333" }} data-i={clone ? "" : i} tabIndex={on ? 0 : -1} aria-hidden={clone ? "true" : undefined}>
             <div className="vd-slide-t">{b.eyebrow ? <small>{b.eyebrow}</small> : null}<b>{lines(b.title)}</b>{b.sub ? <p>{b.sub} <Icon n="arrowRight" c="xs" /></p> : null}</div>
-            {b.sticker ? <span className="vd-burst"><b>{sk.map((l, k) => <span key={k} style={{ "--k": k }}>{l}</span>)}</b></span> : ph ? <img className="vd-slide-ph" src={ph} fetchPriority={hi} alt="" /> : null}
+            {art ? <><span className="vd-art" aria-hidden="true">{art.items.map((x) => <img key={x[0]} className={"vd-art-" + x[0]} src={"assets/vod/hero3d/" + x[1] + ".webp"} alt="" draggable="false" decoding="async" />)}</span>{b.art !== "recruit" && ph ? <img className="vd-slide-ph" src={ph} fetchPriority={hi} alt="" /> : null}</>
+              : b.sticker ? <span className="vd-burst"><b>{sk.map((l, k) => <span key={k} style={{ "--k": k }}>{l}</span>)}</b></span> : ph ? <img className="vd-slide-ph" src={ph} fetchPriority={hi} alt="" /> : null}
           </a>
         );
       })}

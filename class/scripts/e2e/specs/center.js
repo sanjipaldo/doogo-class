@@ -180,6 +180,28 @@ module.exports = {
         "1:1 요청 답변 스레드: 긴 답도 칸에 잘리지 않고 글 그대로 · 강사 답변 아래 운영팀 답글 · 답글 고치면 ‘수정됨’ · 첫 답변 뒤엔 ‘답글 달기’ · 수강생 화면에도 ‘답변 2개’ · 쓴 사람 · 시각 (예전 화면 = React)", r && (() => { const sm = (v) => v && v.items ? { n: v.items.length, it: v.items.map((x) => [x.re, x.by.slice(-3), x.meta, x.body.length, x.edit]), btn: v.btn, ta: v.ta.length } : v && v.cards ? { head: v.head, c: v.cards.map((x) => [x.re, x.who.slice(-6), x.when, x.body.length]) } : v;
           return { b1: r.b1, b2: r.b2, edited: r.edited, long: LONG.length, cv: { off: sm(r.cv.off), all: sm(r.cv.all), same: JSON.stringify(r.cv.off) === JSON.stringify(r.cv.all) }, ins: sm(r.ins), sv: { off: sm(r.sv.off), all: sm(r.sv.all), same: JSON.stringify(r.sv.off) === JSON.stringify(r.sv.all) } }; })(), page);
     }
+    // 1-3e) 1:1 요청 크게 보기 창 ‹ › (2026-11-30 · 대표님 요청): 제목을 누르면 창 · 목록 순서대로 이전 · 다음(버튼 · 키보드 →) · ‘1 / N’ (예전 화면 = React) — 위 1-3d 에서 요청이 6개가 된 뒤
+    {
+      const nv = {};
+      await FL.instructor(page, base, info);
+      for (const mode of ["off", "all"]) {
+        await L.reactCookie(page, base, mode); await L.open(page, base, "/center/questions");
+        await page.click('[data-action="q-tab"][data-k="all"]').catch(() => {}); await page.waitForTimeout(300);
+        const n = await page.$$eval("[data-action=q-open]", (t) => t.length);
+        await page.click("[data-action=q-open]"); await page.waitForTimeout(400);
+        const st = () => page.evaluate(() => ({ t: (document.querySelector("#modal-root .a-modal h3") || {}).textContent || "", c: (document.querySelector("#modal-root .a-mnav-mini span") || {}).textContent || "", prev: !!(document.querySelector("#modal-root .a-mnav.prev") || {}).disabled, form: !!document.querySelector("#modal-root .a-q-modal .a-q-form") }));
+        const a = await st();
+        await page.click("#modal-root .a-modal h3"); await page.keyboard.press("ArrowRight"); await page.waitForTimeout(300);
+        const b = await st();
+        await page.evaluate(() => { const b = document.querySelector("#modal-root .a-mnav.prev"); if (b) b.click(); }); await page.waitForTimeout(300); // 화면 폭에 따라 양옆 버튼 · 위쪽 작은 버튼 중 하나만 보여서 바로 눌러요
+        const c = await st();
+        await page.click('#modal-root [data-action="modal-close"]').catch(() => {});
+        nv[mode] = { n, a, b, c };
+      }
+      const okNv = (x) => !!x && x.n >= 2 && x.a.c === "1 / " + x.n && x.a.prev && x.a.form && x.b.c === "2 / " + x.n && x.b.t !== x.a.t && x.c.t === x.a.t;
+      await run.check(okNv(nv.off) && okNv(nv.all), "1:1 요청: 제목을 누르면 크게 보기 창 · ‹ › · 키보드 → 로 다음 요청 · ‘1 / N’ · 답글 칸도 창 안에 (예전 화면 = React)", nv, page);
+      await page.context().clearCookies({ name: "dc_next" });
+    }
     // 1-4) 두잉고 소개 목록 OFF 강사 (시험 DB 의 choi — 일회성 작업 homeOff): 강사 소개 · 무료강의는 방문자에게 ‘준비 중인 페이지예요’ · 마스터는 OFF 안내 띠와 함께 그대로 (지우지 않음)
     const pv = await L.newPage(browser), vis = {}, mas = {};
     for (const u of ["/p/choi", "/free/choi"]) { await L.open(pv, base, u); await pv.waitForTimeout(500); vis[u] = /준비 중인 페이지예요/.test(await L.bodyText(pv)); }

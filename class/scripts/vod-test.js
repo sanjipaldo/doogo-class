@@ -4193,7 +4193,7 @@ const hookDeposit = (oid, secret) => hook({ createdAt: new Date().toISOString(),
     console.log("80) 두고클래스 첫 화면 배너 · 클래스 순서 (일회성 2026-11-23-store-home-order · 마스터 › 홈 꾸미기와 같은 저장)");
     const OO80 = require(path.join(ROOT, "api/_lib/oneoff.js")), ids80 = OO80.OPS.map((o) => o.id), op80 = OO80.OPS.find((o) => o.id === "2026-11-23-store-home-order");
     const g80 = (d) => (k) => (d[k] === undefined ? null : JSON.parse(JSON.stringify(d[k])));
-    const P80 = ["v2", "v3", "v4", "v5", "v8", "v11", "v14", "b1"].map((id) => ({ id, status: "on", title: id === "v3" ? "귤 하나로 월매출 10억, 농산물 온라인 판매 실전" : id, creator: id === "v3" ? "농부" : "x" }));
+    const P80 = ["v2", "v3", "v4", "v5", "v8", "v11", "v14", "b1"].map((id) => ({ id, status: "on", title: id === "v3" ? "귤 하나로 월매출 2억, 농산물 온라인 판매 실전" : id, creator: id === "v3" ? "농부" : "x" }));
     const B80 = [{ id: "vb1", on: true }, { id: "vb-img1", kind: "img", on: true }, { id: "vb-seller", pid: "v14", on: true }, { id: "vb3", on: true }];
     const meta80 = { flags: { x: 1 }, vod: { products: P80, banners: B80, insOff: ["moon"], coupons: [{ id: "c" }] } };
     const a80 = op80 && op80.run(g80({ meta: meta80 })), w80 = a80 && a80.writes.meta, v80 = w80 && w80.vod, rl80 = (v, k) => ((v && v.homeRails) || []).find((r) => r.k === k) || {};
@@ -4201,7 +4201,7 @@ const hookDeposit = (oid, secret) => hook({ createdAt: new Date().toISOString(),
     const rk80 = (fs.readFileSync(path.join(ROOT, "vod.js"), "utf8").match(/const RAIL_DEF = \[([\s\S]*?)\n  \];/) || ["", ""])[1].match(/\{ k: "([a-z]+)"/g).map((s) => s.slice(6, -1));
     ok(!!op80 && op80.run === OO80.storeHomeOrder && ids80.filter((x) => x === op80.id).length === 1 && ids80.indexOf(op80.id) === ids80.indexOf("2026-11-23-choi-store-on") + 1 &&
       !!v80 && v80.banners.map((b) => b.id + ":" + (b.on !== false)).join() === "vb1:true,vb-img1:true,vb-v3:true,vb-seller:false,vb3:true" &&
-      v80.banners[2].pid === "v3" && v80.banners[2].eyebrow === "BEST · 농부" && v80.banners[2].title === "귤 하나로 월매출 10억,\n농산물 온라인 판매 실전" && !!v80.banners[2].sub && v80.banners[2].color.length === 2 &&
+      v80.banners[2].pid === "v3" && v80.banners[2].eyebrow === "BEST · 농부" && v80.banners[2].title === "귤 하나로 월매출 2억,\n농산물 온라인 판매 실전" && !!v80.banners[2].sub && v80.banners[2].color.length === 2 &&
       JSON.stringify(v80.products) === JSON.stringify(P80) && v80.insOff.join() === "moon" && w80.flags.x === 1 && v80.coupons.length === 1 &&
       v80.homeRails.map((r) => r.k).join() === rk80.join() && rk80.length === 12 &&
       rl80(v80, "new").mode === "pin" && rl80(v80, "new").picks.join() === "v4,v8,v11,v3,b1,v2,v5" && rl80(v80, "best").mode === "pin" && rl80(v80, "best").picks.join() === "v3,v4,v8" &&
@@ -4288,7 +4288,8 @@ const hookDeposit = (oid, secret) => hook({ createdAt: new Date().toISOString(),
       "서버: 수강생은 답변 · 답글 · 고친 기록을 못 바꿔요 (보낸 값은 버리고 서버 값 그대로 · 읽음 표시는 수강생 것) · 강사는 저장돼요", { s: fx && fx.questions.map((q) => [q.id, q.answer, (q.replies || []).length]), i: fxI && fxI.questions[0].replies.length });
     const ad83 = fs.readFileSync(path.join(ROOT, "admin.js"), "utf8"), ap83 = fs.readFileSync(path.join(ROOT, "app.js"), "utf8"), bd83 = fs.readFileSync(path.join(ROOT, "../ui/dg/Board.jsx"), "utf8");
     const ui83 = ["Questions.jsx", "Master2.jsx", "VodPages2.jsx"].map((f) => fs.readFileSync(path.join(ROOT, "../ui/center", f), "utf8"));
-    ok((ad83.match(/qThreadHtml\(x, [34], Q_PH(_CO)?\)/g) || []).length === 3 && !/name="answer" rows="[34]"[^>]*>' \+ esc\(x\.q\.answer/.test(ad83) && !/a-q-by/.test(ad83) &&
+    ok((ad83.match(/qThreadHtml\(x, [34], Q_PH(_CO)?\)/g) || []).length === 4 && /function qModal\(sid, qid\)[\s\S]{0,900}qThreadHtml\(x, 4, Q_PH\)/.test(ad83) && // 세 곳 + 1:1 요청 크게 보기 창(2026-11-30)
+ !/name="answer" rows="[34]"[^>]*>' \+ esc\(x\.q\.answer/.test(ad83) && !/a-q-by/.test(ad83) &&
       /else \(q\.replies \|\| \(q\.replies = \[\]\)\)\.push\(\{ id: DB\.uid\("r"\), body: ans, at: now, by: ac\.by, byId: ac\.byId, role: ac\.role \}\)/.test(ad83) &&
       /"q-edit-form": saveQEdit/.test(ad83) && /case "q-edit":/.test(ad83) && /case "q-del":/.test(ad83) && /return ac\.role === "coach" \? !!e\.byId && e\.byId === ac\.byId : true;/.test(ad83) &&
       ui83.every((t) => /<Isl key=\{x\.q\.id \+ ":" \+ n\} html=\{A\.qThreadHtml\(x, [34], A\.Q_PH(_CO)?\)\} \/>/.test(t) && !/a-q-by|defaultValue=\{x\.q\.answer/.test(t)),
@@ -4774,7 +4775,7 @@ const hookDeposit = (oid, secret) => hook({ createdAt: new Date().toISOString(),
     ok(cp.tagline === C.tagline && cp.creatorBio === C.bio && /무조건 시바쌤/.test(cp.creatorBio) && /아무도 모르는 소싱 비법/.test(cp.creatorBio) && /마진 40% 이상/.test(cp.creatorBio) &&
       /^그런 분들을 위해 지금도 중국 구매대행으로 직접 판매하고 있는 시바쌤이, 마진 40% 이상 제품을 빠르게 소싱하는 방법과 아무도 모르는 소싱 비법, 상품 찾기부터/.test(cp.pitch) &&
       cb.title === C.title && /^늦긴 뭐가 늦어, 시바!\n/.test(cb.title) && cb.sub === C.sub && cb.eyebrow === "NEW · 돈벌어 시바!" && cp.hook === "늦긴 뭐가 늦어, 시바!" && cc.field === C.field &&
-      !/월매출 ?1억|마진 ?30/.test(allTxt) && !Object.keys(c2.writes).length && O.OPS[O.OPS.length - 1].id === "2026-11-30-shiba-copy" && DBM["ins:logic"].displayName === "부알남",
+      !/월매출 ?1억|마진 ?30/.test(allTxt) && !Object.keys(c2.writes).length && O.OPS.some((o) => o.id === "2026-11-30-shiba-copy") && DBM["ins:logic"].displayName === "부알남",
       "일회성 작업: 한 줄 소개 · 강사 소개 · 상세 글 · 배너 제목 · 아래 글 · 브랜드 분야에서 ‘월매출 1억’ · ‘마진 30%’ 빼고 새 문구 · 구호 그대로 · 두 번째는 할 일 없음", { c1: c1.result, c2: c2.result });
     // 마스터가 직접 고친 글(예전 문구 없음)은 그대로
     const D5 = JSON.parse(JSON.stringify(DBM)); const p5 = D5.meta.vod.products.find((x) => x.id === "v14"); p5.tagline = "대표님이 고친 한 줄"; p5.creatorBio = "대표님이 고친 소개";
@@ -4783,6 +4784,84 @@ const hookDeposit = (oid, secret) => hook({ createdAt: new Date().toISOString(),
     ok(!/월매출 1억|최소 마진 30%/.test(src.slice(src.indexOf("function sellerHoon"), src.indexOf("function sellerHoon") + 4000)) && /tagline: "중국 구매대행 셀러 · 마진 40% 이상 소싱"/.test(src) &&
       /title: "늦긴 뭐가 늦어, 시바!\\n초보 입문은 무조건 시바쌤", sub: "마진 40% 이상 빠른 소싱법 · 아무도 모르는 소싱 비법"/.test(src),
       "처음 데이터(v14 · 배너)도 새 문구 · ‘월매출 1억’ 없음");
+  }
+  {
+    console.log("97) 갓농부 월매출 2억 · BEST 시바쌤 · 부알남 블로그 수익화 입문 · 첫 화면 배너 3D 꾸밈 · 자동 넘김 10초 · 과제 검수 · 1:1 창 ‹ › (2026-11-30)");
+    const O = require(path.join(ROOT, "api/_lib/oneoff.js")), PR = require(path.join(ROOT, "shared/price.js"));
+    const rd = (f) => fs.readFileSync(path.join(ROOT, f), "utf8");
+    const mk = (D) => [(k) => (D[k] === undefined ? null : JSON.parse(JSON.stringify(D[k]))), (pf) => Object.keys(D).filter((k) => k.indexOf(pf) === 0)];
+    // 1) 갓농부 10억 → 2억 (다른 강사 글 · 다른 클래스 주문은 그대로)
+    const D1 = {
+      meta: { vod: { products: [
+        { id: "v3", status: "on", iid: "farmer", creator: "갓농부", title: "귤 하나로 월매출 10억, 농산물 온라인 판매 실전", thumbText: "귤 하나로\n월매출 10억", hook: "귤 하나로 월매출 10억", intro: "귤 단 하나로 월매출 10억을 만든 갓농부", pitch: "귤 하나로 시작해 월매출 10억을 만든 갓농부가", creatorPhoto: "data:x" },
+        { id: "fl-farmer", status: "on", type: "live", iid: "farmer", creator: "갓농부", title: "갓농부 무료 LIVE", sub: "월 매출 10억 노하우" },
+        { id: "v1", status: "on", iid: "moon", creator: "문대표", title: "다른 강사 월매출 10억" }],
+        banners: [{ id: "vb-v3", pid: "v3", title: "귤 하나로 월매출 10억,\n농산물 온라인 판매 실전" }, { id: "vb2", pid: "v1", title: "문대표 월매출 10억" }] } },
+      vcat: { products: [{ id: "v3", title: "귤 하나로 월매출 10억, 농산물 온라인 판매 실전", price: 249000 }, { id: "v1", title: "다른 강사 월매출 10억" }] },
+      "vo:1": { pid: "v3", title: "귤 하나로 월매출 10억, 농산물 온라인 판매 실전", amount: 179000 }, "vo:2": { pid: "v1", title: "다른 강사 월매출 10억" },
+      "ins:farmer": { id: "farmer", displayName: "갓농부", brand: { name: "갓농부" } },
+      "content:farmer": { brand: { field: "귤 단 하나 팔아 월매출 10억", photo: "data:y" } }
+    };
+    const r1 = O.farmer2eok(...mk(D1)); Object.assign(D1, r1.writes);
+    const p3 = D1.meta.vod.products[0];
+    ok(p3.title === "귤 하나로 월매출 2억, 농산물 온라인 판매 실전" && p3.thumbText === "귤 하나로\n월매출 2억" && p3.hook === "귤 하나로 월매출 2억" && /월매출 2억을/.test(p3.intro) && /월매출 2억을 만든/.test(p3.pitch) &&
+      D1.meta.vod.products[1].sub === "월 매출 2억 노하우" && D1.meta.vod.banners[0].title === "귤 하나로 월매출 2억,\n농산물 온라인 판매 실전" && D1["content:farmer"].brand.field === "귤 단 하나 팔아 월매출 2억" &&
+      D1.vcat.products[0].title === "귤 하나로 월매출 2억, 농산물 온라인 판매 실전" && D1["vo:1"].title === p3.title && D1["vo:1"].amount === 179000 &&
+      D1.meta.vod.products[2].title === "다른 강사 월매출 10억" && D1.meta.vod.banners[1].title === "문대표 월매출 10억" && D1["vo:2"].title === "다른 강사 월매출 10억" && D1.vcat.products[1].title === "다른 강사 월매출 10억" &&
+      !Object.keys(O.farmer2eok(...mk(D1)).writes).length,
+      "일회성 작업 farmer-2eok: 갓농부 클래스 · 무료 LIVE · 배너 · 브랜드 분야 · 결제 가격표 이름 · 그 클래스 주문 이름의 ‘월매출 10억’ → ‘월매출 2억’ · 다른 강사 글 · 주문은 그대로 · 두 번 돌려도 그대로", r1.result);
+    const seeds = rd("vod.js") + rd("data.js") + rd("shared/data-rules.js");
+    ok(!/월\s?매출\s?10\s?억/.test(seeds) && /title: "귤 하나로 월매출 2억, 농산물 온라인 판매 실전"/.test(rd("vod.js")) && /field: "귤 단 하나 팔아 월매출 2억"/.test(rd("data.js")),
+      "처음 데이터(vod.js · data.js · data-rules.js)에도 ‘월매출 10억’ 없음 → 2억");
+    // 2) BEST 1번 자리 시바쌤
+    const D2 = { meta: { vod: { products: ["v3", "v4", "v8"].map((id) => ({ id, status: "on" })).concat([{ id: "v14", status: "on", creator: "시바쌤", iid: "ins9" }]), homeRails: [{ k: "best", on: true, mode: "pin", picks: ["v3", "v4", "v8"], hide: ["v14"] }, { k: "new", on: true }] } } };
+    const r2 = O.bestShiba(...mk(D2)); Object.assign(D2, r2.writes);
+    const b2 = D2.meta.vod.homeRails.find((r) => r.k === "best");
+    const D2b = JSON.parse(JSON.stringify(D2)); D2b.meta.vod.products.find((p) => p.id === "v14").status = "soon"; D2b.meta.vod.homeRails[0].picks = ["v3"];
+    ok(b2.mode === "pin" && b2.picks.join() === "v14,v3,v4,v8" && b2.hide.indexOf("v14") < 0 && D2.meta.vod.homeRails.length === 2 && !Object.keys(O.bestShiba(...mk(D2)).writes).length && !Object.keys(O.bestShiba(...mk(D2b)).writes).length,
+      "일회성 작업 best-shiba: BEST(가장 많이 듣는) 고정 순서 v14 → v3 → v4 → v8 · 뺀 목록에 있었으면 빼고 넣기 · 판매 중이 아니면 그대로 · 두 번 돌려도 그대로", r2.result);
+    // 3) 부알남 v4 → 블로그 수익화 입문 · 수강권 6개월 59만 / 12개월 79만
+    const D3 = { meta: { vod: { products: [{ id: "v4", type: "vod", status: "on", iid: "logic", creator: "부알남", title: "스마트스토어 상세페이지, 전환율 2배 만드는 구조", price: 179000, sale: 129000, saleEnd: "2026-11-10", curriculum: [{ id: "v4-c1", title: "구조", lessons: [{ id: "v4-l1-1", title: "x", min: 12, preview: true, files: [{ name: "a.pdf", url: "assets/files/v4-checklist.pdf" }] }] }], likeBase: 7 },
+      { id: "fl-logic", type: "live", status: "on", iid: "logic", creator: "부알남", title: "부알남 무료 LIVE: 상세페이지 첫 화면 3초 공식", next: "v4" }] } },
+      vcat: { products: [{ id: "v4", title: "스마트스토어 상세페이지, 전환율 2배 만드는 구조", price: 179000, sale: 129000, saleEnd: "2026-11-10", status: "on" }, { id: "fl-logic", title: "부알남 무료 LIVE: 상세페이지 첫 화면 3초 공식", price: 0 }] },
+      "content:logic": { brand: { name: "부알남" } } };
+    const r3 = O.bualBlog(...mk(D3)); Object.assign(D3, r3.writes);
+    const p4 = D3.meta.vod.products[0], fl = D3.meta.vod.products[1], lz = p4.curriculum.reduce((a, c) => a.concat(c.lessons), []), cat4 = D3.vcat.products[0];
+    const pr = PR.make({ products: () => D3.meta.vod.products, settings: () => ({}), biz: () => ({}), now: () => Date.now(), today: () => PR.KST.today(), time: PR.KST.time, dayOf: PR.KST.day, addDays: PR.KST.addDays, endOfDay: PR.KST.endOfDay, dgOpen: () => false });
+    const pl = pr.plansOf(p4), allTxt3 = JSON.stringify(p4);
+    ok(/블로그 수익화 입문/.test(p4.title) && lz.length === 43 && p4.curriculum.length === 8 && lz.every((l) => /^v4b-/.test(l.id) && l.min === 0 && !l.preview && !(l.files || []).length) &&
+      lz[0].title === "한 달 만에 15년치 실력 쌓는 말도 안 되는 사이클" && lz[42].title === "수강생 파격 혜택" && lz.some((l) => l.title === "GPT로 포스팅 무제한 만드는 노하우") &&
+      p4.price === 590000 && p4.sale == null && p4.saleEnd === "" && pl.length === 2 && pl[0].d === 180 && pl[0].sale === 590000 && pl[1].d === 365 && pl[1].sale === 790000 && pl[1].list === 790000 &&
+      p4.faq.length === 5 && p4.faq.every((f) => Array.isArray(f) && f.length === 2) && /보장해 드리지는 않아요/.test(p4.faq[4][1]) && p4.likeBase === 7 && p4.iid === "logic" &&
+      !/월\s?매출/.test(p4.pitch + p4.intro + p4.headline + p4.creatorBio + p4.comment) &&
+      fl.title === "부알남 무료 LIVE: 블로그 상위노출 첫걸음" && fl.next === "v4" &&
+      cat4.title === p4.title && cat4.price === 590000 && cat4.saleEnd === "" && cat4.plans[180].price === 590000 && cat4.plans[365].price === 790000 && D3.vcat.products[1].title === fl.title &&
+      D3["content:logic"].brand.field === "네이버 블로그 상위노출 · 수익화" && !Object.keys(O.bualBlog(...mk(D3)).writes).length && allTxt3.indexOf("v4-checklist") < 0,
+      "일회성 작업 bual-blog: v4 → 블로그 수익화 입문(오프닝 · 정규 41 · 클로징 = 43강 · 영상 · 길이는 비워 둠) · 6개월 590,000원 · 12개월 790,000원(가격 계산 · 결제 가격표 같이) · FAQ 5개(수익 보장 안 함) · 무료 LIVE 주제 · 강의 분야 · 수익 숫자 약속 없음 · 두 번 돌려도 그대로", r3.result);
+    const D3b = { meta: { vod: { products: [{ id: "v4", iid: "other", creator: "다른 강사", title: "다른 강의" }] } } };
+    ok(!Object.keys(O.bualBlog(...mk(D3b)).writes).length, "v4 가 부알남 클래스가 아니면 그대로");
+    // 4) 첫 화면 배너 3D 꾸밈
+    const D4 = { meta: { vod: { products: [{ id: "v3", creator: "갓농부", iid: "farmer" }, { id: "v14", creator: "시바쌤", iid: "ins9" }, { id: "v2", creator: "유나", iid: "choi" }, { id: "v1", creator: "문대표", iid: "moon" }],
+      banners: [{ id: "vb3", href: "#/vod/partners?tab=partners", sticker: "강사\n모집 중" }, { id: "vb-v3", pid: "v3" }, { id: "vb-seller", pid: "v14" }, { id: "vb4", pid: "v2" }, { id: "vb2", pid: "v1" }, { id: "vb-img1", kind: "img", pid: "v3" }, { id: "vbx", pid: "v3", art: "goods" }] } } };
+    const r4 = O.heroArt3d(...mk(D4)); Object.assign(D4, r4.writes);
+    const art = (id) => (D4.meta.vod.banners.find((b) => b.id === id) || {}).art;
+    ok(art("vb3") === "recruit" && art("vb-v3") === "farm" && art("vb-seller") === "parcel" && art("vb4") === "goods" && !art("vb2") && !art("vb-img1") && art("vbx") === "goods" && !Object.keys(O.heroArt3d(...mk(D4)).writes).length,
+      "일회성 작업 hero-art-3d: 강사 모집 → recruit · 갓농부 farm · 시바쌤 parcel · 유나 goods · 이미지 배너 · 마스터가 정한 꾸밈은 그대로", r4.result);
+    const vs = rd("vod.js"), hp = fs.readFileSync(path.join(ROOT, "../ui/store/HomePage.jsx"), "utf8"), pp = fs.readFileSync(path.join(ROOT, "../ui/store/ProductPage.jsx"), "utf8"), css = rd("vod.css");
+    const files = ["recruit-3d", "mic", "cam", "tangerine", "tangerine-box", "tangerine-peel", "parcel", "coins", "cart", "keyring", "stickers", "brush"].every((f) => fs.existsSync(path.join(ROOT, "assets/vod/hero3d/" + f + ".webp")));
+    ok(files && /const HERO_ART = \{/.test(vs) && ["recruit", "farm", "parcel", "goods"].every((k) => new RegExp("\\b" + k + ": \\{ label:").test(vs)) && /HERO_ART, heroArtOf/.test(vs) && /X\.heroArtOf/.test(hp) && /assets\/vod\/hero3d\//.test(hp) &&
+      /\.vd-slide\.art-recruit \.vd-art-logo/.test(css) && /\.dc-xmas \.vd-slide\.art::after \{ content: none; \}/.test(css) && /prefers-reduced-motion: reduce\) \{ \.vd-slide\.on \.vd-art img/.test(css),
+      "첫 화면 배너 3D 꾸밈: 그림 12개(새로 만든 그림 · 3D 크롬 로고) · 예전 화면 = React · 강사 모집은 어두운 무대 · 크리스마스 나무와 겹치지 않게 · 움직임 줄이기 설정 존중");
+    ok(/const HERO_MS = 10000;/.test(vs) && !/slide\(1\), 5000\)/.test(vs) && (vs.match(/slide\(1\), HERO_MS\)/g) || []).length === 3 && /X\.HERO_MS \|\| 10000/.test(hp) && !/slide\(1\), 5000/.test(hp),
+      "첫 화면 배너 자동 넘김 10초 (예전 5초의 2배 · 예전 화면 3곳 = React)");
+    ok(/const durSuf = \(m, pre\) => \(m > 0 \?/.test(vs) && /Number\(l\.min\) > 0 \? Number\(l\.min\) \+ "분" : ""/.test(vs) && /X\.durSuf\(X\.totalMin\(p\), "총 "\)/.test(pp) && !/"개 · 총 " \+ X\.durTxt/.test(pp),
+      "강의 길이를 아직 모르면(영상 올리기 전) ‘0분’ 대신 비워 둬요 (클래스 상세 · 커리큘럼 · 오른쪽 정보 · React 같이)");
+    const aj = rd("admin.js"), qj = fs.readFileSync(path.join(ROOT, "../ui/center/Questions.jsx"), "utf8"), ac = rd("admin.css");
+    ok((aj.match(/id="vb-eyebrow"/g) || []).length === 1 && /id="vb-art" name="art"/.test(aj) && /art: f\.art \? f\.art\.value : ""/.test(aj),
+      "마스터 배너 편집: ‘작은 글씨’ 칸이 두 번 있어 저장 때 비워지던 문제 고침 · ‘3D 꾸밈’ 고르기 칸");
+    ok(/function mnavPut\(kind, key\)/.test(aj) && /mnavPut\("rev", sid \+ "\|" \+ mid\);/.test(aj) && /mnavPut\("q", sid \+ "\|" \+ qid\);/.test(aj) && /case "mnav":/.test(aj) && /case "q-open":/.test(aj) && /function qModal\(sid, qid\)/.test(aj) &&
+      /e\.key === "ArrowLeft" \|\| e\.key === "ArrowRight"/.test(aj) && /mDraftDrop\("rev:"/.test(aj) && /data-action="q-open"/.test(qj) && /\.a-mnav\.prev \{ left: -76px; \}/.test(ac) && /\.a-mnav-mini/.test(ac),
+      "과제 검수 · 1:1 요청 창 ‹ ›: 연 목록 순서대로 이전 · 다음 · 키보드 ← → · 휴대폰은 위쪽 ‹ 1 / 3 › · 쓰던 말은 넘겨도 그 항목에 남아요 · 1:1 요청은 제목을 누르면 크게 보기 (예전 화면 = React)");
   }
   console.log("\n결과: " + pass + "개 통과 · " + failN + "개 실패");
   fs.rmSync(TMP, { recursive: true, force: true });

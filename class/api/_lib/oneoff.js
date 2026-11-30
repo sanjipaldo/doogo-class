@@ -286,7 +286,7 @@ function farmerToGodFarmer(get) {
   const c = get("content:farmer");
   if (isObj(c)) {
     let n = renameWordDeep(c, /황금농부/g, "갓농부");
-    if (isObj(c.brand) && !c.brand.field) { c.brand.field = "귤 단 하나 팔아 월매출 10억"; n++; }
+    if (isObj(c.brand) && !c.brand.field) { c.brand.field = "귤 단 하나 팔아 월매출 2억"; n++; }
     if (n) { writes["content:farmer"] = c; result.content = n; }
   }
   return { writes, result: Object.keys(result).length ? result : { skipped: "이미 바뀜" } };
@@ -296,7 +296,7 @@ function farmerToGodFarmer(get) {
  * 마스터가 VOD · 결제 · 강의실 흐름을 직접 확인하려고 만든 계정이에요. 주문은 0원 · demo 표시라 매출 · 수강생 수에는 안 잡혀요.
  * 문대표 강의는 스토어에서 미노출이라 넣지 않아요. 마스터 › VOD 전시 · 쿠폰 · 설정에서 ‘체험 계정’을 끄면 로그인이 막혀요. */
 const DEMO_EMAIL = "vod@gmail.com";
-const DEMO_BUYS = [["v5", "챗GPT로 블로그 수익화, 하루 1시간 루틴"], ["v2", "AI로 그림 그리고 굿즈로 파는 법"], ["v3", "귤 하나로 월매출 10억, 농산물 온라인 판매 실전"], ["v4", "스마트스토어 상세페이지, 전환율 2배 만드는 구조"], ["v14", "중국 구매대행, 상품 찾기부터 첫 판매까지"], ["v11", "농산물 상세페이지 문장 템플릿 100"]];
+const DEMO_BUYS = [["v5", "챗GPT로 블로그 수익화, 하루 1시간 루틴"], ["v2", "AI로 그림 그리고 굿즈로 파는 법"], ["v3", "귤 하나로 월매출 2억, 농산물 온라인 판매 실전"], ["v4", "스마트스토어 상세페이지, 전환율 2배 만드는 구조"], ["v14", "중국 구매대행, 상품 찾기부터 첫 판매까지"], ["v11", "농산물 상세페이지 문장 템플릿 100"]];
 function vodDemoMember(get) {
   if (get("vme:" + DEMO_EMAIL)) return { writes: {}, result: { skipped: "이미 있는 계정" } };
   const V = require("./vod"), at = Date.now(), mid = "vm-demo-srv", writes = {}, nos = [];
@@ -1883,6 +1883,133 @@ function shibaCopy(get, keys) {
   return { writes, result };
 }
 
+/* ---------- 갓농부 ‘월매출 10억’ → ‘월매출 2억’ (대표님 요청 2026-11-30 · 허위 · 과장 광고가 되지 않게) ----------
+ * 갓농부 클래스(강사 계정 farmer · 또는 크리에이터 이름 갓농부)의 모든 글(제목 · 썸네일 글 · 한 줄 소개 · 상세 글 · 강사 소개 · 무료 LIVE)
+ * · 그 클래스 첫 화면 배너 · 두잉고 브랜드(강의 분야 등) · 강사 계정 브랜드 · 결제 가격표 상품 이름 · 주문에 남은 상품 이름(그 클래스 것만)
+ * ‘월매출 10억’(띄어쓰기가 달라도) → ‘월매출 2억’. 다른 강사 글은 건드리지 않아요 · 바꾼 뒤에도 ‘10억’이 남은 곳은 결과에 어디인지만 */
+const FARM_RE = /(월\s?매출\s?)10\s?억/g;
+const toFarm2 = (m, a) => a + "2억";
+function farmer2eok(get, keys) {
+  const writes = {}, result = {}, iids = new Set(["farmer"]), pids = new Set(), left = [];
+  keys("ins:").forEach((k) => { const x = get(k); if (isObj(x) && x.displayName === "갓농부") iids.add(x.id || k.slice(4)); });
+  const scan = (o, path) => { if (typeof o === "string") { if (/10\s?억/.test(o)) left.push(path); return; } if (o && typeof o === "object") Object.keys(o).forEach((k) => { if (k !== "data" && k !== "photo") scan(o[k], path + "." + k); }); };
+  const meta = get("meta");
+  if (isObj(meta) && isObj(meta.vod)) {
+    const v = clone(meta.vod); let n = 0;
+    (Array.isArray(v.products) ? v.products : []).forEach((p) => {
+      if (!isObj(p) || !((p.iid && iids.has(p.iid)) || String(p.creator || "").trim() === "갓농부")) return;
+      pids.add(p.id); n += renameWordDeep(p, FARM_RE, toFarm2); scan(p, p.id);
+    });
+    (Array.isArray(v.banners) ? v.banners : []).forEach((b) => { if (isObj(b) && pids.has(b.pid)) { n += renameWordDeep(b, FARM_RE, toFarm2); scan(b, "배너 " + b.id); } });
+    if (n) writes.meta = Object.assign({}, meta, { vod: v });
+    result.vod = n; result.products = pids.size;
+  } else result.vod = "두고클래스 데이터 없음";
+  const cat = get("vcat");
+  if (isObj(cat) && Array.isArray(cat.products)) {
+    let n = 0;
+    const list = cat.products.map((p) => { if (!isObj(p) || !pids.has(p.id) || typeof p.title !== "string") return p; const t = p.title.replace(FARM_RE, toFarm2); if (t === p.title) return p; n++; return Object.assign({}, p, { title: t }); });
+    if (n) { writes.vcat = Object.assign({}, cat, { products: list }); result.vcat = n; }
+  }
+  let on = 0;
+  keys("vo:").forEach((k) => {
+    const o = get(k);
+    if (!isObj(o) || !pids.has(o.pid) || typeof o.title !== "string") return;
+    const t = o.title.replace(FARM_RE, toFarm2);
+    if (t !== o.title) { writes[k] = Object.assign({}, o, { title: t }); on++; }
+  });
+  result.orders = on;
+  iids.forEach((iid) => {
+    const ik = "ins:" + iid, ins = get(ik);
+    if (isObj(ins) && isObj(ins.brand) && renameWordDeep(ins.brand, FARM_RE, toFarm2)) { writes[ik] = ins; result.ins = (result.ins || 0) + 1; }
+    const ck = "content:" + iid, c = get(ck);
+    if (isObj(c)) { if (renameWordDeep(c, FARM_RE, toFarm2)) { writes[ck] = c; result.content = (result.content || 0) + 1; } scan(c.brand, "브랜드 " + iid); }
+  });
+  if (left.length) result.left = left;
+  if (!Object.keys(writes).length) return { writes: {}, result: Object.assign({ skipped: "이미 2억 (바꿀 것 없음)" }, result) };
+  return { writes, result };
+}
+
+/* ---------- 두고클래스 첫 화면 BEST(가장 많이 듣는 클래스) 1번 자리 → 시바쌤 클래스 (대표님 요청 2026-11-30) ----------
+ * 지금 고정 순서(v3 → v4 → v8) 앞에 시바쌤 클래스(v14)를 넣어요 — v14 → v3 → v4 → v8. 마스터가 BEST 에서 뺀(hide) 목록에 있으면 빼고 넣어요.
+ * 시바쌤 클래스가 없거나 판매 중이 아니면 그대로 (마스터 › 홈 꾸미기와 같은 저장 homeRails best) */
+function bestShiba(get) {
+  const meta = get("meta");
+  if (!isObj(meta) || !isObj(meta.vod)) return { writes: {}, result: { skipped: "두고클래스 데이터 없음" } };
+  const v = clone(meta.vod), ps = Array.isArray(v.products) ? v.products.filter(isObj) : [];
+  const sp = ps.find((p) => p.id === "v14" && /^시바(쌤)?$/.test(String(p.creator || "").trim())) || ps.find((p) => /^시바(쌤)?$/.test(String(p.creator || "").trim()) && p.status === "on");
+  if (!sp || sp.status !== "on") return { writes: {}, result: { skipped: "시바쌤 클래스가 없거나 판매 중이 아님 (그대로)" } };
+  const has = (id) => ps.some((p) => p.id === id);
+  const saved = Array.isArray(v.homeRails) ? v.homeRails.filter((r) => isObj(r) && r.k) : [];
+  const rails = saved.length ? saved : STORE_RAIL_KEYS.map((k) => ({ k, on: true }));
+  let r = rails.find((x) => x.k === "best");
+  if (!r) { r = { k: "best", on: true }; rails.push(r); }
+  const cur = r.mode === "pin" && Array.isArray(r.picks) && r.picks.length ? r.picks.slice() : STORE_PINS.best.filter(has);
+  const want = [sp.id].concat(cur.filter((x) => x !== sp.id));
+  const hid = Array.isArray(r.hide) ? r.hide : [];
+  if (r.mode === "pin" && JSON.stringify(r.picks || []) === JSON.stringify(want) && hid.indexOf(sp.id) < 0) return { writes: {}, result: { skipped: "이미 " + want.join(" → ") } };
+  r.mode = "pin"; r.picks = want; r.hide = hid.filter((x) => x !== sp.id);
+  v.homeRails = rails;
+  return { writes: { meta: Object.assign({}, meta, { vod: v }) }, result: { best: want.join(" → "), unhid: hid.indexOf(sp.id) >= 0 } };
+}
+
+/* ---------- 부알남 클래스(v4) → ‘블로그 수익화 입문’ (대표님 요청 2026-11-30 · 강사님 강의 자료 그대로) ----------
+ * 상세 페이지 문구 · 커리큘럼(오프닝 · 정규 41강 · 클로징 = 43강 · 영상은 강사센터에서 올려요) · 자주 묻는 질문 · 강사 소개 · 코멘트
+ * · 수강권 6개월 590,000원 · 12개월 790,000원(할인 없음) — 결제 가격표(vcat)의 이름 · 가격 · 수강권도 같이 맞춰요 (서버가 이 표로 결제 금액을 다시 계산해요)
+ * · v4 로 이어지는 무료 LIVE(fl-logic)가 예전 ‘상세페이지’ 제목 그대로면 블로그 주제로 · 두잉고 브랜드 강의 분야가 비어 있으면 채워요
+ * 이미 블로그 커리큘럼(v4b-)이면 그대로 (마스터가 고친 글을 덮지 않아요) */
+const BUAL_KEYS = ["title", "sub", "thumbText", "hook", "tagline", "headline", "level", "cat", "badges", "pains", "pitch", "tags", "before", "after", "who", "learn", "intro", "comment", "creatorBio", "faq", "price", "sale", "saleEnd", "plans", "curriculum"];
+function bualBlog(get) {
+  const { BUAL_BLOG: B, BUAL_FREE: F, BUAL_FIELD } = require("./bualblog");
+  const meta = get("meta");
+  if (!isObj(meta) || !isObj(meta.vod)) return { writes: {}, result: { skipped: "두고클래스 데이터 없음" } };
+  const v = clone(meta.vod), ps = Array.isArray(v.products) ? v.products : [], result = {}, writes = {};
+  const p = ps.find((x) => isObj(x) && x.id === "v4");
+  if (!p) return { writes: {}, result: { skipped: "v4 클래스 없음" } };
+  if (p.iid !== "logic" && String(p.creator || "").trim() !== "부알남") return { writes: {}, result: { skipped: "v4 가 부알남 클래스가 아님 (그대로)" } };
+  const done = (p.curriculum || []).some((c) => isObj(c) && /^v4b-/.test(String(c.id || "")));
+  if (done) result.v4 = "이미 블로그 수익화 입문 (그대로)";
+  else { BUAL_KEYS.forEach((k) => { p[k] = clone(B[k]); }); result.v4 = "블로그 수익화 입문 · " + B.curriculum.reduce((a, c) => a + c.lessons.length, 0) + "강 · 6개월 " + B.plans[180].price + " · 12개월 " + B.plans[365].price; }
+  const f = ps.find((x) => isObj(x) && x.id === "fl-logic"), freeCh = !!f && f.title === F.oldTitle;
+  if (freeCh) { ["title", "sub", "thumbText", "tagline", "headline", "learn", "who"].forEach((k) => { f[k] = clone(F[k]); }); result.free = "무료 LIVE 블로그 주제로"; }
+  else result.free = f ? "그대로 (이미 바뀌었거나 마스터가 고침)" : "없음";
+  if (!done || freeCh) writes.meta = Object.assign({}, meta, { vod: v });
+  const cat = get("vcat");
+  if (isObj(cat) && Array.isArray(cat.products)) {
+    let n = 0;
+    const list = cat.products.map((x) => {
+      if (!isObj(x)) return x;
+      if (x.id === "v4" && !done) { n++; return Object.assign({}, x, { title: B.title, price: B.price, sale: B.sale, saleEnd: B.saleEnd, plans: clone(B.plans) }); }
+      if (x.id === "fl-logic" && f && x.title !== f.title) { n++; return Object.assign({}, x, { title: f.title }); }
+      return x;
+    });
+    if (n) { writes.vcat = Object.assign({}, cat, { products: list }); result.vcat = n; }
+  }
+  const ck = "content:" + (p.iid || "logic"), c = get(ck);
+  if (isObj(c) && isObj(c.brand) && !c.brand.field) { c.brand.field = BUAL_FIELD; writes[ck] = c; result.field = BUAL_FIELD; }
+  if (!Object.keys(writes).length) return { writes: {}, result: Object.assign({ skipped: "이미 블로그 수익화 입문" }, result) };
+  return { writes, result };
+}
+
+/* ---------- 첫 화면 배너 3D 꾸밈 켜기 (대표님 요청 2026-11-30 · 패스트캠퍼스 배너처럼 3D 화면 느낌) ----------
+ * 강사 모집 배너(vb3 · 파트너스 링크) → recruit (어두운 무대 + 3D 크롬 DOOGO CLASS 로고 · 강사 모집)
+ * 강사 배너 → 갓농부 farm(귤) · 시바쌤 parcel(택배 · 구매대행) · 유나 goods(AI 굿즈) — 배너의 클래스 강사로 골라요
+ * 마스터가 이미 3D 꾸밈을 정한 배너는 그대로 (마스터 › 첫 화면 배너 › ‘3D 꾸밈’에서 끄거나 바꿔요 · 화면 그림은 vod.js HERO_ART) */
+const HERO_ART_BY = { farmer: "farm", "갓농부": "farm", "시바쌤": "parcel", "시바": "parcel", choi: "goods", "유나": "goods" };
+function heroArt3d(get) {
+  const meta = get("meta");
+  if (!isObj(meta) || !isObj(meta.vod) || !Array.isArray(meta.vod.banners)) return { writes: {}, result: { skipped: "첫 화면 배너 없음" } };
+  const v = clone(meta.vod), ps = Array.isArray(v.products) ? v.products.filter(isObj) : [], set = [];
+  v.banners.forEach((b) => {
+    if (!isObj(b) || b.kind === "img" || b.art != null && b.art !== "") return;
+    let art = "";
+    if (b.id === "vb3" || /#\/vod\/(partners|recruit)/.test(String(b.href || ""))) art = "recruit";
+    else if (b.pid) { const p = ps.find((x) => x.id === b.pid); if (p) art = HERO_ART_BY[String(p.creator || "").trim()] || HERO_ART_BY[p.iid] || ""; }
+    if (art) { b.art = art; set.push(b.id + " → " + art); }
+  });
+  if (!set.length) return { writes: {}, result: { skipped: "바꿀 배너 없음 (이미 정했거나 해당 배너 없음)" } };
+  return { writes: { meta: Object.assign({}, meta, { vod: v }) }, result: { set } };
+}
+
 const OPS = [
   { id: "2026-10-08-docs-guide-6", note: "문대표 서류 준비 가이드를 6단계로", run: docsGuideSix },
   { id: "2026-10-08-motivation-videos", note: "문대표 동기부여 채널에 유튜브 영상 6개", run: motivationVideos },
@@ -1948,6 +2075,10 @@ const OPS = [
   { id: "2026-11-30-seller-to-shiba", note: "셀러훈 → 시바 강사 데뷔: 두고클래스 클래스 크리에이터 이름 · 새 사진 · 한 줄 소개(중국 구매대행 셀러 · 월매출 1억) · 강사 소개(최소 마진 30%) · 첫 화면 배너 새 문구로 다시 켜기(돈벌어 시바! · 늦긴 뭐가 늦어, 시바!) · 두잉고 강사 보이는 이름 · 브랜드 · AI 조교 이름 (로그인 아이디는 그대로)", run: sellerToShiba },
   { id: "2026-11-30-shiba-ssam-order", note: "시바 → 시바쌤(클래스 · 강사 소개 · 강사 보이는 이름 · 브랜드 · AI 조교 · 로그인 문구 — 구호 ‘돈벌어 시바!’ · ‘늦긴 뭐가 늦어, 시바!’는 그대로 · 로그인 아이디 그대로) · 두고클래스 강사진 시바쌤을 부알남 앞으로(문대표 → 유나 → 갓농부 → 시바쌤 → 부알남) · 두잉고 소개 강사 카드 순서 문대표 → 초이 → 시바쌤 → 갓농부 → 부알남", run: shibaSsam },
   { id: "2026-11-30-shiba-copy", note: "시바쌤 소개 문구에서 ‘월매출 1억’ 빼기 → 마진 40% 이상 제품 빠르게 소싱하는 방법 · 아무도 모르는 소싱 비법 · 중국 구매대행 초보 입문 코스는 무조건 시바쌤 (한 줄 소개 · 강사 소개 · 상세 글 · 첫 화면 배너 · 두잉고 브랜드 분야 — 예전 문구일 때만 · 구호는 그대로)", run: shibaCopy },
+  { id: "2026-11-30-farmer-2eok", note: "갓농부 ‘월매출 10억’ → ‘월매출 2억’ (허위 · 과장 광고가 되지 않게): 갓농부 클래스 글 · 첫 화면 배너 · 두잉고 브랜드 · 결제 가격표 이름 · 주문에 남은 상품 이름 — 다른 강사 글은 그대로", run: farmer2eok },
+  { id: "2026-11-30-best-shiba", note: "두고클래스 첫 화면 BEST(가장 많이 듣는 클래스) 1번 자리에 시바쌤 클래스: v14 → v3 → v4 → v8 (시바쌤 클래스가 판매 중일 때만)", run: bestShiba },
+  { id: "2026-11-30-bual-blog", note: "부알남 클래스(v4) → ‘부알남의 블로그 수익화 입문’: 상세 문구 · 커리큘럼 43강(영상은 강사센터에서) · 자주 묻는 질문 · 수강권 6개월 590,000원 · 12개월 790,000원 · 결제 가격표 · 무료 LIVE(fl-logic) 주제 · 두잉고 강의 분야(비어 있을 때)", run: bualBlog },
+  { id: "2026-11-30-hero-art-3d", note: "첫 화면 배너 3D 꾸밈: 강사 모집 배너 → 어두운 무대 + 3D 크롬 DOOGO CLASS 로고(강사 모집) · 갓농부 귤 · 시바쌤 택배 · 유나 AI 굿즈 3D 그림 (마스터가 이미 정한 배너는 그대로)", run: heroArt3d },
 ];
 
-module.exports = { OPS, shibaCopy, SSAM_COPY, shibaSsam, SHIBA_RE, sellerToShiba, SHIBA, moonDesignChannel, MOON_DESIGN_CH, moonPtInqClear, progRestore, progDiag, progDiag2, storePopOn, storeHomeOrder, STORE_PINS, choiHomeOff, choiStoreOff, choiStoreOn,moonSeniorCats, moonSeniorDropBb, SENIOR_CATS, launchOrdersClean, TEST_NOS, moonLibItems, moonLibFiles, LIB_FILES, pgFee75, partnersTabLinks, familyDemo, bookCoupon, moon3W5Online, MOON3_W5, moonBookFinal, BOOK_OLD_TXT, moonW2Title3, demoResetNow, moonW2Benchmark, W2B_DESC, W2B_FILE, moonAciPartners, MOON_ACI_CH, MOON_PARTNERS_1109, menuOrder, menuSeq, moon3CurMain, v2Teaser, V2_TEASER, liveLectures, MOON3_LEC, moonCalV2, moonCohortDates, launchTestClean, demoPartnerClear, demoInqClear, moonCoachesLive, plans612, demoStaffStop, mediaDoogomd, mediaDoogomdChannel, storeChoiToYuna, fullProgress, docsGuideSix, motivationVideos, moonDemoAccounts, moonProfile, billingVatIncluded, menuNamesV15, logicToBualnam, foodQuickLinkDesc, farmerToGodFarmer, vodDemoMember, hanaSecondCourse, moonBook, storeBank, STORE_BANK, launchReset, moon4th, moonApplyLink, MOON_APPLY, moonFree1117, MOON_FREE, moonFreeMission, MOON_MISSION };
+module.exports = { OPS, heroArt3d, HERO_ART_BY, farmer2eok, FARM_RE, bestShiba, bualBlog, BUAL_KEYS, shibaCopy, SSAM_COPY, shibaSsam, SHIBA_RE, sellerToShiba, SHIBA, moonDesignChannel, MOON_DESIGN_CH, moonPtInqClear, progRestore, progDiag, progDiag2, storePopOn, storeHomeOrder, STORE_PINS, choiHomeOff, choiStoreOff, choiStoreOn,moonSeniorCats, moonSeniorDropBb, SENIOR_CATS, launchOrdersClean, TEST_NOS, moonLibItems, moonLibFiles, LIB_FILES, pgFee75, partnersTabLinks, familyDemo, bookCoupon, moon3W5Online, MOON3_W5, moonBookFinal, BOOK_OLD_TXT, moonW2Title3, demoResetNow, moonW2Benchmark, W2B_DESC, W2B_FILE, moonAciPartners, MOON_ACI_CH, MOON_PARTNERS_1109, menuOrder, menuSeq, moon3CurMain, v2Teaser, V2_TEASER, liveLectures, MOON3_LEC, moonCalV2, moonCohortDates, launchTestClean, demoPartnerClear, demoInqClear, moonCoachesLive, plans612, demoStaffStop, mediaDoogomd, mediaDoogomdChannel, storeChoiToYuna, fullProgress, docsGuideSix, motivationVideos, moonDemoAccounts, moonProfile, billingVatIncluded, menuNamesV15, logicToBualnam, foodQuickLinkDesc, farmerToGodFarmer, vodDemoMember, hanaSecondCourse, moonBook, storeBank, STORE_BANK, launchReset, moon4th, moonApplyLink, MOON_APPLY, moonFree1117, MOON_FREE, moonFreeMission, MOON_MISSION };

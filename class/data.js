@@ -613,7 +613,7 @@ window.CLASS_SEED = {
       brand: { name: "부알남", courseTitle: "부알남 실전 클래스", theme: "airtable", photo: "assets/home/logic-profile.webp" } },
     // 갓농부(예전 이름 황금농부) — 강사센터 로그인 이름은 예전 그대로 ‘황금농부’
     { id: "farmer", name: "황금농부", phone4: "3333", displayName: "갓농부", status: "active", createdAt: "2026-09-12",
-      brand: { name: "갓농부", courseTitle: "갓농부 실전 클래스", field: "귤 단 하나 팔아 월매출 10억", theme: "binance", photo: "assets/home/farmer-profile.webp" } },
+      brand: { name: "갓농부", courseTitle: "갓농부 실전 클래스", field: "귤 단 하나 팔아 월매출 2억", theme: "binance", photo: "assets/home/farmer-profile.webp" } },
     { id: "choi", name: "초이", phone4: "2222", displayName: "초이", status: "active", createdAt: "2026-09-20",
       // 테스트 코치 김하나는 문대표 · 초이 두 강의를 맡아요 (코치 로그인 때 강의 고르기 확인용)
       coaches: [{ id: "coach-hana", name: "김하나", phone4: "1004", status: "active", perms: ["reviews", "questions"], memo: "테스트 코치 · 여러 강의 코치 확인용", createdAt: "2026-10-30" }],

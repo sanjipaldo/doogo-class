@@ -172,7 +172,7 @@
   const V2 = {
     v1: { color: ["#1c1c1e", "#d4f53c"], hook: "재고 0원 · 사업자 없이 시작", tagline: "뉴질랜드 건기식 브랜드 대표", headline: "해외 건기식 브랜드,\n0원으로 여는 법 알려드릴게요.", likeBase: 24, badges: ["HOT", "BEST"] },
     v2: { color: ["#1c1c1e", "#ff2d87"], hook: "그림 실력 0이어도 OK", tagline: "AI 굿즈 크리에이터", headline: "AI 그림으로 굿즈 만들어\n파는 법 알려드릴게요.", likeBase: 15, badges: ["NEW", "NICE"] },
-    v3: { color: ["#1c1c1e", "#ff9f1a"], hook: "귤 하나로 월매출 10억", tagline: "산지직송 브랜드 대표", headline: "농산물도 브랜드가 되면\n두 배로 팔려요.", likeBase: 31, badges: ["HOT", "BEST"] },
+    v3: { color: ["#1c1c1e", "#ff9f1a"], hook: "귤 하나로 월매출 2억", tagline: "산지직송 브랜드 대표", headline: "농산물도 브랜드가 되면\n두 배로 팔려요.", likeBase: 31, badges: ["HOT", "BEST"] },
     v4: { color: ["#1c1c1e", "#19e3a1"], hook: "구매 전환율 2배", tagline: "상세페이지 구조 전문가", headline: "팔리는 상세페이지는\n순서가 정해져 있어요.", likeBase: 12, badges: ["NICE"] },
     v5: { color: ["#1c1c1e", "#3fb6ff"], hook: "하루 1시간 루틴", tagline: "AI 콘텐츠 크리에이터", headline: "챗GPT로 쓰고\n블로그로 버는 루틴.", likeBase: 9, badges: [] },
     v6: { color: ["#1c1c1e", "#d4f53c"], hook: "뉴질랜드 현지 소싱", tagline: "뉴질랜드 건기식 브랜드 대표", headline: "현지에서 직접 고르는\n직구 상품 소싱법.", likeBase: 7, badges: ["NEW"] },
@@ -246,9 +246,9 @@
         who: ["그림은 못 그리지만 굿즈를 만들어 보고 싶은 분", "인스타 · 아이디어스에서 부업을 시작하고 싶은 분"], learn: ["AI 그림 도구로 일관된 캐릭터 만들기", "인쇄용 파일 만들기 (스티커 · 키링)", "제작 업체 고르고 발주하는 법", "SNS로 첫 판매 만들기"],
         intro: "AI 굿즈로 판매를 이어 가고 있는 유나의 굿즈 클래스를 VOD로 만나 보세요. AI로 만든 캐릭터를 실제 상품으로 만들어 파는 전 과정을 보여 드려요.",
         curriculum: [CH("AI 그림 기초", [L("오리엔테이션", 5, { preview: true, video: "UBuXWFtgavE" }), L("프롬프트 기본기", 17), L("캐릭터를 일관되게 만드는 법", 21)]), CH("굿즈 만들기", [L("인쇄용 파일 만들기", 19), L("제작 업체 비교 · 발주", 14)]), CH("판매하기", [L("상세페이지와 사진", 16), L("인스타로 첫 판매", 18)])] }),
-      P({ id: "v3", title: "귤 하나로 월매출 10억, 농산물 온라인 판매 실전", sub: "산지직송 브랜드를 만들고 스마트스토어 · 자사몰로 파는 법", cat: "commerce", iid: "farmer", creator: "갓농부", price: 249000, sale: 179000, saleEnd: "2026-11-30", thumbText: "귤 하나로\n월매출 10억", base: 2105, createdAt: Date.parse("2026-07-20"),
+      P({ id: "v3", title: "귤 하나로 월매출 2억, 농산물 온라인 판매 실전", sub: "산지직송 브랜드를 만들고 스마트스토어 · 자사몰로 파는 법", cat: "commerce", iid: "farmer", creator: "갓농부", price: 249000, sale: 179000, saleEnd: "2026-11-30", thumbText: "귤 하나로\n월매출 2억", base: 2105, createdAt: Date.parse("2026-07-20"),
         who: ["농산물 · 식품을 온라인으로 팔고 싶은 분", "스마트스토어 매출이 정체된 분"], learn: ["산지와 직접 계약하는 법", "제철 상품 기획 캘린더", "리뷰가 쌓이는 포장 · 배송", "자사몰로 재구매 만들기"],
-        intro: "귤 단 하나로 월매출 10억을 만든 갓농부의 판매 노하우를 그대로 담았어요.",
+        intro: "귤 단 하나로 월매출 2억을 만든 갓농부의 판매 노하우를 그대로 담았어요.",
         curriculum: [CH("시작", [L("제가 귤을 팔게 된 이유", 9, { preview: true, video: "2HwP51YQtpI" }), L("농산물 온라인 시장 구조", 15)]), CH("상품 만들기", [L("산지 계약 · 단가 협상", 20), L("제철 캘린더 만들기", 13)]), CH("판매 · 운영", [L("스마트스토어 세팅", 24), L("포장 · 배송 · CS", 18), L("자사몰로 재구매 만들기", 22)])] }),
       P({ id: "v4", title: "스마트스토어 상세페이지, 전환율 2배 만드는 구조", sub: "잘 팔리는 상세페이지의 순서와 문장을 그대로 따라 해요", cat: "marketing", iid: "logic", creator: "부알남", price: 179000, sale: 129000, saleEnd: "2026-11-10", thumbText: "상세페이지\n전환율 2배", base: 930, createdAt: Date.parse("2026-09-05"),
         who: ["유입은 있는데 구매가 안 일어나는 분", "상세페이지를 처음 만드는 분"], learn: ["구매 이유를 만드는 첫 화면", "리뷰 · 증거를 배치하는 순서", "모바일에서 읽히는 문장 쓰기"],
@@ -408,7 +408,7 @@
       pitch: "그런 분들을 위해 AI 굿즈로 판매를 이어 가고 있는 유나가, 그림 실력 없이 AI로 나만의 캐릭터를 만들고 스티커 · 키링으로 실제 판매까지 가는 과정을 공개합니다! 캐릭터를 매번 똑같이 뽑는 프롬프트, 인쇄 업체에 바로 보내는 파일 만들기, 소량 제작 단가 비교, 스마트스토어 · 아이디어스 · 플리마켓 판매까지. 예쁜 그림을 만드는 수업이 아니라 팔리는 굿즈를 만드는 수업이에요. 캐릭터 프롬프트 모음 · 인쇄용 템플릿까지 BONUS로 드려요! 작게 만들어 보고 반응을 확인하는 가장 빠른 방법, 지금 시작해 보세요 :)",
       tags: ["AI굿즈", "캐릭터", "스티커", "부업"] },
     v3: { pains: ["농산물은 어디서 사 와야 남는 장사가 될까?", "제철이 지나면 매출이 뚝 떨어진다.", "배송 클레임 하나에 하루 매출이 날아간다."],
-      pitch: "그런 분들을 위해 귤 하나로 시작해 월매출 10억을 만든 갓농부가, 산지 계약부터 스마트스토어 · 자사몰 판매까지 실제로 쓰는 방법을 전부 공개합니다! 좋은 산지를 고르는 기준과 계약 방법, 1년 매출을 이어 가는 제철 캘린더, 가격 정하기와 마진 계산, 포장 · 배송 클레임을 줄이는 체크리스트까지. 감으로 파는 농산물이 아니라 숫자와 계절로 파는 시스템을 직접 만들게 됩니다. 산지 계약서 양식 · 제철 캘린더 · 클레임 응대 문장까지 BONUS로 싹 다 드려요! 한 철 장사가 아니라 1년 내내 팔리는 산지직송 브랜드를 만들어 보세요 :)",
+      pitch: "그런 분들을 위해 귤 하나로 시작해 월매출 2억을 만든 갓농부가, 산지 계약부터 스마트스토어 · 자사몰 판매까지 실제로 쓰는 방법을 전부 공개합니다! 좋은 산지를 고르는 기준과 계약 방법, 1년 매출을 이어 가는 제철 캘린더, 가격 정하기와 마진 계산, 포장 · 배송 클레임을 줄이는 체크리스트까지. 감으로 파는 농산물이 아니라 숫자와 계절로 파는 시스템을 직접 만들게 됩니다. 산지 계약서 양식 · 제철 캘린더 · 클레임 응대 문장까지 BONUS로 싹 다 드려요! 한 철 장사가 아니라 1년 내내 팔리는 산지직송 브랜드를 만들어 보세요 :)",
       tags: ["산지직송", "농산물판매", "스마트스토어", "자사몰"] },
     v4: { pains: ["광고비는 쓰는데 상세페이지에서 다 나가 버린다.", "뭘 고쳐야 전환율이 오르는지 모르겠다.", "디자인을 맡겨도 팔리는 페이지는 안 나온다."],
       pitch: "그런 분들을 위해 상세페이지를 직접 고쳐 전환율을 올려 온 부알남이, 잘 팔리는 상세페이지의 7단계 순서와 문장을 그대로 공개합니다! 첫 화면 3초 안에 사는 이유를 보여 주는 법, 고민 → 해결 → 증거 → 혜택으로 이어지는 구성, 후기 · 비교표 배치, 휴대폰에서 읽히는 문장 길이까지. 예쁜 페이지가 아니라 팔리는 페이지를 만드는 기준을 실제로 고친 전후 사례로 보여 드려요. 상세페이지 구성안 템플릿 · 첫 화면 문장 공식까지 BONUS로 드려요! 이제 감으로 고치지 말고, 순서대로 고쳐서 전환율을 확인해 보세요 :)",
@@ -806,9 +806,14 @@
   const lessons = (p) => (p.curriculum || []).reduce((a, c) => a.concat(c.lessons || []), []);
   /* 강의 길이: 영상의 실제 길이(비메오 · 유튜브, DB.vdur) → 아직 모르면 적어 둔 분 */
   const lSec = (l) => DB.vdur.sec(l.video, l.durSec, l.min);
-  const lLen = (l) => DB.vdur.label(l.video, l.durSec, (Number(l.min) || 0) + "분");
+  // 길이를 아직 모르는 강의(영상 · 분 둘 다 없음 — 예: 영상 올리기 전인 새 커리큘럼)는 ‘0분’ 대신 비워 둬요 (2026-11-30)
+  const lLen = (l) => DB.vdur.label(l.video, l.durSec, Number(l.min) > 0 ? Number(l.min) + "분" : "");
   const totalMin = (p) => Math.round(lessons(p).reduce((a, l) => a + lSec(l), 0) / 60);
   const durTxt = (m) => (m >= 60 ? Math.floor(m / 60) + "시간 " + (m % 60 ? (m % 60) + "분" : "") : m + "분").trim();
+  /** ‘ · 총 길이’ 꼬리 — 길이를 모르면(0분) 빈 글자 */
+  const durSuf = (m, pre) => (m > 0 ? " · " + (pre || "") + durTxt(m) : "");
+  /** 첫 화면 배너 자동 넘김 간격 — 10초 (2026-11-30 · 대표님 요청으로 예전 5초의 2배 · React 화면 ui/store/HomePage.jsx 도 VOD.HERO_MS) */
+  const HERO_MS = 10000;
   const aboutTxt = (m) => (m >= 90 ? "약 " + Math.round(m / 60) + "시간" : m >= 60 ? "약 1시간" : "약 " + m + "분");
   const reviewsOf = (pid) => V().reviews.filter((r) => r.pid === pid && !r.hidden).sort((a, b) => b.at - a.at);
   const ratingOf = (pid) => { const rs = reviewsOf(pid); return rs.length ? { avg: Math.round(rs.reduce((a, r) => a + r.rating, 0) / rs.length * 10) / 10, n: rs.length } : { avg: 0, n: 0 }; };
@@ -1821,6 +1826,17 @@
       return { k, c: catOf(k), on: cf.on !== false, items, all, picks: cf.picks || [], hide };
     });
   }
+  /* 첫 화면 배너 3D 꾸밈 (2026-11-30 · 대표님 요청 · 패스트캠퍼스 배너처럼 3D 화면 느낌) — 마스터 › 첫 화면 배너 › 디자인 배너 › ‘3D 꾸밈’에서 골라요
+   *  · recruit: 어두운 배경 + 3D 크롬 DOOGO CLASS 로고 · ‘강사 모집’ (실제 로고 모양을 three.js 로 렌더링) + 마이크 · 카메라
+   *  · farm · parcel · goods: 강사 사진 둘레에 3D 그림 (뒤 · 옆 · 앞) — 그림은 모두 새로 만든 것 (assets/vod/hero3d) */
+  const HERO_ART = {
+    recruit: { label: "강사 모집 · 3D 크롬 DOOGO CLASS 로고 (어두운 배경)", items: [["logo", "recruit-3d"], ["a", "mic"], ["b", "cam"]] },
+    farm: { label: "귤 · 농산물 (상자 · 귤 · 귤 조각)", items: [["back", "tangerine-box"], ["a", "tangerine"], ["front", "tangerine-peel"]] },
+    parcel: { label: "택배 · 구매대행 (상자 · 금화 · 장바구니)", items: [["back", "parcel"], ["a", "coins"], ["front", "cart"]] },
+    goods: { label: "AI 굿즈 (스티커 · 키링 · 붓)", items: [["back", "stickers"], ["a", "keyring"], ["front", "brush"]] }
+  };
+  const heroArtOf = (b) => (b && b.art && HERO_ART[b.art]) || null;
+  const heroArt = (b) => { const a = heroArtOf(b); return a ? '<span class="vd-art" aria-hidden="true">' + a.items.map((x) => '<img class="vd-art-' + x[0] + '" src="assets/vod/hero3d/' + x[1] + '.webp" alt="" draggable="false" decoding="async">').join("") + "</span>" : ""; };
   function pageHome() {
     const bs = liveBanners();
     ui.slide = Math.min(ui.slide, Math.max(0, bs.length - 1));
@@ -1828,9 +1844,9 @@
     const hero = bs.length ? '<section class="vd-hero"><div class="vd-hero-vp"><div class="vd-hero-track" id="vd-hero" style="--i:' + (ui.slide + off) + '">' +
       loop.map((b, j) => { const i = j - off, clone = i < 0 || i >= bs.length; const p = b.pid ? product(b.pid) : null, ph = b.img || (p ? phOf(p) : ""), href = b.href || (p ? "#/vod/p/" + p.id : "#/vod/c/all");
         if (b.kind === "img") return imgSlide(b, i, clone, href);
-        const st = String(b.sticker || "").split("\n");
-        return '<a class="vd-slide' + (b.dark ? " dark" : "") + (i === ui.slide ? " on" : "") + '" href="' + esc(href) + '" style="--a:' + esc((b.color || [])[0] || "#111") + ";--b:" + esc((b.color || [])[1] || (b.color || [])[0] || "#333") + '" data-i="' + (clone ? "" : i) + '" tabindex="' + (i === ui.slide ? 0 : -1) + '"' + (clone ? ' aria-hidden="true"' : "") + '><div class="vd-slide-t">' + (b.eyebrow ? "<small>" + esc(b.eyebrow) + "</small>" : "") + "<b>" + esc(b.title || "").replace(/\n/g, "<br>") + "</b>" + (b.sub ? "<p>" + esc(b.sub) + " " + icon("arrowRight", "xs") + "</p>" : "") + "</div>" +
-          (b.sticker ? '<span class="vd-burst"><b>' + st.map((l, k) => '<span style="--k:' + k + '">' + esc(l) + "</span>").join("") + "</b></span>" : ph ? '<img class="vd-slide-ph" src="' + esc(ph) + '"' + (!clone && i === ui.slide ? ' fetchpriority="high"' : "") + ' alt="">' : "") + "</a>"; }).join("") +
+        const st = String(b.sticker || "").split("\n"), art = heroArtOf(b);
+        return '<a class="vd-slide' + (b.dark && b.art !== "recruit" ? " dark" : "") + (art ? " art art-" + b.art : "") + (i === ui.slide ? " on" : "") + '" href="' + esc(href) + '" style="--a:' + esc((b.color || [])[0] || "#111") + ";--b:" + esc((b.color || [])[1] || (b.color || [])[0] || "#333") + '" data-i="' + (clone ? "" : i) + '" tabindex="' + (i === ui.slide ? 0 : -1) + '"' + (clone ? ' aria-hidden="true"' : "") + '><div class="vd-slide-t">' + (b.eyebrow ? "<small>" + esc(b.eyebrow) + "</small>" : "") + "<b>" + esc(b.title || "").replace(/\n/g, "<br>") + "</b>" + (b.sub ? "<p>" + esc(b.sub) + " " + icon("arrowRight", "xs") + "</p>" : "") + "</div>" +
+          (art ? heroArt(b) + (b.art !== "recruit" && ph ? '<img class="vd-slide-ph" src="' + esc(ph) + '"' + (!clone && i === ui.slide ? ' fetchpriority="high"' : "") + ' alt="">' : "") : b.sticker ? '<span class="vd-burst"><b>' + st.map((l, k) => '<span style="--k:' + k + '">' + esc(l) + "</span>").join("") + "</b></span>" : ph ? '<img class="vd-slide-ph" src="' + esc(ph) + '"' + (!clone && i === ui.slide ? ' fetchpriority="high"' : "") + ' alt="">' : "") + "</a>"; }).join("") +
       '</div></div><div class="vd-wrap vd-hero-ctl"><div class="vd-dots">' + bs.map((b, i) => '<button type="button" class="' + (i === ui.slide ? "on" : "") + '" data-v="slide-to" data-i="' + i + '" aria-label="' + (i + 1) + '번째 배너"></button>').join("") + '</div><button type="button" class="vd-ctl" data-v="pause" aria-label="' + (ui.paused ? "자동 넘김 켜기" : "자동 넘김 멈추기") + '">' + (ui.paused ? icon("play", "xs") : PAUSE) + '</button><span class="vd-hero-cnt"><b>' + (ui.slide + 1) + "</b> / " + bs.length + '</span><button type="button" class="vd-ctl" data-v="slide" data-d="-1" aria-label="이전 배너">' + icon("chevLeft", "sm") + '</button><button type="button" class="vd-ctl" data-v="slide" data-d="1" aria-label="다음 배너">' + icon("chevRight", "sm") + "</button></div></section>" : "";
     const tl = (V().tiles || []).filter((t) => t.on !== false && t.label && tileBiz(t));
     const tiles = '<nav class="vd-tiles" aria-label="카테고리 바로가기" style="--n:' + Math.min(12, Math.max(6, tl.length)) + ";--c:" + Math.max(4, Math.ceil(tl.length / 2)) + '">' + tl.map((t, i) => '<a class="vd-tile" href="' + esc(t.href || "#/vod/c/all") + '" style="--d:' + (i * 0.035).toFixed(3) + 's"><span class="vd-tile-ic">' + (t.img ? "<img " + imgAttr(t.img, "src") + ' alt="" width="56" height="56" draggable="false">' : icon("grid")) + (t.badge ? "<em>" + esc(t.badge) + "</em>" : "") + "</span><b>" + esc(t.label) + "</b></a>").join("") + "</nav>";
@@ -2278,7 +2294,7 @@
     if (t === "book") return bookRows(p);
     if (t === "live") return [["일시", fmtEvent(p.eventAt, true)], ["진행", viaOf(p) + " · " + durTxt(Number(p.eventMin) || totalMin(p))], ["정원", p.seats ? p.seats + "명 · 잔여 " + left + "석" : "제한 없음"], ["다시보기", p.replayDays ? "끝난 뒤 " + p.replayDays + "일" : "없음"]];
     if (t === "offline") return [["일시", fmtEvent(p.eventAt, true)], ["장소", p.place || "신청 후 안내"], ["정원", p.seats ? p.seats + "명 · 잔여 " + left + "석" : "제한 없음"], ["진행", durTxt(Number(p.eventMin) || totalMin(p))]];
-    return [["수강 기간", accessTxt(p)], ["강의 구성", "강의 " + lz.length + "개 · 총 " + durTxt(totalMin(p))], ["난이도", p.level || "입문"], ["수강 방법", "PC · 모바일 스트리밍 · 기기 4대"]];
+    return [["수강 기간", accessTxt(p)], ["강의 구성", "강의 " + lz.length + "개" + durSuf(totalMin(p), "총 ")], ["난이도", p.level || "입문"], ["수강 방법", "PC · 모바일 스트리밍 · 기기 4대"]];
   }
   /** 종이책 정보: 저자 · 출판사 · 쪽수 · 판형 · 출간일 · ISBN · 배송 (적은 것만) */
   function bookRows(p) {
@@ -2413,8 +2429,8 @@
           ((p.gifts || []).length ? '<div class="vd-gift" data-rv>' + icon("download", "sm") + "<div><b>수강 선물</b><span>" + p.gifts.map((g) => esc(g.title) + (g.pages ? " (" + g.pages + "쪽)" : "")).join(" · ") + "</span></div></div>" : "") +
           (ins && p.iid && !storeAs(p.iid) && !ins.homeOff ? '<a class="vd-cross" href="#/p/' + esc(p.iid) + '" data-rv><span><small>프리미엄강의 · 한정인원 모집 중</small><b>' + esc(p.creator) + "님과 함께하는 두잉고 기수 강의</b><em>매주 과제 · 피드백 · 라이브 Q&A로 끝까지 함께해요</em></span>" + icon("arrowRight", "sm") + "</a>" : "") + "</section>" +
         (noCur ? "" : sec("curri", curName, (pvs.length ? '<div class="vd-pvs-h"><b>' + icon("play", "xs") + "무료 미리보기 " + pvs.length + "개</b><small>강의 " + lz.length + "개 중 " + pvs.length + "개를 결제 전에 먼저 볼 수 있어요</small></div>" +
-          '<div class="vd-pvs" data-rv-kids>' + pvs.map((l) => '<button type="button" class="vd-pv-card" data-v="pv-open" data-p="' + esc(p.id) + '" data-l="' + esc(l.id) + '">' + pvThumb(p, l) + "<b>" + esc(l.title) + "</b><span>" + esc(l.desc || (chapOf(p, l).ch || {}).title || "") + "</span></button>").join("") + "</div>" : "") + '<p class="vd-curri-sum">' + (t === "ebook" || bk ? (p.curriculum || []).length + "장 · 총 " + (Number(p.pages) || 0) + "쪽" : ev ? "총 " + durTxt(Number(p.eventMin) || totalMin(p)) + " 진행" : "파트 " + (p.curriculum || []).length + "개 · 클립 " + lz.length + "개 · 총 " + durTxt(totalMin(p))) + "</p>" +
-          (p.curriculum || []).map((ch, ci) => { const fc = freshCnt(ch.lessons || []); return '<details class="vd-ch' + (fc.n || fc.u ? " has-fresh" : "") + '"' + (ci === 0 || fc.n || fc.u ? " open" : "") + '><summary><b class="vd-ch-no">' + (t === "ebook" ? "" : "Part " + (ci + 1) + ".") + "</b><span>" + esc(ch.title) + (fc.n || fc.u ? '<i class="vd-ch-fresh">' + (fc.n ? "NEW " + fc.n : "") + (fc.n && fc.u ? " · " : "") + (fc.u ? "UPDATE " + fc.u : "") + "</i>" : "") + "</span><small>" + (t === "ebook" || bk ? (ch.lessons || []).reduce((a, l) => a + (Number(l.min) || 0), 0) + "쪽" : (ch.lessons || []).length + "개 · " + durTxt(Math.round((ch.lessons || []).reduce((a, l) => a + lSec(l), 0) / 60))) + "</small>" + icon("chevDown", "sm") + "</summary><ul>" +
+          '<div class="vd-pvs" data-rv-kids>' + pvs.map((l) => '<button type="button" class="vd-pv-card" data-v="pv-open" data-p="' + esc(p.id) + '" data-l="' + esc(l.id) + '">' + pvThumb(p, l) + "<b>" + esc(l.title) + "</b><span>" + esc(l.desc || (chapOf(p, l).ch || {}).title || "") + "</span></button>").join("") + "</div>" : "") + '<p class="vd-curri-sum">' + (t === "ebook" || bk ? (p.curriculum || []).length + "장 · 총 " + (Number(p.pages) || 0) + "쪽" : ev ? "총 " + durTxt(Number(p.eventMin) || totalMin(p)) + " 진행" : "파트 " + (p.curriculum || []).length + "개 · 클립 " + lz.length + "개" + durSuf(totalMin(p), "총 ")) + "</p>" +
+          (p.curriculum || []).map((ch, ci) => { const fc = freshCnt(ch.lessons || []); return '<details class="vd-ch' + (fc.n || fc.u ? " has-fresh" : "") + '"' + (ci === 0 || fc.n || fc.u ? " open" : "") + '><summary><b class="vd-ch-no">' + (t === "ebook" ? "" : "Part " + (ci + 1) + ".") + "</b><span>" + esc(ch.title) + (fc.n || fc.u ? '<i class="vd-ch-fresh">' + (fc.n ? "NEW " + fc.n : "") + (fc.n && fc.u ? " · " : "") + (fc.u ? "UPDATE " + fc.u : "") + "</i>" : "") + "</span><small>" + (t === "ebook" || bk ? (ch.lessons || []).reduce((a, l) => a + (Number(l.min) || 0), 0) + "쪽" : (ch.lessons || []).length + "개" + durSuf(Math.round((ch.lessons || []).reduce((a, l) => a + lSec(l), 0) / 60))) + "</small>" + icon("chevDown", "sm") + "</summary><ul>" +
             (ch.lessons || []).map((l, li) => "<li" + (freshOf(l) ? ' class="is-fresh"' : "") + ">" + icon(bk ? "book" : own || l.preview ? (t === "ebook" ? "file" : "play") : "lock", "xs") + "<span>" + (ci + 1) + "-" + (li + 1) + ". " + esc(l.title) + freshTag(l) + "</span>" + (l.preview && !own && !ev ? '<button type="button" class="vd-pv" data-v="pv-open" data-p="' + esc(p.id) + '" data-l="' + esc(l.id) + '">미리보기</button>' : "") + "<small>" + unit(l) + "</small></li>").join("") + "</ul></details>"; }).join(""))) +
         sec("reviews", bk ? "독자 후기" : "수강 후기", (rs.length ? '<div class="vd-rv-sum"><div class="vd-rv-big"><b>' + rt.avg.toFixed(1) + '</b><span class="vd-stars">' + stars(rt.avg) + "</span><small>후기 " + rs.length + "개</small></div><ul>" + dist.map((n, i) => "<li><span>" + (5 - i) + "점</span><i><u style=\"width:" + Math.round(n / rs.length * 100) + '%"></u></i><small>' + n + "</small></li>").join("") + "</ul></div>" : "") +
           (canReview ? '<form class="vd-rv-form" data-vd-review="' + esc(p.id) + '"><b>후기를 남겨 주세요 <small>후기를 쓰면 ' + (Number(V().settings.reviewPoint) || 0).toLocaleString() + "P를 드려요</small></b><div class=\"vd-rate\" role=\"radiogroup\" aria-label=\"별점\">" + [5, 4, 3, 2, 1].map((s) => '<label><input type="radio" name="rating" value="' + s + '"' + (s === 5 ? " checked" : "") + ">" + icon("star", "sm") + "</label>").join("") + '</div><textarea name="text" rows="3" maxlength="500" placeholder="강의를 듣고 좋았던 점을 적어 주세요 (10자 이상)"></textarea><button class="vd-btn vd-btn-p" type="submit">후기 등록</button></form>' : "") +
@@ -2613,8 +2629,8 @@
   const CMT = {
     v1: "건기식 브랜드는 재고가 아니라 공급처와 서류에서 승부가 나요. 제가 뉴질랜드에서 직접 부딪히며 정리한 순서를 그대로 담았어요. 처음이어도 괜찮아요. 1강부터 따라오면 첫 공급처 연락까지는 무조건 해 보게 됩니다. 막히는 부분은 두잉고 강의실에서 1:1 코칭으로 물어보세요.",
     v2: "그림을 못 그려도 괜찮아요. AI로 내 캐릭터를 일관되게 만들고, 스티커 · 키링으로 실제 판매까지 가는 과정을 그대로 보여 드려요. 작게 만들어 보고 반응을 보는 게 제일 빠릅니다.",
-    v3: "귤 하나로 시작해 월매출 10억까지 오면서 깨달은 건, 농산물은 ‘어디서 사 오느냐’와 ‘언제 파느냐’가 전부라는 거예요. 산지 계약부터 제철 캘린더, 포장 · 배송 클레임 줄이는 법까지 제가 쓰는 방법을 그대로 드려요.",
-    v4: "예쁜 상세페이지보다 팔리는 상세페이지가 먼저예요. 첫 화면 3초 안에 사는 이유를 보여 주는 7단계 순서를, 실제로 고쳐서 전환율이 오른 사례와 함께 알려 드려요.",
+    v3: "귤 하나로 시작해 월매출 2억까지 오면서 깨달은 건, 농산물은 ‘어디서 사 오느냐’와 ‘언제 파느냐’가 전부라는 거예요. 산지 계약부터 제철 캘린더, 포장 · 배송 클레임 줄이는 법까지 제가 쓰는 방법을 그대로 드려요.",
+    v4: "블로그는 정석부터 비밀 노하우까지 순서대로 따라오면 달라져요. 15년 동안 직접 부딪히며 쌓은 시행착오를 한 달 과정으로 정리했어요. 키워드 하나, 제목 하나부터 같이 바꿔 봐요.",
     v5: "하루 1시간이면 충분해요. 주제 고르기부터 챗GPT 초안, 사람 냄새 나게 다듬는 법, 애드센스 · 체험단 연결까지 제가 매일 쓰는 루틴을 그대로 옮겼어요. 꾸준히 쓰는 습관만 만들면 수익은 따라와요.",
     v6: "현지에서 직접 고른 상품이 왜 잘 팔리는지, 마진은 어떻게 남기는지 숫자로 보여 드려요. 직구 판매가 처음이라면 이 강의로 첫 상품부터 정해 보세요.",
     v8: "산지직송은 상품보다 ‘누가 보내는지’가 먼저 보여야 팔려요. 이름 · 로고 · 패키지를 큰돈 들이지 않고 만드는 방법을 실제 브랜드 사례로 알려 드려요.",
@@ -2736,7 +2752,7 @@
     if (t === "ebook") rows.push(["book", "전자책 · " + (Number(p.pages) || 0) + "쪽 · " + (p.format || "PDF")], ["download", "결제하면 바로 내려받기 · 평생 소장"]);
     else if (t === "book") rows.push(["book", "종이책" + (Number(p.pages) ? " · " + Number(p.pages) + "쪽" : "") + " · " + (p.author || p.creator || "저자")], ["truck", "결제 후 " + (Number(shipSet().outDays) || 2) + "일 안에 출고 · " + shipFeeTxt(p)]);
     else if (isEvent(p)) rows.push(["calendar", fmtEvent(p.eventAt, true) || "일정은 곧 안내해요"], t === "offline" ? ["mapPin", p.place || "장소는 신청 후 안내해요"] : ["video", viaOf(p) + " · " + durTxt(Number(p.eventMin) || totalMin(p))], ["users", p.seats ? "정원 " + p.seats + "명 · 잔여 " + seatsLeft(p) + "석" : "정원 제한 없음"]);
-    else rows.push(["monitorPlay", "VOD · 총 " + lz.length + "강 · " + durTxt(totalMin(p))], ["calendar", accessTxt(p)], ["smartphone", "PC · 모바일 · 태블릿에서 수강"], ["file", lz.some((l) => (l.files || []).length) ? "강의 노트 · 첨부 자료 제공" : "강의 노트 제공"]);
+    else rows.push(["monitorPlay", "VOD · 총 " + lz.length + "강" + durSuf(totalMin(p))], ["calendar", accessTxt(p)], ["smartphone", "PC · 모바일 · 태블릿에서 수강"], ["file", lz.some((l) => (l.files || []).length) ? "강의 노트 · 첨부 자료 제공" : "강의 노트 제공"]);
     if (dgOpen(p)) rows.push(["sparkles", "구매하면 " + (p.creator || "강사") + " 강사 두잉고 강의실이 열려요", 1]);
     return rows;
   }
@@ -4159,7 +4175,7 @@
     root.innerHTML = html;
     document.title = !a ? STORE_TITLE : a === "legal" ? ((LEGAL_TABS.find((x) => x[0] === b) || LEGAL_TABS[0])[1] + " | 두고클래스 DOOGO CLASS") : (a === "p" && product(b) ? product(b).title + " | " : "") + "DOOGO CLASS — 돈 되는 클래스"; // 대표 주소 = index.html <title> (SEO)
     window.applyStudentTheme && window.applyStudentTheme(null);
-    if (!a && !ui.paused && liveBanners().length > 1) ui.timer = setInterval(() => slide(1), 5000);
+    if (!a && !ui.paused && liveBanners().length > 1) ui.timer = setInterval(() => slide(1), HERO_MS);
     if (document.querySelector("[data-cd]")) ui.cd = setInterval(() => document.querySelectorAll("[data-cd]").forEach((x) => { x.textContent = cdTxt(x.dataset.cd); }), 1000);
     const co = document.querySelector("[data-vd-pay]"); if (co) coPaint(co);
     document.querySelectorAll("[data-vd-auth]").forEach(authReady);
@@ -4171,7 +4187,7 @@
     const t = document.getElementById("vd-hero"); if (!t) return;
     let x0 = null, y0 = 0, moved = false;
     t.addEventListener("touchstart", (e) => { x0 = e.touches[0].clientX; y0 = e.touches[0].clientY; moved = false; }, { passive: true });
-    t.addEventListener("touchend", (e) => { if (x0 == null) return; const dx = e.changedTouches[0].clientX - x0, dy = e.changedTouches[0].clientY - y0; x0 = null; if (Math.abs(dx) > 40 && Math.abs(dx) > Math.abs(dy)) { moved = true; slide(dx < 0 ? 1 : -1); if (!ui.paused) { clearInterval(ui.timer); ui.timer = setInterval(() => slide(1), 5000); } } }, { passive: true });
+    t.addEventListener("touchend", (e) => { if (x0 == null) return; const dx = e.changedTouches[0].clientX - x0, dy = e.changedTouches[0].clientY - y0; x0 = null; if (Math.abs(dx) > 40 && Math.abs(dx) > Math.abs(dy)) { moved = true; slide(dx < 0 ? 1 : -1); if (!ui.paused) { clearInterval(ui.timer); ui.timer = setInterval(() => slide(1), HERO_MS); } } }, { passive: true });
     t.addEventListener("click", (e) => { if (moved) { e.preventDefault(); moved = false; } }, true);
   }
   // 끝에서 처음으로 넘어갈 때도 같은 방향으로 이어지게: 양 끝에 복제 배너를 두고, 복제에 도착하면 진짜 배너 자리로 순간 이동
@@ -4453,7 +4469,7 @@
     if (v === "rail") { e.preventDefault(); const el = document.getElementById(t.dataset.r); if (el) { const r = railStep(el); el.scrollBy({ left: Number(t.dataset.d) * r.step * r.per, behavior: "smooth" }); } return; }
     if (v === "slide") { e.preventDefault(); slide(Number(t.dataset.d)); return; }
     if (v === "slide-to") { e.preventDefault(); slide(0, Number(t.dataset.i)); return; }
-    if (v === "pause") { ui.paused = !ui.paused; clearInterval(ui.timer); if (!ui.paused) ui.timer = setInterval(() => slide(1), 5000); t.innerHTML = ui.paused ? icon("play", "xs") : PAUSE; t.setAttribute("aria-label", ui.paused ? "자동 넘김 켜기" : "자동 넘김 멈추기"); return; }
+    if (v === "pause") { ui.paused = !ui.paused; clearInterval(ui.timer); if (!ui.paused) ui.timer = setInterval(() => slide(1), HERO_MS); t.innerHTML = ui.paused ? icon("play", "xs") : PAUSE; t.setAttribute("aria-label", ui.paused ? "자동 넘김 켜기" : "자동 넘김 멈추기"); return; }
     if (v === "drawer") { drawer(); return; }
     if (v === "mega") { if (window.innerWidth < 1024) { drawer(); return; } if (!ui.mega) { const rp = route().path; ui.megaCat = rp[0] === "c" && cats().some((x) => x.key === rp[1]) ? rp[1] : "all"; } megaSet(!ui.mega); if (ui.mega) { const f = document.querySelector("#vd-mega .vd-mg-cat.on"); if (f && e.detail === 0) f.focus(); } return; }
     if (v === "acct") { if (m) modal("내 계정", acctBody(m), "vd-modal-acct"); else ROUTE.hash = "#/vod/login"; return; }
@@ -4918,7 +4934,7 @@
     syncFreeLive,
     // 클래스 상세
     productView, buyView, planView, fbarView, ownView, cpView, cpGet, plUp, plDel, doReview, doPledge, tHref, pselSet: (id, o) => { PSEL[id] = o; },
-    bannerArt, pvThumb, crdStats, flNote, badgesOf, ctaOf, freshBand, freshCnt, freshOf, freshTag, detailImgsHtml, accOf, previewsOf, chapOf, useNotes, infoRows, refundTable, refundKey, rfSet, periodTxt, normalDays, isLifetime, dlCoupons, hasCp, couponOff, couponCond, durTxt, totalMin, TYPE, icx, priceHtml, insShown, nickOf, cdTxt, saleEndOf, rebuySet, plansOf, coachOf, teaOf, extendOf, canExtend, accessEnd, daysLeft, pctDone, TEA_ST, TEA_MODE,
+    bannerArt, pvThumb, crdStats, flNote, badgesOf, ctaOf, freshBand, freshCnt, freshOf, freshTag, detailImgsHtml, accOf, previewsOf, chapOf, useNotes, infoRows, refundTable, refundKey, rfSet, periodTxt, normalDays, isLifetime, dlCoupons, hasCp, couponOff, couponCond, durTxt, durSuf, HERO_MS, HERO_ART, heroArtOf, totalMin, TYPE, icx, priceHtml, insShown, nickOf, cdTxt, saleEndOf, rebuySet, plansOf, coachOf, teaOf, extendOf, canExtend, accessEnd, daysLeft, pctDone, TEA_ST, TEA_MODE,
     // 두고 파트너스 지원서
     ptIssues, ptSubmit, ptDraft, ptSaveDraft, ptSecNow, ptSetSec: (n) => ss.set(PT_SEC, String(n)), PT_SECS, PT_EXP, PT_READY, PT_WHEN, PT_FROM, PT_CTIME, PT_REACH, PT_FILM, PT_PRICE, ptKinds, PT_MS,
     // 소개 화면: 슬라이드 몇 번째 · 흐르는 줄 멈춤 (다른 화면에 다녀와도 남아요 — 예전 화면과 같은 값)
