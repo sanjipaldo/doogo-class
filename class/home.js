@@ -62,7 +62,7 @@
     { key: "schedule", at: 33.91, ic: "calendar", title: "수업 캘린더 · 클래스 소식", desc: "라이브 · 과제 마감 · 공지를 달력으로 한눈에. 해외에 있는 강사님과도 시간을 헷갈리지 않아요." }
   ];
   const STUDENT_MORE = [
-    ["monitorPlay", "라이브 다시보기", "놓친 라이브를 주차별로 다시"],
+    ["monitorPlay", "정규교육 다시보기", "놓친 정규교육을 주차별로 다시"],
     ["trophy", "모범 과제", "강사님이 고른 잘한 과제를 보고 따라 해요"],
     ["notebookPen", "학습 노트", "주차별 회고 질문 + 강의 메모 모음"],
     ["bookA", "용어 사전", "낯선 용어를 쉬운 말로, AI 조교도 답해요"],
@@ -118,7 +118,7 @@
     ]],
     ["수강생 화면", "수강생이 보는 강의실", [
       ["palette", "기본 설정", "이름 · 색 · 메뉴를 강사님 브랜드로", ["기본 정보 · 색상 · AI 조교", "메뉴 구성", "시작 가이드"]],
-      ["monitorPlay", "배우기", "주차별로 보고 · 하고 · 남겨요", ["주차별 강의", "라이브 다시보기", "과제 · 미션", "모범 과제", "학습 노트 질문"]],
+      ["monitorPlay", "배우기", "주차별로 보고 · 하고 · 남겨요", ["주차별 강의", "정규교육 다시보기", "과제 · 미션", "모범 과제", "학습 노트 질문"]],
       ["message", "안내 · 소통", "일정과 소식, 궁금한 건 바로", ["수업 캘린더", "클래스 소식", "FAQ", "1:1 상담 채널", "응원 영상"]],
       ["library", "자료 · 혜택", "수료 뒤에도 꺼내 보는 자료", ["강의 자료함", "실무 체크리스트", "용어 사전", "제휴 혜택"]]
     ]],
@@ -126,9 +126,42 @@
       ["megaphone", "모집 페이지", "소개부터 신청까지 링크 하나로", ["강의 소개 랜딩페이지", "무료강의 전자책 페이지", "받은 질문 모아보기"]]
     ]]
   ];
+  // 메뉴 ON/OFF 실시간 미리보기 (2026-11-30): 강사센터 메뉴를 끄면 ‘어디서’ 빠지는지 — 수강생 화면 · 강사센터(코치) · 공개 페이지
+  //   PV_STU: [강사센터 메뉴, 수강생 강의실 메뉴 이름, 아이콘] — 수강생 메뉴 순서(shared/data-rules.js STUDENT_MENUS) 그대로
+  const PV_STU = [
+    ["주차별 강의", "주차별 강의", "book"], ["과제 · 미션", "과제 · 미션", "checks"], ["실무 체크리스트", "실무 체크리스트", "clipboard"],
+    ["정규교육 다시보기", "정규교육 다시보기", "monitorPlay"], ["모범 과제", "모범 과제", "trophy"], ["학습 노트 질문", "학습 노트", "notebookPen"],
+    ["수업 캘린더", "수업 캘린더", "calendar"], ["클래스 소식", "클래스 소식", "megaphone"], ["FAQ", "질문 · 요청", "help"],
+    ["용어 사전", "용어 사전", "bookA"], ["강의 자료함", "강의 자료함", "library"], ["응원 영상", "응원 영상", "flame"],
+    ["1:1 상담 채널", "1:1 상담", "headset"], ["제휴 혜택", "제휴 혜택", "handshake"]
+  ];
+  const PV_CTR = [["대시보드", "activity"], ["수강생 관리", "users"], ["기수 관리", "layers"], ["다음 기수 신청", "send"], ["과제 검수", "checks"], ["1:1 요청 답변", "message"], ["코치 관리", "shield"], ["메뉴 구성", "sliders"], ["받은 질문 모아보기", "inbox"]];
+  const PV_PUB = [["강의 소개 랜딩페이지", "강의 소개 페이지", "/p/강사님", "5주 실전 클래스 모집", "수강 신청하기"], ["무료강의 전자책 페이지", "무료강의 · 선물 전자책", "/free/강사님", "강의 전, 선물 전자책 3권", "무료강의 신청"]];
+  /** 미리보기 판: 끄면 빠지는 곳을 그대로 그려 둔 작은 화면 (데이터 없이 모양만) */
+  function pvAside() {
+    const tile = (x) => '<li class="pv-it" data-pv="' + x[0] + '">' + icon(x[2], "xs") + "<span>" + x[1] + "</span></li>";
+    return '<aside class="bw-pv" aria-label="메뉴 ON/OFF 실시간 미리보기">' +
+      '<div class="bw-pv-h"><button type="button" class="bw-pv-k" data-pv-fold aria-expanded="false"><i class="bw-pv-dot" aria-hidden="true"></i>실시간 미리보기' + icon("chevDown", "xs") + "</button>" +
+        '<button type="button" class="bw-pv-reset" data-pv-reset hidden>' + icon("refresh", "xs") + "모두 켜기</button></div>" +
+      '<p class="bw-pv-msg" data-pv-msg aria-live="polite">메뉴를 끄면 <b>어디서 빠지는지</b> 여기서 바로 보여요</p>' +
+      '<div class="bw-pv-body">' +
+        '<div class="bw-pv-tabs" role="tablist" aria-label="미리보기 화면">' + [["stu", "수강생 화면"], ["ctr", "강사센터 · 코치"], ["pub", "공개 페이지"]].map((t, i) => '<button type="button" role="tab" class="bw-pv-tab' + (i ? "" : " on") + '" aria-selected="' + !i + '" data-pv-tab="' + t[0] + '">' + t[1] + "</button>").join("") + "</div>" +
+        '<div class="bw-pv-p on" data-pv-pane="stu"><div class="pv-ph">' +
+          '<div class="pv-ph-top"><span class="pv-ph-logo">' + icon("home", "xs") + '</span><b>내 강의실</b><span class="pv-bot" data-pv="기본 정보 · 색상 · AI 조교">' + icon("bot", "xs") + "AI 조교</span></div>" +
+          '<div class="pv-guide" data-pv="시작 가이드">' + icon("sparkles", "xs") + "<span>처음 오셨나요? <b>시작 가이드</b></span><em>0 / 4</em></div>" +
+          '<ul class="pv-grid">' + PV_STU.map(tile).join("") + "</ul>" +
+        "</div></div>" +
+        '<div class="bw-pv-p" data-pv-pane="ctr"><div class="pv-side"><div class="pv-side-top"><b>강사센터</b><small>코치 계정도 메뉴별로</small></div><ul>' +
+          PV_CTR.map((x) => '<li data-pv="' + x[0] + '">' + icon(x[1], "xs") + "<span>" + x[0] + "</span></li>").join("") + "</ul></div></div>" +
+        '<div class="bw-pv-p" data-pv-pane="pub"><div class="pv-pages">' + PV_PUB.map((x) => '<div class="pv-page" data-pv="' + x[0] + '"><div class="pv-page-bar"><i></i><i></i><i></i><span>doogoclass.com' + x[2] + "</span></div>" +
+          '<div class="pv-page-body"><small>' + x[1] + "</small><b>" + x[3] + "</b><span></span><span></span><em>" + x[4] + "</em></div>" +
+          '<div class="pv-page-x">' + icon("lock", "xs") + "<b>비공개</b><small>링크로 들어와도 안 보여요</small></div></div>").join("") + "</div></div>" +
+      "</div>" +
+    "</aside>";
+  }
   const ADMIN_MENUS = [
     ["운영", ["대시보드", "수강생 관리", "기수 관리", "다음 기수 신청", "과제 검수", "1:1 요청 답변", "코치 관리"]],
-    ["수강생 화면 콘텐츠", ["기본 정보 · 색상 · AI 조교", "메뉴 구성", "시작 가이드", "주차별 강의", "라이브 다시보기", "과제 · 미션", "모범 과제", "학습 노트 질문", "수업 캘린더", "클래스 소식", "FAQ", "실무 체크리스트", "용어 사전", "강의 자료함", "응원 영상", "1:1 상담 채널", "제휴 혜택"]],
+    ["수강생 화면 콘텐츠", ["기본 정보 · 색상 · AI 조교", "메뉴 구성", "시작 가이드", "주차별 강의", "정규교육 다시보기", "과제 · 미션", "모범 과제", "학습 노트 질문", "수업 캘린더", "클래스 소식", "FAQ", "실무 체크리스트", "용어 사전", "강의 자료함", "응원 영상", "1:1 상담 채널", "제휴 혜택"]],
     ["홍보", ["강의 소개 랜딩페이지", "무료강의 전자책 페이지", "받은 질문 모아보기"]]
   ];
   // 기수 운영 방식 (강사센터 ‘다음 기수 신청’과 같은 흐름)
@@ -292,7 +325,7 @@
   // 두 갈래 아래, 두잉고로 할 수 있는 일이 양쪽으로 흘러가는 띠 (멈춰 있는 구역 사이에 계속 움직이는 리듬)
   function bwMarquee() {
     const a = ["주차별 강의", "과제 자동 검수", "24시간 AI 조교", "수료증 발급", "진도 · 성장 단계", "1:1 상담 채널", "코치와 나눠 운영"];
-    const b = ["강의 소개 랜딩페이지", "무료강의 전자책", "기수 무제한 운영", "수강생은 무료", "라이브 다시보기", "모범 과제", "다음 기수 신청"];
+    const b = ["강의 소개 랜딩페이지", "무료강의 전자책", "기수 무제한 운영", "수강생은 무료", "정규교육 다시보기", "모범 과제", "다음 기수 신청"];
     const row = (list, cls) => { const one = list.map((t) => "<span>" + t + '</span><i aria-hidden="true"></i>').join(""); return '<div class="bw-mq-row ' + cls + '"><div class="bw-mq-track">' + one + one + "</div></div>"; };
     return '<section class="bw-mq" aria-label="두잉고로 할 수 있는 일">' + row(a, "bw-mq-l") + row(b, "bw-mq-r") + "</section>";
   }
@@ -471,10 +504,11 @@
           "</div>" +
           '<div class="bw-oo-v">' + browser("v-menus", "hm-menus-browser", "강사센터 메뉴 구성 ON/OFF", false) + '<p class="hm-cap">' + icon("play", "xs") + "실제 강사센터 ‘메뉴 구성’ 화면 녹화 · 끄면 오른쪽 미리보기에서 바로 빠져요</p></div>" +
         "</div>" +
-        '<div class="bw-mn-h"><div><b>강사센터 메뉴 ' + ADMIN_GROUPS.reduce((n, g) => n + g[2].reduce((k, c) => k + c[3].length, 0), 0) + '개, 눌러서 켜고 꺼 보세요</b><span>켜진 메뉴 <em class="bw-oo-n" data-oo-n>' + ADMIN_GROUPS.reduce((n, g) => n + g[2].reduce((k, c) => k + c[3].length, 0), 0) + '</em>개 · 강사님이 쓰는 것만 남겨 두세요.</span></div>' +
+        '<div class="bw-mn-h"><div><b>강사센터 메뉴 ' + ADMIN_GROUPS.reduce((n, g) => n + g[2].reduce((k, c) => k + c[3].length, 0), 0) + '개, 눌러서 켜고 꺼 보세요</b><span>켜진 메뉴 <em class="bw-oo-n" data-oo-n>' + ADMIN_GROUPS.reduce((n, g) => n + g[2].reduce((k, c) => k + c[3].length, 0), 0) + '</em>개 · 끄면 <b class="bw-mn-pvh">실시간 미리보기</b>에서 어디가 빠지는지 바로 보여요.</span></div>' +
           '<ul class="bw-mn-legend">' + ADMIN_GROUPS.map((g, i) => '<li class="t' + i + '"><i></i>' + g[0] + " <small>" + g[2].reduce((k, c) => k + c[3].length, 0) + "</small></li>").join("") + "</ul></div>" +
-        '<div class="bw-mn-g">' + ADMIN_GROUPS.map((g, i) => g[2].map((c) => '<div class="bw-mn-c t' + i + '"><div class="bw-mn-ch"><span class="bw-mn-ic">' + icon(c[0]) + '</span><div><em>' + g[0] + "</em><b>" + c[1] + " <small>" + c[3].length + "</small></b></div></div><p>" + c[2] + "</p><ul>" +
-          c[3].map((m) => '<li><button type="button" class="bw-tg on" aria-pressed="true"><span>' + m + '</span><i class="bw-sw" aria-hidden="true"><i></i></i></button></li>').join("") + "</ul></div>").join("")).join("") + "</div></div>" +
+        '<div class="bw-oo-live"><div class="bw-mn-g">' + ADMIN_GROUPS.map((g, i) => g[2].map((c) => '<div class="bw-mn-c t' + i + '"><div class="bw-mn-ch"><span class="bw-mn-ic">' + icon(c[0]) + '</span><div><em>' + g[0] + "</em><b>" + c[1] + " <small>" + c[3].length + "</small></b></div></div><p>" + c[2] + "</p><ul>" +
+          c[3].map((m) => '<li><button type="button" class="bw-tg on" aria-pressed="true" data-m="' + m + '"><span>' + m + '</span><i class="bw-sw" aria-hidden="true"><i></i></i></button></li>').join("") + "</ul></div>").join("")).join("") + "</div>" +
+        pvAside() + "</div></div>" +
     "</div></section>";
   }
 
@@ -1058,10 +1092,64 @@
   window.HomeApp = { render, mount, openApply };
 })();
 
-/* 두잉고 시안: 메뉴 ON/OFF 체험 — 눌러서 켜고 끄면 켜진 메뉴 수가 바뀐다 */
-document.addEventListener("click", (e) => {
-  const t = e.target.closest && e.target.closest(".bw-tg"); if (!t) return;
-  const on = !t.classList.contains("on"); t.classList.toggle("on", on); t.setAttribute("aria-pressed", String(on));
-  const box = t.closest(".bw-oo"); if (!box) return;
-  const n = box.querySelectorAll(".bw-tg.on").length; box.querySelectorAll("[data-oo-n]").forEach((x) => { x.textContent = n; });
-});
+/* 두잉고 시안: 메뉴 ON/OFF 체험 — 눌러서 켜고 끄면 켜진 메뉴 수가 바뀌고, 옆(휴대폰은 아래)의 ‘실시간 미리보기’에서
+ * 그 메뉴가 어디서(수강생 화면 · 강사센터 · 공개 페이지) 빠지는지 바로 보여요 (2026-11-30 · 도입하려는 강사님이 한눈에 알게) */
+(function () {
+  const WHERE = { stu: "수강생 메뉴에서 빠졌어요", ctr: "강사센터 · 코치 메뉴에서 빠졌어요", pub: "공개 페이지가 닫혔어요" };
+  const BACK = { stu: "수강생 메뉴에 그대로 돌아왔어요", ctr: "강사센터 · 코치 메뉴에 다시 생겼어요", pub: "공개 페이지가 다시 열렸어요" };
+  const SPECIAL = { "시작 가이드": ["수강생 첫 화면의 시작 가이드가 사라졌어요", "수강생 첫 화면에 시작 가이드가 다시 보여요"], "기본 정보 · 색상 · AI 조교": ["수강생 화면의 AI 조교 버튼이 빠졌어요", "수강생 화면에 AI 조교 버튼이 다시 생겼어요"] };
+  const mobile = () => !!(window.matchMedia && window.matchMedia("(max-width: 860px)").matches);
+  const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
+  function show(pv, pane) {
+    pv.querySelectorAll("[data-pv-tab]").forEach((b) => { const on = b.dataset.pvTab === pane; b.classList.toggle("on", on); b.setAttribute("aria-selected", String(on)); });
+    pv.querySelectorAll("[data-pv-pane]").forEach((p) => p.classList.toggle("on", p.dataset.pvPane === pane));
+  }
+  function fold(pv, open) { pv.classList.toggle("open", open); const b = pv.querySelector("[data-pv-fold]"); if (b) b.setAttribute("aria-expanded", String(open)); }
+  // 휴대폰: 아래에 붙은 미리보기를 잠깐 펼쳐 바뀐 곳을 보여 주고 다시 접어요 (직접 펼쳐 둔 거면 그대로)
+  function peek(pv) {
+    if (!mobile() || pv.classList.contains("pin")) return;
+    fold(pv, true); clearTimeout(pv._fold);
+    pv._fold = setTimeout(() => { if (!pv.classList.contains("pin")) fold(pv, false); }, 2800);
+  }
+  function apply(box, t, on, quiet) {
+    t.classList.toggle("on", on); t.setAttribute("aria-pressed", String(on));
+    const pv = box.querySelector(".bw-pv"); if (!pv) return;
+    const name = t.dataset.m || "", els = Array.prototype.filter.call(pv.querySelectorAll("[data-pv]"), (x) => x.dataset.pv === name);
+    els.forEach((el) => {
+      clearTimeout(el._pv); el.classList.remove("pv-going", "pv-coming");
+      if (!on) { el.classList.add("pv-going"); el._pv = setTimeout(() => { el.classList.remove("pv-going"); el.classList.add("pv-off"); }, 750); }
+      else { el.classList.remove("pv-off"); void el.offsetWidth; el.classList.add("pv-coming"); el._pv = setTimeout(() => el.classList.remove("pv-coming"), 1000); }
+    });
+    if (quiet) return;
+    const pane = els[0] ? els[0].closest("[data-pv-pane]").dataset.pvPane : "ctr", sp = SPECIAL[name], msg = pv.querySelector("[data-pv-msg]");
+    show(pv, pane);
+    if (msg) { msg.className = "bw-pv-msg " + (on ? "on" : "off"); msg.innerHTML = "‘" + esc(name) + "’ " + (on ? "켬" : "끔") + " → <b>" + (sp ? sp[on ? 1 : 0] : (on ? BACK : WHERE)[pane]) + "</b>"; }
+    peek(pv);
+  }
+  // 휴대폰: 이 구역(카드 + 아래 미리보기)을 보는 동안엔 왼쪽 아래 ‘눈 내리기’ 단추가 미리보기를 가리지 않게 잠깐 숨겨요
+  let raf = 0;
+  const watch = () => { raf = 0; const g = document.querySelector(".bw-oo-live"), r = g && g.getBoundingClientRect(); document.body.classList.toggle("hm-pv-in", !!r && mobile() && r.top < innerHeight && r.bottom > 0); };
+  window.addEventListener("scroll", () => { if (!raf) raf = requestAnimationFrame(watch); }, { passive: true });
+  window.addEventListener("resize", () => { if (!raf) raf = requestAnimationFrame(watch); });
+  function count(box) {
+    const n = box.querySelectorAll(".bw-tg.on").length; box.querySelectorAll("[data-oo-n]").forEach((x) => { x.textContent = n; });
+    const r = box.querySelector("[data-pv-reset]"); if (r) r.hidden = !box.querySelector(".bw-tg:not(.on)");
+  }
+  document.addEventListener("click", (e) => {
+    const c = e.target && e.target.closest ? e.target : null; if (!c) return;
+    const tab = c.closest("[data-pv-tab]");
+    if (tab) { show(tab.closest(".bw-pv"), tab.dataset.pvTab); return; }
+    const fb = c.closest("[data-pv-fold]");
+    if (fb) { if (!mobile()) return; const pv = fb.closest(".bw-pv"), op = !pv.classList.contains("open"); clearTimeout(pv._fold); pv.classList.toggle("pin", op); fold(pv, op); return; }
+    const rs = c.closest("[data-pv-reset]");
+    if (rs) {
+      const box = rs.closest(".bw-oo"); box.querySelectorAll(".bw-tg:not(.on)").forEach((t) => apply(box, t, true, true)); count(box);
+      const msg = box.querySelector("[data-pv-msg]"); if (msg) { msg.className = "bw-pv-msg on"; msg.innerHTML = "<b>모든 메뉴를 다시 켰어요</b> · 올려 둔 내용은 그대로예요"; }
+      return;
+    }
+    const t = c.closest(".bw-tg"); if (!t) return;
+    const box = t.closest(".bw-oo"), on = !t.classList.contains("on");
+    if (!box) { t.classList.toggle("on", on); t.setAttribute("aria-pressed", String(on)); return; }
+    apply(box, t, on); count(box);
+  });
+})();

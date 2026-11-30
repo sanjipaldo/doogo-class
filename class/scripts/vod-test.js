@@ -4681,6 +4681,13 @@ const hookDeposit = (oid, secret) => hook({ createdAt: new Date().toISOString(),
     ok(/\.dc-xmas \.hm-logo::before/.test(blk) && /\.dc-xmas \.hm-tc-tag::before/.test(blk) && /\.dc-xmas \.hm-shead-ic::before/.test(blk) &&
       /\.dc-xmas \.hm-frow-art::after/.test(blk) && /\.dc-xmas \.hm-final-copy::after/.test(blk) && /body:has\(\.bw-dock\.on\) \.xm-snowbtn/.test(blk),
       "두잉고 소개 연말 꾸밈: 로고 · 강사 배지 산타 모자 · 섹션 아이콘 눈 · 기능 그림 선물 · 마지막 안내 눈사람 · 휴대폰 아래 바 위로 눈 단추");
+    // 메뉴 ON/OFF 실시간 미리보기: 강사센터 메뉴 27개가 모두 미리보기의 어딘가(수강생 화면 · 강사센터 · 공개 페이지)에 이어져 있어요
+    const grab = (name) => { const a = home.indexOf("const " + name + " = ["); let d = 0, i = home.indexOf("[", a); const s = i; for (; i < home.length; i++) { if (home[i] === "[") d++; else if (home[i] === "]" && !--d) break; } return new Function("return " + home.slice(s, i + 1))(); };
+    const AG = grab("ADMIN_GROUPS"), menus = [].concat(...AG.map((g) => [].concat(...g[2].map((c) => c[3])))), PV = new Set([].concat(grab("PV_STU").map((x) => x[0]), grab("PV_CTR").map((x) => x[0]), grab("PV_PUB").map((x) => x[0]), ["시작 가이드", "기본 정보 · 색상 · AI 조교"]));
+    const hcss = fs.readFileSync(path.join(ROOT, "home.css"), "utf8");
+    ok(menus.length === 27 && menus.every((m) => PV.has(m)) && !/라이브 다시보기/.test(home) && /data-m="' \+ m \+ '"/.test(home) && /pvAside\(\)/.test(home) &&
+      /\.bw-pv \{ position: sticky;/.test(hcss) && /\.hm #hm-teachers \{ overflow: clip; \}/.test(hcss) && /body\.hm-pv-in \.xm-snowbtn/.test(hcss),
+      "메뉴 ON/OFF 실시간 미리보기: 메뉴 " + menus.length + "개 모두 빠지는 곳이 있어요 · 따라오는 판(sticky) · 휴대폰은 눈 단추가 가리지 않게 · ‘정규교육 다시보기’ 새 이름");
   }
   console.log("\n결과: " + pass + "개 통과 · " + failN + "개 실패");
   fs.rmSync(TMP, { recursive: true, force: true });
