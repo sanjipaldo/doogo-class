@@ -4862,6 +4862,10 @@ const hookDeposit = (oid, secret) => hook({ createdAt: new Date().toISOString(),
     ok(/function mnavPut\(kind, key\)/.test(aj) && /mnavPut\("rev", sid \+ "\|" \+ mid\);/.test(aj) && /mnavPut\("q", sid \+ "\|" \+ qid\);/.test(aj) && /case "mnav":/.test(aj) && /case "q-open":/.test(aj) && /function qModal\(sid, qid\)/.test(aj) &&
       /e\.key === "ArrowLeft" \|\| e\.key === "ArrowRight"/.test(aj) && /mDraftDrop\("rev:"/.test(aj) && /data-action="q-open"/.test(qj) && /\.a-mnav\.prev \{ left: -76px; \}/.test(ac) && /\.a-mnav-mini/.test(ac),
       "과제 검수 · 1:1 요청 창 ‹ ›: 연 목록 순서대로 이전 · 다음 · 키보드 ← → · 휴대폰은 위쪽 ‹ 1 / 3 › · 쓰던 말은 넘겨도 그 항목에 남아요 · 1:1 요청은 제목을 누르면 크게 보기 (예전 화면 = React)");
+    // 5) 체험 쿠폰 안내 — 마감일 지난 EBOOK20 을 안내하지 않게 (2026-12-01)
+    const mt2 = fs.readFileSync(path.join(ROOT, "../ui/store/MyTabs2.jsx"), "utf8");
+    ok(/code: "EBOOK20"[^}]*endAt: "",/.test(vs) && /function demoCp\(\)/.test(vs) && /c\.endAt && c\.endAt < today\(\)/.test(vs) && /\(demoCp\(\) \? '<p class="vd-muted vd-cp-hint">/.test(vs) && /couponCond, demoCp,/.test(vs) && /X\.demoCp && !X\.demoCp\(\) \? null : <p className="vd-muted vd-cp-hint">/.test(mt2),
+      "마이페이지 쿠폰: ‘시안 체험 코드 EBOOK20’ 안내는 그 쿠폰이 켜져 있고 마감일 전일 때만 (예전 화면 = React) · 처음 데이터의 체험 쿠폰은 마감일 없음");
   }
   console.log("\n결과: " + pass + "개 통과 · " + failN + "개 실패");
   fs.rmSync(TMP, { recursive: true, force: true });

@@ -37,7 +37,7 @@ export function Coupons({ d }) {
   const X = VOD(), st = storeRoute().qs.get("st") === "used" ? "used" : "ok", list = st === "ok" ? d.cpOk : d.cps.filter((y) => y.st !== "ok");
   return (
     <>
-      <form className="vd-cp-reg" data-vd-coupon="" onSubmit={submitWith(X.doCoupon)}><input name="code" maxLength={30} placeholder="쿠폰 코드를 입력해 주세요" aria-label="쿠폰 코드" autoComplete="off" /><button type="submit" className="vd-btn vd-btn-dark">쿠폰 등록</button></form><p className="vd-muted vd-cp-hint">시안 체험 코드: <b>EBOOK20</b> (전자책 20% 할인)</p>
+      <form className="vd-cp-reg" data-vd-coupon="" onSubmit={submitWith(X.doCoupon)}><input name="code" maxLength={30} placeholder="쿠폰 코드를 입력해 주세요" aria-label="쿠폰 코드" autoComplete="off" /><button type="submit" className="vd-btn vd-btn-dark">쿠폰 등록</button></form>{X.demoCp && !X.demoCp() ? null : <p className="vd-muted vd-cp-hint">시안 체험 코드: <b>EBOOK20</b> (전자책 20% 할인)</p>}
       <div className="vd-subtabs"><a href="#/vod/my/coupons" className={st === "ok" ? "on" : ""}>사용 가능 <small>{d.cpOk.length}</small></a><a href="#/vod/my/coupons?st=used" className={st === "used" ? "on" : ""}>사용 완료 · 만료 <small>{d.cps.length - d.cpOk.length}</small></a></div>
       {list.length ? <div className="vd-cps">{list.map((y, i) => <CpTicket key={y.x.id || i} y={y} />)}</div> : <Empty text={st === "ok" ? "쓸 수 있는 쿠폰이 없어요. 쿠폰 코드가 있다면 위에서 등록해 주세요." : "사용했거나 만료된 쿠폰이 없어요."} />}
     </>

@@ -214,9 +214,14 @@
     return [
       { id: "cp-welcome", code: "WELCOME", name: "신규 가입 5,000원 할인", kind: "won", value: 5000, max: 0, min: 0, days: 30, endAt: "", types: [], auto: "signup", on: true },
       { id: "cp-10000", code: "DOOGO10000", name: "1만 원 할인 쿠폰", kind: "won", value: 10000, max: 0, min: 50000, days: 0, endAt: "2026-12-31", types: [], auto: "", on: true },
-      { id: "cp-ebook", code: "EBOOK20", name: "전자책 20% 할인", kind: "pct", value: 20, max: 0, min: 0, days: 0, endAt: "2026-11-30", types: ["ebook"], auto: "", on: true },
+      { id: "cp-ebook", code: "EBOOK20", name: "전자책 20% 할인", kind: "pct", value: 20, max: 0, min: 0, days: 0, endAt: "", types: ["ebook"], auto: "", on: true },
       Object.assign({}, window.DCS.price.BOOK_CP, { types: window.DCS.price.BOOK_CP.types.slice() })
     ];
+  }
+  // 마이페이지 쿠폰 칸 ‘시안 체험 코드: EBOOK20’ 안내 — 그 쿠폰이 지금 쓸 수 있을 때만 (2026-12-01: 마감일이 지난 코드를 안내하지 않게)
+  function demoCp() {
+    const c = (V().coupons || []).find((x) => x && String(x.code || "").toUpperCase() === "EBOOK20");
+    return c && c.on !== false && !(c.endAt && c.endAt < today()) ? c : null;
   }
   // 체험 계정 학습 기록 · 쿠폰 · 포인트 (오늘 날짜 기준으로 만든다)
   function seedDemo(v) {
@@ -1537,7 +1542,7 @@
       '<i class="vd-art-go" aria-hidden="true">' + icon("arrowUpRight", "xs") + "</i></span>";
   }
 
-  window.VOD = { popCheck, popCfg, POP_DEF, DG_POP_DEF,storeAs, STORE_AS, BANKS, bankName, acctFields, acctRead, extPh, phOf, RATE_KEYS, rateAt, rateDef, rateKeyOf, rateKeyOfP, keyOfOrder, shareVal, TAX_MODES, taxMode, PG_FEE_DEF, payKeyOf, pgRate, pgFeeOf, settleFeePct, settleFeeOf, insBase, RS_DEF, rsRules, rsRateOf, rsCode, rsProduct, rsOf, rsUrl, rsFor, buyersOf, vodOrdersOf, vodAccess, findBuyer, enterDg, dgOpen, dgCard, pctDone, prog, last4, V, save, CATS, TYPE, cats, catOf, typeOf, isEvent, products, product, priceOf, pctOf, monthOf, lessons, totalMin, durTxt, reviewsOf, ratingOf, paidOrders, soldOf, seatsLeft, shareOf, accessTxt, metaOf, fmtEvent, thumbArt, insPhoto, owns, bankInfo, seed, nickOf, likeCount, pledgesOf, couponOf, couponTxt, couponCond, ACC, TOPICS };
+  window.VOD = { popCheck, popCfg, POP_DEF, DG_POP_DEF,storeAs, STORE_AS, BANKS, bankName, acctFields, acctRead, extPh, phOf, RATE_KEYS, rateAt, rateDef, rateKeyOf, rateKeyOfP, keyOfOrder, shareVal, TAX_MODES, taxMode, PG_FEE_DEF, payKeyOf, pgRate, pgFeeOf, settleFeePct, settleFeeOf, insBase, RS_DEF, rsRules, rsRateOf, rsCode, rsProduct, rsOf, rsUrl, rsFor, buyersOf, vodOrdersOf, vodAccess, findBuyer, enterDg, dgOpen, dgCard, pctDone, prog, last4, V, save, CATS, TYPE, cats, catOf, typeOf, isEvent, products, product, priceOf, pctOf, monthOf, lessons, totalMin, durTxt, reviewsOf, ratingOf, paidOrders, soldOf, seatsLeft, shareOf, accessTxt, metaOf, fmtEvent, thumbArt, insPhoto, owns, bankInfo, seed, nickOf, likeCount, pledgesOf, couponOf, couponTxt, couponCond, demoCp, ACC, TOPICS };
 
   /* ================= 두잉고 강의 묶음 (전체 클래스) ================= */
   // 무료강의 = 무료 VOD + 두잉고 강사 무료 LIVE(#/free) · 프리미엄강의 = LIVE · 오프라인 상품 + 두잉고 기수 강의(#/p) · VOD강의 = 유료 VOD · 전자책
@@ -3512,7 +3517,7 @@
         (o.status === "canceled" && o.canceledBy === "member" ? '<span class="vd-muted vd-o-by">내가 취소</span>' : "") + "</li>"; }).join("") + '</ul><p class="vd-muted vd-my-note">' + icon("alert", "xs") + " 환불은 상품 종류마다 기준이 달라요. <button type=\"button\" class=\"vd-link\" data-v=\"refund\">환불 규정</button></p>" : myEmpty(sub === "pending" ? "입금을 기다리는 주문이 없어요." : ot === "refund" ? "환불 · 취소한 주문이 없어요." : "아직 주문 내역이 없어요.", "강의 둘러보기", "#/vod/c/all"); body = otabs + body;
     } else if (sub === "coupons") {
       const st = route().qs.get("st") === "used" ? "used" : "ok", list = st === "ok" ? d.cpOk : d.cps.filter((y) => y.st !== "ok");
-      body = '<form class="vd-cp-reg" data-vd-coupon><input name="code" maxlength="30" placeholder="쿠폰 코드를 입력해 주세요" aria-label="쿠폰 코드" autocomplete="off"><button type="submit" class="vd-btn vd-btn-dark">쿠폰 등록</button></form><p class="vd-muted vd-cp-hint">시안 체험 코드: <b>EBOOK20</b> (전자책 20% 할인)</p>' +
+      body = '<form class="vd-cp-reg" data-vd-coupon><input name="code" maxlength="30" placeholder="쿠폰 코드를 입력해 주세요" aria-label="쿠폰 코드" autocomplete="off"><button type="submit" class="vd-btn vd-btn-dark">쿠폰 등록</button></form>' + (demoCp() ? '<p class="vd-muted vd-cp-hint">시안 체험 코드: <b>EBOOK20</b> (전자책 20% 할인)</p>' : "") +
         '<div class="vd-subtabs"><a href="#/vod/my/coupons" class="' + (st === "ok" ? "on" : "") + '">사용 가능 <small>' + d.cpOk.length + '</small></a><a href="#/vod/my/coupons?st=used" class="' + (st === "used" ? "on" : "") + '">사용 완료 · 만료 <small>' + (d.cps.length - d.cpOk.length) + "</small></a></div>" +
         (list.length ? '<div class="vd-cps">' + list.map(cpTicket).join("") + "</div>" : myEmpty(st === "ok" ? "쓸 수 있는 쿠폰이 없어요. 쿠폰 코드가 있다면 위에서 등록해 주세요." : "사용했거나 만료된 쿠폰이 없어요.", "", ""));
     } else if (sub === "points") {
