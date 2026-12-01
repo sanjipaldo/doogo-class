@@ -101,11 +101,42 @@
   }
   const uid = (p) => (p || "id") + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
 
-  /** 유튜브 주소/ID → 11자리 ID (아니면 빈 문자열) */
+  /* 바깥 영상 링크 (2026-12-01 대표님 요청 — 네이버 카페 등에 올려 둔 강의 영상): 유튜브 · 비메오가 아닌 http(s) 주소는 영상 칸에 그대로 저장하고,
+   * 수강생 화면에서는 ‘네이버 카페에서 영상 보기’ 같은 카드(누르면 새 창)로 보여 줘요. 앞의 https:// 를 빼고 붙여 넣어도 돼요 (cafe.naver.com/…) */
+  const YT_HOST = /(^|\.)(youtube\.com|youtu\.be|youtube-nocookie\.com)$/i, VM_HOST = /(^|\.)vimeo\.com$/i;
+  /** 주소 → { href, host } (http · https 만 · 공백 · 따옴표 · 꺾쇠 · 계정@ 이 들어간 주소는 안 받아요) — 아니면 null */
+  function urlOf(v) {
+    let s = String(v || "").trim();
+    if (!s || /[\s"'<>`\\]/.test(s)) return null;
+    if (!/^https?:\/\//i.test(s)) { if (/^[a-z][a-z0-9+.-]*:/i.test(s) || !/^[\w-]+(\.[\w-]+)+(:\d+)?([/?#]|$)/.test(s)) return null; s = "https://" + s; }
+    const m = s.match(/^(https?):\/\/([^/?#@:]+)(:\d{1,5})?([/?#].*)?$/i);
+    if (!m || !/^[\w-]+(\.[\w-]+)+$/.test(m[2])) return null;
+    const host = m[2].toLowerCase();
+    return { href: m[1].toLowerCase() + "://" + host + (m[3] || "") + (m[4] || ""), host };
+  }
+  /** 유튜브 · 비메오가 아닌 바깥 영상 주소 (아니면 빈 문자열) */
+  function extUrl(v) { const u = urlOf(v); return u && !YT_HOST.test(u.host) && !VM_HOST.test(u.host) ? u.href : ""; }
+  /** 바깥 영상 주소의 사이트 이름 (버튼 글씨 ‘○○에서 영상 보기’) */
+  function extSite(v) {
+    const u = urlOf(extUrl(v));
+    if (!u) return "";
+    const h = u.host.replace(/^(www|m)\./, "");
+    if (/(^|\.)cafe\.naver\.com$/.test(h)) return "네이버 카페";
+    if (/(^|\.)blog\.naver\.com$/.test(h)) return "네이버 블로그";
+    if (/(^|\.)(tv|chzzk)\.naver\.com$/.test(h)) return "네이버TV";
+    if (/(^|\.)naver\.(com|me)$/.test(h)) return "네이버";
+    if (/(^|\.)drive\.google\.com$/.test(h)) return "구글 드라이브";
+    if (/(^|\.)instagram\.com$/.test(h)) return "인스타그램";
+    if (/(^|\.)kakao\.com$/.test(h)) return "카카오";
+    return h;
+  }
+  /** 유튜브 주소/ID → 11자리 ID (아니면 빈 문자열) — 다른 사이트 주소(…?v=…)는 유튜브로 보지 않아요 */
   function youtubeId(v) {
     v = String(v || "").trim();
     if (!v) return "";
     if (/^[\w-]{11}$/.test(v)) return v;
+    const u = urlOf(v);
+    if (u && !YT_HOST.test(u.host)) return "";
     const m = v.match(/(?:v=|youtu\.be\/|embed\/|shorts\/|live\/)([\w-]{11})/);
     return m ? m[1] : "";
   }
@@ -121,10 +152,10 @@
   function vimeoUrl(v) { const p = vimeoParts(v); return p ? "https://vimeo.com/" + p.id + (p.h ? "/" + p.h : "") : ""; }
   /** 비메오 주소 → 재생기 주소 player.vimeo.com/video/숫자?h=… (아니면 빈 문자열) */
   function vimeoSrc(v) { const p = vimeoParts(v); return p ? "https://player.vimeo.com/video/" + p.id + "?" + (p.h ? "h=" + p.h + "&" : "") + "title=0&byline=0&portrait=0&dnt=1" : ""; }
-  /** 영상 칸에 넣은 주소 → 저장할 값: 비메오 주소 · 유튜브 11자리 ID (둘 다 아니면 빈 문자열) */
-  const vidVal = (v) => (/vimeo\.com/i.test(String(v || "")) ? vimeoUrl(v) : youtubeId(v));
-  /** 영상이 연결돼 있는지 (유튜브 · 비메오) */
-  const vidOk = (v) => !!(youtubeId(v) || vimeoSrc(v));
+  /** 영상 칸에 넣은 주소 → 저장할 값: 비메오 주소 · 유튜브 11자리 ID · 그 밖의 http(s) 주소(네이버 카페 등) 그대로 (모두 아니면 빈 문자열 = 잘못된 주소) */
+  const vidVal = (v) => { const u = urlOf(v); return (u ? VM_HOST.test(u.host) : /vimeo\.com/i.test(String(v || ""))) ? vimeoUrl(v) : youtubeId(v) || extUrl(v); };
+  /** 영상이 연결돼 있는지 (유튜브 · 비메오 · 바깥 링크) */
+  const vidOk = (v) => !!(youtubeId(v) || vimeoSrc(v) || extUrl(v));
   /** 고치는 칸에 보여 줄 주소: 유튜브 ID → https://youtu.be/ID · 비메오는 저장한 주소 그대로 */
   const vidShow = (v) => (!v ? "" : vimeoSrc(v) ? String(v) : youtubeId(v) ? "https://youtu.be/" + youtubeId(v) : String(v));
   /** 유튜브 썸네일 주소 (2026-11-15 대표님 요청 — 유튜브에서 썸네일을 바꾸면 우리 화면에도 늘 새 썸네일): 같은 주소(…/hqdefault.jpg)를 쓰면
@@ -1250,7 +1281,7 @@
   };
 
   window.DB = {
-    load, save, reset, store, clone, uid, esc, linkify, brief, youtubeId, ytThumb, libCatsOf, addMonths, accessUntil, accessExpired, ACCESS_MAX, untilPassed, replayLocked, studyMode, STUDY_MODE_LABEL, qThread, qLastAt, vimeoUrl, vimeoSrc, vidVal, vidOk, vidShow, vdur, rich, libNoticeOf, CHANNEL_TYPES, CHANNEL_ICONS, CHANNEL_COLORS, channelType, channelLook, defaultChannels, channelsOf, PARTNER_GROUPS, PARTNER_ICONS, defaultPartners, partnersOf, inkOn, coachesOf, coach, findCoachLogin, findCoachLogins, QL_ICONS, defaultQuickLinks, quickLinksOf, csvData, MISSION_KINDS, missionKind, classDate, template, templateFromMoon, moonMenu, normalizeContent, LANDING_SECTIONS, landingOf, FREE_SECTIONS, freeOf,
+    load, save, reset, store, clone, uid, esc, linkify, brief, youtubeId, ytThumb, libCatsOf, addMonths, accessUntil, accessExpired, ACCESS_MAX, untilPassed, replayLocked, studyMode, STUDY_MODE_LABEL, qThread, qLastAt, vimeoUrl, vimeoSrc, vidVal, vidOk, vidShow, extUrl, extSite, vdur, rich, libNoticeOf, CHANNEL_TYPES, CHANNEL_ICONS, CHANNEL_COLORS, channelType, channelLook, defaultChannels, channelsOf, PARTNER_GROUPS, PARTNER_ICONS, defaultPartners, partnersOf, inkOn, coachesOf, coach, findCoachLogin, findCoachLogins, QL_ICONS, defaultQuickLinks, quickLinksOf, csvData, MISSION_KINDS, missionKind, classDate, template, templateFromMoon, moonMenu, normalizeContent, LANDING_SECTIONS, landingOf, FREE_SECTIONS, freeOf,
     get data() { return db; },
     instructor, activeInstructors, liveInstructors, tracksOf, content, cohort, cohortsOf, studentsOf, student, certNo,
     VOD_MENUS, VOD_LIVE_ONLY, VOD_KEYS, vodContent, vodView, vodOwn, vodEnsure, vodCopy, vodCohortId, vodStudentsOf, isVodStudent, splitMid,

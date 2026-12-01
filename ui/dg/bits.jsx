@@ -14,13 +14,23 @@ export const todayStr = () => window.DB.date.todayStr();
 /** 비메오 재생기 (예전 app.js vmFrame 과 같은 모양 · 퍼가기를 허용한 영상이면 그 자리에서 재생) */
 export const VmFrame = ({ src, title, auto }) => <iframe src={src + (auto ? "&autoplay=1" : "")} title={title || "영상"} allow="autoplay; fullscreen; picture-in-picture" allowFullScreen referrerPolicy="strict-origin-when-cross-origin" />;
 /** 유튜브 카드 → 누르면 그 자리에서 재생 (유튜브에서 보기 링크는 늘 · 영상이 없으면 채널로)
- *  비메오(2026-11-09): 같은 카드(대표 그림 없이) → 누르면 비메오 재생기 · 비메오에서 보기 링크 */
+ *  비메오(2026-11-09): 같은 카드(대표 그림 없이) → 누르면 비메오 재생기 · 비메오에서 보기 링크
+ *  바깥 링크(2026-12-01 · 네이버 카페 등): 같은 카드 → 누르면 그 사이트가 새 창으로 (예전 app.js video 와 같은 모양) */
 export function Video({ item, headline }) {
-  const S = st(), DB = DBX(), yid = DB.youtubeId(item.youtubeId), vm = DB.vimeoSrc(item.youtubeId);
+  const S = st(), DB = DBX(), yid = DB.youtubeId(item.youtubeId), vm = DB.vimeoSrc(item.youtubeId), ext = DB.extUrl(item.youtubeId);
   const [play, setPlay] = useState(false);
   const minutes = DB.vdur.label(item.youtubeId, item.durSec, item.minutes ? (typeof item.minutes === "number" || /^\d+$/.test(item.minutes) ? item.minutes + "분" : item.minutes) : "", "vp-time");
   const title = headline || item.title;
   const key = (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); setPlay(true); } };
+  if (ext) {
+    const site = DB.extSite(ext);
+    return <>
+      <div className="video vp-link-box"><a className="video-ph vp-vm vp-link" href={ext} target="_blank" rel="noopener" aria-label={item.title + " — " + site + "에서 영상 보기 (새 창)"}>
+        <span className="vp-title">{title}</span><span className="vp-play"><Icon n="play" /></span>
+        <span className="vp-foot"><span className="vp-ext">{site}에서 영상 보기 <Icon n="arrowUpRight" c="xs" /></span>{minutes ? <RawOne html={minutes} /> : null}</span></a></div>
+      <p className="vp-link-note"><Icon n="globe" c="xs" />영상은 {site}에서 새 창으로 열려요. 로그인 · 가입이 필요하면 {site} 안내에 따라 주세요.</p>
+    </>;
+  }
   if (vm) {
     const url = DB.vimeoUrl(item.youtubeId);
     if (play) return <div className="video" data-vm={vm}><VmFrame src={vm} title="영상" auto /><a className="video-out" href={url} target="_blank" rel="noopener">재생이 안 되면 비메오에서 보기 <Icon n="arrowUpRight" c="xs" /></a></div>;

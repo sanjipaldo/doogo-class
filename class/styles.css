@@ -731,6 +731,12 @@ a.res-card:hover { border-color: var(--ink); transform: translateY(-2px); }
 .vp-ext { color: #fff; font-weight: 600; text-decoration: none; display: inline-flex; align-items: center; gap: 4px; padding: 4px 10px; border-radius: var(--r-pill); background: rgba(0,0,0,.45); }
 .vp-ext:hover { background: rgba(0,0,0,.7); }
 .video-out { position: absolute; right: 10px; bottom: 10px; z-index: 2; display: inline-flex; align-items: center; gap: 4px; padding: 4px 10px; border-radius: var(--r-pill); background: rgba(0,0,0,.6); color: #fff; font-size: 12px; font-weight: 600; text-decoration: none; }
+/* 바깥 영상 링크 카드 (2026-12-01 · 네이버 카페 등에 올린 영상 — 카드를 누르면 그 사이트가 새 창으로) */
+.video-ph.vp-link { text-decoration: none; color: inherit; }
+.vp-link .vp-ext { background: rgba(0, 0, 0, .5); font-size: 13px; }
+.vp-link:hover .vp-ext, .vp-link:focus-visible .vp-ext { background: rgba(0, 0, 0, .72); }
+.vp-link-note { display: flex; align-items: flex-start; gap: 6px; margin: 8px 2px 0; font-size: 12.5px; line-height: 1.5; color: var(--mute); }
+.vp-link-note .icon { flex: none; width: 14px !important; height: 14px !important; margin-top: 2px; }
 .modal.wide { max-width: 820px; }
 @media (max-width: 720px) {
   .cal { gap: 3px; }

@@ -210,10 +210,18 @@
   const vmFrame = (src, title, auto) => '<iframe src="' + esc(src + (auto ? "&autoplay=1" : "")) + '" title="' + esc(title || "영상") + '" allow="autoplay; fullscreen; picture-in-picture" allowfullscreen referrerpolicy="strict-origin-when-cross-origin"></iframe>';
   // 유튜브: 썸네일 카드 → 누르면 재생. 내장 재생이 막힌 환경을 위해 "유튜브에서 보기" 링크도 항상 둔다.
   // 비메오(2026-11-09): 같은 카드(대표 그림 없이) → 누르면 그 자리에서 비메오 재생기 · "비메오에서 보기" 링크도 늘
+  // 바깥 링크(2026-12-01 · 네이버 카페 등): 같은 카드 → 누르면 그 사이트가 새 창으로 열려요 (‘네이버 카페에서 영상 보기’)
   function video(item, opts) {
     opts = opts || {};
-    const yid = DB.youtubeId(item.youtubeId), vm = DB.vimeoSrc(item.youtubeId);
+    const yid = DB.youtubeId(item.youtubeId), vm = DB.vimeoSrc(item.youtubeId), ext = DB.extUrl(item.youtubeId);
     const minutes = DB.vdur.label(item.youtubeId, item.durSec, item.minutes ? (typeof item.minutes === "number" || /^\d+$/.test(item.minutes) ? item.minutes + "분" : item.minutes) : "", "vp-time");
+    if (ext) {
+      const site = DB.extSite(ext);
+      return '<div class="video vp-link-box"><a class="video-ph vp-vm vp-link" href="' + esc(ext) + '" target="_blank" rel="noopener" aria-label="' + esc(item.title + " — " + site + "에서 영상 보기 (새 창)") + '">' +
+        '<span class="vp-title">' + esc(opts.headline || item.title) + '</span><span class="vp-play">' + icon("play") + "</span>" +
+        '<span class="vp-foot"><span class="vp-ext">' + esc(site) + "에서 영상 보기 " + icon("arrowUpRight", "xs") + "</span>" + minutes + "</span></a></div>" +
+        '<p class="vp-link-note">' + icon("globe", "xs") + "영상은 " + esc(site) + "에서 새 창으로 열려요. 로그인 · 가입이 필요하면 " + esc(site) + " 안내에 따라 주세요.</p>";
+    }
     if (vm) {
       return '<div class="video" data-vm="' + esc(vm) + '"><div class="video-ph vp-vm" role="button" tabindex="0" data-action="video-play" aria-label="' + esc(item.title) + ' 재생">' +
         '<span class="vp-title">' + esc(opts.headline || item.title) + '</span><span class="vp-play">' + icon("play") + "</span>" +

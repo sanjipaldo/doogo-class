@@ -3007,11 +3007,11 @@ const hookDeposit = (oid, secret) => hook({ createdAt: new Date().toISOString(),
       "비메오 재생기 주소(일부 공개 해시는 h=) · 영상 연결됨 · 고치는 칸에 보일 주소 · 실제 길이 자동 채우기 열쇠(vm:숫자:해시)도 그대로");
     const ad42 = fs.readFileSync(path.join(ROOT, "admin.js"), "utf8"), ap42 = fs.readFileSync(path.join(ROOT, "app.js"), "utf8"), st42 = fs.readFileSync(path.join(ROOT, "styles.css"), "utf8");
     const bi42 = fs.readFileSync(path.join(ROOT, "../ui/dg/bits.jsx"), "utf8"), mo42 = fs.readFileSync(path.join(ROOT, "../ui/dg/More.jsx"), "utf8"), lb42 = fs.readFileSync(path.join(ROOT, "../ui/dg/Lib.jsx"), "utf8");
-    ok((ad42.match(/F\("youtubeId", "영상 주소 \(유튜브 · 비메오\)", "youtube"/g) || []).length === 4 && !/"유튜브 주소", "youtube"/.test(ad42) && /else if \(f\.type === "youtube"\) \{ v = DB\.vidVal\(el\.value\);/.test(ad42) && /value="' \+ esc\(DB\.vidShow\(v\)\)/.test(ad42) &&
+    ok((ad42.match(/F\("youtubeId", "영상 주소 \(유튜브 · 비메오 · 네이버 카페 등 링크\)", "youtube"/g) || []).length === 4 && !/"유튜브 주소", "youtube"/.test(ad42) && /else if \(f\.type === "youtube"\) \{ v = DB\.vidVal\(el\.value\);/.test(ad42) && /value="' \+ esc\(DB\.vidShow\(v\)\)/.test(ad42) &&
       /const ytBadge = \(it\) => \(DB\.vidOk\(it\.youtubeId\)/.test(ad42) && /yid = DB\.vidVal\(yt\);/.test(ad42) && /esc\(DB\.vidShow\(pg\.youtubeId\)\)/.test(ad42),
       "강사센터: 강의 · 라이브 다시보기 · 응원 영상 · 자료실 영상 칸이 ‘영상 주소 (유튜브 · 비메오)’ · 저장은 비메오 주소 / 유튜브 ID · ‘영상 연결됨’ · 추가 메뉴도 (예전 화면 · React 같은 편집 창)");
-    ok(/const yid = DB\.youtubeId\(item\.youtubeId\), vm = DB\.vimeoSrc\(item\.youtubeId\);/.test(ap42) && /<div class="video" data-vm="' \+ esc\(vm\)/.test(ap42) && /비메오에서 보기 ' \+ icon\("arrowUpRight", "xs"\)/.test(ap42) && /if \(box\.dataset\.vm\) \{/.test(ap42) && /if \(vm && mvAuto\)/.test(ap42) &&
-      /yid = DB\.youtubeId\(item\.youtubeId\), vm = DB\.vimeoSrc\(item\.youtubeId\);/.test(bi42) && /<div className="video" data-vm=\{vm\}>/.test(bi42) && /vm = box && box\.dataset\.vm/.test(bi42) && /<VmFrame src=\{vm\} title=\{cur\.title\} auto \/>/.test(mo42) && /yid = DB\.vidOk\(pg\.youtubeId\)/.test(mo42) && /yid = DB\.vidOk\(it\.youtubeId\);/.test(lb42) &&
+    ok(/const yid = DB\.youtubeId\(item\.youtubeId\), vm = DB\.vimeoSrc\(item\.youtubeId\)(, ext = DB\.extUrl\(item\.youtubeId\))?;/.test(ap42) && /<div class="video" data-vm="' \+ esc\(vm\)/.test(ap42) && /비메오에서 보기 ' \+ icon\("arrowUpRight", "xs"\)/.test(ap42) && /if \(box\.dataset\.vm\) \{/.test(ap42) && /if \(vm && mvAuto\)/.test(ap42) &&
+      /yid = DB\.youtubeId\(item\.youtubeId\), vm = DB\.vimeoSrc\(item\.youtubeId\)(, ext = DB\.extUrl\(item\.youtubeId\))?;/.test(bi42) && /<div className="video" data-vm=\{vm\}>/.test(bi42) && /vm = box && box\.dataset\.vm/.test(bi42) && /<VmFrame src=\{vm\} title=\{cur\.title\} auto \/>/.test(mo42) && /yid = DB\.vidOk\(pg\.youtubeId\)/.test(mo42) && /yid = DB\.vidOk\(it\.youtubeId\);/.test(lb42) &&
       /allow="autoplay; fullscreen; picture-in-picture" allowfullscreen referrerpolicy="strict-origin-when-cross-origin"/.test(ap42) && /allow="autoplay; fullscreen; picture-in-picture" allowFullScreen referrerPolicy="strict-origin-when-cross-origin"/.test(bi42),
       "수강생 화면: 비메오 카드 → 누르면 그 자리에서 비메오 재생기 (주차별 강의 · 다시보기 · 응원 영상 · 자료실 · 추가 메뉴 · 예전 화면 · React)");
     ok(/\n\.th-nz \.video-ph \{ overflow: hidden;/.test(st42) && !/\.th-nz \.video-ph \{ position: relative/.test(st42),
@@ -4934,6 +4934,26 @@ const hookDeposit = (oid, secret) => hook({ createdAt: new Date().toISOString(),
       ok(!/(^|\n)\.vd-art img \{/.test(css9) && !/(^|\n)\.vd-art \{ position: absolute; inset: 0; pointer-events: none; \}/.test(css9) && /\n\.vd-slide \.vd-art img \{ position: absolute; z-index: 0; display: block; height: auto;/.test(css9) &&
         /\n\.vd-art-ph \{ position: absolute; right: 3%; bottom: 0; z-index: 1; height: 96%;/.test(css9),
         "카드 썸네일 강사 사진: 높이 96%(머리 위 여백) — 첫 화면 배너 3D 그림 규칙은 .vd-slide 안에서만 걸려서 카드 사진을 덮지 않음");
+    }
+    // 10) 두잉고 영상 칸: 유튜브 · 비메오 말고 네이버 카페 등 바깥 링크 (2026-12-01)
+    {
+      const vm10 = require("vm"), ls10 = new Map(), sb10 = { console, Date, Math, JSON, Intl, localStorage: { getItem: (k) => (ls10.has(k) ? ls10.get(k) : null), setItem: (k, v) => ls10.set(k, String(v)), removeItem: (k) => ls10.delete(k), key: () => null, length: 0 } };
+      sb10.window = sb10; vm10.createContext(sb10); ["shared/dates.js", "shared/data-rules.js", "shared/schedule.js", "data.js", "coach-perms.js", "db.js"].forEach((f) => vm10.runInContext(fs.readFileSync(path.join(ROOT, f), "utf8"), sb10, { filename: f }));
+      const D10 = sb10.DB;
+      ok(D10.vidVal("https://naver.me/Gi0hfKRm") === "https://naver.me/Gi0hfKRm" && D10.vidVal("cafe.naver.com/doogo/123") === "https://cafe.naver.com/doogo/123" && D10.vidVal(" https://blog.naver.com/a/1 ") === "https://blog.naver.com/a/1" &&
+        D10.vidVal("https://cafe.naver.com/x/1?v=abcdefghijk") === "https://cafe.naver.com/x/1?v=abcdefghijk" && D10.youtubeId("https://cafe.naver.com/x/1?v=abcdefghijk") === "" &&
+        D10.vidVal("https://youtu.be/dQw4w9WgXcQ") === "dQw4w9WgXcQ" && D10.vidVal("https://vimeo.com/1244973319") === "https://vimeo.com/1244973319" && D10.vidVal("vimeo.com/abc") === "" &&
+        ["javascript:alert(1)", "https://evil.com/\"><b>", "https://user@evil.com/x", "ftp://x.com/a", "nope", "http://localhost/x", "https://a b.com"].every((x) => D10.vidVal(x) === "") &&
+        D10.vidOk("https://naver.me/Gi0hfKRm") && !D10.vidOk("nope") && D10.extUrl("dQw4w9WgXcQ") === "" && D10.extUrl("https://vimeo.com/1244973319") === "" && D10.vidShow("https://naver.me/Gi0hfKRm") === "https://naver.me/Gi0hfKRm" &&
+        D10.extSite("https://cafe.naver.com/x") === "네이버 카페" && D10.extSite("https://m.cafe.naver.com/x") === "네이버 카페" && D10.extSite("https://naver.me/x") === "네이버" && D10.extSite("https://blog.naver.com/x") === "네이버 블로그" && D10.extSite("https://www.example.co.kr/v") === "example.co.kr" &&
+        D10.vdur.key("https://naver.me/Gi0hfKRm") === "",
+        "영상 칸 값: 유튜브 · 비메오는 그대로 · 그 밖의 http(s) 주소(네이버 카페 · 블로그 · 짧은 주소 · https:// 빼고 붙여도)는 주소 그대로 저장 · 위험한 주소(javascript: · 따옴표 · 계정@ · ftp)는 거부 · 다른 사이트 주소의 v=… 를 유튜브로 보지 않음 · 사이트 이름 · 길이 자동 채우기는 안 함");
+      const ap10 = fs.readFileSync(path.join(ROOT, "app.js"), "utf8"), bi10 = fs.readFileSync(path.join(ROOT, "../ui/dg/bits.jsx"), "utf8"), ad10 = fs.readFileSync(path.join(ROOT, "admin.js"), "utf8"), st10 = fs.readFileSync(path.join(ROOT, "styles.css"), "utf8");
+      ok(/ext = DB\.extUrl\(item\.youtubeId\);/.test(ap10) && /if \(ext\) \{\s*const site = DB\.extSite\(ext\);/.test(ap10) && /<a class="video-ph vp-vm vp-link" href="' \+ esc\(ext\) \+ '" target="_blank" rel="noopener"/.test(ap10) && /에서 영상 보기 " \+ icon\("arrowUpRight", "xs"\)/.test(ap10) &&
+        /ext = DB\.extUrl\(item\.youtubeId\);/.test(bi10) && /<a className="video-ph vp-vm vp-link" href=\{ext\} target="_blank" rel="noopener"/.test(bi10) && /\{site\}에서 영상 보기 <Icon n="arrowUpRight" c="xs" \/>/.test(bi10) && /className="vp-link-note"/.test(bi10) &&
+        /\.video-ph\.vp-link \{ text-decoration: none;/.test(st10) && /\.vp-link-note \{/.test(st10) &&
+        /const VID_HINT = "유튜브 · 비메오는 수강생 화면에서 바로 재생돼요\. 네이버 카페/.test(ad10) && /placeholder="' \+ VID_PH \+ '"/.test(ad10) && /err\.textContent = VID_ERR; return false;/.test(ad10) && /pf-error"\)\.textContent = VID_ERR;/.test(ad10) && (ad10.match(/hint: VID_HINT \}/g) || []).length === 3,
+        "수강생 화면(예전 = React): 바깥 링크 영상은 같은 카드 → 누르면 그 사이트가 새 창(‘네이버 카페에서 영상 보기’ · 안내 한 줄) · 강사센터 영상 칸 이름 · 안내 · 예시 주소 · 잘못된 주소 안내 (강의 · 다시보기 · 응원 영상 · 자료실 · 추가 메뉴)");
     }
     // 5) 체험 쿠폰 안내 — 마감일 지난 EBOOK20 을 안내하지 않게 (2026-12-01)
     const mt2 = fs.readFileSync(path.join(ROOT, "../ui/store/MyTabs2.jsx"), "utf8");

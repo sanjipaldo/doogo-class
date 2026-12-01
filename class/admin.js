@@ -1329,6 +1329,11 @@
   const LINES = (v) => String(v || "").split("\n").map((x) => x.trim()).filter(Boolean);
   const TAGS = (v) => String(v || "").split(",").map((x) => x.trim()).filter(Boolean);
   const F = (key, label, type, opts) => Object.assign({ key, label, type: type || "text" }, opts || {});
+  /* 영상 칸 안내 (2026-12-01 대표님 요청 — 유튜브 · 비메오 말고 네이버 카페 등에 올려 둔 영상도): 유튜브 · 비메오는 수강생 화면에서 바로 재생,
+   * 그 밖의 http(s) 주소는 수강생 화면에 ‘네이버 카페에서 영상 보기’ 카드(새 창)로 (DB.extUrl · app.js video · ui/dg/bits.jsx Video) */
+  const VID_HINT = "유튜브 · 비메오는 수강생 화면에서 바로 재생돼요. 네이버 카페 · 블로그 등 다른 주소를 넣으면 수강생 화면에 ‘네이버 카페에서 영상 보기’ 같은 버튼(새 창)으로 보여요. 비메오는 영상 설정에서 퍼가기(임베드)를 허용해 주세요.";
+  const VID_PH = "https://youtu.be/… · https://vimeo.com/… · https://cafe.naver.com/…";
+  const VID_ERR = "영상 주소를 확인해 주세요. 유튜브 · 비메오 · 네이버 카페 등 http(s)로 시작하는 주소를 붙여 넣어 주세요 (띄어쓰기 · 따옴표가 들어가면 안 돼요).";
   const COLL = {
     week: { name: "주차", list: () => CUR().weeks, fields: [F("title", "주차 제목"), F("subtitle", "부제 (제목 아래 한 줄)", "text", { hint: "예: 판매를 시작할 수 있는 ‘몸’ 만들기" }),
       F("goal", "핵심 목표", "textarea", { rows: 2, hint: "이번 주를 마치면 수강생이 어떤 상태가 되는지 한두 문장으로 적어요." }),
@@ -1337,7 +1342,7 @@
       F("topics", "강의 내용 (한 줄에 하나)", "lines", { rows: 7, hint: "수강생 커리큘럼에 두 줄로 나눠 점 목록으로 보여요." }),
       F("summary", "한 줄 소개 (과제 화면 위에 보여요)", "textarea", { rows: 2 })],
       init: () => ({ lessons: [], missions: [], topics: [] }), after: () => CUR().weeks.forEach((w, i) => { w.no = i + 1; }) },
-    lesson: { name: "강의", list: (c, ctx) => weekOf(c, ctx).lessons, fields: [F("title", "강의 제목"), F("youtubeId", "영상 주소 (유튜브 · 비메오)", "youtube", { hint: "유튜브 · 비메오 주소를 붙여 넣어요. 비메오는 영상 설정에서 퍼가기(임베드)를 허용해 주세요." }), F("minutes", "길이(분)", "number", { hint: "영상 주소를 넣으면 실제 영상 길이로 자동으로 채워져요. 수강생 화면에는 24:30처럼 보여요." }), F("desc", "강의 설명", "textarea", { rows: 4, rich: true }), F("attachments", "강의 자료 (교재·PDF·엑셀 등, 영상 아래에 보여요)", "attachments")], idp: "l", init: () => ({ attachments: [] }) },
+    lesson: { name: "강의", list: (c, ctx) => weekOf(c, ctx).lessons, fields: [F("title", "강의 제목"), F("youtubeId", "영상 주소 (유튜브 · 비메오 · 네이버 카페 등 링크)", "youtube", { hint: VID_HINT }), F("minutes", "길이(분)", "number", { hint: "유튜브 · 비메오 주소를 넣으면 실제 영상 길이로 자동으로 채워져요 (네이버 카페 등 다른 링크는 직접 적어 주세요). 수강생 화면에는 24:30처럼 보여요." }), F("desc", "강의 설명", "textarea", { rows: 4, rich: true }), F("attachments", "강의 자료 (교재·PDF·엑셀 등, 영상 아래에 보여요)", "attachments")], idp: "l", init: () => ({ attachments: [] }) },
     mission: { name: "과제", list: (c, ctx) => weekOf(c, ctx).missions, idp: "m",
       init: () => ({ required: true, kind: "required", type: "image", steps: [], check: { image: true } }),
       fields: [
@@ -1411,7 +1416,7 @@
     ann: { name: "강사 공지", list: () => DB.data.announcements, idp: "an", init: () => ({ date: todayStr(), pinned: false }),
       fields: [F("title", "제목"), F("to", "받는 강사", "select", { options: () => [["", "모든 강사 (전체 공지)"]].concat(DB.data.instructors.map((i) => [i.id, i.displayName + " · " + i.name + " 강사님에게만"])) }), F("body", "내용", "textarea", { rows: 6, rich: true }), F("date", "날짜", "date"), F("pinned", "맨 위에 고정", "checkbox")] },
     replay: { name: "정규교육 다시보기", prepend: true, list: (c) => c.replays || (c.replays = []), idp: "rp", init: () => ({ date: todayStr(), attachments: [] }),
-      fields: [F("title", "영상 제목", "text", { hint: "예: 2주차 라이브 Q&A · 상세페이지 첨삭" }), F("youtubeId", "영상 주소 (유튜브 · 비메오)", "youtube", { hint: "일부 공개(링크가 있는 사람만)로 올린 영상도 돼요. 비메오는 영상 설정에서 퍼가기(임베드)를 허용해 주세요." }),
+      fields: [F("title", "영상 제목", "text", { hint: "예: 2주차 라이브 Q&A · 상세페이지 첨삭" }), F("youtubeId", "영상 주소 (유튜브 · 비메오 · 네이버 카페 등 링크)", "youtube", { hint: "일부 공개(링크가 있는 사람만)로 올린 영상도 돼요. " + VID_HINT }),
         F("week", "주차", "select", { options: () => weekOpts("주차 없음"), get: (x) => (x.week ? String(x.week) : ""), set: (x, v) => { x.week = v ? Number(v) : ""; } }),
         F("date", "라이브 날짜", "date"),
         // 볼 수 있는 마지막 날 (2026-11-23): 아이비클래스처럼 수강 기한이 있는 강의 — 지나면 수강생 화면에서 자물쇠 · 재생 안 됨 (서버도 영상 주소를 안 보내요)
@@ -1433,7 +1438,7 @@
       fields: [F("q", "질문", "text", { hint: "예: 이번 주 경쟁 상품을 보며 내 상품에 적용할 점은?" }),
         F("week", "주차", "select", { options: () => weekOpts(), get: (x) => String(x.week || 1), set: (x, v) => { x.week = Number(v) || 1; } })] },
     mv: { name: "응원 영상", prepend: true, list: (c) => c.motivation, idp: "mv", init: () => ({ date: todayStr() }),
-      fields: [F("title", "영상 제목"), F("youtubeId", "영상 주소 (유튜브 · 비메오)", "youtube", { hint: "유튜브 · 비메오 주소를 붙여 넣어요. 비메오는 영상 설정에서 퍼가기(임베드)를 허용해 주세요." }), F("minutes", "영상 길이 (예: 31:57)", "text", { hint: "영상 주소를 넣으면 실제 영상 길이로 자동으로 채워져요." }), F("date", "올린 날", "date")] }
+      fields: [F("title", "영상 제목"), F("youtubeId", "영상 주소 (유튜브 · 비메오 · 네이버 카페 등 링크)", "youtube", { hint: VID_HINT }), F("minutes", "영상 길이 (예: 31:57)", "text", { hint: "유튜브 · 비메오 주소를 넣으면 실제 영상 길이로 자동으로 채워져요 (다른 링크는 직접 적어 주세요)." }), F("date", "올린 날", "date")] }
   };
   // 카테고리 고르기 (2026-11-15 대표님 요청): 그 분류에 카테고리가 있을 때만 칸이 보여요 — 칸이 없으면 저장해도 글의 카테고리는 그대로
   const libCatField = (k) => F("cat", "카테고리", "select", { when: () => DB.libCatsOf(C(), k).length > 0, options: () => [["", "카테고리 없음 (‘전체’에만 보여요)"]].concat(DB.libCatsOf(C(), k).map((x) => [x.id, x.name])), hint: "카테고리는 강의 자료함 목록 위 ‘카테고리’ 줄에서 만들고 · 이름을 바꾸고 · 지워요." });
@@ -1445,7 +1450,7 @@
       F("attachments", "자료 파일 더 넣기 (선택 · 파일 직접 올리기 3MB까지 · 또는 ‘링크 추가’로 Google Drive 파일을 하나씩)", "attachments"),
       F("body", "자세한 설명 (자료 화면에 보여요 · 언제 쓰는지 · 들어 있는 것 · 활용 팁)", "textarea", { rows: 12, rich: true })] };
   ["vod", "senior"].forEach((k) => { COLL["res-" + k] = { name: "영상", list: (c) => c.resources[k], idp: k[0], init: () => ({ body: "", attachments: [] }),
-    fields: [F("title", "영상 제목 (팝업 제목)"), libCatField(k), F("meta", "형식 (예: 기초 · 15분)"), F("desc", "한 줄 설명 (목록에 보여요)"), F("youtubeId", "영상 주소 (유튜브 · 비메오)", "youtube", { hint: "유튜브 · 비메오 주소를 붙여 넣어요. 비메오는 영상 설정에서 퍼가기(임베드)를 허용해 주세요." }),
+    fields: [F("title", "영상 제목 (팝업 제목)"), libCatField(k), F("meta", "형식 (예: 기초 · 15분)"), F("desc", "한 줄 설명 (목록에 보여요)"), F("youtubeId", "영상 주소 (유튜브 · 비메오 · 네이버 카페 등 링크)", "youtube", { hint: VID_HINT }),
       F("body", "본문 (게시판처럼 글을 쓰고, 사진은 [사진1] 자리에 들어가요)", "textarea", { rows: 14, rich: true, photos: true }), F("images", "사진 (여러 장 가능 · 첫 사진은 영상이 없을 때 썸네일)", "images"),
       F("attachments", "첨부 자료 (교습지·엑셀·PDF 등)", "attachments")] }; });
   const faqCats = () => C().faqs.map((f) => f.category || "기타").filter((c, i, a) => a.indexOf(c) === i);
@@ -1469,7 +1474,7 @@
     else if (f.type === "select") { const opts = typeof f.options === "function" ? f.options() : f.options; input = '<select class="a-input" id="' + id + '" name="' + f.key + '">' + opts.map((o) => '<option value="' + esc(o[0]) + '"' + (String(v) === String(o[0]) ? " selected" : "") + ">" + esc(o[1]) + "</option>").join("") + "</select>"; }
     else if (f.type === "combo") { const opts = f.options(); input = '<input class="a-input" id="' + id + '" name="' + f.key + '" list="' + id + '-list" value="' + esc(v) + '"><datalist id="' + id + '-list">' + opts.map((o) => '<option value="' + esc(o) + '"></option>').join("") + "</datalist>"; }
     else if (f.type === "tags") input = '<input class="a-input" id="' + id + '" name="' + f.key + '" value="' + esc(Array.isArray(v) ? v.join(", ") : v) + '">';
-    else if (f.type === "youtube") input = '<input class="a-input" id="' + id + '" name="' + f.key + '" value="' + esc(DB.vidShow(v)) + '" placeholder="https://www.youtube.com/watch?v=… · https://vimeo.com/…">';
+    else if (f.type === "youtube") input = '<input class="a-input" id="' + id + '" name="' + f.key + '" value="' + esc(DB.vidShow(v)) + '" inputmode="url" placeholder="' + VID_PH + '">';
     else input = '<input class="a-input" id="' + id + '" name="' + f.key + '" type="' + ({ number: "number", date: "date", time: "time", url: "url" }[f.type] || "text") + '"' + (f.min ? ' min="' + f.min + '"' : "") + ' value="' + esc(v) + '">';
     // 날짜 빠른 버튼 (볼 수 있는 마지막 날 · 2026-11-23): 기준 날짜 칸(비었으면 오늘) + 3 · 6개월 · 지우기
     if (f.type === "date" && f.quick) input += '<div class="a-date-quick">' + [[3, "라이브 날짜 + 3개월"], [6, "+ 6개월"], [0, "지우기 (기한 없음)"]].map((q) => '<button type="button" class="a-btn a-btn-ghost a-btn-sm" data-action="date-quick" data-for="' + id + '" data-from="cf-' + f.quick + '" data-m="' + q[0] + '">' + q[1] + "</button>").join("") + "</div>";
@@ -1626,7 +1631,7 @@
       else if (f.type === "lines") v = LINES(el.value);
       else if (f.type === "tags") v = TAGS(el.value);
       else if (f.type === "number") v = el.value === "" ? "" : Number(el.value);
-      else if (f.type === "youtube") { v = DB.vidVal(el.value); if (el.value.trim() && !v) { err.textContent = "영상 주소를 확인해 주세요. 유튜브(youtube.com/watch?v=… · youtu.be/…) · 비메오(vimeo.com/…) 주소만 돼요."; return false; } }
+      else if (f.type === "youtube") { v = DB.vidVal(el.value); if (el.value.trim() && !v) { err.textContent = VID_ERR; return false; } }
       else v = el.value.trim();
       if (f.check) { const bad = f.check(v); if (bad) { err.textContent = bad; return false; } }
       if (f.set) f.set(item, v); else item[f.key] = v;
@@ -3484,7 +3489,7 @@
       '<form id="page-form" class="a-form" data-key="' + key + '" novalidate>' +
         '<div class="a-field"><label for="pf-title">페이지 제목</label><input class="a-input" id="pf-title" name="title" value="' + esc(pg.title || it.label) + '"></div>' +
         '<div class="a-field"><label for="pf-summary">한 줄 소개</label><input class="a-input" id="pf-summary" name="summary" value="' + esc(pg.summary || "") + '"></div>' +
-        '<div class="a-field"><label for="pf-yt">영상 주소 (선택 · 유튜브 · 비메오)</label><input class="a-input" id="pf-yt" name="youtubeId" value="' + esc(DB.vidShow(pg.youtubeId)) + '" placeholder="https://www.youtube.com/watch?v=… · https://vimeo.com/…"></div>' +
+        '<div class="a-field"><label for="pf-yt">영상 주소 (선택 · 유튜브 · 비메오 · 네이버 카페 등 링크)</label><input class="a-input" id="pf-yt" name="youtubeId" value="' + esc(DB.vidShow(pg.youtubeId)) + '" inputmode="url" placeholder="' + VID_PH + '"><small class="a-hint">' + VID_HINT + "</small></div>" +
         '<div class="a-field"><label for="pf-body">본문</label>' + richBar("pf-body") + '<textarea class="a-input a-rich-input" id="pf-body" name="body" rows="10">' + esc(pg.body || "") + '</textarea><small class="a-muted">## 소제목 · - 목록 · 1. 번호 · **굵게** · &gt; 강조 상자 · 주소는 자동으로 링크가 돼요.</small></div>' +
         '<div class="a-field"><span class="a-label">첨부 자료</span><div id="att-editor">' + attEditorHtml() + "</div></div>" +
         '<p class="a-error" id="pf-error"></p></form>',
@@ -3505,7 +3510,7 @@
   }
   function savePage(f) {
     const yt = f.youtubeId.value.trim(), yid = DB.vidVal(yt);
-    if (yt && !yid) { document.getElementById("pf-error").textContent = "영상 주소를 확인해 주세요. (유튜브 · 비메오 주소만 돼요)"; return; }
+    if (yt && !yid) { document.getElementById("pf-error").textContent = VID_ERR; return; }
     const c = C();
     c.pages[f.dataset.key] = { title: f.title.value.trim(), summary: f.summary.value.trim(), youtubeId: yid, body: f.body.value, attachments: attDraft.slice() };
     if (!DB.save()) { toast("저장 공간이 부족해요.", "warn"); DB.load(); return; }
