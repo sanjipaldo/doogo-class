@@ -4930,6 +4930,10 @@ const hookDeposit = (oid, secret) => hook({ createdAt: new Date().toISOString(),
       ok(/\.vd-slide\.art-goods \{ color: #2a1220 !important; background:/.test(css9) && /color-mix\(in srgb, var\(--a\) 20%, #fff\) 0%/.test(css9) && /\.vd-slide\.art-goods::before \{ content: ""/.test(css9) &&
         /\.vd-slide\.art-goods \.vd-slide-t p \{ justify-self: start;[^}]*background: #fff;/.test(css9) && /\.vd-slide\.art-goods \.vd-slide-t b \{ color: #24101a;/.test(css9),
         "첫 화면 배너 ‘AI 굿즈’ 3D 꾸밈: 연한 분홍(배너 색을 흰색에 옅게) · 짙은 글씨 · 사진 뒤 둥근 무대 · 흰 알약 버튼 (예전 화면 = React 같은 CSS)");
+      // 카드 썸네일 그림도 .vd-art — 첫 화면 배너 3D 그림 규칙(.vd-art img { height: auto })이 카드 강사 사진을 111% 로 키워 머리가 위 끝을 넘던 일 (2026-12-01)
+      ok(!/(^|\n)\.vd-art img \{/.test(css9) && !/(^|\n)\.vd-art \{ position: absolute; inset: 0; pointer-events: none; \}/.test(css9) && /\n\.vd-slide \.vd-art img \{ position: absolute; z-index: 0; display: block; height: auto;/.test(css9) &&
+        /\n\.vd-art-ph \{ position: absolute; right: 3%; bottom: 0; z-index: 1; height: 96%;/.test(css9),
+        "카드 썸네일 강사 사진: 높이 96%(머리 위 여백) — 첫 화면 배너 3D 그림 규칙은 .vd-slide 안에서만 걸려서 카드 사진을 덮지 않음");
     }
     // 5) 체험 쿠폰 안내 — 마감일 지난 EBOOK20 을 안내하지 않게 (2026-12-01)
     const mt2 = fs.readFileSync(path.join(ROOT, "../ui/store/MyTabs2.jsx"), "utf8");

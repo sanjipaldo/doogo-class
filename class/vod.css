@@ -4986,9 +4986,10 @@ body:has(.vd-fbar.on) .xm-snowbtn { bottom: 100px; }
 /* ---------- 첫 화면 배너 3D 꾸밈 (2026-11-30 · 마스터 › 첫 화면 배너 › ‘3D 꾸밈’ · vod.js HERO_ART = ui/store/HomePage.jsx) ----------
  * 강사 배너: 강사 사진 둘레에 3D 그림 (뒤 back · 옆 a · 앞 front) · 강사 모집(recruit): 어두운 무대 + 3D 크롬 DOOGO CLASS 로고 · 마이크 · 카메라
  * .vd-art 는 z-index 없이 (그림마다 사진 · 글씨와 앞뒤를 나눠요: 뒤 0 · 사진 1 · 글씨 2 · 앞 3) */
-.vd-art { position: absolute; inset: 0; pointer-events: none; }
-.vd-art img { position: absolute; z-index: 0; display: block; height: auto; user-select: none; -webkit-user-drag: none; filter: drop-shadow(0 16px 22px rgba(0, 0, 0, .3)); rotate: var(--r, 0deg); }
-.vd-art .vd-art-front { z-index: 3; filter: drop-shadow(0 18px 26px rgba(0, 0, 0, .38)); }
+/* 2026-12-01 고침: 카드 썸네일 그림도 .vd-art 라서 아래 규칙이 카드 강사 사진 높이(96%)를 auto(=111%)로 덮어 머리가 위 끝을 넘었어요 → 첫 화면 배너(.vd-slide) 안에서만 */
+.vd-slide .vd-art { position: absolute; inset: 0; pointer-events: none; }
+.vd-slide .vd-art img { position: absolute; z-index: 0; display: block; height: auto; user-select: none; -webkit-user-drag: none; filter: drop-shadow(0 16px 22px rgba(0, 0, 0, .3)); rotate: var(--r, 0deg); }
+.vd-slide .vd-art .vd-art-front { z-index: 3; filter: drop-shadow(0 18px 26px rgba(0, 0, 0, .38)); }
 .vd-slide.art .vd-slide-ph { z-index: 1; }
 .vd-slide.art .vd-slide-t { z-index: 2; }
 /* 강사 배너 공통 자리 (PC · 836 × 368) — 사진 오른쪽 뒤 상자 · 머리 왼쪽 위 작은 그림 · 사진 앞 왼쪽 아래 */
