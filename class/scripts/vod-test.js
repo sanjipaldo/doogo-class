@@ -4978,6 +4978,28 @@ const hookDeposit = (oid, secret) => hook({ createdAt: new Date().toISOString(),
         /const cfgReady = \(\) => !remoteOn\(\) \|\| cfgDone;/.test(vs) && /loadCfg, cfgReady, payServer/.test(vs) && /const wait = !!\(X\.cfgReady && !X\.cfgReady\(\)\);/.test(ad11) && /결제 서버 설정을 불러오는 중…/.test(ad11),
         "결제수단 · 상품 종류별: 결제 화면(예전 = React 같은 payOpts)이 끈 수단을 빼요 · 마스터 ‘VOD 전시 · 쿠폰 · 설정 › 결제수단’ 표(예전 = React) · 열린 수단을 다 끄면 저장 막음 · 서버 설정을 받기 전엔 ‘불러오는 중’ · 서버 가격표가 설정을 받아 prepare 에서 막음");
     }
+    // 12) 새 강사(라이브 커머스) · 새 클래스 v15 (2026-12-01) — 강사 이름은 저장소에 없고 Vercel 환경 변수 DC_LC_CREATOR 로
+    {
+      const O12 = require(path.join(ROOT, "api/_lib/oneoff.js")), LC12 = require(path.join(ROOT, "api/_lib/livecls.js")), VP12 = require(path.join(ROOT, "api/_lib/vodprice.js"));
+      const NM = "테스트강사", meta12 = { vod: { products: [{ id: "v14", title: "x", creator: "시바쌤", status: "on" }], homeRails: [{ k: "new", on: true, mode: "pin", picks: ["v4", "v8"] }, { k: "teach", on: true, picks: ["moon", "choi", "farmer", "ext:시바쌤", "logic"] }], insOff: ["ext:" + NM] } }, cat12 = { products: [{ id: "v14" }], settings: {} };
+      const g12 = (m, c) => (k) => (k === "meta" ? m : k === "vcat" ? c : null);
+      const r0 = O12.liveCommerce(g12(meta12, cat12), () => [], {}), r1 = O12.liveCommerce(g12(meta12, cat12), () => [], { DC_LC_CREATOR: NM });
+      const p12 = r1.writes.meta && r1.writes.meta.vod.products.find((x) => x.id === "v15"), rails12 = r1.writes.meta && r1.writes.meta.vod.homeRails;
+      const r2 = O12.liveCommerce(g12(r1.writes.meta, r1.writes.vcat), () => [], { DC_LC_CREATOR: NM }), op12 = O12.OPS.find((o) => o.id === "2026-12-01-live-commerce");
+      const X12 = VP12.pricer(r1.writes.vcat), pv = X12.product("v15"), pls = X12.plansOf(pv);
+      ok(r0.result.skipped === "DC_LC_CREATOR 없음" && !Object.keys(r0.writes).length && !!op12 && typeof op12.when === "function" && (process.env.DC_LC_CREATOR ? true : op12.when() === false) &&
+        p12 && p12.creator === NM && p12.status === "on" && p12.type === "vod" && p12.cat === "commerce" && p12.badges.join() === "NEW" && p12.tagline === "라이브 커머스" && p12.field === "쇼핑몰 · 라이브커머스" && p12.creatorPhoto === "assets/home/live-profile.webp" &&
+        p12.title === "생초보도 가능한 라이브 커머스 수익화" && p12.creatorBio.indexOf(NM) >= 0 && JSON.stringify(p12).indexOf("{nm}") < 0 && p12.plans[180].price === 690000 && p12.plans[365].price === 990000 && p12.coach.n === 5 && p12.coach.price === 150000 &&
+        p12.curriculum.length === 6 && p12.curriculum.reduce((a, c) => a + c.lessons.length, 0) === 18 && p12.curriculum.every((c) => c.lessons.every((l) => l.min === 0 && !l.video)) && p12.faq.some((f) => /수입은 보장하지 않아요/.test(f[1])) &&
+        JSON.stringify(rails12.find((x) => x.k === "teach").picks) === JSON.stringify(["moon", "ext:" + NM, "choi", "farmer", "ext:시바쌤", "logic"]) && rails12.find((x) => x.k === "new").picks[0] === "v15" && r1.writes.meta.vod.insOff.indexOf("ext:" + NM) < 0 &&
+        pls.map((x) => x.d + ":" + x.sale).join() === "180:690000,365:990000" && X12.coachOf(pv) === null && pv.dg === false &&
+        r2.result.skipped === "바꿀 것 없음" && LC12.lcName({ DC_LC_CREATOR: "<b>x" }) === "" && LC12.lcName({ DC_LC_CREATOR: " 가나 " }) === "가나" && fs.statSync(path.join(ROOT, "assets/home/live-profile.webp")).size > 20000,
+        "새 강사 · 라이브 커머스 클래스(v15): 이름은 환경 변수로만(없으면 차례 아님) · 수강권 690,000 / 990,000 · 코칭권 5회 150,000(강사센터 계정 연결 전엔 안 팔림) · 18강(영상은 나중에) · 강사진 문대표 바로 오른쪽 · 새로 올라온 맨 앞 · 숨김 목록에서 빼기 · 결제 가격표 · 두 번째는 할 일 없음 · 컬러 프로필 사진");
+      const tp12 = fs.readFileSync(path.join(ROOT, "../ui/store/TeachersPage.jsx"), "utf8");
+      ok(/if \(!t\.field && p\.field\) t\.field = String\(p\.field\);/.test(vs) && /esc\(t\.field \|\| t\.cats\.slice\(0, 2\)\.join\(" · "\)\)/.test(vs) && /\{t\.field \|\| t\.cats\.slice\(0, 2\)\.join\(" · "\)\}/.test(tp12) &&
+        /const lenTxt = \(p\) => \{ const m = totalMin\(p\), n = lessons\(p\)\.length; return m > 0 \? aboutTxt\(m\) : n \? "총 " \+ n \+ "강" : "강의 준비 중"; \};/.test(vs) && !/aboutTxt\(totalMin\(p\)\)/.test(vs),
+        "강사진 카드 아래 줄: 클래스 칸 field(예: 쇼핑몰 · 라이브커머스)가 있으면 분야 이름 대신 (예전 화면 = React) · 영상이 아직 없는 클래스는 ‘약 0분’ 대신 ‘총 18강’");
+    }
     // 5) 체험 쿠폰 안내 — 마감일 지난 EBOOK20 을 안내하지 않게 (2026-12-01)
     const mt2 = fs.readFileSync(path.join(ROOT, "../ui/store/MyTabs2.jsx"), "utf8");
     ok(/code: "EBOOK20"[^}]*endAt: "",/.test(vs) && /function demoCp\(\)/.test(vs) && /c\.endAt && c\.endAt < today\(\)/.test(vs) && /\(demoCp\(\) \? '<p class="vd-muted vd-cp-hint">/.test(vs) && /couponCond, demoCp,/.test(vs) && /X\.demoCp && !X\.demoCp\(\) \? null : <p className="vd-muted vd-cp-hint">/.test(mt2),

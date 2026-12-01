@@ -24,7 +24,7 @@ export function TcCard({ t, i, hit }) {
   return (
     <div className="vd-tc" style={{ "--c": v.c }} data-tq={v.hay} data-tc={t.cats.join("|")} hidden={hit === false}>
       <a className="vd-tc-main" href={v.href}><span className={"vd-tc-ph vd-tc-s" + (i % 4)}><i className="vd-tc-bg" aria-hidden="true" />{v.ph ? <img src={v.ph} alt="" loading="lazy" /> : <em>{(t.name || "D").slice(0, 1)}</em>}<span className="vd-tc-n">클래스 {t.ps.length}</span></span>
-        <b>{t.name || ""}</b><small>{t.tag || t.cats.join(" · ")}</small><span className="vd-tc-cat">{t.cats.slice(0, 2).join(" · ")}</span></a>
+        <b>{t.name || ""}</b><small>{t.tag || t.cats.join(" · ")}</small><span className="vd-tc-cat">{t.field || t.cats.slice(0, 2).join(" · ")}</span></a>
       <span className="vd-tc-sns">{v.sns.map((x) => <a key={x[2]} href={x[0]} target="_blank" rel="noopener" aria-label={t.name + " " + x[2]}><Icon n={x[1]} c="xs" /></a>)}<a href={v.href} aria-label={t.name + " 강사 페이지"}><Icon n="arrowUpRight" c="xs" /></a></span>
     </div>
   );

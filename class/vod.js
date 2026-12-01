@@ -1510,14 +1510,16 @@
   function fmtEvent(v, long) { const d = new Date(v); if (isNaN(d)) return ""; const hm = String(d.getHours()).padStart(2, "0") + ":" + String(d.getMinutes()).padStart(2, "0"); return long ? d.getFullYear() + "년 " + (d.getMonth() + 1) + "월 " + d.getDate() + "일(" + DOWK[d.getDay()] + ") " + hm : (d.getMonth() + 1) + "." + d.getDate() + "(" + DOWK[d.getDay()] + ") " + hm; }
   const placeShort = (s) => String(s || "").replace(/\s*\(.*\)\s*/g, "").split(" ").slice(0, 2).join(" ");
   // 카드 · 상세에 쓰는 한 줄 정보: 수강 기간 | 시간 | 난이도 (종류마다 다르게)
+  // 강의 길이: 영상을 아직 안 올려 길이가 0분이면 ‘약 0분’ 대신 강의 수 (2026-12-01 · 새 클래스처럼 커리큘럼만 먼저 올린 경우)
+  const lenTxt = (p) => { const m = totalMin(p), n = lessons(p).length; return m > 0 ? aboutTxt(m) : n ? "총 " + n + "강" : "강의 준비 중"; };
   function metaOf(p) {
     const t = typeOf(p), left = seatsLeft(p);
-    if (p.status === "soon") return [p.openAt ? fmtOpen(p.openAt) : "오픈 예정", aboutTxt(totalMin(p)), "알림 신청 시 오픈 할인"];
+    if (p.status === "soon") return [p.openAt ? fmtOpen(p.openAt) : "오픈 예정", lenTxt(p), "알림 신청 시 오픈 할인"];
     if (t === "ebook") return [(p.format || "PDF") + " 전자책", (Number(p.pages) || lessons(p).reduce((a, l) => a + (Number(l.min) || 0), 0)) + "쪽", "평생 소장"];
     if (t === "book") { const sl = stockLeft(p); return ["종이책" + (Number(p.pages) ? " · " + Number(p.pages) + "쪽" : ""), shipFeeTxt(p), sl === 0 ? "품절" : sl != null && sl <= 10 ? sl + "권 남음" : (Number(shipSet().outDays) || 2) + "일 안에 출고"]; }
     if (t === "live") return [fmtEvent(p.eventAt), viaOf(p) + " " + durTxt(Number(p.eventMin) || totalMin(p)), left == null ? "인원 제한 없음" : left ? "잔여 " + left + "석" : "마감"];
     if (t === "offline") return [fmtEvent(p.eventAt), placeShort(p.place) || "오프라인", left == null ? "현장 강의" : left ? "잔여 " + left + "석" : "마감"];
-    return [accessTxt(p).replace(" 시청", ""), aboutTxt(totalMin(p)), String(p.level || "입문").split(/\s*·\s*/)[0]];
+    return [accessTxt(p).replace(" 시청", ""), lenTxt(p), String(p.level || "입문").split(/\s*·\s*/)[0]];
   }
 
   /* 썸네일: 업로드한 사진이 있으면 사진. 없으면 종류마다 다른 그림
@@ -1943,8 +1945,10 @@
   function teacherList() {
     const map = {};
     V().products.filter((p) => tkey(p) && (p.status === "soon" || (p.status === "on" && !eventPast(p))) && bizShow(p)).forEach((p) => {
-      const k = tkey(p), t = (map[k] = map[k] || { iid: k, name: (storeAs(p.iid) || {}).name || p.creator, tag: p.tagline || "", cats: [], ps: [], sold: 0, ph: "" });
+      const k = tkey(p), t = (map[k] = map[k] || { iid: k, name: (storeAs(p.iid) || {}).name || p.creator, tag: p.tagline || "", cats: [], ps: [], sold: 0, ph: "", field: "" });
       if (!t.ph) t.ph = phOf(p);
+      // 강사 분야(클래스 칸 field · 2026-12-01): 강사진 카드 아래 줄에 분야 이름 대신 (예: ‘쇼핑몰 · 라이브커머스’) — 비우면 분야(카테고리) 이름
+      if (!t.field && p.field) t.field = String(p.field);
       const cl = catOf(p.cat).label; if (t.cats.indexOf(cl) < 0) t.cats.push(cl); t.ps.push(p); t.sold += soldOf(p);
       if (!t.tag && p.tagline) t.tag = p.tagline;
     });
@@ -1968,7 +1972,7 @@
   const CHO = "ㄱㄲㄴㄷㄸㄹㅁㅂㅃㅅㅆㅇㅈㅉㅊㅋㅌㅍㅎ";
   const choOf = (s) => String(s || "").replace(/[가-힣]/g, (c) => CHO[Math.floor((c.charCodeAt(0) - 0xac00) / 588)]);
   const tqNorm = (s) => String(s || "").toLowerCase().replace(/\s+/g, "");
-  const tqHay = (t) => tqNorm([t.name, t.tag, t.cats.join(" ")].join(" ")) + "|" + choOf(tqNorm(t.name));
+  const tqHay = (t) => tqNorm([t.name, t.tag, t.cats.join(" "), t.field || ""].join(" ")) + "|" + choOf(tqNorm(t.name));
   let tpgQ = "", tpgC = "";
   const tpgOn = () => route().path[0] === "teachers" && !route().path[1];
   const tpgHit = (t) => !tpgOn() || ((!tpgC || t.cats.indexOf(tpgC) >= 0) && (!tpgQ || tqHay(t).indexOf(tqNorm(tpgQ)) >= 0));
@@ -1988,7 +1992,7 @@
   function tcCard(t, i) {
     const v = tcView(t, i), ph = v.ph, sns = v.sns;
     return '<div class="vd-tc" style="--c:' + ACC[(i + 1) % ACC.length] + '" data-tq="' + esc(tqHay(t)) + '" data-tc="' + esc(t.cats.join("|")) + '"' + (tpgHit(t) ? "" : " hidden") + '><a class="vd-tc-main" href="' + tHref(t.iid) + '"><span class="vd-tc-ph vd-tc-s' + (i % 4) + '"><i class="vd-tc-bg" aria-hidden="true"></i>' + (ph ? '<img src="' + esc(ph) + '" alt="" loading="lazy">' : "<em>" + esc((t.name || "D").slice(0, 1)) + "</em>") + '<span class="vd-tc-n">클래스 ' + t.ps.length + "</span></span>" +
-      "<b>" + esc(t.name || "") + "</b><small>" + esc(t.tag || t.cats.join(" · ")) + '</small><span class="vd-tc-cat">' + esc(t.cats.slice(0, 2).join(" · ")) + "</span></a>" +
+      "<b>" + esc(t.name || "") + "</b><small>" + esc(t.tag || t.cats.join(" · ")) + '</small><span class="vd-tc-cat">' + esc(t.field || t.cats.slice(0, 2).join(" · ")) + "</span></a>" +
       '<span class="vd-tc-sns">' + sns.map((x) => '<a href="' + esc(x[0]) + '" target="_blank" rel="noopener" aria-label="' + esc(t.name) + " " + x[2] + '">' + icon(x[1], "xs") + "</a>").join("") + '<a href="' + tHref(t.iid) + '" aria-label="' + esc(t.name) + ' 강사 페이지">' + icon("arrowUpRight", "xs") + "</a></span></div>";
   }
   // 홈 강사진 좌우 화살표 (한 줄 슬라이드) — 누를 때만 한 화면씩 넘겨요 (자동으로 넘어가지 않아요) · 처음 · 끝에서는 그쪽 화살표가 꺼져요

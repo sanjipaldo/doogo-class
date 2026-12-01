@@ -2036,6 +2036,49 @@ function farmerEbookOff(get) {
   return { writes, result };
 }
 
+/* ---------- 새 강사(라이브 커머스) · 새 클래스 v15 ‘생초보도 가능한 라이브 커머스 수익화’ (대표님 요청 2026-12-01) ----------
+ * 강사 이름은 저장소에 적지 않아요 — Vercel 환경 변수 DC_LC_CREATOR 가 있어야 돌아요 (없으면 ‘아직 차례 아님’ · 넣고 다시 배포하면 그때 한 번)
+ * 1) 스토어 데이터: 클래스 v15 추가 (api/_lib/livecls.js · 크리에이터 이름 · 강사 소개 속 이름 · 사진 assets/home/live-profile.webp · NEW · 쇼핑몰 · 커머스)
+ *    같은 id 가 이미 있으면 그대로 (마스터가 고친 글을 덮지 않아요)
+ * 2) 강사진 순서(마스터 › 홈 꾸미기 강사진 · homeRails teach.picks): 문대표 바로 오른쪽 — 순서 저장이 없으면 [문대표, 새 강사]
+ * 3) 새로 올라온 클래스(new): 고정 순서(pin)가 있으면 맨 앞에 v15 (자동 순서면 올린 날짜가 가장 최근이라 저절로 맨 앞)
+ * 4) 결제 가격표(vcat): v15 줄 — 6개월 690,000 · 12개월 990,000 · 코칭권 5회 150,000 (코칭권은 강사센터 계정을 연결하면 팔려요: 마스터 › VOD 강사 등록에서 이 크리에이터 체크)
+ * 강사 스토어 숨김 목록(insOff)에 같은 키가 있으면 빼요 */
+function liveCommerce(get, keys, env) {
+  const LC = require("./livecls"), nm = LC.lcName(env);
+  if (!nm) return { writes: {}, result: { skipped: "DC_LC_CREATOR 없음" } };
+  const meta = get("meta");
+  if (!isObj(meta) || !isObj(meta.vod) || !Array.isArray(meta.vod.products)) return { writes: {}, result: { skipped: "두고클래스 데이터 없음" } };
+  const v = clone(meta.vod), result = {}, writes = {}, ID = LC.LIVE_CLASS.id;
+  let n = 0, p = v.products.find((x) => isObj(x) && x.id === ID);
+  if (p) result.product = p.title === LC.LIVE_CLASS.title ? "이미 있음 (그대로)" : ID + " 자리를 다른 클래스가 써요 (그대로)";
+  else { p = LC.liveClass(nm); v.products.push(p); n++; result.product = "추가 · " + p.curriculum.reduce((a, c) => a + c.lessons.length, 0) + "강 · 6개월 " + p.plans[180].price + " · 12개월 " + p.plans[365].price; }
+  if (p.title === LC.LIVE_CLASS.title) {
+    const key = p.iid || "ext:" + String(p.creator || "").trim(); // 나중에 강사센터 계정으로 옮겼으면 계정 id
+    const saved = Array.isArray(v.homeRails) ? v.homeRails.filter((r) => isObj(r) && r.k) : [];
+    const rails = saved.length ? saved : STORE_RAIL_KEYS.map((k) => ({ k, on: true }));
+    let t = rails.find((r) => r.k === "teach");
+    if (!t) { t = { k: "teach", on: true }; rails.push(t); }
+    const pk = (Array.isArray(t.picks) ? t.picks : []).filter((x) => typeof x === "string" && x && x !== key), mi = pk.indexOf("moon");
+    const want = mi >= 0 ? pk.slice(0, mi + 1).concat([key], pk.slice(mi + 1)) : ["moon", key].concat(pk);
+    if (JSON.stringify(want) !== JSON.stringify(t.picks || [])) { t.picks = want; n++; }
+    result.teach = want.join(" → ");
+    const r = rails.find((x) => x.k === "new");
+    if (r && r.mode && r.mode !== "auto" && Array.isArray(r.picks) && r.picks[0] !== ID && (r.hide || []).indexOf(ID) < 0) { r.picks = [ID].concat(r.picks.filter((x) => x !== ID)); n++; result.fresh = "새로 올라온 맨 앞 (고정 순서)"; }
+    else result.fresh = r && r.mode && r.mode !== "auto" ? "이미 맨 앞 (그대로)" : "자동 순서 · 가장 최근이라 맨 앞";
+    v.homeRails = rails;
+    if (Array.isArray(v.insOff) && v.insOff.indexOf(key) >= 0) { v.insOff = v.insOff.filter((x) => x !== key); n++; result.insOff = "숨김 목록에서 뺌"; }
+  }
+  if (n) writes.meta = Object.assign({}, meta, { vod: v });
+  const cat = get("vcat"), P_KEYS = ["id", "title", "type", "status", "price", "sale", "saleEnd", "plans", "accessDays", "eventAt", "eventMin", "seats", "next", "ebPrice", "ebDays", "coach", "tea", "dg", "iid", "share", "shipFee", "stock"];
+  if (isObj(cat) && Array.isArray(cat.products) && !cat.products.some((x) => isObj(x) && x.id === ID) && p.title === LC.LIVE_CLASS.title) {
+    const row = {}; P_KEYS.forEach((k) => { if (p[k] !== undefined) row[k] = clone(p[k]); }); row.dg = false;
+    writes.vcat = Object.assign({}, cat, { products: cat.products.concat([row]) }); result.vcat = "결제 가격표에 추가";
+  } else result.vcat = isObj(cat) ? "이미 있음 (그대로)" : "가격표 없음";
+  if (!Object.keys(writes).length) return { writes: {}, result: Object.assign({ skipped: "바꿀 것 없음" }, result) };
+  return { writes, result };
+}
+
 const OPS = [
   { id: "2026-10-08-docs-guide-6", note: "문대표 서류 준비 가이드를 6단계로", run: docsGuideSix },
   { id: "2026-10-08-motivation-videos", note: "문대표 동기부여 채널에 유튜브 영상 6개", run: motivationVideos },
@@ -2106,6 +2149,7 @@ const OPS = [
   { id: "2026-11-30-bual-blog", note: "부알남 클래스(v4) → ‘부알남의 블로그 수익화 입문’: 상세 문구 · 커리큘럼 43강(영상은 강사센터에서) · 자주 묻는 질문 · 수강권 6개월 590,000원 · 12개월 790,000원 · 결제 가격표 · 무료 LIVE(fl-logic) 주제 · 두잉고 강의 분야(비어 있을 때)", run: bualBlog },
   { id: "2026-11-30-hero-art-3d", note: "첫 화면 배너 3D 꾸밈: 강사 모집 배너 → 어두운 무대 + 3D 크롬 DOOGO CLASS 로고(강사 모집) · 갓농부 귤 · 시바쌤 택배 · 유나 AI 굿즈 3D 그림 (마스터가 이미 정한 배너는 그대로)", run: heroArt3d },
   { id: "2026-12-01-farmer-ebook-off", note: "갓농부 전자책 『농산물 상세페이지 문장 템플릿 100』(v11) 판매 중지 · 숨김: 스토어 판매 상태 hidden + 결제 가격표 막기 (지우지 않음 · 이미 산 회원은 그대로 내려받기 · 갓농부 전자책일 때만 · 이미 숨김이면 그대로)", run: farmerEbookOff },
+  { id: "2026-12-01-live-commerce", note: "새 강사(라이브 커머스 · 이름은 Vercel 환경 변수 DC_LC_CREATOR) · 새 클래스 v15 ‘생초보도 가능한 라이브 커머스 수익화’(수강권 6개월 690,000 · 12개월 990,000 · 코칭권 5회 150,000 · NEW · 쇼핑몰 · 커머스) · 강사진 문대표 바로 오른쪽 · 새로 올라온 맨 앞 · 결제 가격표", run: liveCommerce, when: () => !!require("./livecls").lcName() },
 ];
 
-module.exports = { OPS, farmerEbookOff, heroArt3d, HERO_ART_BY, farmer2eok, FARM_RE, bestShiba, bualBlog, BUAL_KEYS, shibaCopy, SSAM_COPY, shibaSsam, SHIBA_RE, sellerToShiba, SHIBA, moonDesignChannel, MOON_DESIGN_CH, moonPtInqClear, progRestore, progDiag, progDiag2, storePopOn, storeHomeOrder, STORE_PINS, choiHomeOff, choiStoreOff, choiStoreOn,moonSeniorCats, moonSeniorDropBb, SENIOR_CATS, launchOrdersClean, TEST_NOS, moonLibItems, moonLibFiles, LIB_FILES, pgFee75, partnersTabLinks, familyDemo, bookCoupon, moon3W5Online, MOON3_W5, moonBookFinal, BOOK_OLD_TXT, moonW2Title3, demoResetNow, moonW2Benchmark, W2B_DESC, W2B_FILE, moonAciPartners, MOON_ACI_CH, MOON_PARTNERS_1109, menuOrder, menuSeq, moon3CurMain, v2Teaser, V2_TEASER, liveLectures, MOON3_LEC, moonCalV2, moonCohortDates, launchTestClean, demoPartnerClear, demoInqClear, moonCoachesLive, plans612, demoStaffStop, mediaDoogomd, mediaDoogomdChannel, storeChoiToYuna, fullProgress, docsGuideSix, motivationVideos, moonDemoAccounts, moonProfile, billingVatIncluded, menuNamesV15, logicToBualnam, foodQuickLinkDesc, farmerToGodFarmer, vodDemoMember, hanaSecondCourse, moonBook, storeBank, STORE_BANK, launchReset, moon4th, moonApplyLink, MOON_APPLY, moonFree1117, MOON_FREE, moonFreeMission, MOON_MISSION };
+module.exports = { OPS, liveCommerce, farmerEbookOff, heroArt3d, HERO_ART_BY, farmer2eok, FARM_RE, bestShiba, bualBlog, BUAL_KEYS, shibaCopy, SSAM_COPY, shibaSsam, SHIBA_RE, sellerToShiba, SHIBA, moonDesignChannel, MOON_DESIGN_CH, moonPtInqClear, progRestore, progDiag, progDiag2, storePopOn, storeHomeOrder, STORE_PINS, choiHomeOff, choiStoreOff, choiStoreOn,moonSeniorCats, moonSeniorDropBb, SENIOR_CATS, launchOrdersClean, TEST_NOS, moonLibItems, moonLibFiles, LIB_FILES, pgFee75, partnersTabLinks, familyDemo, bookCoupon, moon3W5Online, MOON3_W5, moonBookFinal, BOOK_OLD_TXT, moonW2Title3, demoResetNow, moonW2Benchmark, W2B_DESC, W2B_FILE, moonAciPartners, MOON_ACI_CH, MOON_PARTNERS_1109, menuOrder, menuSeq, moon3CurMain, v2Teaser, V2_TEASER, liveLectures, MOON3_LEC, moonCalV2, moonCohortDates, launchTestClean, demoPartnerClear, demoInqClear, moonCoachesLive, plans612, demoStaffStop, mediaDoogomd, mediaDoogomdChannel, storeChoiToYuna, fullProgress, docsGuideSix, motivationVideos, moonDemoAccounts, moonProfile, billingVatIncluded, menuNamesV15, logicToBualnam, foodQuickLinkDesc, farmerToGodFarmer, vodDemoMember, hanaSecondCourse, moonBook, storeBank, STORE_BANK, launchReset, moon4th, moonApplyLink, MOON_APPLY, moonFree1117, MOON_FREE, moonFreeMission, MOON_MISSION };
