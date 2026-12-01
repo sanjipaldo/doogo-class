@@ -84,7 +84,7 @@ const RF = require("../../shared/refund");
 const rfSet = (cat) => RF.rfSet(cat && cat.settings);
 
 /* ---------------- 결제 금액 (서버가 정함) ---------------- */
-/** req: { pid, kind, plan, coach, mcid, points, expect } → { ok, items[], total, orderName } | { ok:false, message } */
+/** req: { pid, kind, plan, coach, mcid, points, expect } → { ok, items[], total, off(이 상품에서 받지 않는 결제수단), orderName } | { ok:false, message } */
 async function quote(m, req, orders) {
   const cat = await catalog();
   if (!cat) return { ok: false, message: "판매 정보가 아직 서버에 없어요. 운영팀에 알려 주세요." };
@@ -137,7 +137,7 @@ async function quote(m, req, orders) {
   const items = [Object.assign({ kind, pid: p.id, title: p.title, list, sale: pr, amount: pr + fee - cp - ptMain, days, couponOff: cp || 0, mcid: mc ? mc.id : "", pointOff: ptMain || 0, iid: p.iid || "", share: p.share }, rb ? { rebuy: rb } : {}, book ? { qty, unit: X.priceOf(p), shipFee: fee, ship: Object.assign(ship, { st: "ready" }) } : {})];
   if (coach) items.push({ kind: "coach", pid: p.id, title: p.title, list: coach, sale: coach, amount: coach - ptC, days: null, couponOff: 0, mcid: "", pointOff: ptC || 0, coach: { n: c.n, days: c.days, price: c.price, used: 0 }, iid: p.iid || "" });
   if (kind === "coach" && c) items[0].coach = { n: c.n, days: c.days, price: c.price, used: 0 };
-  return { ok: true, items, total, points: pt, orderName: (p.title.length > 40 ? p.title.slice(0, 40) + "…" : p.title) + (book && qty > 1 ? " " + qty + "권" : "") + (days && kind === "course" ? " · " + planLabel(days) + " 수강권" + (rb ? " (재수강 " + rb.pct + "%)" : "") : "") + (coach ? " + 1:1 코칭권" : "") };
+  return { ok: true, items, total, points: pt, off: X.payOff(p), orderName: (p.title.length > 40 ? p.title.slice(0, 40) + "…" : p.title) + (book && qty > 1 ? " " + qty + "권" : "") + (days && kind === "course" ? " · " + planLabel(days) + " 수강권" + (rb ? " (재수강 " + rb.pct + "%)" : "") : "") + (coach ? " + 1:1 코칭권" : "") };
 }
 /** 배송지 (받는 분 · 휴대폰 · 우편번호 · 주소 · 상세 주소 · 배송 요청) → 깨끗한 값 | null */
 function shipAddr(x) {

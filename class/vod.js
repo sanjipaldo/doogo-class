@@ -1311,12 +1311,14 @@
   function payOpts(p) {
     // 종이책(배송 상품)을 퀵계좌이체로 받으려면 구매안전서비스(에스크로)가 있어야 해요 — 서버 TOSS_ESCROW 가 켜져 있을 때만(toss.escrow) 열어요 (서버 prepare 도 같게)
     const T = SRV() ? CFG && CFG.toss : null, ship = !!(p && isBook(p)) && !(T && T.escrow);
-    const ms = SRV() ? (T && T.methods) || [] : PAY_ALL, ks = PAY_ORD.filter((k) => ms.indexOf(k) >= 0 && !(ship && k === "transfer"));
+    // 상품 종류별로 끈 결제수단 (마스터 ‘결제수단’ 설정 · 기본: VOD 강의는 가상계좌 빼기 · 2026-12-01) — 상품을 안 주면(마스터 안내) 빼지 않아요 · 서버 prepare 도 같게
+    const off = p ? PRC().payOff(p) : [], no = (k) => (ship && k === "transfer") || off.indexOf(k) >= 0;
+    const ms = SRV() ? (T && T.methods) || [] : PAY_ALL, ks = PAY_ORD.filter((k) => ms.indexOf(k) >= 0 && !no(k));
     const lab = (k, easy) => (k === "card" && easy ? ["card", "", "카드/간편결제"] : PAY_OPT[k]);
     const easy = ks.indexOf("toss") >= 0 || ks.indexOf("naver") >= 0 || ks.indexOf("kakao") >= 0, o = ks.map((k) => lab(k, easy));
     const bankO = bankOpen() ? [SRV() && !bankInfo().real ? ["bank", "", "무통장 입금", "준비 중"] : ["bank", "", "무통장 입금"]] : [];
-    const soon = SRV() && o.length ? PAY_SOON.filter((k) => ks.indexOf(k) < 0).map((k) => PAY_OPT[k].concat("준비 중")) : [];
-    return (o.length ? o.concat(soon) : PAY_ALL.filter((k) => !(ship && k === "transfer")).map((k) => lab(k, true).concat("결제 준비 중"))).concat(bankO);
+    const soon = SRV() && o.length ? PAY_SOON.filter((k) => ks.indexOf(k) < 0 && off.indexOf(k) < 0).map((k) => PAY_OPT[k].concat("준비 중")) : [];
+    return (o.length ? o.concat(soon) : PAY_ALL.filter((k) => !no(k)).map((k) => lab(k, true).concat("결제 준비 중"))).concat(bankO);
   }
   /** 무통장 입금은 받지 않아요 (2026-11-15 대표님 요청 — 마스터 설정 ‘무통장 입금 받기’도 없앴어요 · 예전 ‘자동’도 이제 닫힘)
    *  settings.bankMode === "on" 일 때만 열려요(화면에 켜는 곳은 없어요 · 서버 api/_lib/bank.js openOf 와 같은 규칙) · 이미 들어온 무통장 주문(입금 대기 · 환불 송금)은 그대로 처리돼요 */
@@ -2957,13 +2959,15 @@
    *    서버가 자기가 계산해 둔 금액과 같은지 보고 토스에 승인을 요청해요 (api/_lib/toss.js).
    *  - 카카오: 서버에 키가 있으면 ‘카카오로 1초 만에’가 진짜 카카오 동의 화면으로 가요.
    * 서버가 없거나(시안 · 미리보기) 키가 없으면 지금처럼 체험 화면으로 동작해요. */
-  let CFG = null, cfgP = null;
+  let CFG = null, cfgP = null, cfgDone = false;
   const remoteOn = () => !!(DB.remote && DB.remote.on);
   function loadCfg() {
     if (!remoteOn()) return Promise.resolve(null);
-    if (!cfgP) cfgP = fetch("/api/vod-config", { credentials: "same-origin" }).then((r) => (r.ok ? r.json() : null)).then((j) => { CFG = j && j.cfg ? j.cfg : null; return CFG; }, () => null);
+    if (!cfgP) cfgP = fetch("/api/vod-config", { credentials: "same-origin" }).then((r) => (r.ok ? r.json() : null)).then((j) => { CFG = j && j.cfg ? j.cfg : null; cfgDone = true; return CFG; }, () => { cfgDone = true; return null; });
     return cfgP;
   }
+  /** 서버 설정(vod-config)을 받았는지 — 마스터 ‘결제수단’ 표가 받기 전엔 ‘불러오는 중’으로 (받기 전 값으로 ‘미개통’이라 보이지 않게) */
+  const cfgReady = () => !remoteOn() || cfgDone;
   const payServer = () => !!(remoteOn() && CFG && CFG.toss && CFG.toss.ck);
   const kakaoServer = () => !!(remoteOn() && CFG && CFG.kakao);
   const tsKey = () => (remoteOn() && CFG && CFG.turnstile) || "";
@@ -2977,7 +2981,7 @@
   let catT = null, catLast = "";
   function catalogSnap() {
     const v = V(), s = v.settings || {};
-    return { products: v.products.map((p) => Object.assign(pickK(p, CAT_P), { dg: dgOpen(p) }, insShown(p) ? {} : { status: "hidden" })), coupons: (v.coupons || []).map((c) => pickK(c, CAT_C)), settings: pickK(s, ["coach", "tea", "extendPct", "refund", "rebuy"]), biz: v.biz || {} };
+    return { products: v.products.map((p) => Object.assign(pickK(p, CAT_P), { dg: dgOpen(p) }, insShown(p) ? {} : { status: "hidden" })), coupons: (v.coupons || []).map((c) => pickK(c, CAT_C)), settings: pickK(s, ["coach", "tea", "extendPct", "refund", "rebuy", "payOff"]), biz: v.biz || {} };
   }
   function catSoon() {
     const a = DB.session && DB.session.admin(); if (!remoteOn() || !a || a.role !== "master") return;
@@ -3108,7 +3112,7 @@
     (scope || document).querySelectorAll("[data-ts]:not([data-ts-on])").forEach((el) => { el.dataset.tsOn = "1"; loadJs("https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit").then(() => { if (window.turnstile) el.dataset.tsId = window.turnstile.render(el, { sitekey: k, size: "flexible" }); }, () => {}); });
   }
   const tsToken = (f) => { const el = f && f.querySelector("[data-ts]"); return el && window.turnstile && el.dataset.tsId != null ? window.turnstile.getResponse(el.dataset.tsId) || "" : ""; };
-  Object.assign(window.VOD, { loadCfg, payServer, kakaoServer, payApi, authApi, upsertMember, catalogSnap, catSoon, srvTrack, bankAuto, bankOf, tkey, phOf, insOff, insShown, dgLineup });
+  Object.assign(window.VOD, { loadCfg, cfgReady, payServer, kakaoServer, payApi, authApi, upsertMember, catalogSnap, catSoon, srvTrack, bankAuto, bankOf, tkey, phOf, insOff, insShown, dgLineup });
   /* ---------- 카카오로 1초 가입 (시안) ----------
    * 실제 서비스: 카카오싱크 동의 화면(카카오가 띄움) → 인가 코드 → 서버에서 토큰 · 사용자 정보 → 회원 DB에 via:"kakao" · 카카오 회원번호로 저장
    * 시안: 같은 동의 항목을 보여 주고, 체험용 카카오 계정으로 가입 · 로그인해요 (이 브라우저에 기억 → 다음부터는 바로 로그인) */
@@ -4991,7 +4995,7 @@
     // 로그인 · 가입 · 두잉고 강의실 고르기 (4-4)
     authReady, doAuth, doDgLogin, kakaoStart, dgList, dgCard,
     // 주문 · 결제 (4-4)
-    psel: (id) => PSEL[id] || {}, coCalc, coPaint, couponsFor, payOpts, payFirst, paySub, payNote, PAY_BD, VD_TABS, bankOpen, bankBox, shipBox, planRow, doPay,
+    psel: (id) => PSEL[id] || {}, coCalc, coPaint, couponsFor, payOpts, payFirst, payOffSet: () => PRC().payOffSet(), PAY_OPT, PAY_ORD, paySub, payNote, PAY_BD, VD_TABS, bankOpen, bankBox, shipBox, planRow, doPay,
     // VOD 강의실 · 전자책 · 입장 안내 (4-4)
     logStudy, eventTime, cdTxt, vimeoSrc,
     // 스토어 공개 화면

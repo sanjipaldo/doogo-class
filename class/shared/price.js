@@ -24,6 +24,11 @@
   /** 재수강 할인가: 판매가 × (100 − %) — 100원 아래는 버려요 */
   const rbPrice = (sale, pct) => Math.floor(sale * (100 - pct) / 100 / 100) * 100;
   const typeOf = (p) => (p && TYPES[p.type] ? p.type : "vod");
+  /** 결제수단 키 (화면 순서) — 상품 종류별로 끌 수 있는 것 (서버 TOSS_METHODS 와 같은 이름 · 결제창형 tp 는 토스 창에서 골라서 여기서 못 꺼요) */
+  const PAY_KEYS = ["transfer", "toss", "naver", "kakao", "card", "vbank"];
+  /** 상품 종류별로 받지 않는 결제수단 기본값 (2026-12-01 대표님 요청 · 토스: 서비스 기간이 6개월을 넘는 상품은 가상계좌 불가)
+   *  VOD 강의는 가상계좌를 빼요 — 전자책 · 종이책 · LIVE · 오프라인은 모두 받아요. 마스터 설정(settings.payOff)이 있으면 그게 먼저 */
+  const PAY_OFF_DEF = { vod: ["vbank"], ebook: [], book: [], live: [], offline: [] };
   const isEvent = (p) => typeOf(p) === "live" || typeOf(p) === "offline";
   const isBook = (p) => typeOf(p) === "book";
   /** 무료 LIVE(0원 LIVE · 설명회) */
@@ -84,6 +89,14 @@
       return { min: Number(t.min) || Number(d.min) || 60, price: t.price != null && t.price !== "" ? Number(t.price) : Number(d.price) || 99000, mode: "online" };
     }
     const extendPct = () => { const n = Number(S().extendPct); return n > 0 && n <= 100 ? n : 50; };
+    /** 상품 종류별 결제수단 끄기 { vod: ["vbank"], ebook: [], … } — 마스터 ‘VOD 전시 · 쿠폰 · 설정 › 결제수단’ (비우면 PAY_OFF_DEF) */
+    function payOffSet() {
+      const o = S().payOff, r = {};
+      Object.keys(TYPES).forEach((t) => { const a = o && typeof o === "object" && Array.isArray(o[t]) ? o[t] : PAY_OFF_DEF[t] || []; r[t] = PAY_KEYS.filter((k) => a.indexOf(k) >= 0); });
+      return r;
+    }
+    /** 이 상품에서 받지 않는 결제수단 (화면 결제 목록 · 서버 prepare 가 같이 써요) */
+    const payOff = (p) => payOffSet()[typeOf(p)] || [];
     /** 예전 1년 연장권 가격 (이제 팔지 않아요 — 예전 주문 계산용) */
     function extendOf(p) { const y = y365(p) || defPlan(p); return y ? { d: 365, sale: r1k(y.sale * extendPct() / 100), list: y.sale } : null; }
     /** 재수강 할인 설정 { on, pct } — 마스터 설정 settings.rebuy, 비우면 켜짐 · 40% */
@@ -109,7 +122,7 @@
       const v = Math.min(amount, c.kind === "pct" && c.max ? Math.min(off, c.max) : off);
       return isBook(p) ? Math.min(v, bookCap(p, amount)) : v;
     }
-    return { bizOn, evEnd, funnelOf, funnelTo, basePrice, ebOf, priceOf, plansOf, defPlan, planOf, y365, coachOf, teaOf, extendPct, extendOf, rebuySet, rebuyPct, shipOf, couponOff, bookCap };
+    return { bizOn, evEnd, funnelOf, funnelTo, basePrice, ebOf, priceOf, plansOf, defPlan, planOf, y365, coachOf, teaOf, extendPct, extendOf, rebuySet, rebuyPct, shipOf, couponOff, bookCap, payOffSet, payOff };
   }
   /* 다짐 쿠폰 (2026-11-08): 클래스 상세 ‘나의 다짐 한마디’를 20자 이상 남기면 그 강의에만 쓰는 5,000원 할인 쿠폰
    *  · 서버가 클래스마다 한 번 회원 쿠폰으로 넣어요 (api/_lib/vodaccess.js after) — { cid: "cp-pledge", pid, value, exp … }
@@ -124,5 +137,5 @@
   const pledgeDef = (mc) => ({ id: PLEDGE.id, name: "다짐 쿠폰", kind: "amt", value: Number(mc && mc.value) || PLEDGE.value, pid: String((mc && mc.pid) || ""), pledge: true, on: true });
   /** 이 강의가 다짐 쿠폰을 주는 강의인지 (판매 중 · 유료 · 종이책 아님) */
   const pledgeable = (p) => !!p && p.status === "on" && !isBook(p) && (Number(p.sale != null && p.sale !== "" ? p.sale : p.price) || 0) > 0;
-  return { make, TYPES, BIZ_DEF, PLAN_DAYS, PLAN_OLD, r1k, perMonth, rbPrice, typeOf, isEvent, isBook, isFreeEv, KST, PLEDGE, BOOK_CP, pledgeLen, pledgeDef, pledgeable };
+  return { make, TYPES, PAY_KEYS, PAY_OFF_DEF, BIZ_DEF, PLAN_DAYS, PLAN_OLD, r1k, perMonth, rbPrice, typeOf, isEvent, isBook, isFreeEv, KST, PLEDGE, BOOK_CP, pledgeLen, pledgeDef, pledgeable };
 });

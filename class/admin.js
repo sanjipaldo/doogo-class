@@ -5223,6 +5223,37 @@
       '<p class="a-muted p-small">무료 LIVE와 유료 강의는 따로 만들고 하나로 이어요. LIVE가 끝나면 무료 LIVE 카드는 자동으로 빠지고, 이어지는 유료 강의가 얼리버드 가격 · 마감 시계와 함께 홈 ‘얼리버드 할인중’에 떠요. 꺼 둔 동안에는 스토어가 지금 그대로예요.</p>' + flow +
       (rows ? '<div class="a-table-wrap"><table class="a-table vda-fun-t"><thead><tr><th>무료 LIVE</th><th>신청</th><th>이어지는 유료 강의</th><th>상태</th><th>얼리버드 결제</th><th class="right">관리</th></tr></thead><tbody>' + rows + "</tbody></table></div>" : '<p class="a-muted">아직 무료 LIVE가 없어요. ‘무료 LIVE 만들기’를 눌러 시작해 보세요.</p>') + "</section>";
   }
+  /* 결제수단 · 상품 종류별 (2026-12-01 대표님 요청 · 토스: 서비스 기간이 6개월을 넘는 상품은 가상계좌 불가)
+   *  체크한 결제수단만 그 종류 상품의 결제 화면에 보여요 (settings.payOff = 끈 것 목록 · 비우면 VOD 가상계좌만 꺼짐)
+   *  서버 결제 준비(vod-pay prepare)도 같은 규칙으로 막아요 (shared/price.js payOff) · 예전 화면 · React 화면(MasterStore.jsx)이 이 HTML 을 같이 써요 */
+  const PAYM_T = [["vod", "VOD 강의", "수강권 · 코칭권 · TEA TIME"], ["ebook", "전자책", ""], ["book", "종이책", "배송"], ["live", "LIVE 강의", ""], ["offline", "오프라인 강의", ""]];
+  const PAYM_NM = { transfer: "퀵계좌이체", toss: "토스페이", naver: "네이버페이", kakao: "카카오페이", card: "카드/간편결제", vbank: "가상계좌" };
+  let paymCfgAsk = false;
+  function vdPayCard() {
+    const X = VX(), set = X.payOffSet ? X.payOffSet() : {}, keys = Object.keys(PAYM_NM), all = X.payOpts ? X.payOpts() : [];
+    // 서버 설정(열린 결제수단 TOSS_METHODS)을 아직 못 받았으면 받고 나서 다시 그려요 — 그 전엔 ‘불러오는 중’ (‘미개통’으로 잘못 보이지 않게)
+    const wait = !!(X.cfgReady && !X.cfgReady());
+    if (wait && X.loadCfg && !paymCfgAsk) { paymCfgAsk = true; X.loadCfg().then(() => { if (document.querySelector(".vda-paym") && !modalRoot.innerHTML) render(); }); } // 열린 창은 닫지 않게
+    const open = all.filter((z) => !z[3]).map((z) => z[0]), tp = open.indexOf("tp") >= 0;
+    const now = (t) => { if (wait) return '<span class="a-muted">결제 서버 설정을 불러오는 중…</span>'; const l = X.payOpts({ type: t }).filter((z) => !z[3]).map((z) => z[2]); return l.length ? esc(l.join(" · ")) : '<b class="vda-paym-none">' + icon("alert", "xs") + " 결제할 수단이 없어요</b>"; };
+    return '<section class="a-card vda-paym"><div class="a-card-head"><h2>' + icon("creditCard", "sm") + " 결제수단 · 상품 종류별</h2><span class=\"a-muted\">체크한 결제수단만 그 종류 상품의 결제 화면에 보여요 · 서버도 같은 규칙으로 막아요</span></div>" +
+      '<form id="vda-paym-form" class="a-form" novalidate><div class="a-table-wrap"><table class="a-table vda-paym-t"><thead><tr><th>상품 종류</th>' +
+      keys.map((k) => '<th class="center">' + esc(PAYM_NM[k]) + (tp || wait ? "" : open.indexOf(k) >= 0 ? '<small class="vda-paym-st on">열림</small>' : '<small class="vda-paym-st">토스 미개통</small>') + "</th>").join("") + "<th>지금 결제 화면</th></tr></thead><tbody>" +
+      PAYM_T.map((t) => '<tr><th scope="row"><b>' + t[1] + "</b>" + (t[2] ? "<small>" + t[2] + "</small>" : "") + "</th>" +
+        keys.map((k) => '<td class="center"><label class="vda-paym-c"><input type="checkbox" name="pm-' + t[0] + "-" + k + '"' + ((set[t[0]] || []).indexOf(k) >= 0 ? "" : " checked") + ' aria-label="' + esc(t[1] + " " + PAYM_NM[k]) + '"></label></td>').join("") +
+        '<td class="vda-paym-now">' + now(t[0]) + "</td></tr>").join("") + "</tbody></table></div>" +
+      '<p class="a-muted p-small">' + icon("alert", "xs") + " 가상계좌: 토스페이먼츠 기준 서비스(수강) 기간이 6개월을 넘는 상품은 가상계좌를 받을 수 없어요 — 그래서 VOD 강의는 기본으로 꺼 두었어요. ‘토스 미개통’ 수단은 체크해 둬도 토스 승인 뒤 Vercel 환경 변수 TOSS_METHODS 에 넣어야 열려요. 종이책 퀵계좌이체는 구매안전서비스(에스크로)가 켜져야 보여요." + (tp ? " 지금은 결제창형 키라 결제수단을 토스 창 안에서 골라요 — 이 표는 결제창(구버전) 키에서만 적용돼요." : "") + "</p>" +
+      '<div class="a-form-actions"><button class="a-btn a-btn-primary" type="submit">결제수단 저장</button></div></form></section>';
+  }
+  function saveVodPayM(f) {
+    const X = VX(), keys = Object.keys(PAYM_NM), open = X.cfgReady && !X.cfgReady() ? [] : (X.payOpts ? X.payOpts() : []).filter((z) => !z[3]).map((z) => z[0]), off = {};
+    PAYM_T.forEach((t) => { off[t[0]] = keys.filter((k) => !(f["pm-" + t[0] + "-" + k] && f["pm-" + t[0] + "-" + k].checked)); });
+    // 지금 열린 결제수단을 한 종류에서 모두 끄면 그 상품은 결제할 수 없어요 — 하나는 남겨 두게 해요 (결제창형 tp 는 이 표와 상관없어요)
+    const dead = open.indexOf("tp") < 0 && open.some((k) => keys.indexOf(k) >= 0) ? PAYM_T.filter((t) => !open.some((k) => keys.indexOf(k) >= 0 && off[t[0]].indexOf(k) < 0)) : [];
+    if (dead.length) { toast(dead[0][1] + "에 지금 열린 결제수단을 하나는 남겨 주세요.", "warn"); return; }
+    VD().settings.payOff = off;
+    commit("결제수단 설정을 저장했어요.");
+  }
   /* 스토어 팝업 (2026-11-24 · 와디즈 메인 팝업처럼) — 켜면 스토어에 처음 들어온 사람에게 한 번 떠요 (닫기 = 이번 방문 · ‘오늘 그만 보기’ = 오늘 하루)
    *  · 예전 화면 · React 화면(ui/center/MasterStore.jsx 가 이 HTML 을 그대로 써요)이 같아요 */
   function vdPopCard(v) {
@@ -5332,7 +5363,7 @@
           '<div class="a-form-row"><div class="a-field"><label for="vda-cn">1:1 코칭권 횟수</label><input class="a-input" id="vda-cn" name="coachN" type="number" min="1" max="50" value="' + esc((s.coach || {}).n || 5) + '"></div><div class="a-field"><label for="vda-cd">코칭권 사용 기간 (일)</label><input class="a-input" id="vda-cd" name="coachDays" type="number" min="7" max="730" value="' + esc((s.coach || {}).days || 180) + '"></div><div class="a-field"><label for="vda-cp">코칭권 가격 (원)</label><input class="a-input" id="vda-cp" name="coachPrice" type="number" min="0" step="1000" value="' + esc((s.coach || {}).price || 150000) + '"></div></div>' +
           '<div class="a-form-row"><div class="a-field"><label for="vda-tm">TEA TIME 시간 (분)</label><input class="a-input" id="vda-tm" name="teaMin" type="number" min="15" max="240" step="15" value="' + esc((s.tea || {}).min || 60) + '"></div><div class="a-field"><label for="vda-tp">TEA TIME 가격 (원)</label><input class="a-input" id="vda-tp" name="teaPrice" type="number" min="0" step="1000" value="' + esc((s.tea || {}).price || 99000) + '"></div></div>' +
           '<p class="a-muted p-small">' + icon("alert", "xs") + (vdSrv() ? " 무통장 입금은 계좌를 넣고 저장하면 결제 화면에 열려요 (비우면 기수 입금 계좌) · ‘자동’이면 토스페이먼츠 라이브 키가 들어가는 순간 닫혀요(가상계좌가 대신). 카드 · 간편결제 · 계좌이체 · 가상계좌는 토스페이먼츠 심사가 끝나고 키를 넣으면 열려요." : " 시안이라 카드 · 간편결제는 바로 ‘결제 완료’로 기록돼요. 정식 오픈 때 PG(토스페이먼츠 등)를 연결하면 실제 결제 · 자동 환불이 돼요.") + "</p>" +
-          '<div class="a-form-actions"><button class="a-btn a-btn-primary" type="submit">설정 저장</button></div></form></section></div>' + vdHelpCard();
+          '<div class="a-form-actions"><button class="a-btn a-btn-primary" type="submit">설정 저장</button></div></form></section></div>' + vdPayCard() + vdHelpCard();
   }
   /* 고객센터 FAQ · 공지: 스토어 마이페이지 › 고객센터에 보여요 (FAQ를 처음 고치면 기본 FAQ를 복사해서 시작해요) */
   const HELP_CATS = ["수강", "결제 · 환불", "LIVE", "쿠폰 · 포인트", "계정", "기타"];
@@ -7415,7 +7446,7 @@
         (refd.length ? '<div class="a-table-wrap"><table class="a-table"><thead><tr><th>환불일</th><th>회원</th><th>클래스</th><th class="right">결제 · 환불</th><th>방식</th><th>결제 취소 · 송금</th><th>강사 정산 반영</th><th>사유 · 처리</th></tr></thead><tbody>' + refd.slice(0, 50).map((o) => { const k = RF_KIND[rfKindOf(o)], st0 = vdRfSettle(o); return '<tr><td class="vda-nw">' + esc(o.refundedAt ? DB.date.toStr(new Date(o.refundedAt)) : "-") + '</td><td class="vda-nw"><a class="a-link" href="#/center/master/vod-crm/' + esc(o.mid) + '">' + esc(nm(o)) + "</a></td><td>" + esc(o.title) + '<small class="a-memo num">' + esc(o.no) + '</small></td><td class="right num">' + won(o.amount) + '<small class="a-memo"><b>' + won(o.refundAmount != null ? o.refundAmount : o.amount) + " 환불</b></small></td><td>" + pill(k[0], k[1]) + "</td><td>" + rfPg(o) + "</td><td><small>" + esc(st0.t) + '</small><small class="a-memo">' + esc(vdKeyName(vdKey(o))) + " 정산 - " + won(st0.ins) + "</small></td><td>" + esc(o.refundWhy || "-") + '<small class="a-memo">' + esc(o.refundBy || "") + "</small></td></tr>"; }).join("") + "</tbody></table></div>" : emptyBox("refresh", "아직 환불 내역이 없어요.")) + "</section>" +
       '<section class="a-card crm-card rf-pg"><div class="a-card-head"><h2>결제(PG) 연결</h2>' + (pgOn ? pill("토스페이먼츠 연결됨", "ok") : pill("시안 · 연결 전", "warn")) + "</div>" +
         "<p>" + (pgOn ? "회원 바로 취소 · 마스터 환불을 누르면 토스페이먼츠로 결제가 자동 취소돼요 (가상계좌는 적은 환불 계좌로 · 영업일 2일). 부분 환불은 그 금액만큼만 취소해요." : "지금은 시안이라 환불 · 취소 기록만 남고 실제 결제는 취소되지 않아요. 정식 서버에 토스페이먼츠 키를 넣으면 같은 버튼이 결제를 자동으로 취소해요.") + "</p>" +
-        (pgOn && X.payOpts ? '<p class="a-muted p-small">결제 화면에 열린 결제수단: <b>' + esc(X.payOpts().filter((z) => !z[3]).map((z) => z[2]).join(" · ")) + "</b><br>토스 결제수단은 Vercel 환경 변수 TOSS_METHODS 로 바꿔요 (card,vbank,naver,kakao — 네이버페이 · 카카오페이는 토스페이먼츠에서 승인된 뒤에 넣어요 · 퀵계좌이체 · 무통장은 받지 않아요).</p>" : "") + "</section>";
+        (pgOn && X.payOpts ? '<p class="a-muted p-small">결제 화면에 열린 결제수단: <b>' + esc(X.payOpts().filter((z) => !z[3]).map((z) => z[2]).join(" · ")) + "</b><br>토스 결제수단은 Vercel 환경 변수 TOSS_METHODS 로 바꿔요 (card,vbank,naver,kakao — 네이버페이 · 카카오페이는 토스페이먼츠에서 승인된 뒤에 넣어요 · 퀵계좌이체 · 무통장은 받지 않아요). 상품 종류별로 뺄 결제수단(예: VOD 가상계좌)은 <a class=\"a-link\" href=\"#/center/master/vod-display\">VOD 전시 · 쿠폰 · 설정 › 결제수단</a>에서 정해요.</p>" : "") + "</section>";
   }
   function saveVodRfPolicy() {
     const f = document.getElementById("vda-rf-form"); if (!f) return;
@@ -9450,7 +9481,7 @@
       render(); toast("입금 계좌 · 부가세 설정을 저장했어요.");
       return;
     }
-    const forms = { "vda-shipbulk-form": saveShipBulk, "bo-no-form": saveBoNo, "fin-fee-form": saveFinFee, "vda-form": saveVodClass, "vu-form": saveVodUpd, "vda-ban-form": saveVodBanner, "vda-pop-form": saveVodPop, "vda-dgpop-form": saveDgPop,"q-edit-form": saveQEdit, "vda-tile-form": saveVodTiles, "vda-rails-form": saveVodRails, "vda-cat-form": saveVodCats, "vda-topic-form": saveVodTopics, "vda-set-form": saveVodSettings, "vp-copy-form": saveVpCopy, "vda-rate-form": saveVodRate, "vda-tax-form": saveVodTax, "vda-ad-form": saveVodAd, "vs-prof-form": saveVsProfile, "vda-ref-form": saveVodRefund, "vs-inv-form": saveVsInvoice, "vda-cp-form": saveVodCoupon, "vda-iq-form": saveVodAnswer, "aff-lead-form": saveAffLead, "an-form": saveAffNotice, "sla-form": saveSla, "ct-form": saveContract, "st-form": saveStaff, "aff-form": saveAff, "aff-set-form": saveAffSet, "aff-pw-form": saveAffPw, "aff-bank-form": saveAffBank, "bill-form": saveBillForm, "pay-form": saveBillStep, "inv-form": saveBillStep, "open-form": saveBillStep, "cur-form": saveCur, "a-login-form": doLogin, "student-form": saveStudent, "plan-form": savePlan, "coll-form": saveItem, "brand-form": saveBrand, "ins-form": saveIns, "ext-link-form": saveLinkExt, "vins-form": saveVodIns, "vins-edit-form": saveVinsEdit, "trk-apply-form": saveTrackApply, "menu-item-form": saveMenuItem, "page-form": savePage, "libnote-form": saveLibNote, "libcat-form": saveLibCat, "coach-form": saveCoach };
+    const forms = { "vda-shipbulk-form": saveShipBulk, "bo-no-form": saveBoNo, "fin-fee-form": saveFinFee, "vda-form": saveVodClass, "vu-form": saveVodUpd, "vda-ban-form": saveVodBanner, "vda-pop-form": saveVodPop, "vda-dgpop-form": saveDgPop,"q-edit-form": saveQEdit, "vda-tile-form": saveVodTiles, "vda-rails-form": saveVodRails, "vda-cat-form": saveVodCats, "vda-topic-form": saveVodTopics, "vda-set-form": saveVodSettings, "vda-paym-form": saveVodPayM, "vp-copy-form": saveVpCopy, "vda-rate-form": saveVodRate, "vda-tax-form": saveVodTax, "vda-ad-form": saveVodAd, "vs-prof-form": saveVsProfile, "vda-ref-form": saveVodRefund, "vs-inv-form": saveVsInvoice, "vda-cp-form": saveVodCoupon, "vda-iq-form": saveVodAnswer, "aff-lead-form": saveAffLead, "an-form": saveAffNotice, "sla-form": saveSla, "ct-form": saveContract, "st-form": saveStaff, "aff-form": saveAff, "aff-set-form": saveAffSet, "aff-pw-form": saveAffPw, "aff-bank-form": saveAffBank, "bill-form": saveBillForm, "pay-form": saveBillStep, "inv-form": saveBillStep, "open-form": saveBillStep, "cur-form": saveCur, "a-login-form": doLogin, "student-form": saveStudent, "plan-form": savePlan, "coll-form": saveItem, "brand-form": saveBrand, "ins-form": saveIns, "ext-link-form": saveLinkExt, "vins-form": saveVodIns, "vins-edit-form": saveVinsEdit, "trk-apply-form": saveTrackApply, "menu-item-form": saveMenuItem, "page-form": savePage, "libnote-form": saveLibNote, "libcat-form": saveLibCat, "coach-form": saveCoach };
     if (forms[f.id]) { e.preventDefault(); forms[f.id](f); return; }
     if (f.classList.contains("vda-price")) { e.preventDefault(); saveVodPrice(f); return; }
     if (f.classList.contains("a-q-form")) {
@@ -9592,7 +9623,7 @@
     labelTables, ktInit, vdurFill, notifyBills, notifyPartnerMsgs, notifyPartnerSide,
     // 대시보드
     counts, studentProgressRows, allSubmissions, annFor, billBanner, newCohortBtn, levelBoard, progressTable, weekStrip, libDashCard, resPills, libCatAdmin, accessChip, lvBadge, levelOfStudent, reviewPill, revWho, revWhoName, revBulkBtns, cohortName, VD_APP, coachMenusCard, coachCore, coachMore, homeOf, coachCourse, schedCal,
-    vdShareStrip, vodAddonTodo, vdStoreBtn, vdPopCard, dgOrderCard, qThreadHtml, Q_PH, Q_PH_CO, vdThumb, vbName, vdPaidIn, vdSum, vdInsAmt, won, VD, VX, mdDow, COHORT_CLS, STU,
+    vdShareStrip, vodAddonTodo, vdStoreBtn, vdPopCard, vdPayCard, dgOrderCard, qThreadHtml, Q_PH, Q_PH_CO, vdThumb, vbName, vdPaidIn, vdSum, vdInsAmt, won, VD, VX, mdDow, COHORT_CLS, STU,
     // 수강생 · 기수 · 과제 검수 · 1:1 요청 · 다음 기수 신청
     classText, planChips, billGuide, billCard,
     // 수강생 화면 콘텐츠 편집 (커리큘럼 · 과제 · 캘린더 · 공지 · FAQ · 가이드 · 체크리스트 · 상담 채널 …)

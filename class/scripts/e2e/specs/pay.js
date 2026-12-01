@@ -40,19 +40,20 @@ module.exports = {
       await L.open(page, base, "/vod/checkout/v8"); await page.waitForTimeout(500);
       const s0 = await st();
       shape[mode] = await L.domShape(page);
-      await run.check(s0.keys.join() === "transfer,toss,naver,kakao,card,vbank" && s0.names.join("|") === "퀵계좌이체|토스페이|네이버페이|카카오페이|카드/간편결제|가상계좌 입금" && s0.badges.length === 3 && /vd-pay-tsp/.test(s0.badges[0]) && s0.tsp === "pay-tosspay.png:1,pay-npay.png:1,pay-kakaopay.png:1" && /vd-pay-np/.test(s0.badges[1]) && /vd-pay-kp/.test(s0.badges[2]) && !s0.testNote,
-        "결제 수단(" + mode + "): 퀵계좌이체 · 토스페이 · 네이버페이 · 카카오페이(공식 그림 배지 · 로드됨 · 높이 20px 이하) · 네이버페이(N Pay) · 카카오페이(pay) · 카드/간편결제 · 가상계좌 입금 (탈잉 순서) — 무통장 없음", s0, page);
-      await run.check(s0.checked === "card" && s0.on.join() === "card" && /할부 개월 수는 다음 결제창에서/.test(s0.subs.find((x) => /^card:/.test(x)) || "") && /2일 안에 입금하면/.test(s0.subs.find((x) => /^vbank:/.test(x)) || "") && !s0.bankOn,
-        "처음엔 카드 + 바로 아래 할부 안내 · 가상계좌 안내는 접혀 있어요 (" + mode + ")", s0, page);
-      const sT = await pick("transfer"), sN = await pick("naver"), sV = await pick("vbank"), sC = await pick("card");
-      await run.check(sT.on.join() === "transfer" && /은행을 고르고 바로 이체/.test(sT.subs.find((x) => /^transfer:/.test(x)) || "") && sN.checked === "naver" && !sN.on.length && !sN.bankOn && sV.on.join() === "vbank" && !sV.bankOn && sC.on.join() === "card" && !sC.bankOn,
-        "고른 수단 아래 안내만 펼쳐져요 — 퀵계좌이체(은행 고르고 바로 이체) · 네이버페이(안내 없음) · 가상계좌(입금 기한 2일) · 다시 카드 (" + mode + ")", { sT, sN, sV, sC }, page);
+      await run.check(s0.keys.join() === "transfer,toss,naver,kakao,card" && s0.names.join("|") === "퀵계좌이체|토스페이|네이버페이|카카오페이|카드/간편결제" && s0.badges.length === 3 && /vd-pay-tsp/.test(s0.badges[0]) && s0.tsp === "pay-tosspay.png:1,pay-npay.png:1,pay-kakaopay.png:1" && /vd-pay-np/.test(s0.badges[1]) && /vd-pay-kp/.test(s0.badges[2]) && !s0.testNote,
+        "결제 수단(" + mode + "): 퀵계좌이체 · 토스페이 · 네이버페이 · 카카오페이(공식 그림 배지 · 로드됨 · 높이 20px 이하) · 네이버페이(N Pay) · 카카오페이(pay) · 카드/간편결제 (탈잉 순서) — 무통장 없음 · VOD 강의는 가상계좌 없음 (상품 종류별 결제수단 기본 · 2026-12-01)", s0, page);
+      await run.check(s0.checked === "card" && s0.on.join() === "card" && /할부 개월 수는 다음 결제창에서/.test(s0.subs.find((x) => /^card:/.test(x)) || "") && !s0.subs.some((x) => /^vbank:/.test(x)) && !s0.bankOn,
+        "처음엔 카드 + 바로 아래 할부 안내 (" + mode + ")", s0, page);
+      const sT = await pick("transfer"), sN = await pick("naver"), sC = await pick("card");
+      await run.check(sT.on.join() === "transfer" && /은행을 고르고 바로 이체/.test(sT.subs.find((x) => /^transfer:/.test(x)) || "") && sN.checked === "naver" && !sN.on.length && !sN.bankOn && sC.on.join() === "card" && !sC.bankOn,
+        "고른 수단 아래 안내만 펼쳐져요 — 퀵계좌이체(은행 고르고 바로 이체) · 네이버페이(안내 없음) · 다시 카드 (" + mode + ")", { sT, sN, sC }, page);
       // 종이책(배송 상품)은 퀵계좌이체가 빠져요 — 현금 결제엔 구매안전서비스가 필요해서 (서버도 409)
       const bid = await page.evaluate(() => { const X = window.VOD, b = X.listed().find((x) => X.isBook(x) && x.status === "on" && X.priceOf(x) > 0); return b ? b.id : ""; });
       if (bid) {
         await L.open(page, base, "/vod/checkout/" + bid); await page.waitForTimeout(500);
-        const sB = await st();
-        await run.check(sB.keys.join() === "toss,naver,kakao,card,vbank" && sB.checked === "card", "종이책 결제(" + mode + "): 퀵계좌이체 없이 토스페이 · 네이버페이 · 카카오페이 · 카드/간편결제 · 가상계좌", sB, page);
+        const sB = await st(), sV = await pick("vbank");
+        await run.check(sB.keys.join() === "toss,naver,kakao,card,vbank" && sB.checked === "card" && /2일 안에 입금하면/.test(sB.subs.find((x) => /^vbank:/.test(x)) || "") && sV.on.join() === "vbank" && !sV.bankOn,
+          "종이책 결제(" + mode + "): 퀵계좌이체 없이 토스페이 · 네이버페이 · 카카오페이 · 카드/간편결제 · 가상계좌 (가상계좌를 고르면 입금 기한 2일 안내)", { sB, sV }, page);
         await L.open(page, base, "/vod/checkout/v8"); await page.waitForTimeout(400);
       }
       if (process.env.E2E_PAY_SHOTS) {
@@ -63,7 +64,7 @@ module.exports = {
           await m.context().addCookies(await page.context().cookies(base));
           await L.open(m, base, "/vod/checkout/v8"); await m.waitForTimeout(500);
           await (await m.$("[data-co-pay]")).screenshot({ path: path.join(dir, "pay-all-m-card.png") });
-          await m.click(".vd-pay-opt:has(input[value=vbank])"); await m.waitForTimeout(200);
+          if (bid) { await L.open(m, base, "/vod/checkout/" + bid); await m.waitForTimeout(500); await m.click(".vd-pay-opt:has(input[value=vbank])"); await m.waitForTimeout(200); }
           await (await m.$("[data-co-pay]")).screenshot({ path: path.join(dir, "pay-all-m-vbank.png") });
           await m.context().close();
         }
@@ -71,6 +72,19 @@ module.exports = {
     }
     const d = L.shapeDiff(shape.off, shape.all);
     await run.check(!d, "결제 화면: 예전 화면 = React 화면 (결제 수단 목록 · 배지 · 안내까지 같은 모양)", d, page);
+    // 상품 종류별 결제수단 (2026-12-01): VOD 강의 가상계좌는 서버도 409 → 마스터가 ‘VOD 전시 · 쿠폰 · 설정 › 결제수단’에서 켜면 결제 화면에 생겨요
+    const vb0 = await page.evaluate(() => fetch("/api/vod-pay", { method: "POST", credentials: "same-origin", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ action: "prepare", pid: "v8", kind: "course", plan: 365, method: "vbank" }) }).then(async (r) => r.status + " " + ((await r.json()).message || "")));
+    const mp0 = await L.newPage(browser);
+    run.watch(mp0, "마스터 결제수단");
+    await FL.master(mp0, base, info);
+    await L.open(mp0, base, "/center/master/vod-display"); await mp0.waitForTimeout(800);
+    await mp0.check('input[name="pm-vod-vbank"]'); await mp0.click('#vda-paym-form button[type="submit"]'); await mp0.waitForTimeout(300);
+    const t0 = await L.toasts(mp0); await mp0.waitForTimeout(2600); // 서버 가격표 올리기 (저장 1.5초 뒤)
+    await mp0.context().close();
+    await L.open(page, base, "/vod/checkout/v8"); await page.waitForTimeout(500);
+    const sV8 = await st();
+    await run.check(/^409 이 상품은 가상계좌로 결제할 수 없어요/.test(vb0) && /결제수단 설정을 저장했어요/.test(t0) && sV8.keys.join() === "transfer,toss,naver,kakao,card,vbank",
+      "상품 종류별 결제수단: VOD 강의 가상계좌는 서버도 거절(409) → 마스터가 표에서 켜고 저장하면 VOD 결제 화면에 가상계좌 입금", { vb0, t0, keys: sV8.keys }, page);
     // 결제하기 → 가짜 토스 SDK 가 받은 값 (React 화면 · 예전 화면이 같은 결제 함수)
     const pay = async (k) => {
       await L.open(page, base, "/vod/checkout/v8"); await page.waitForTimeout(400);

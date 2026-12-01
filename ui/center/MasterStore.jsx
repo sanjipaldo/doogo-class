@@ -201,6 +201,8 @@ export function MasterVodDisplay({ n }) {
         <div className="a-form-row"><F id="vda-tm" label="TEA TIME 시간 (분)"><input className="a-input" id="vda-tm" name="teaMin" type="number" min="15" max="240" step="15" defaultValue={te.min || 60} /></F><F id="vda-tp" label="TEA TIME 가격 (원)"><input className="a-input" id="vda-tp" name="teaPrice" type="number" min="0" step="1000" defaultValue={te.price || 99000} /></F></div>
         <p className="a-muted p-small"><Icon n="alert" c="xs" />{A.vdSrv() ? " 무통장 입금은 계좌를 넣고 저장하면 결제 화면에 열려요 (비우면 기수 입금 계좌) · ‘자동’이면 토스페이먼츠 라이브 키가 들어가는 순간 닫혀요(가상계좌가 대신). 카드 · 간편결제 · 계좌이체 · 가상계좌는 토스페이먼츠 심사가 끝나고 키를 넣으면 열려요." : " 시안이라 카드 · 간편결제는 바로 ‘결제 완료’로 기록돼요. 정식 오픈 때 PG(토스페이먼츠 등)를 연결하면 실제 결제 · 자동 환불이 돼요."}</p>
         <div className="a-form-actions"><button className="a-btn a-btn-primary" type="submit">설정 저장</button></div></form></section></div>
+    {/* 결제수단 · 상품 종류별 (2026-12-01) — 예전 admin.js vdPayCard HTML 그대로 · 저장은 예전 폼 이벤트(vda-paym-form) */}
+    <Isl key={"paym" + n} html={A.vdPayCard()} />
     <HelpCard v={v} />
   </>;
 }

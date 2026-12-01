@@ -24,7 +24,7 @@ function pricer(cat, nowMs) {
     products: () => P, settings: () => S, biz: () => B, now: () => now, today: () => today,
     time: kst, dayOf: kstDay, addDays, endOfDay: (d) => kst(d + "T23:59:59"), dgOpen: (p) => !!p.dg
   });
-  const { basePrice, priceOf, plansOf, planOf, coachOf, teaOf, extendOf, couponOff, shipOf, evEnd, rebuyPct } = X;
+  const { basePrice, priceOf, plansOf, planOf, coachOf, teaOf, extendOf, couponOff, shipOf, evEnd, rebuyPct, payOff } = X;
   /** 이 회원이 이 강의를 볼 수 있는 마지막 시각 (화면 accessEnd 와 같은 계산): 결제 완료 수강권 · 예전 연장권을 이어 붙여요 · 기간 없는 강의 Infinity · 산 적 없으면 0 */
   function accessEnd(p, orders) {
     const os = (orders || []).filter((o) => o && o.pid === p.id && o.status === "paid" && ((o.kind || "course") === "course" || o.kind === "extend")).sort((a, b) => (a.paidAt || 0) - (b.paidAt || 0));
@@ -39,7 +39,7 @@ function pricer(cat, nowMs) {
     const pct = rebuyPct(); if (!pct || !p || typeOf(p) !== "vod" || !plansOf(p).length) return 0;
     const e = accessEnd(p, orders); return e && e !== Infinity && e <= now ? pct : 0;
   }
-  return { now, today, product, typeOf, isEvent, isFreeEv, basePrice, priceOf, plansOf, planOf, coachOf, teaOf, extendOf, couponOff, shipOf, evEnd, kst, rebuyPct, accessEnd, rebuyFor };
+  return { now, today, product, typeOf, isEvent, isFreeEv, basePrice, priceOf, plansOf, planOf, coachOf, teaOf, extendOf, couponOff, shipOf, evEnd, kst, rebuyPct, accessEnd, rebuyFor, payOff };
 }
 
 module.exports = { pricer, PLAN_DAYS, PLAN_OLD, planLabel, rbPrice, BOOK_MAX, r1k, kst, kstDay, addDays };

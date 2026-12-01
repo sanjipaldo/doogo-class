@@ -1073,6 +1073,18 @@ const hookDeposit = (oid, secret) => hook({ createdAt: new Date().toISOString(),
   r = await call("vod-pay", { body: { action: "prepare", pid: "v5", kind: "course", plan: 365, method: "naver" } });
   ok(r.status === 409 && /받지 않아요/.test(r.json.message), "네이버페이를 열지 않았으면 결제 준비 거절", r.json);
   process.env.TOSS_METHODS = "card,transfer,vbank,naver,kakao,toss";
+  // 상품 종류별 결제수단 (2026-12-01 · 토스: 서비스 기간이 6개월을 넘는 상품은 가상계좌 불가) — 기본은 VOD 강의 가상계좌를 받지 않아요
+  r = await call("vod-pay", { body: { action: "prepare", pid: "v5", kind: "course", plan: 365, points: 1000, method: "vbank" } });
+  ok(r.status === 409 && /이 상품은 가상계좌로 결제할 수 없어요/.test(r.json.message), "상품 종류별 결제수단: 기본은 VOD 강의 가상계좌 거절 (서버 prepare)", r.json);
+  { const c0 = await store.getDoc("vcat"), PRx = require(path.join(ROOT, "shared/price.js")), VPx = require(path.join(TMP, "class/api/_lib/vodprice.js"));
+    const mk = (S) => PRx.make({ settings: () => S, products: () => [], biz: () => ({}), now: Date.now, today: () => "2026-12-01", time: () => 0, dayOf: () => "", addDays: () => "", endOfDay: () => 0, dgOpen: () => false });
+    const d = mk({}), m = mk({ payOff: { vod: [], ebook: ["vbank", "card", "bank", "x"] } });
+    ok(d.payOff({ type: "vod" }).join() === "vbank" && d.payOff({}).join() === "vbank" && !d.payOff({ type: "ebook" }).length && !d.payOff({ type: "book" }).length && !d.payOff({ type: "live" }).length
+      && !m.payOff({ type: "vod" }).length && m.payOff({ type: "ebook" }).join() === "card,vbank" && !m.payOff({ type: "book" }).length
+      && VPx.pricer({ products: [], settings: {} }).payOff({ type: "vod" }).join() === "vbank" && VPx.pricer({ products: [], settings: { payOff: { vod: ["toss"] } } }).payOff({ type: "vod" }).join() === "toss",
+      "공용 규칙 payOff: 기본 VOD 가상계좌만 끔 · 전자책 · 종이책 · LIVE 는 모두 받음 · 마스터 설정이 먼저(모르는 값은 버림) · 서버 가격표도 같게");
+    // 마스터가 ‘VOD 강의 · 가상계좌’를 다시 켜면 받아요 (아래 가상계좌 시험은 VOD 로 해요)
+    await store.writeDoc("vcat", Object.assign({}, c0.v, { settings: Object.assign({}, c0.v.settings, { payOff: { vod: [], ebook: [], book: [], live: [], offline: [] } }) }), c0.ver); }
   r = await call("vod-pay", { body: { action: "prepare", pid: "v5", kind: "course", plan: 365, points: 1000, method: "vbank" } });
   ok(r.json.ok && r.json.paymentId && r.json.amount > 0 && r.json.customerKey && /^[A-Za-z0-9_=.@-]{2,50}$/.test(r.json.customerKey), "가상계좌 결제 준비 (포인트 1,000 사용 · 토스 구매자 키)", r.json);
   const vaP = r.json.paymentId, vaN = r.json.no, vaAmt = r.json.amount, VA_DUE = "2026-11-02T23:59:59";
@@ -3355,7 +3367,7 @@ const hookDeposit = (oid, secret) => hook({ createdAt: new Date().toISOString(),
     await setMode("on"); useJar({}); // 뒤 시험들이 쓰는 예전 무통장 흐름 그대로 (시험 DB 만)
     const vj = fs.readFileSync(path.join(ROOT, "vod.js"), "utf8"), aj = fs.readFileSync(path.join(ROOT, "admin.js"), "utf8"), mo = fs.readFileSync(path.join(ROOT, "../ui/center/MasterOrders.jsx"), "utf8"), ms35 = fs.readFileSync(path.join(ROOT, "../ui/center/MasterStore.jsx"), "utf8");
     ok(/function bankOpen\(\) \{ return \(V\(\)\.settings \|\| \{\}\)\.bankMode === "on"; \}/.test(vj) && /const bankO = bankOpen\(\) \? \[SRV\(\) && !bankInfo\(\)\.real \? \["bank", "", "무통장 입금", "준비 중"\] : \["bank", "", "무통장 입금"\]\] : \[\];/.test(vj) &&
-      /const PAY_ORD = \["transfer", "toss", "naver", "kakao", "card", "vbank", "tp"\], PAY_ALL = \["transfer", "toss", "naver", "kakao", "card", "vbank"\];/.test(vj) && /transfer: \["transfer", "", "퀵계좌이체"\], toss: \["toss", "tsp", "토스페이"\]/.test(vj) && /PAY_ALL\.filter\(\(k\) => !\(ship && k === "transfer"\)\)\.map\(\(k\) => lab\(k, true\)\.concat\("결제 준비 중"\)\)/.test(vj) && /ship = !!\(p && isBook\(p\)\) && !\(T && T\.escrow\)/.test(vj) && /const PAY_BD = \{ tsp: \["pay-tosspay\.png", 78, 15\], np: \["pay-npay\.png", 44, 17\], kp: \["pay-kakaopay\.png", 49, 20\] \};/.test(vj) && ["tosspay", "npay", "kakaopay"].every((n) => fs.existsSync(path.join(ROOT, "assets/vod/pay-" + n + ".png"))) && /const PAY_SOON = \["naver", "kakao"\];/.test(vj) && /PAY_SOON\.filter\(\(k\) => ks\.indexOf\(k\) < 0\)\.map\(\(k\) => PAY_OPT\[k\]\.concat\("준비 중"\)\)/.test(vj) &&
+      /const PAY_ORD = \["transfer", "toss", "naver", "kakao", "card", "vbank", "tp"\], PAY_ALL = \["transfer", "toss", "naver", "kakao", "card", "vbank"\];/.test(vj) && /transfer: \["transfer", "", "퀵계좌이체"\], toss: \["toss", "tsp", "토스페이"\]/.test(vj) && /PAY_ALL\.filter\(\(k\) => !no\(k\)\)\.map\(\(k\) => lab\(k, true\)\.concat\("결제 준비 중"\)\)/.test(vj) && /no = \(k\) => \(ship && k === "transfer"\) \|\| off\.indexOf\(k\) >= 0/.test(vj) && /ship = !!\(p && isBook\(p\)\) && !\(T && T\.escrow\)/.test(vj) && /const PAY_BD = \{ tsp: \["pay-tosspay\.png", 78, 15\], np: \["pay-npay\.png", 44, 17\], kp: \["pay-kakaopay\.png", 49, 20\] \};/.test(vj) && ["tosspay", "npay", "kakaopay"].every((n) => fs.existsSync(path.join(ROOT, "assets/vod/pay-" + n + ".png"))) && /const PAY_SOON = \["naver", "kakao"\];/.test(vj) && /PAY_SOON\.filter\(\(k\) => ks\.indexOf\(k\) < 0 && off\.indexOf\(k\) < 0\)\.map\(\(k\) => PAY_OPT\[k\]\.concat\("준비 중"\)\)/.test(vj) &&
       !/vda-bankmode/.test(aj + ms35) && /<label>무통장 입금<\/label><p class="a-muted p-small">받지 않아요 — /.test(aj) && /<label>무통장 입금<\/label><p className="a-muted p-small">받지 않아요 — /.test(ms35) &&
       /function vdCash\(o\)/.test(aj) && /\["cash", "현금영수증"\]/.test(aj) && /"현금영수증 발급", "무통장 주문의 현금영수증을/.test(aj) && /"현금영수증 용도", "현금영수증 번호", "현금영수증 금액", "현금영수증 상태"/.test(aj) && /A\.vdCash\(o\)/.test(mo),
       "화면: 결제수단 퀵계좌이체 · 토스페이 · 네이버페이 · 카카오페이 · 카드/간편결제 · 가상계좌 중 연 것만(탈잉 순서 · 종이책은 퀵계좌이체 빼기 · 토스 키가 없으면 모두 ‘결제 준비 중’) · 무통장은 서버와 같은 규칙(\"on\" 일 때만) · 마스터 설정 스위치 대신 ‘받지 않아요’ 안내 · 주문 목록(현금영수증 탭 · 표시) · 상세 · 엑셀 · 대시보드 할 일");
@@ -4762,7 +4774,7 @@ const hookDeposit = (oid, secret) => hook({ createdAt: new Date().toISOString(),
     ok(/X\.dgLineup\(\)\.map\(\(e\) => \(e\.live \? liveCard\(e\.ins\) : vodCard\(e\.p, e\.k, e\.name\)\)\)/.test(hsrc) && /function liveCard\(x\)/.test(hsrc) && /id: x\.id, k: x\.id,/.test(hsrc) && /out\.push\(vodCard\(p, k, nm\)\)/.test(hsrc) &&
       /function dgLineup\(\)/.test(vsrc) && /Array\.isArray\(V\(\)\.dgOrder\) \? V\(\)\.dgOrder : \[\]/.test(vsrc) && /const DG_FIRST = \["moon", "choi"\]/.test(vsrc) && /insShown, dgLineup \}\);/.test(vsrc),
       "두잉고 소개 강사 카드: 줄 · 순서는 vod.js VOD.dgLineup() 한 곳(저장된 순서 meta.vod.dgOrder · 없는 강사는 뒤에 · 저장 없으면 문대표 → 초이 → 나머지 → VOD 카드) · home.js 는 그 줄대로 그리기 (vod.js 가 없으면 예전 규칙)");
-    ok(/function dgOrderCard\(\)/.test(asrc) && /function dgReorder\(k, to\)/.test(asrc) && /case "hk-dgord":/.test(asrc) && /case "hk-dgord-reset":/.test(asrc) && /insTable\(\) \+ dgOrderCard\(\);/.test(asrc) && /vdPopCard, dgOrderCard,/.test(asrc) &&
+    ok(/function dgOrderCard\(\)/.test(asrc) && /function dgReorder\(k, to\)/.test(asrc) && /case "hk-dgord":/.test(asrc) && /case "hk-dgord-reset":/.test(asrc) && /insTable\(\) \+ dgOrderCard\(\);/.test(asrc) && /vdPopCard, (vdPayCard, )?dgOrderCard,/.test(asrc) &&
       /<Isl html=\{A\.dgOrderCard\(\)\} \/>/.test(msrc),
       "마스터 › 강사 플랫폼 관리 ‘두잉고 소개 강사 카드 순서’: 맨 앞 · ↑ · ↓ 바로 저장 · 기본 순서로(확인 창) · 예전 화면 = React(같은 HTML · 같은 이벤트)");
 
@@ -4954,6 +4966,17 @@ const hookDeposit = (oid, secret) => hook({ createdAt: new Date().toISOString(),
         /\.video-ph\.vp-link \{ text-decoration: none;/.test(st10) && /\.vp-link-note \{/.test(st10) &&
         /const VID_HINT = "유튜브 · 비메오는 수강생 화면에서 바로 재생돼요\. 네이버 카페/.test(ad10) && /placeholder="' \+ VID_PH \+ '"/.test(ad10) && /err\.textContent = VID_ERR; return false;/.test(ad10) && /pf-error"\)\.textContent = VID_ERR;/.test(ad10) && (ad10.match(/hint: VID_HINT \}/g) || []).length === 3,
         "수강생 화면(예전 = React): 바깥 링크 영상은 같은 카드 → 누르면 그 사이트가 새 창(‘네이버 카페에서 영상 보기’ · 안내 한 줄) · 강사센터 영상 칸 이름 · 안내 · 예시 주소 · 잘못된 주소 안내 (강의 · 다시보기 · 응원 영상 · 자료실 · 추가 메뉴)");
+    }
+    // 11) 결제수단 · 상품 종류별 (2026-12-01 · 토스: 서비스 기간 6개월 넘는 상품은 가상계좌 불가 → 기본 VOD 가상계좌 끔 · 마스터에서 종류마다)
+    {
+      const ad11 = fs.readFileSync(path.join(ROOT, "admin.js"), "utf8"), ms11 = fs.readFileSync(path.join(ROOT, "../ui/center/MasterStore.jsx"), "utf8"), vp11 = fs.readFileSync(path.join(ROOT, "api/vod-pay.js"), "utf8"), sv11 = fs.readFileSync(path.join(ROOT, "api/_lib/vod.js"), "utf8"), cs11 = fs.readFileSync(path.join(ROOT, "admin.css"), "utf8");
+      ok(/const off = p \? PRC\(\)\.payOff\(p\) : \[\], no = \(k\) => \(ship && k === "transfer"\) \|\| off\.indexOf\(k\) >= 0;/.test(vs) && /ks = PAY_ORD\.filter\(\(k\) => ms\.indexOf\(k\) >= 0 && !no\(k\)\)/.test(vs) && /PAY_SOON\.filter\(\(k\) => ks\.indexOf\(k\) < 0 && off\.indexOf\(k\) < 0\)/.test(vs) &&
+        /settings: pickK\(s, \["coach", "tea", "extendPct", "refund", "rebuy", "payOff"\]\)/.test(vs) && /payOffSet: \(\) => PRC\(\)\.payOffSet\(\)/.test(vs) &&
+        /settings: pick\(c\.settings \|\| \{\}, \["coach", "tea", "extendPct", "refund", "rebuy", "payOff"\]\)/.test(vp11) && /if \(\(q\.off \|\| \[\]\)\.indexOf\(method\) >= 0\) return fail\(res, 409, "이 상품은 "/.test(vp11) && /off: X\.payOff\(p\), orderName:/.test(sv11) &&
+        /function vdPayCard\(\)/.test(ad11) && /function saveVodPayM\(f\)/.test(ad11) && /"vda-paym-form": saveVodPayM/.test(ad11) && /vdPopCard, vdPayCard, dgOrderCard/.test(ad11) && /' \+ vdPayCard\(\) \+ vdHelpCard\(\);/.test(ad11) && /VD\(\)\.settings\.payOff = off;/.test(ad11) && /에 지금 열린 결제수단을 하나는 남겨 주세요\./.test(ad11) &&
+        /<Isl key=\{"paym" \+ n\} html=\{A\.vdPayCard\(\)\} \/>/.test(ms11) && /\.vda-paym-t /.test(cs11) &&
+        /const cfgReady = \(\) => !remoteOn\(\) \|\| cfgDone;/.test(vs) && /loadCfg, cfgReady, payServer/.test(vs) && /const wait = !!\(X\.cfgReady && !X\.cfgReady\(\)\);/.test(ad11) && /결제 서버 설정을 불러오는 중…/.test(ad11),
+        "결제수단 · 상품 종류별: 결제 화면(예전 = React 같은 payOpts)이 끈 수단을 빼요 · 마스터 ‘VOD 전시 · 쿠폰 · 설정 › 결제수단’ 표(예전 = React) · 열린 수단을 다 끄면 저장 막음 · 서버 설정을 받기 전엔 ‘불러오는 중’ · 서버 가격표가 설정을 받아 prepare 에서 막음");
     }
     // 5) 체험 쿠폰 안내 — 마감일 지난 EBOOK20 을 안내하지 않게 (2026-12-01)
     const mt2 = fs.readFileSync(path.join(ROOT, "../ui/store/MyTabs2.jsx"), "utf8");

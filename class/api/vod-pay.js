@@ -250,6 +250,8 @@ function appOf(req) {
   if (!/DoogoClassApp\//.test(ua)) return "";
   return /iPhone|iPad|iPod|Macintosh/.test(ua) ? "ios" : /Android/.test(ua) ? "android" : "app";
 }
+/** 결제수단 이름 (상품 종류별로 끈 수단 안내) */
+const PAY_NM = { transfer: "퀵계좌이체", toss: "토스페이", naver: "네이버페이", kakao: "카카오페이", card: "카드", vbank: "가상계좌" };
 async function prepare(res, m, b, req) {
   const app = appOf(req);
   const orders = await V.ordersOf(m.id), q = await V.quote(m, b, orders);
@@ -261,6 +263,8 @@ async function prepare(res, m, b, req) {
   if (q.total > 0) {
     if (isPgMethod(method) && !(toss.on() && toss.methods().indexOf(method) >= 0)) return fail(res, 409, toss.on() ? "이 결제수단은 받지 않아요. 다른 결제 방법을 골라 주세요." : "결제 준비 중이에요. 결제가 열리면 바로 알려 드릴게요.");
     if (!isPgMethod(method) && method !== "bank") return fail(res, 400, "결제 방법을 골라 주세요.");
+    // 상품 종류별로 끈 결제수단 (마스터 ‘결제수단’ 설정 · 기본: VOD 강의는 가상계좌 안 받음 — 토스: 서비스 기간 6개월 넘는 상품은 가상계좌 불가 · 화면 payOpts 도 같게 · 2026-12-01)
+    if ((q.off || []).indexOf(method) >= 0) return fail(res, 409, "이 상품은 " + (PAY_NM[method] || "이 결제수단") + "로 결제할 수 없어요. 다른 결제 방법을 골라 주세요.");
     // 종이책(배송 상품)을 현금(퀵계좌이체)으로 받으려면 구매안전서비스(에스크로)가 있어야 해요 — 토스 에스크로를 켜기 전(TOSS_ESCROW)엔 막아요 (화면 payOpts 도 같게 · 2026-11-24)
     if (method === "transfer" && !toss.escrowOn() && q.items.some((it) => it.ship || it.shipFee != null)) return fail(res, 409, "종이책은 퀵계좌이체로 결제할 수 없어요. 카드 · 토스페이로 결제해 주세요.");
   }
@@ -474,7 +478,7 @@ const pick = (o, ks) => { const r = {}; ks.forEach((k) => { if (o && o[k] !== un
 async function saveCatalog(res, b) {
   const c = b.catalog || {};
   if (!Array.isArray(c.products)) return fail(res, 400, "products");
-  const v = { at: Date.now(), products: c.products.slice(0, 500).map((p) => pick(p, P_KEYS)), coupons: (c.coupons || []).slice(0, 200).map((x) => pick(x, C_KEYS)), settings: pick(c.settings || {}, ["coach", "tea", "extendPct", "refund"]), biz: c.biz || {} };
+  const v = { at: Date.now(), products: c.products.slice(0, 500).map((p) => pick(p, P_KEYS)), coupons: (c.coupons || []).slice(0, 200).map((x) => pick(x, C_KEYS)), settings: pick(c.settings || {}, ["coach", "tea", "extendPct", "refund", "rebuy", "payOff"]), biz: c.biz || {} };
   await V.update(V.K.cat, () => v);
   send(res, 200, { ok: true, at: v.at, n: v.products.length });
 }
