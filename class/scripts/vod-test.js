@@ -4912,6 +4912,25 @@ const hookDeposit = (oid, secret) => hook({ createdAt: new Date().toISOString(),
       const late = names.filter((n) => { const m = new RegExp("\\n\\s*(const|let)\\s+(?:[\\w$]+\\s*=\\s*[^,;]+,\\s*)*" + n.replace(/\$/g, "\\$") + "\\s*=").exec(vs8); return m && m.index > at; });
       ok(at > 0 && names.length > 50 && !late.length, "vod.js 맨 앞 window.VOD 내보내기: 아래에서 const/let 으로 만드는 이름 없음 (있으면 화면 전체가 멈춰요)", late);
     }
+    // 9) 갓농부 전자책 판매 중지 · 종이책 카드 검정 · AI 굿즈 배너 연한 분홍 (2026-12-01)
+    {
+      const D9 = { meta: { vod: { products: [{ id: "v3", iid: "farmer", type: "vod", status: "on" }, { id: "v11", iid: "farmer", type: "ebook", status: "on", title: "농산물 상세페이지 문장 템플릿 100" }], other: 1 }, k: 1 },
+        vcat: { at: 1, products: [{ id: "v3", status: "on", price: 1 }, { id: "v11", status: "on", price: 19000 }] } };
+      const r9 = O.farmerEbookOff(...mk(D9)); Object.assign(D9, r9.writes);
+      const st9 = (id) => D9.meta.vod.products.find((p) => p.id === id).status, ct9 = (id) => D9.vcat.products.find((p) => p.id === id).status;
+      const D9b = { meta: { vod: { products: [{ id: "v11", iid: "other", type: "ebook", status: "on" }] } }, vcat: { products: [{ id: "v11", status: "on" }] } };
+      const op9 = O.OPS.find((o) => o.id === "2026-12-01-farmer-ebook-off");
+      ok(st9("v11") === "hidden" && ct9("v11") === "hidden" && st9("v3") === "on" && ct9("v3") === "on" && D9.meta.vod.other === 1 && D9.meta.k === 1 && D9.meta.vod.products[1].title === "농산물 상세페이지 문장 템플릿 100" &&
+        !Object.keys(O.farmerEbookOff(...mk(D9)).writes).length && !Object.keys(O.farmerEbookOff(...mk(D9b)).writes).length && !!op9 && op9.run === O.farmerEbookOff,
+        "일회성 작업 farmer-ebook-off: 갓농부 전자책 v11 만 판매 상태 숨김 + 결제 가격표 막기 (지우지 않음 · 다른 상품 · 다른 데이터 그대로 · 두 번 돌려도 그대로 · 갓농부 전자책이 아니면 그대로)", r9.result);
+      const vs9 = rd("vod.js"), css9 = rd("vod.css");
+      ok(/P\(\{ id: "v11", status: "hidden", type: "ebook"/.test(vs9), "처음 데이터: 갓농부 전자책 v11 은 숨김 (새로 만든 시안 · 시험 DB 도 같은 상태)");
+      ok(/\.vd-art-eb\.vd-art-bk \{ background: radial-gradient\([^}]*linear-gradient\(135deg, #1d1d21, #0c0c0e 72%\); color: #fff; \}/.test(css9) && /\.vd-art-bk \.vd-eb-t \{ color: #fff;/.test(css9) && /\.vd-art-bk \.vd-eb-t em \{ background: none;/.test(css9),
+        "종이책 카드 썸네일: 황색 종이 바탕 → 검정 + 은은한 금빛 · 흰 제목 · 금색 둘째 줄 (전자책 카드는 그대로)");
+      ok(/\.vd-slide\.art-goods \{ color: #2a1220 !important; background:/.test(css9) && /color-mix\(in srgb, var\(--a\) 20%, #fff\) 0%/.test(css9) && /\.vd-slide\.art-goods::before \{ content: ""/.test(css9) &&
+        /\.vd-slide\.art-goods \.vd-slide-t p \{ justify-self: start;[^}]*background: #fff;/.test(css9) && /\.vd-slide\.art-goods \.vd-slide-t b \{ color: #24101a;/.test(css9),
+        "첫 화면 배너 ‘AI 굿즈’ 3D 꾸밈: 연한 분홍(배너 색을 흰색에 옅게) · 짙은 글씨 · 사진 뒤 둥근 무대 · 흰 알약 버튼 (예전 화면 = React 같은 CSS)");
+    }
     // 5) 체험 쿠폰 안내 — 마감일 지난 EBOOK20 을 안내하지 않게 (2026-12-01)
     const mt2 = fs.readFileSync(path.join(ROOT, "../ui/store/MyTabs2.jsx"), "utf8");
     ok(/code: "EBOOK20"[^}]*endAt: "",/.test(vs) && /function demoCp\(\)/.test(vs) && /c\.endAt && c\.endAt < today\(\)/.test(vs) && /\(demoCp\(\) \? '<p class="vd-muted vd-cp-hint">/.test(vs) && /couponCond, demoCp,/.test(vs) && /X\.demoCp && !X\.demoCp\(\) \? null : <p className="vd-muted vd-cp-hint">/.test(mt2),

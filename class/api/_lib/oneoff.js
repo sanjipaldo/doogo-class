@@ -2010,6 +2010,32 @@ function heroArt3d(get) {
   return { writes: { meta: Object.assign({}, meta, { vod: v }) }, result: { set } };
 }
 
+/* ---------- 갓농부 전자책 『농산물 상세페이지 문장 템플릿 100』(v11) 판매 중지 · 숨김 (대표님 요청 2026-12-01) ----------
+ * 스토어 데이터(meta.vod.products)의 판매 상태를 숨김(hidden)으로 — 마스터 › DOOGO CLASS › VOD 클래스 관리 › 판매 상태 ‘숨김’과 같아요.
+ * 홈(전자책 · 새로 올라온 · 분야별) · 목록 · 검색 · 강사 페이지에서 빠지고, 상세 주소는 ‘판매 중인 클래스가 아니에요’ ·
+ * 결제 가격표(vcat)도 hidden 으로 바꿔 서버가 결제를 받지 않아요. 지우지 않아요: 이미 산 회원은 마이페이지 › 전자책에서 그대로 내려받아요.
+ * 갓농부(farmer) 전자책일 때만 · 이미 숨김이면 그대로. 되돌리기: 같은 메뉴에서 판매 상태를 ‘판매 중’으로 (저장하면 가격표도 다시 올라가요) */
+function farmerEbookOff(get) {
+  const ID = "v11", meta = get("meta");
+  if (!isObj(meta) || !isObj(meta.vod) || !Array.isArray(meta.vod.products)) return { writes: {}, result: { skipped: "두고클래스 데이터 없음" } };
+  const mine = (x) => isObj(x) && x.id === ID && x.iid === "farmer" && x.type === "ebook";
+  const p = meta.vod.products.find(mine), writes = {}, result = {};
+  if (!p) result.store = "갓농부 전자책 없음 (그대로)";
+  else if (p.status === "hidden") result.store = "이미 숨김 (그대로)";
+  else {
+    result.store = (p.status || "on") + " → hidden";
+    writes.meta = Object.assign({}, meta, { vod: Object.assign({}, meta.vod, { products: meta.vod.products.map((x) => (mine(x) ? Object.assign({}, x, { status: "hidden" }) : x)) }) });
+  }
+  const cat = get("vcat");
+  if (p && isObj(cat) && Array.isArray(cat.products)) {
+    const c = cat.products.find((x) => isObj(x) && x.id === ID);
+    if (c && c.status !== "hidden") { writes.vcat = Object.assign({}, cat, { products: cat.products.map((x) => (isObj(x) && x.id === ID ? Object.assign({}, x, { status: "hidden" }) : x)) }); result.vcat = "결제 막음"; }
+    else result.vcat = c ? "이미 막힘 (그대로)" : "가격표에 없음";
+  }
+  if (!Object.keys(writes).length) return { writes: {}, result: Object.assign({ skipped: "바꿀 것 없음" }, result) };
+  return { writes, result };
+}
+
 const OPS = [
   { id: "2026-10-08-docs-guide-6", note: "문대표 서류 준비 가이드를 6단계로", run: docsGuideSix },
   { id: "2026-10-08-motivation-videos", note: "문대표 동기부여 채널에 유튜브 영상 6개", run: motivationVideos },
@@ -2079,6 +2105,7 @@ const OPS = [
   { id: "2026-11-30-best-shiba", note: "두고클래스 첫 화면 BEST(가장 많이 듣는 클래스) 1번 자리에 시바쌤 클래스: v14 → v3 → v4 → v8 (시바쌤 클래스가 판매 중일 때만)", run: bestShiba },
   { id: "2026-11-30-bual-blog", note: "부알남 클래스(v4) → ‘부알남의 블로그 수익화 입문’: 상세 문구 · 커리큘럼 43강(영상은 강사센터에서) · 자주 묻는 질문 · 수강권 6개월 590,000원 · 12개월 790,000원 · 결제 가격표 · 무료 LIVE(fl-logic) 주제 · 두잉고 강의 분야(비어 있을 때)", run: bualBlog },
   { id: "2026-11-30-hero-art-3d", note: "첫 화면 배너 3D 꾸밈: 강사 모집 배너 → 어두운 무대 + 3D 크롬 DOOGO CLASS 로고(강사 모집) · 갓농부 귤 · 시바쌤 택배 · 유나 AI 굿즈 3D 그림 (마스터가 이미 정한 배너는 그대로)", run: heroArt3d },
+  { id: "2026-12-01-farmer-ebook-off", note: "갓농부 전자책 『농산물 상세페이지 문장 템플릿 100』(v11) 판매 중지 · 숨김: 스토어 판매 상태 hidden + 결제 가격표 막기 (지우지 않음 · 이미 산 회원은 그대로 내려받기 · 갓농부 전자책일 때만 · 이미 숨김이면 그대로)", run: farmerEbookOff },
 ];
 
-module.exports = { OPS, heroArt3d, HERO_ART_BY, farmer2eok, FARM_RE, bestShiba, bualBlog, BUAL_KEYS, shibaCopy, SSAM_COPY, shibaSsam, SHIBA_RE, sellerToShiba, SHIBA, moonDesignChannel, MOON_DESIGN_CH, moonPtInqClear, progRestore, progDiag, progDiag2, storePopOn, storeHomeOrder, STORE_PINS, choiHomeOff, choiStoreOff, choiStoreOn,moonSeniorCats, moonSeniorDropBb, SENIOR_CATS, launchOrdersClean, TEST_NOS, moonLibItems, moonLibFiles, LIB_FILES, pgFee75, partnersTabLinks, familyDemo, bookCoupon, moon3W5Online, MOON3_W5, moonBookFinal, BOOK_OLD_TXT, moonW2Title3, demoResetNow, moonW2Benchmark, W2B_DESC, W2B_FILE, moonAciPartners, MOON_ACI_CH, MOON_PARTNERS_1109, menuOrder, menuSeq, moon3CurMain, v2Teaser, V2_TEASER, liveLectures, MOON3_LEC, moonCalV2, moonCohortDates, launchTestClean, demoPartnerClear, demoInqClear, moonCoachesLive, plans612, demoStaffStop, mediaDoogomd, mediaDoogomdChannel, storeChoiToYuna, fullProgress, docsGuideSix, motivationVideos, moonDemoAccounts, moonProfile, billingVatIncluded, menuNamesV15, logicToBualnam, foodQuickLinkDesc, farmerToGodFarmer, vodDemoMember, hanaSecondCourse, moonBook, storeBank, STORE_BANK, launchReset, moon4th, moonApplyLink, MOON_APPLY, moonFree1117, MOON_FREE, moonFreeMission, MOON_MISSION };
+module.exports = { OPS, farmerEbookOff, heroArt3d, HERO_ART_BY, farmer2eok, FARM_RE, bestShiba, bualBlog, BUAL_KEYS, shibaCopy, SSAM_COPY, shibaSsam, SHIBA_RE, sellerToShiba, SHIBA, moonDesignChannel, MOON_DESIGN_CH, moonPtInqClear, progRestore, progDiag, progDiag2, storePopOn, storeHomeOrder, STORE_PINS, choiHomeOff, choiStoreOff, choiStoreOn,moonSeniorCats, moonSeniorDropBb, SENIOR_CATS, launchOrdersClean, TEST_NOS, moonLibItems, moonLibFiles, LIB_FILES, pgFee75, partnersTabLinks, familyDemo, bookCoupon, moon3W5Online, MOON3_W5, moonBookFinal, BOOK_OLD_TXT, moonW2Title3, demoResetNow, moonW2Benchmark, W2B_DESC, W2B_FILE, moonAciPartners, MOON_ACI_CH, MOON_PARTNERS_1109, menuOrder, menuSeq, moon3CurMain, v2Teaser, V2_TEASER, liveLectures, MOON3_LEC, moonCalV2, moonCohortDates, launchTestClean, demoPartnerClear, demoInqClear, moonCoachesLive, plans612, demoStaffStop, mediaDoogomd, mediaDoogomdChannel, storeChoiToYuna, fullProgress, docsGuideSix, motivationVideos, moonDemoAccounts, moonProfile, billingVatIncluded, menuNamesV15, logicToBualnam, foodQuickLinkDesc, farmerToGodFarmer, vodDemoMember, hanaSecondCourse, moonBook, storeBank, STORE_BANK, launchReset, moon4th, moonApplyLink, MOON_APPLY, moonFree1117, MOON_FREE, moonFreeMission, MOON_MISSION };
