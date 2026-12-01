@@ -5031,7 +5031,7 @@ body:has(.vd-fbar.on) .xm-snowbtn { bottom: 100px; }
 .vd-pc-share:focus-visible { outline: 2px solid var(--vd-pri, #fc1c49); outline-offset: 2px; }
 .vd-pc-share .icon { width: 17px !important; height: 17px !important; }
 .vd-modal-share .vd-modal { max-width: 400px; }
-.vd-share { display: flex; flex-direction: column; gap: 16px; padding: 2px 0 4px; }
+.vd-share { display: flex; flex-direction: column; gap: 16px; }
 .vd-share-t { margin: 0; display: flex; flex-direction: column; gap: 3px; }
 .vd-share-t b { font-size: 15px; font-weight: 700; line-height: 1.4; letter-spacing: -0.02em; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
 .vd-share-t small { font-size: 13px; color: #7d848e; }

@@ -2638,7 +2638,7 @@
   const shareUrl = (p) => location.origin + "/vod/p/" + encodeURIComponent(p.id);
   function shareBody(p) {
     const u = shareUrl(p);
-    return '<div class="vd-share"><p class="vd-share-t"><b>' + esc(p.title) + "</b>" + (p.creator ? "<small>" + esc(p.creator) + "</small>" : "") + "</p>" +
+    return '<div class="vd-modal-b vd-share"><p class="vd-share-t"><b>' + esc(p.title) + "</b>" + (p.creator ? "<small>" + esc(p.creator) + "</small>" : "") + "</p>" +
       '<div class="vd-share-btns"><button type="button" class="vd-share-kk" data-v="share-kakao" data-id="' + esc(p.id) + '"><i>' + KAKAO + "</i><span>카카오톡</span></button>" +
       '<button type="button" class="vd-share-ln" data-v="share-copy" data-id="' + esc(p.id) + '"><i>' + icon("link") + "</i><span>링크 복사</span></button></div>" +
       '<div class="vd-share-url"><input type="text" readonly value="' + esc(u) + '" aria-label="클래스 주소" data-share-url><button type="button" data-v="share-copy" data-id="' + esc(p.id) + '">복사</button></div></div>';
@@ -2652,7 +2652,8 @@
     };
     if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(u).then(() => toast(msg), fallback); else fallback();
   }
-  const shareCopy = (p) => shareCopyText(shareUrl(p), "링크를 복사했어요.");
+  // 함수 선언으로 (위쪽 window.VOD 내보내기가 이 줄보다 먼저 돌아요 — const 면 화면 전체가 안 떠요)
+  function shareCopy(p) { shareCopyText(shareUrl(p), "링크를 복사했어요."); }
   function shareKakao(p) {
     const u = shareUrl(p), K = window.Kakao;
     try { if (K && K.isInitialized && K.isInitialized() && K.Share && K.Share.sendScrap) { K.Share.sendScrap({ requestUrl: u }); return; } } catch (e) { /* 아래로 */ }

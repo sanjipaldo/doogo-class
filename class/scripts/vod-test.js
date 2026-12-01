@@ -4904,6 +4904,14 @@ const hookDeposit = (oid, secret) => hook({ createdAt: new Date().toISOString(),
         /\.xm-calm \{ position: fixed;/.test(css7) && /\.dc-calm #root \*, \.dc-calm #root \*::before, \.dc-calm #root \*::after \{ animation-iteration-count: 1 !important; \}/.test(css7),
         "눈 내리기 OFF → 단추 위 ‘오늘 하루 전체 애니메이션 끄기’ → 오늘(한국 날짜) 하루 눈 · 단추가 안 붙고 꾸밈 움직임 멈춤 (다음 날 다시 ON)");
     }
+    // 8) 화면 전체가 안 뜨는 실수 막기 (2026-12-01): 맨 앞 window.VOD = { … } 내보내기에 넣은 이름이 그 줄보다 아래에서 const/let 으로 만들어지면
+    //    내보낼 때 ‘초기화 전 접근’ 오류로 vod.js 가 멈춰요 (공유 기능 shareCopy 로 실제로 났던 일) — 아래에서 만드는 건 function 으로
+    {
+      const vs8 = rd("vod.js"), at = vs8.indexOf("  window.VOD = {"), end = vs8.indexOf("};", at);
+      const names = vs8.slice(at + "  window.VOD = {".length, end).split(",").map((s) => s.trim().split(":")[0].trim()).filter((s) => /^[A-Za-z_$][\w$]*$/.test(s));
+      const late = names.filter((n) => { const m = new RegExp("\\n\\s*(const|let)\\s+(?:[\\w$]+\\s*=\\s*[^,;]+,\\s*)*" + n.replace(/\$/g, "\\$") + "\\s*=").exec(vs8); return m && m.index > at; });
+      ok(at > 0 && names.length > 50 && !late.length, "vod.js 맨 앞 window.VOD 내보내기: 아래에서 const/let 으로 만드는 이름 없음 (있으면 화면 전체가 멈춰요)", late);
+    }
     // 5) 체험 쿠폰 안내 — 마감일 지난 EBOOK20 을 안내하지 않게 (2026-12-01)
     const mt2 = fs.readFileSync(path.join(ROOT, "../ui/store/MyTabs2.jsx"), "utf8");
     ok(/code: "EBOOK20"[^}]*endAt: "",/.test(vs) && /function demoCp\(\)/.test(vs) && /c\.endAt && c\.endAt < today\(\)/.test(vs) && /\(demoCp\(\) \? '<p class="vd-muted vd-cp-hint">/.test(vs) && /couponCond, demoCp,/.test(vs) && /X\.demoCp && !X\.demoCp\(\) \? null : <p className="vd-muted vd-cp-hint">/.test(mt2),
