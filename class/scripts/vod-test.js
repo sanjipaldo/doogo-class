@@ -2236,8 +2236,10 @@ const hookDeposit = (oid, secret) => hook({ createdAt: new Date().toISOString(),
     const hb = PM.vodDetail(html, vod, "m2", now28, { "assets/vod/book/c.webp": "assets/vod/book/c.og.jpg" }), hs = PM.vodDetail(html, vod, "s1", now28), hbw = PM.vodDetail(html, vod, "m2", now28, {});
     ok(PM.vodDetail(html, vod, "m1", now28) === null && PM.vodDetail(html, vod, "x1", now28) === null && PM.vodDetail(html, vod, "zz", now28) === null && PM.vodDetail(html, null, "a1", now28) === null,
       "숨긴 강사 · 판매 끝 · 없는 클래스 · 데이터 없음 → 예전 index.html 그대로");
-    ok(hb && /og:image" content="https:\/\/www\.doogoclass\.com\/assets\/vod\/book\/c\.og\.jpg"/.test(hb) && /"@type":"Offer","price":15900/.test(hb) && /og:image" content="https:\/\/www\.doogoclass\.com\/assets\/home\/og-doogoclass\.jpg/.test(hbw) && hs && /og:image" content="https:\/\/www\.doogoclass\.com\/assets\/home\/og-doogoclass\.jpg/.test(hs) && !/"offers"/.test(hs) && /오픈 예정/.test(hs),
-      "숨긴 강사라도 따로 보이게 한 책(webp 표지 → 빌드 때 만든 JPG · 없으면 기본 사진 · 15,900원) · 오픈 예정(브라우저에만 있는 사진 → 기본 사진 · 가격 없음)");
+    // 2026-12-01: 올린 배너 · 썸네일 사진(JPG · PNG)이 없으면 상세 첫 화면 배너와 같은 공유 그림(/og/vod/<클래스>?v=<판> · png 1200×630)
+    const ogRe = (id) => new RegExp('og:image" content="https:\\/\\/www\\.doogoclass\\.com\\/og\\/vod\\/' + id + '\\?v=[0-9a-f]{10}"');
+    ok(hb && ogRe("m2").test(hb) && /og:image:type" content="image\/png"/.test(hb) && /og:image:width" content="1200"/.test(hb) && /og:image:height" content="630"/.test(hb) && /"@type":"Offer","price":15900/.test(hb) && ogRe("m2").test(hbw) && hs && ogRe("s1").test(hs) && !/"offers"/.test(hs) && /오픈 예정/.test(hs),
+      "숨긴 강사라도 따로 보이게 한 책(15,900원) · 오픈 예정(브라우저에만 있는 사진 · 가격 없음) → 공유 사진은 클래스 공유 그림(/og/vod/<클래스>?v=판 · png 1200×630)");
     const M0 = { "assets/a.webp": "assets/a.og.jpg" };
     ok(PM.imageOf("http://x.com/a.png", M0) === "" && PM.imageOf("//x.com/a.png", M0) === "" && PM.imageOf("https://cdn.x.com/a.png?v=1", M0) === "https://cdn.x.com/a.png?v=1" && PM.imageOf("https://cdn.x.com/a.webp", M0) === "" && PM.imageOf("/assets/a.webp", M0) === "https://www.doogoclass.com/assets/a.og.jpg" && PM.imageOf("assets/b.webp", M0) === "" && PM.imageOf("assets/c.png?v=2", M0) === "https://www.doogoclass.com/assets/c.png?v=2" && PM.imageOf("data:image/png;base64,xx", M0) === "",
       "공유 사진: JPG · PNG · GIF 만 (카카오톡이 webp 를 못 읽어요) · https 만 · 사이트 안 파일은 전체 주소 · webp 는 빌드 때 만든 JPG 로, 없으면 기본 사진");
@@ -4639,7 +4641,7 @@ const hookDeposit = (oid, secret) => hook({ createdAt: new Date().toISOString(),
       run("2026-12-10T00:00:00Z", "?season=off") === "" && run("2026-03-10T00:00:00Z", "?season=xmas") === "xmas",
       "시즌: 한국 날짜 11/25 0시 ~ 12/31 끝 · ?season=off 끄기 · ?season=xmas 미리 보기");
     // 눈 내리기: 시즌일 때만 · body 끝(#root 밖)에 캔버스 + 단추 · 고른 값 기억(dc-snow) · 움직임 줄이기면 처음엔 꺼짐 · 스토어 화면에서만 · 숨겨진 창이면 멈춤
-    const sn = src.slice(src.indexOf("if (SEASON === \"xmas\") (function snow()"), src.indexOf("/* ================= 데이터 ================= */"));
+    const sn = src.slice(src.indexOf("if (SEASON === \"xmas\" && !calmToday()) (function snow()"), src.indexOf("/* ================= 데이터 ================= */"));
     ok(sn.length > 500 && /document\.body\.appendChild\(cv\); document\.body\.appendChild\(btn\)/.test(sn) && !/querySelector\("#root|getElementById\("root"\)/.test(sn) &&
       /const KEY = "dc-snow"/.test(sn) && /querySelector\("\.vd-top, \.hm-top"\)/.test(sn) && /document\.hidden/.test(sn) &&
       /aria-pressed/.test(sn) && /pointer-events|aria-hidden", "true"/.test(sn),
@@ -4647,7 +4649,7 @@ const hookDeposit = (oid, secret) => hook({ createdAt: new Date().toISOString(),
     // 처음 들어오면 무조건 ON (같은 날 대표님 요청): 움직임 줄이기 설정을 보지 않고 · OFF 는 이번 방문(sessionStorage)만 · 예전 localStorage OFF 는 지움 · 그림이 다 받아지기 전(DOMContentLoaded)에 시작
     const isOnSrc = (sn.match(/const isOn = [^;]+;/) || [""])[0];
     ok(!/prefers-reduced-motion/.test(sn) && isOnSrc === 'const isOn = () => ss.get(KEY) !== "off";' && /ls\.set\(KEY, null\)/.test(sn) && !/ls\.set\(KEY, isOn/.test(sn) &&
-      /ss\.set\(KEY, isOn\(\) \? "off" : null\)/.test(sn) && /DOMContentLoaded/.test(sn),
+      /const off = isOn\(\); ss\.set\(KEY, off \? "off" : null\)/.test(sn) && /DOMContentLoaded/.test(sn),
       "처음 들어오면 무조건 ON: 움직임 줄이기와 상관없이 · OFF 는 이번 방문만(sessionStorage) · 예전에 기억한 OFF 지움 · 화면 틀이 서면 바로 시작");
     // CSS: 전구 줄 · 배너 흰 눈 띠 · 배너 위 CSS 눈 없음 · 그림 파일이 다 있어요 · 캔버스는 누르기를 막지 않고 인쇄에선 숨김
     const blk = css.slice(css.indexOf("/* ===== 연말 시즌 (2026-11-30"));
@@ -4862,6 +4864,46 @@ const hookDeposit = (oid, secret) => hook({ createdAt: new Date().toISOString(),
     ok(/function mnavPut\(kind, key\)/.test(aj) && /mnavPut\("rev", sid \+ "\|" \+ mid\);/.test(aj) && /mnavPut\("q", sid \+ "\|" \+ qid\);/.test(aj) && /case "mnav":/.test(aj) && /case "q-open":/.test(aj) && /function qModal\(sid, qid\)/.test(aj) &&
       /e\.key === "ArrowLeft" \|\| e\.key === "ArrowRight"/.test(aj) && /mDraftDrop\("rev:"/.test(aj) && /data-action="q-open"/.test(qj) && /\.a-mnav\.prev \{ left: -76px; \}/.test(ac) && /\.a-mnav-mini/.test(ac),
       "과제 검수 · 1:1 요청 창 ‹ ›: 연 목록 순서대로 이전 · 다음 · 키보드 ← → · 휴대폰은 위쪽 ‹ 1 / 3 › · 쓰던 말은 넘겨도 그 항목에 남아요 · 1:1 요청은 제목을 누르면 크게 보기 (예전 화면 = React)");
+    // 6) 클래스 공유 그림 (2026-12-01 · 카카오톡에 /vod/p/v4 를 보내면 사이트 공통 사진 대신 상세 첫 화면 배너 그림)
+    {
+      const OG = require(path.join(ROOT, "api/_lib/ogvod.js")), PM2 = require(path.join(ROOT, "api/_lib/pagemeta.js")), html = fs.readFileSync(path.join(ROOT, "index.html"), "utf8");
+      const vod2 = { products: [
+        { id: "v4", status: "on", type: "vod", iid: "logic", creator: "부알남", cat: "marketing", title: "부알남의 블로그 수익화 입문, 상위노출부터 수익 채널까지", thumbText: "블로그\n수익화 입문", hook: "15년치 시행착오를 한 달에", tagline: "블로그 상위노출 · 수익화 전문가", color: ["#1c1c1e", "#19e3a1"], price: 590000, plans: { 180: { on: true, price: 590000 }, 365: { on: true, price: 790000 } } },
+        { id: "bk", status: "on", type: "book", creator: "문대표", title: "책 제목입니다", cover: "assets/vod/book/c.webp", shipFee: 3500, price: 15900, color: ["#1d1d1d", "#a87b12"] },
+        { id: "lv", status: "on", type: "live", creator: "강사", title: "라이브", eventAt: "2026-12-05T20:00", price: 0, color: ["#1c1c1e", "bad"] },
+        { id: "bn", status: "on", type: "vod", creator: "강사", title: "배너 있는 클래스", banner: "https://cdn.example.com/b.jpg", price: 10000 }
+      ] };
+      const v4 = OG.view(vod2, vod2.products[0], "assets/home/logic-profile.webp", Date.parse("2026-12-01T03:00:00Z"));
+      ok(v4.lb === "VOD클래스" && v4.lbs === "6개월 · 12개월 수강권" && v4.hook === "15년치 시행착오를 한 달에" && v4.lines.join("|") === "블로그|수익화 입문" && v4.tag === "블로그 상위노출 · 수익화 전문가" && v4.creator === "부알남" && v4.photo === "assets/home/logic-profile.webp" && v4.bg === "#1c1c1e" && v4.acc === "#19e3a1",
+        "공유 그림 값 = 상세 배너와 같은 규칙: VOD클래스 · 6개월 · 12개월 수강권 · 강조 띠 · 큰 제목 두 줄 · 한 줄 소개 + 강사 · 강사 브랜드 사진", v4);
+      const bk = OG.view(vod2, vod2.products[1], "", Date.now()), lv = OG.view(vod2, vod2.products[2], "", Date.now());
+      ok(bk.lb === "종이책" && bk.lbs === "배송비 3,500원" && bk.cover === "assets/vod/book/c.webp" && !bk.photo && bk.lines.length >= 1 && lv.lb === "무료특강" && lv.lbs === "12.5(토) 20:00" && lv.acc === "#d4f53c" && lv.tag === "",
+        "종이책 = 표지 · 배송비 · LIVE 무료 = 무료특강 · 날짜(한국 시간) · 잘못된 색은 기본 색", { bk, lv });
+      const v4b = OG.view(vod2, Object.assign({}, vod2.products[0], { hook: "다른 강조" }), "assets/home/logic-profile.webp", Date.now());
+      ok(/^[0-9a-f]{10}$/.test(OG.ver(v4)) && OG.ver(v4) !== OG.ver(v4b) && OG.ver(v4) === OG.ver(OG.view(vod2, vod2.products[0], "assets/home/logic-profile.webp", Date.now())) && OG.ver(v4) !== OG.ver(OG.view(vod2, vod2.products[0], "assets/home/other.webp", Date.now())),
+        "판(v): 글 · 사진이 바뀌면 바뀌고(카카오톡이 새 그림을 가져가요) 같으면 그대로");
+      ok(OG.localSrc("assets/home/x.webp") && OG.localSrc("/api/file?id=1") && !OG.localSrc("https://evil.example/x.png") && !OG.localSrc("//evil/x") && !OG.localSrc("assets/../../etc/passwd") && !OG.localSrc("data:image/png;base64,AA") && !OG.localSrc(""),
+        "공유 그림 사진은 이 사이트 파일만 (바깥 주소 · .. · data: 는 그리지 않아요)");
+      const hv = PM2.vodDetail(html, vod2, "v4", Date.now(), {}, "assets/home/logic-profile.webp"), hbn = PM2.vodDetail(html, vod2, "bn", Date.now(), {});
+      ok(hv && hv.indexOf('content="https://www.doogoclass.com/og/vod/v4?v=' + OG.ver(v4) + '"') > 0 && /og:image:type" content="image\/png"/.test(hv) && /twitter:image" content="https:\/\/www\.doogoclass\.com\/og\/vod\/v4\?v=/.test(hv) && /"image":"https:\/\/www\.doogoclass\.com\/og\/vod\/v4\?v=/.test(hv) &&
+        hbn && /og:image" content="https:\/\/cdn\.example\.com\/b\.jpg"/.test(hbn) && !/og:image:width/.test(hbn),
+        "상세 미리보기: og:image · twitter:image · 상품 정보 그림 = /og/vod/v4?v=판 (png 1200×630) · 마스터가 올린 배너 그림(JPG)이 있으면 그 그림");
+      const rt = fs.readFileSync(path.join(ROOT, "../nextlib/og-vod.js"), "utf8"), nc = fs.readFileSync(path.join(ROOT, "../next.config.js"), "utf8");
+      ok(fs.existsSync(path.join(ROOT, "../app/og/vod/[id]/route.js")) && ["Black", "ExtraBold", "SemiBold"].every((w) => fs.statSync(path.join(ROOT, "../nextlib/og-fonts/Pretendard-" + w + ".woff")).size > 900000) && fs.existsSync(path.join(ROOT, "../nextlib/og-fonts/OFL.txt")) &&
+        /Response\.redirect\(new URL\(OG_DEFAULT, url\), 302\)/.test(rt) && /og-doogoclass\.jpg\?v=20261102/.test(rt) && /og-doogoclass\.jpg\?v=20261102/.test(fs.readFileSync(path.join(ROOT, "index.html"), "utf8")) && /"\/og\/": \["\.\/nextlib\/og-fonts\/\*\.woff"/.test(nc) && /PM2|vodOg/.test(rt) === true,
+        "공유 그림 주소 · Pretendard 원본 글꼴 3개 + OFL · 못 그리면 기본 공유 사진으로 · 빌드에 글꼴 · 사진 같이 올림");
+    }
+    // 7) 클래스 상세 공유하기 · 오늘 하루 전체 애니메이션 끄기 (2026-12-01)
+    {
+      const vs7 = rd("vod.js"), pp7 = fs.readFileSync(path.join(ROOT, "../ui/store/ProductPage.jsx"), "utf8"), css7 = rd("vod.css"), ic7 = rd("icons.js");
+      ok(/class="vd-pc-share' \+ \(pvs\.length \? "" : " solo"\) \+ '" data-v="share" data-id="/.test(vs7) && /function shareBody\(p\)/.test(vs7) && /data-v="share-kakao"/.test(vs7) && /data-v="share-copy"/.test(vs7) && /K\.Share\.sendScrap\(\{ requestUrl: u \}\)/.test(vs7) && /navigator\.share\(\{ title: p\.title/.test(vs7) &&
+        /const shareUrl = \(p\) => location\.origin \+ "\/vod\/p\/" \+ encodeURIComponent\(p\.id\)/.test(vs7) && /if \(v === "share"\) \{ const sp = product\(t\.dataset\.id/.test(vs7) && /shareBody, shareKakao, shareCopy,/.test(vs7) &&
+        /className=\{"vd-pc-share" \+ \(pvs\.length \? "" : " solo"\)\} data-v="share" data-id=\{p\.id\}/.test(pp7) && /function ShareModal\(\{ p, onClose \}\)/.test(pp7) && /share: \(\) => setPop\(\{ k: "share" \}\)/.test(pp7) && /X\.shareKakao\(p\)/.test(pp7) && /\.vd-pc-share \{/.test(css7) && /\.vd-share-kk i \{ background: #fee500;/.test(css7) && /^\s*share: '<circle/m.test(ic7),
+        "클래스 상세 공유: 뱃지 줄 맨 오른쪽 공유 버튼 + 아래 ‘공유하기’ → 창(카카오톡 · 링크 복사 · 주소 칸) · 카카오 SDK 있으면 카카오톡 공유 · 없으면 휴대폰 기기 공유 창 · PC 는 복사 · 주소는 /vod/p/<클래스> (예전 화면 = React)");
+      ok(/const CALM_KEY = "dc-anim-off", calmDay = \(\) => new Date\(Date\.now\(\) \+ 9 \* 3600e3\)/.test(vs7) && /if \(SEASON === "xmas" && !calmToday\(\)\) \(function snow\(\)/.test(vs7) && /오늘 하루 전체 애니메이션 끄기/.test(vs7) && /function calmAll\(\)/.test(vs7) && /ls\.set\(CALM_KEY, calmDay\(\)\)/.test(vs7) && /if \(off\) calmShow\(\); else calmHide\(\);/.test(vs7) &&
+        /\.xm-calm \{ position: fixed;/.test(css7) && /\.dc-calm #root \*, \.dc-calm #root \*::before, \.dc-calm #root \*::after \{ animation-iteration-count: 1 !important; \}/.test(css7),
+        "눈 내리기 OFF → 단추 위 ‘오늘 하루 전체 애니메이션 끄기’ → 오늘(한국 날짜) 하루 눈 · 단추가 안 붙고 꾸밈 움직임 멈춤 (다음 날 다시 ON)");
+    }
     // 5) 체험 쿠폰 안내 — 마감일 지난 EBOOK20 을 안내하지 않게 (2026-12-01)
     const mt2 = fs.readFileSync(path.join(ROOT, "../ui/store/MyTabs2.jsx"), "utf8");
     ok(/code: "EBOOK20"[^}]*endAt: "",/.test(vs) && /function demoCp\(\)/.test(vs) && /c\.endAt && c\.endAt < today\(\)/.test(vs) && /\(demoCp\(\) \? '<p class="vd-muted vd-cp-hint">/.test(vs) && /couponCond, demoCp,/.test(vs) && /X\.demoCp && !X\.demoCp\(\) \? null : <p className="vd-muted vd-cp-hint">/.test(mt2),

@@ -83,12 +83,12 @@ function CpBtn({ p, m, onOpen }) {
   return <button type="button" className={"vd-cpdl" + (left ? "" : " got")} data-v="cp-open" data-p={p.id} onClick={onOpen}><Icon n={left ? "download" : "check"} c="xs" />{left ? "사용 가능한 쿠폰이 있어요!" : "받은 쿠폰 " + cs.length + "장 · 결제할 때 적용돼요"}</button>;
 }
 /* ---------- 카드 위쪽: 뱃지 · 제목 · 별점 → 가격 → 한눈에 보는 정보 (예전 pcHead · headView) ---------- */
-/** 카드 맨 위 줄: 뱃지 + 오른쪽 ‘미리보기 N개’ 버튼 (예전 pcTag · 2026-11-08 — 썸네일 · 영상 위에서 이 자리로) */
+/** 카드 맨 위 줄: 뱃지 + 오른쪽 ‘미리보기 N개’ 버튼 (예전 pcTag · 2026-11-08 — 썸네일 · 영상 위에서 이 자리로) + 맨 오른쪽 공유 버튼 (2026-12-01) */
 function PcTag({ p, bs, act }) {
   const pvs = VOD().previewsOf(p);
-  if (!bs.length && !pvs.length) return null;
   return <div className="vd-pc-tag">{bs.length ? <div className="vd-badges">{bs.map((b, i) => <span key={i} className={"vd-badge vd-b-" + b[1]}>{b[0]}</span>)}</div> : null}
-    {pvs.length ? <button type="button" className="vd-pc-pv" data-v="pv-open" data-p={p.id} data-l={pvs[0].id} onClick={() => act.pv(pvs[0].id)}><i><Icon n="play" /></i><span>미리보기 <b>{pvs.length}개</b></span></button> : null}</div>;
+    {pvs.length ? <button type="button" className="vd-pc-pv" data-v="pv-open" data-p={p.id} data-l={pvs[0].id} onClick={() => act.pv(pvs[0].id)}><i><Icon n="play" /></i><span>미리보기 <b>{pvs.length}개</b></span></button> : null}
+    <button type="button" className={"vd-pc-share" + (pvs.length ? "" : " solo")} data-v="share" data-id={p.id} aria-label="이 클래스 공유하기" title="공유하기" onClick={act.share}><Icon n="share" c="sm" /></button></div>;
 }
 function PcHead({ p, act }) {
   const X = VOD(), { hp, end, eb, cdOn, bs, rows } = X.headView(p), fb = X.freshBand(p), nt = X.rvPlN(p), lc = X.likeCount(p);
@@ -121,7 +121,7 @@ function BuyCard({ p, act }) {
       <CpBtn p={p} m={m} onOpen={act.cpOpen} />
       {X.plgView(p).give ? <button type="button" className="vd-plnudge" data-v="jump" data-to="vd-s-pledge" onClick={() => jump("vd-s-pledge")}><Icon n="pen" c="sm" /><span><b>다짐 한마디 쓰고 {won(window.DCS.price.PLEDGE.value)} 쿠폰 받기</b><small>{window.DCS.price.PLEDGE.min}자 이상 · 이 강의 전용 쿠폰</small></span><Icon n="chevRight" c="xs" /></button> : null}
       <div className="vd-pc-btns"><Cta p={p} c={X.ctaOf(p, m)} cls="vd-btn-xl" onLike={act.like} />{own ? <AddonBtns p={p} m={m} /> : null}{pvs.length && !own ? <button type="button" className="vd-btn vd-btn-o vd-btn-xl" data-v="pv-open" data-p={p.id} data-l={pvs[0].id} onClick={() => act.pv(pvs[0].id)}><Icon n="play" c="sm" />무료 미리보기 {pvs.length}개</button> : null}</div>
-      <div className="vd-pc-sub"><button type="button" className={"vd-pc-like" + (isLiked ? " on" : "")} data-v="like" data-id={p.id} onClick={() => act.like(p.id)}><Icon n="heart" c="sm" />{"찜" + (X.likeNum(X.likeCount(p)) ? " " + X.likeNum(X.likeCount(p)) : "")}</button><button type="button" className="vd-pc-like" data-v="share" onClick={act.share}><Icon n="link" c="sm" />공유하기</button></div>
+      <div className="vd-pc-sub"><button type="button" className={"vd-pc-like" + (isLiked ? " on" : "")} data-v="like" data-id={p.id} onClick={() => act.like(p.id)}><Icon n="heart" c="sm" />{"찜" + (X.likeNum(X.likeCount(p)) ? " " + X.likeNum(X.likeCount(p)) : "")}</button><button type="button" className="vd-pc-like" data-v="share" data-id={p.id} onClick={act.share}><Icon n="share" c="sm" />공유하기</button></div>
       <p className="vd-buy-note"><Icon n="shieldCheck" c="xs" />{rk === "vod" ? "결제 후 " + X.rfSet().days + "일 이내 · 강의를 듣기 전이면 100% 환불" : rk === "ebook" ? "내려받기 전 7일 이내 전액 환불" : rk === "book" ? "보내기 전이면 바로 취소 · 받은 날부터 7일 안 반품" : rk === "event" ? "강의 3일 전까지 전액 환불" : "무료 강의 · 신청 즉시 수강"} <button type="button" className="vd-link" data-v="jump" data-to="vd-s-refund" onClick={() => jump("vd-s-refund")}>환불 규정</button></p></div>
   );
 }
@@ -331,6 +331,18 @@ function CpModal({ p, onClose, onGet }) {
   );
 }
 
+/** 공유하기 창 (2026-12-01 · 예전 vod.js shareBody 그대로 — 카카오톡 · 링크 복사 · 주소 칸) */
+function ShareModal({ p, onClose }) {
+  const X = VOD();
+  const onClick = (e) => {
+    const b = e.target && e.target.closest ? e.target.closest("[data-v]") : null;
+    if (!b) return;
+    if (b.dataset.v === "share-kakao") X.shareKakao(p);
+    else if (b.dataset.v === "share-copy") X.shareCopy(p);
+  };
+  return <Modal title="공유하기" cls="vd-modal-share" onClose={onClose}><RawOne html={X.shareBody(p)} onClick={onClick} /></Modal>;
+}
+
 /* ---------- 화면 ---------- */
 function Product({ p, n }) {
   const X = VOD(), v = X.productView(p), onLike = usePageLike();
@@ -350,7 +362,8 @@ function Product({ p, n }) {
     like: onLike, plan, redraw,
     pv: (l) => setPop({ k: "pv", l }),
     cpOpen: () => setPop({ k: "cp" }),
-    share: () => { const u = location.href; if (navigator.clipboard) navigator.clipboard.writeText(u).then(() => toast("주소를 복사했어요."), () => toast("주소: " + u)); else toast("주소: " + u); },
+    // 공유하기 (2026-12-01): 카카오톡 · 링크 복사 창 (예전 vod.js shareBody · shareKakao · shareCopy 그대로)
+    share: () => setPop({ k: "share" }),
     plUp: (id) => { if (!X.me()) { toast("로그인하면 공감할 수 있어요.", "warn"); return; } if (X.plUp(id)) redraw(); },
     plDel: (id) => { if (X.plDel(id)) { redraw(); toast("다짐을 지웠어요."); } }
   };
@@ -398,6 +411,7 @@ function Product({ p, n }) {
       <Fbar p={p} st={fb} setSt={setFb} act={act} />
       {pop && pop.k === "pv" ? <PvModal p={p} lid={pop.l} onClose={() => setPop(null)} /> : null}
       {pop && pop.k === "cp" ? <CpModal p={p} onClose={() => setPop(null)} onGet={cpGet} /> : null}
+      {pop && pop.k === "share" ? <ShareModal p={p} onClose={() => setPop(null)} /> : null}
     </>
   );
 }

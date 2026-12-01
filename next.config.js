@@ -42,7 +42,9 @@ module.exports = async (phase) => {
       "/api/*": traced.concat(INCLUDE).map((f) => "./" + f),
       // 3단계: 미리보기 페이지 (app/route.js 스토어 홈 · app/vod/p · app/p · app/free · app/doinggo · 약관 3개) · 사이트맵 (app/sitemap.xml)
       // 키는 ‘함수 이름에 이 글자가 들어 있으면’(contains) 이라서 "/" 는 모든 함수에 들어가요 — 스토어 홈(/)만 따로 고를 키가 없어서예요 (API 함수에는 작은 글 파일 몇 개가 더 들어갈 뿐)
-      "/": PAGE
+      "/": PAGE,
+      // 클래스 공유 사진 /og/vod/<클래스> (2026-12-01): 글꼴(Pretendard 원본 WOFF) + 강사 누끼 사진 · 종이책 표지 (없는 사진은 사이트 주소로 받아요)
+      "/og/": ["./nextlib/og-fonts/*.woff", "./class/assets/home/*-profile.webp", "./class/assets/vod/book/*.webp"]
     },
     async headers() {
       return [

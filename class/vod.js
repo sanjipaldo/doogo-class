@@ -41,9 +41,14 @@
   //  처음 들어오면 무조건 ON (같은 날 대표님 요청 — 기기 ‘움직임 줄이기’ 설정과 상관없이). OFF 를 누르면 이번 방문(이 탭)에서만 꺼져 있고(sessionStorage dc-snow),
   //  새로 들어오면 다시 ON. 캔버스 · 단추는 #root 밖(body 끝)에 붙여서 예전 화면 = React 화면 구조는 그대로예요.
   //  스토어 화면(.vd-top)일 때만 보이고, 창이 숨겨지면 멈춰요. 페이지 그림 · 영상이 다 받아질 때까지 기다리지 않고 화면 틀이 서면 바로 내려요.
-  if (SEASON === "xmas") (function snow() {
+  //  2026-12-01 대표님 요청: 단추가 계속 따라다니는 게 불편 → OFF 를 누르면 단추 위에 ‘오늘 하루 전체 애니메이션 끄기’ 말풍선.
+  //   누르면 오늘(한국 날짜) 하루 눈 · 단추가 아예 안 붙고(localStorage dc-anim-off = 오늘 날짜) 화면 안 꾸밈 움직임도 멈춰요(html.dc-calm · vod.css) — 다음 날 다시 ON
+  const CALM_KEY = "dc-anim-off", calmDay = () => new Date(Date.now() + 9 * 3600e3).toISOString().slice(0, 10);
+  const calmToday = () => ls.get(CALM_KEY) === calmDay();
+  try { if (calmToday()) document.documentElement.classList.add("dc-calm"); } catch (e) {}
+  if (SEASON === "xmas" && !calmToday()) (function snow() {
     const KEY = "dc-snow";
-    let cv = null, btn = null, ctx = null, raf = 0, last = 0, W = 0, H = 0, dpr = 1, flakes = [], sprites = [];
+    let cv = null, btn = null, calm = null, calmT = 0, iv = 0, ctx = null, raf = 0, last = 0, W = 0, H = 0, dpr = 1, flakes = [], sprites = [];
     ls.set(KEY, null); // 예전(v2 첫 배포)에 이 브라우저에 기억해 둔 OFF 는 지워요 — 이제는 방문마다 ON 으로 시작
     const isOn = () => ss.get(KEY) !== "off";
     // 스토어 화면(.vd-top) + 두잉고 소개 화면(.hm-top · 2026-11-30 같은 날 ‘두잉고도 두고클래스처럼’)에서만 — 강의실 · 센터에는 안 내려요
@@ -135,14 +140,40 @@
       // 눈송이 아이콘 (lucide snowflake 모양)
       const flake = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12h20M12 2v20m8-6-4-4 4-4M4 8l4 4-4 4M16 4l-4 4-4-4m0 16 4-4 4 4"/></svg>';
       btn.innerHTML = '<i aria-hidden="true">' + flake + "</i><span>눈 내리기</span><b aria-hidden=\"true\">ON</b>";
-      btn.addEventListener("click", () => { ss.set(KEY, isOn() ? "off" : null); check(); });
+      btn.addEventListener("click", () => { const off = isOn(); ss.set(KEY, off ? "off" : null); check(); if (off) calmShow(); else calmHide(); });
       document.body.appendChild(cv); document.body.appendChild(btn);
       resize(); check();
-      window.addEventListener("resize", resize, { passive: true });
+      window.addEventListener("resize", () => { resize(); calmHide(); }, { passive: true });
       document.addEventListener("visibilitychange", check);
       setTimeout(check, 250);
-      setInterval(check, 1000); // 화면이 바뀌어 스토어가 아니면(강의실 · 센터 등) 숨겨요
+      iv = setInterval(() => { check(); if (calm && !calm.hidden && btn.hidden) calmHide(); }, 1000); // 화면이 바뀌어 스토어가 아니면(강의실 · 센터 등) 숨겨요
     };
+    // OFF 를 누르면 단추 위 말풍선: ‘오늘 하루 전체 애니메이션 끄기’ (8초 뒤 · ✕ · 다시 ON 이면 닫혀요)
+    function calmHide() { clearTimeout(calmT); if (calm) calm.hidden = true; }
+    function calmShow() {
+      if (!btn || btn.hidden) return;
+      if (!calm) {
+        calm = document.createElement("div"); calm.className = "xm-calm"; calm.setAttribute("role", "group"); calm.setAttribute("aria-label", "애니메이션 끄기");
+        calm.innerHTML = '<button type="button" class="xm-calm-go">오늘 하루 전체 애니메이션 끄기</button><button type="button" class="xm-calm-x" aria-label="닫기">✕</button>';
+        calm.querySelector(".xm-calm-x").addEventListener("click", calmHide);
+        calm.querySelector(".xm-calm-go").addEventListener("click", calmAll);
+        document.body.appendChild(calm);
+      }
+      const r = btn.getBoundingClientRect();
+      calm.style.left = Math.max(8, Math.round(r.left)) + "px";
+      calm.style.bottom = Math.round(window.innerHeight - r.top + 12) + "px";
+      calm.hidden = false;
+      clearTimeout(calmT); calmT = setTimeout(calmHide, 8000);
+    }
+    // 오늘 하루: 눈 · 단추 · 말풍선을 치우고 꾸밈 움직임도 멈춰요 (다음 날 · 다른 브라우저는 그대로)
+    function calmAll() {
+      ls.set(CALM_KEY, calmDay());
+      stop(); clearInterval(iv); clearTimeout(calmT);
+      [cv, btn, calm].forEach((x) => { if (x && x.parentNode) x.parentNode.removeChild(x); });
+      cv = btn = calm = null;
+      document.documentElement.classList.add("dc-calm");
+      try { toast("오늘 하루 애니메이션을 껐어요."); } catch (e) { /* 알림이 없어도 괜찮아요 */ }
+    }
     // 화면 틀(DOM)이 서면 조금 뒤(React 화면이 붙을 시간) 붙여요 — 그림 · 영상이 다 받아질 때(load)까지 기다리지 않아요. 둘 중 먼저 오는 쪽 한 번만
     const go = (ms) => setTimeout(mount, ms);
     if (document.readyState === "complete") go(300);
@@ -1542,7 +1573,7 @@
       '<i class="vd-art-go" aria-hidden="true">' + icon("arrowUpRight", "xs") + "</i></span>";
   }
 
-  window.VOD = { popCheck, popCfg, POP_DEF, DG_POP_DEF,storeAs, STORE_AS, BANKS, bankName, acctFields, acctRead, extPh, phOf, RATE_KEYS, rateAt, rateDef, rateKeyOf, rateKeyOfP, keyOfOrder, shareVal, TAX_MODES, taxMode, PG_FEE_DEF, payKeyOf, pgRate, pgFeeOf, settleFeePct, settleFeeOf, insBase, RS_DEF, rsRules, rsRateOf, rsCode, rsProduct, rsOf, rsUrl, rsFor, buyersOf, vodOrdersOf, vodAccess, findBuyer, enterDg, dgOpen, dgCard, pctDone, prog, last4, V, save, CATS, TYPE, cats, catOf, typeOf, isEvent, products, product, priceOf, pctOf, monthOf, lessons, totalMin, durTxt, reviewsOf, ratingOf, paidOrders, soldOf, seatsLeft, shareOf, accessTxt, metaOf, fmtEvent, thumbArt, insPhoto, owns, bankInfo, seed, nickOf, likeCount, pledgesOf, couponOf, couponTxt, couponCond, demoCp, ACC, TOPICS };
+  window.VOD = { popCheck, popCfg, POP_DEF, DG_POP_DEF,storeAs, STORE_AS, BANKS, bankName, acctFields, acctRead, extPh, phOf, RATE_KEYS, rateAt, rateDef, rateKeyOf, rateKeyOfP, keyOfOrder, shareVal, TAX_MODES, taxMode, PG_FEE_DEF, payKeyOf, pgRate, pgFeeOf, settleFeePct, settleFeeOf, insBase, RS_DEF, rsRules, rsRateOf, rsCode, rsProduct, rsOf, rsUrl, rsFor, buyersOf, vodOrdersOf, vodAccess, findBuyer, enterDg, dgOpen, dgCard, pctDone, prog, last4, V, save, CATS, TYPE, cats, catOf, typeOf, isEvent, products, product, priceOf, pctOf, monthOf, lessons, totalMin, durTxt, reviewsOf, ratingOf, paidOrders, soldOf, seatsLeft, shareOf, accessTxt, metaOf, fmtEvent, thumbArt, insPhoto, owns, bankInfo, seed, nickOf, likeCount, pledgesOf, couponOf, couponTxt, couponCond, demoCp, shareBody, shareKakao, shareCopy, ACC, TOPICS };
 
   /* ================= 두잉고 강의 묶음 (전체 클래스) ================= */
   // 무료강의 = 무료 VOD + 두잉고 강사 무료 LIVE(#/free) · 프리미엄강의 = LIVE · 오프라인 상품 + 두잉고 기수 강의(#/p) · VOD강의 = 유료 VOD · 전자책
@@ -2592,11 +2623,42 @@
     box.classList.toggle("is-pause", !play);
     heroCmd(box, play);
   }
-  /** 카드 맨 위 줄: 뱃지(NEW · 추천 · 온라인 …) + 오른쪽 ‘미리보기 N개’ 버튼 (2026-11-08 — 썸네일 · 영상 위에서 이 자리로) */
+  /** 카드 맨 위 줄: 뱃지(NEW · 추천 · 온라인 …) + 오른쪽 ‘미리보기 N개’ 버튼 (2026-11-08 — 썸네일 · 영상 위에서 이 자리로)
+   *  + 맨 오른쪽 공유 버튼 (2026-12-01 · 카카오톡 · 링크 복사 창 — shareBody) */
   function pcTag(p, bs) {
     const pvs = previewsOf(p);
-    if (!bs.length && !pvs.length) return "";
-    return '<div class="vd-pc-tag">' + badgeHtml(bs) + (pvs.length ? '<button type="button" class="vd-pc-pv" data-v="pv-open" data-p="' + esc(p.id) + '" data-l="' + esc(pvs[0].id) + '"><i>' + icon("play") + "</i><span>미리보기 <b>" + pvs.length + "개</b></span></button>" : "") + "</div>";
+    return '<div class="vd-pc-tag">' + badgeHtml(bs) + (pvs.length ? '<button type="button" class="vd-pc-pv" data-v="pv-open" data-p="' + esc(p.id) + '" data-l="' + esc(pvs[0].id) + '"><i>' + icon("play") + "</i><span>미리보기 <b>" + pvs.length + "개</b></span></button>" : "") +
+      '<button type="button" class="vd-pc-share' + (pvs.length ? "" : " solo") + '" data-v="share" data-id="' + esc(p.id) + '" aria-label="이 클래스 공유하기" title="공유하기">' + icon("share", "sm") + "</button></div>";
+  }
+  /* ---------- 클래스 공유하기 (2026-12-01 · 대표님 요청 — 카카오톡 · 링크 복사) ----------
+   *  탈잉은 찜 옆 공유 아이콘을 누르면 주소만 복사돼요. 여기선 창을 열어 카카오톡 · 링크 복사 두 가지.
+   *  · 카카오톡: 마스터 › 분석 · 마케팅 도구에 카카오 JavaScript 키가 있으면(tags.js 가 카카오 SDK 를 불러요) 카카오톡 공유 창(sendScrap —
+   *    클래스 공유 그림 · 제목 · 설명이 담긴 카드) · 키가 없으면 휴대폰은 기기 공유 창(카카오톡 고르기) · PC 는 주소 복사 + 안내
+   *  · 주소는 늘 /vod/p/<클래스> (공유 미리보기 그림이 그 클래스 첫 화면 배너로 나가요 — 서버 pagemeta.js · /og/vod/<클래스>) */
+  const shareUrl = (p) => location.origin + "/vod/p/" + encodeURIComponent(p.id);
+  function shareBody(p) {
+    const u = shareUrl(p);
+    return '<div class="vd-share"><p class="vd-share-t"><b>' + esc(p.title) + "</b>" + (p.creator ? "<small>" + esc(p.creator) + "</small>" : "") + "</p>" +
+      '<div class="vd-share-btns"><button type="button" class="vd-share-kk" data-v="share-kakao" data-id="' + esc(p.id) + '"><i>' + KAKAO + "</i><span>카카오톡</span></button>" +
+      '<button type="button" class="vd-share-ln" data-v="share-copy" data-id="' + esc(p.id) + '"><i>' + icon("link") + "</i><span>링크 복사</span></button></div>" +
+      '<div class="vd-share-url"><input type="text" readonly value="' + esc(u) + '" aria-label="클래스 주소" data-share-url><button type="button" data-v="share-copy" data-id="' + esc(p.id) + '">복사</button></div></div>';
+  }
+  /** 글을 복사하고 알림 (클립보드가 안 되면 창 안 주소 칸을 골라 복사 · 그것도 안 되면 주소를 알림으로) */
+  function shareCopyText(u, msg) {
+    const fallback = () => {
+      const inp = document.querySelector("#modal-root [data-share-url]");
+      try { if (inp) { inp.focus(); inp.select(); if (document.execCommand("copy")) { toast(msg); return; } } } catch (e) { /* 아래로 */ }
+      toast("주소: " + u);
+    };
+    if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(u).then(() => toast(msg), fallback); else fallback();
+  }
+  const shareCopy = (p) => shareCopyText(shareUrl(p), "링크를 복사했어요.");
+  function shareKakao(p) {
+    const u = shareUrl(p), K = window.Kakao;
+    try { if (K && K.isInitialized && K.isInitialized() && K.Share && K.Share.sendScrap) { K.Share.sendScrap({ requestUrl: u }); return; } } catch (e) { /* 아래로 */ }
+    const touch = (() => { try { return matchMedia("(pointer: coarse)").matches; } catch (e) { return false; } })();
+    if (touch && navigator.share) { navigator.share({ title: p.title, text: p.sub || p.hook || p.title, url: u }).catch(() => {}); return; }
+    shareCopyText(u, "링크를 복사했어요. 카카오톡에 붙여 넣어 주세요.");
   }
   /* ---------- 베스트 후기 (2026-11-08 · 탈잉 ‘베스트 리뷰’처럼) ----------
    *  마스터 › DOOGO CLASS › 후기 · 다짐 · 문의 에서 ‘베스트’로 고른 후기 → 다짐 한마디(숨긴 것 빼고 · 최근 쓴 순)를 탭 바로 위 가로 카드 줄로 — 고른 게 없으면 이 칸은 없어요
@@ -2795,7 +2857,7 @@
       (isEvent(p) && left != null ? '<div class="vd-seat"><div><span>신청 현황</span><b>' + (p.seats - left) + " / " + p.seats + "명</b></div><i><u style=\"width:" + Math.round((p.seats - left) / p.seats * 100) + '%"></u></i>' + (left && left <= 5 ? "<small>마감까지 " + left + "자리 남았어요</small>" : "") + "</div>" : "") +
       cpDlBtn(p, m) + plNudge(p) +
       '<div class="vd-pc-btns">' + ctaHtml(p, ctaOf(p, m), "vd-btn-xl") + (own ? addonBtns(p, m) : "") + (pvs.length && !own ? '<button type="button" class="vd-btn vd-btn-o vd-btn-xl" data-v="pv-open" data-p="' + esc(p.id) + '" data-l="' + esc(pvs[0].id) + '">' + icon("play", "sm") + "무료 미리보기 " + pvs.length + "개</button>" : "") + "</div>" +
-      '<div class="vd-pc-sub"><button type="button" class="vd-pc-like' + (isLiked ? " on" : "") + '" data-v="like" data-id="' + esc(p.id) + '">' + icon("heart", "sm") + "찜" + (likeNum(likeCount(p)) ? " " + likeNum(likeCount(p)) : "") + '</button><button type="button" class="vd-pc-like" data-v="share">' + icon("link", "sm") + "공유하기</button></div>" +
+      '<div class="vd-pc-sub"><button type="button" class="vd-pc-like' + (isLiked ? " on" : "") + '" data-v="like" data-id="' + esc(p.id) + '">' + icon("heart", "sm") + "찜" + (likeNum(likeCount(p)) ? " " + likeNum(likeCount(p)) : "") + '</button><button type="button" class="vd-pc-like" data-v="share" data-id="' + esc(p.id) + '">' + icon("share", "sm") + "공유하기</button></div>" +
       '<p class="vd-buy-note">' + icon("shieldCheck", "xs") + (refundKey(p) === "vod" ? "결제 후 " + rfSet().days + "일 이내 · 강의를 듣기 전이면 100% 환불" : refundKey(p) === "ebook" ? "내려받기 전 7일 이내 전액 환불" : refundKey(p) === "book" ? "보내기 전이면 바로 취소 · 받은 날부터 7일 안 반품" : refundKey(p) === "event" ? "강의 3일 전까지 전액 환불" : "무료 강의 · 신청 즉시 수강") + ' <button type="button" class="vd-link" data-v="jump" data-to="vd-s-refund">환불 규정</button></p></div>';
   }
   /** 이미 수강 중일 때 가격 자리: 남은 기간 · 진도 · 남은 코칭 */
@@ -4491,7 +4553,9 @@
     if (v === "print") { window.print(); return; }
     if (v === "jump") { const s = document.getElementById(t.dataset.to); if (s) window.scrollTo({ top: s.getBoundingClientRect().top + window.scrollY - 130, behavior: "smooth" }); return; }
     if (v === "copy") { const tx = t.dataset.t || ""; (navigator.clipboard ? navigator.clipboard.writeText(tx) : Promise.reject()).then(() => toast("계좌번호를 복사했어요. " + tx), () => toast("계좌번호: " + tx)); return; }
-    if (v === "share") { const u = location.href; if (navigator.clipboard) navigator.clipboard.writeText(u).then(() => toast("주소를 복사했어요."), () => toast("주소: " + u)); else toast("주소: " + u); return; }
+    // 공유하기 (2026-12-01): 카카오톡 · 링크 복사 창 — 클래스를 못 찾으면 예전처럼 지금 주소 복사
+    if (v === "share") { const sp = product(t.dataset.id || ""); if (sp) modal("공유하기", shareBody(sp), "vd-modal-share"); else shareCopyText(location.href, "주소를 복사했어요."); return; }
+    if (v === "share-kakao" || v === "share-copy") { const sp = product(t.dataset.id || ""); if (sp) (v === "share-kakao" ? shareKakao : shareCopy)(sp); return; }
     if (v === "refund") { modal("환불 규정", '<div class="vd-modal-b">' + refundHtml() + "</div>"); return; }
     if (v === "legal") { const lg = legalDoc(t.dataset.k); if (lg.href) { window.open(lg.href, "_blank", "noopener"); return; } modal(lg.title, '<div class="vd-modal-b vd-legal">' + lg.html + "</div>"); return; }
     if (v === "pl-ex") { const f = t.closest("[data-vd-pledge]"); if (f && f.text) { f.text.value = t.dataset.t || ""; plPaint(f); f.text.focus(); } return; }

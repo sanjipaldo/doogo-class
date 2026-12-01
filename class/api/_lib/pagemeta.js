@@ -76,7 +76,12 @@ function inject(html, o) {
     set(/(<meta property="og:image:secure_url" content=")[^"]*(")/, o.img);
     set(/(<meta name="twitter:image" content=")[^"]*(")/, o.img);
     // 크기 · 형식은 기본 공유 사진(1200×630 jpg) 것이라 빼요 (같은 크기 · 형식의 사진이면 그대로 — o.sameSize)
-    if (!o.sameSize) out = out.replace(/\n\s*<meta property="og:image:(type|width|height)" content="[^"]*" \/>/g, "");
+    //  · 형식 · 크기를 아는 사진(클래스 공유 사진 png 1200×630 — o.imgMeta)은 그 값으로 바꿔요 (페이스북이 처음 공유할 때도 바로 그려요)
+    if (o.imgMeta) {
+      set(/(<meta property="og:image:type" content=")[^"]*(")/, o.imgMeta.type);
+      set(/(<meta property="og:image:width" content=")[^"]*(")/, String(o.imgMeta.w));
+      set(/(<meta property="og:image:height" content=")[^"]*(")/, String(o.imgMeta.h));
+    } else if (!o.sameSize) out = out.replace(/\n\s*<meta property="og:image:(type|width|height)" content="[^"]*" \/>/g, "");
   }
   if (o.ld) {
     const ldTag = '<script type="application/ld+json">' + JSON.stringify(o.ld).replace(/</g, "\\u003c") + "</script>";
@@ -106,15 +111,27 @@ function priceOf(vod, p, now) {
     return low > 0 ? { low, high } : null;
   } catch (e) { return null; }
 }
-/** index.html + 스토어 데이터(meta.vod) + 클래스 id → 그 클래스 미리보기 정보를 넣은 html (보여 줄 클래스가 아니면 null) */
-function vodDetail(html, vod, id, now, map) {
+/** 클래스 공유 사진 (2026-12-01): 마스터가 올린 배너 그림(banner) · 썸네일 사진(thumb)이 JPG · PNG(또는 빌드 때 만든 JPG)면 그 사진,
+ *  아니면 상세 첫 화면 배너와 같은 그림을 서버가 그려요 (/og/vod/<클래스>?v=<판> · 1200×630 png · class/api/_lib/ogvod.js · nextlib/og-vod.js)
+ *  → { img, meta } (meta: 형식 · 크기를 알 때만) */
+function vodImage(vod, p, map, brandPhoto, now) {
+  const own = firstImg([p.banner, p.thumb], map);
+  if (own) return { img: own, meta: null };
+  try {
+    const OG = require("./ogvod");
+    return { img: ORIGIN + "/og/vod/" + encodeURIComponent(p.id) + "?v=" + OG.ver(OG.view(vod, p, brandPhoto, now)), meta: { type: "image/png", w: 1200, h: 630 } };
+  } catch (e) { return { img: firstImg([p.cover], map), meta: null }; }
+}
+/** index.html + 스토어 데이터(meta.vod) + 클래스 id → 그 클래스 미리보기 정보를 넣은 html (보여 줄 클래스가 아니면 null)
+ *  brandPhoto: 강사 브랜드 사진(content:<강사>.brand.photo — 공유 그림에 넣는 강사 사진 · 없으면 클래스의 강사 사진) */
+function vodDetail(html, vod, id, now, map, brandPhoto) {
   vod = vod || {};
   const p = (vod.products || []).find((x) => x && x.id === id);
   if (!shown(vod, p)) return null;
   const url = ORIGIN + "/vod/p/" + encodeURIComponent(p.id);
   const title = flat(p.title), who = flat(p.creator || ""), kind = TYPE_TXT[p.type] || TYPE_TXT.vod;
   const desc = cut(joinUniq([p.sub, p.hook], " · ") || p.pitch || p.intro || title, 150) + (who ? " — " + who : "");
-  const img = firstImg([p.thumb, p.cover], map), pr = priceOf(vod, p, now || Date.now());
+  const vi = vodImage(vod, p, map, brandPhoto, now || Date.now()), img = vi.img, pr = priceOf(vod, p, now || Date.now());
   const ld = { "@context": "https://schema.org", "@type": "Product", name: title, description: desc, url, brand: { "@type": "Brand", name: "두고클래스" }, category: kind };
   if (img) ld.image = img;
   if (who) ld.author = { "@type": "Person", name: who };
@@ -123,7 +140,7 @@ function vodDetail(html, vod, id, now, map) {
     para(p.sub) + para(p.pitch, 600) +
     (Array.isArray(p.learn) && p.learn.length ? "        <h2>이 클래스에서 배우는 것</h2>" + li(p.learn) + "\n" : "") + (Array.isArray(p.who) && p.who.length ? "        <h2>이런 분께 추천해요</h2>" + li(p.who) + "\n" : "") +
     links(url, title, ' · <a href="' + ORIGIN + '/vod/c/all">클래스 둘러보기</a>');
-  return inject(html, { docTitle: title + " | DOOGO CLASS — 돈 되는 클래스", title, desc, url, img, ld, body }); // 제목은 화면(vod.js)이 쓰는 제목과 같게
+  return inject(html, { docTitle: title + " | DOOGO CLASS — 돈 되는 클래스", title, desc, url, img, imgMeta: vi.meta, ld, body }); // 제목은 화면(vod.js)이 쓰는 제목과 같게
 }
 
 /* ---------- 강사 소개 /p/<강사> · 무료강의 /free/<강사> ---------- */
@@ -309,6 +326,23 @@ function noindex(html) {
 }
 
 /** 주소 → 미리보기 정보를 넣은 html (해당 없음 · 꺼짐 · 오류면 받은 html 그대로) */
+/** 클래스의 강사 브랜드 사진 (content:<강사>.brand.photo — 화면 insPhoto 와 같은 사진 · 공유 그림에 써요) · 못 읽으면 "" */
+async function brandPhotoOf(vod, id) {
+  try {
+    const p = ((vod && vod.products) || []).find((x) => x && x.id === id);
+    if (!p || !/^[a-z0-9_-]{1,40}$/i.test(String(p.iid || ""))) return "";
+    const c = ((await store.getDoc("content:" + p.iid)) || {}).v || {};
+    return String((c.brand && c.brand.photo) || "");
+  } catch (e) { return ""; }
+}
+/** 클래스 공유 그림에 들어갈 값 (/og/vod/<클래스> — nextlib/og-vod.js) → { view, ver } · 보여 줄 클래스가 아니면 null */
+async function vodOg(id) {
+  const meta = ((await store.getDoc("meta")) || {}).v || {}, vod = meta.vod || {};
+  const p = (vod.products || []).find((x) => x && x.id === id);
+  if (!shown(vod, p)) return null;
+  const OG = require("./ogvod"), view = OG.view(vod, p, await brandPhotoOf(vod, id), Date.now());
+  return { view, ver: OG.ver(view) };
+}
 async function render(pathname, html) {
   try {
     const p = String(pathname || "");
@@ -332,7 +366,7 @@ async function render(pathname, html) {
     const id = decodeURIComponent(m[2]);
     if (kind === "vod-detail") {
       const meta = ((await store.getDoc("meta")) || {}).v || {};
-      return vodDetail(html, meta.vod, id, Date.now()) || html;
+      return vodDetail(html, meta.vod, id, Date.now(), undefined, await brandPhotoOf(meta.vod, id)) || html;
     }
     if (!/^[a-z0-9_-]{1,40}$/i.test(id)) return html;
     const d = await store.getDocs(["ins:" + id, "content:" + id]);
@@ -344,4 +378,4 @@ async function render(pathname, html) {
   }
 }
 
-module.exports = { render, noindex, HIDDEN, vodDetail, landingPage, freePage, storeHome, doinggoPage, dgHead, DG_ICON_V, DG_KEYWORDS, legalPage, legalText, sitemap, sitemapXml, sitemapBase, shown, imageOf, whenTxt, joinUniq, SWITCHES, LEGAL, ORIGIN };
+module.exports = { render, noindex, HIDDEN, vodDetail, vodImage, brandPhotoOf, vodOg, landingPage, freePage, storeHome, doinggoPage, dgHead, DG_ICON_V, DG_KEYWORDS, legalPage, legalText, sitemap, sitemapXml, sitemapBase, shown, imageOf, whenTxt, joinUniq, SWITCHES, LEGAL, ORIGIN };
