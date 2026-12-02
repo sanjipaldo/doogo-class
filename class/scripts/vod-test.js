@@ -4995,7 +4995,7 @@ const hookDeposit = (oid, secret) => hook({ createdAt: new Date().toISOString(),
         "새 강사 작업: 배포 작업이 부르는 모양(op.run(get, keys, ctx))에서도 환경 변수 이름으로 v15 추가 · 이름이 없으면 기록 안 하고 다음 배포 때 다시(retry) · 작업 id 2026-12-02 (첫 배포 때 건너뛰고 기록된 2026-12-01 은 목록에서 뺌)", { r3: r3.result, r4 });
       const X12 = VP12.pricer(r1.writes.vcat), pv = X12.product("v15"), pls = X12.plansOf(pv);
       ok(r0.result.skipped === "DC_LC_CREATOR 없음" && !Object.keys(r0.writes).length && !!op12 && typeof op12.when === "function" && (process.env.DC_LC_CREATOR ? true : op12.when() === false) &&
-        p12 && p12.creator === NM && p12.status === "on" && p12.type === "vod" && p12.cat === "commerce" && p12.badges.join() === "NEW" && p12.tagline === "라이브 커머스" && p12.field === "쇼핑몰 · 라이브커머스" && p12.creatorPhoto === "assets/home/live-profile.webp" &&
+        p12 && p12.creator === NM && p12.status === "soon" && p12.type === "vod" && p12.cat === "commerce" && p12.badges.join() === "NEW" && p12.tagline === "라이브 커머스" && p12.field === "쇼핑몰 · 라이브커머스" && p12.creatorPhoto === "assets/home/live-profile.webp" &&
         p12.title === "생초보도 가능한 라이브 커머스 수익화" && p12.creatorBio.indexOf(NM) >= 0 && JSON.stringify(p12).indexOf("{nm}") < 0 && p12.plans[180].price === 690000 && p12.plans[365].price === 990000 && p12.coach.n === 5 && p12.coach.price === 150000 &&
         p12.curriculum.length === 6 && p12.curriculum.reduce((a, c) => a + c.lessons.length, 0) === 18 && p12.curriculum.every((c) => c.lessons.every((l) => l.min === 0 && !l.video)) && p12.faq.some((f) => /수입은 보장하지 않아요/.test(f[1])) &&
         JSON.stringify(rails12.find((x) => x.k === "teach").picks) === JSON.stringify(["moon", "ext:" + NM, "choi", "farmer", "ext:시바쌤", "logic"]) && rails12.find((x) => x.k === "new").picks[0] === "v15" && r1.writes.meta.vod.insOff.indexOf("ext:" + NM) < 0 &&
@@ -5006,6 +5006,24 @@ const hookDeposit = (oid, secret) => hook({ createdAt: new Date().toISOString(),
       ok(/if \(!t\.field && p\.field\) t\.field = String\(p\.field\);/.test(vs) && /esc\(t\.field \|\| t\.cats\.slice\(0, 2\)\.join\(" · "\)\)/.test(vs) && /\{t\.field \|\| t\.cats\.slice\(0, 2\)\.join\(" · "\)\}/.test(tp12) &&
         /const lenTxt = \(p\) => \{ const m = totalMin\(p\), n = lessons\(p\)\.length; return m > 0 \? aboutTxt\(m\) : n \? "총 " \+ n \+ "강" : "강의 준비 중"; \};/.test(vs) && !/aboutTxt\(totalMin\(p\)\)/.test(vs),
         "강사진 카드 아래 줄: 클래스 칸 field(예: 쇼핑몰 · 라이브커머스)가 있으면 분야 이름 대신 (예전 화면 = React) · 영상이 아직 없는 클래스는 ‘약 0분’ 대신 ‘총 18강’");
+    }
+    // 12-2) 라이브 커머스 클래스(v15) ‘오픈 예정’ (2026-12-02) — 판매 중일 때만 · 가격표도 soon · 서버 결제 막힘
+    {
+      const OS = require(path.join(ROOT, "api/_lib/oneoff.js")), VPS = require(path.join(ROOT, "api/_lib/vodprice.js"));
+      const P = { id: "v15", status: "on", type: "vod", title: "x", creatorPhoto: "assets/home/live-profile.webp", price: 690000, plans: { 180: { price: 690000 } } };
+      const m0 = { vod: { products: [{ id: "v14", status: "on" }, P] } }, c0 = { products: [{ id: "v14", status: "on" }, Object.assign({ dg: false }, P)], settings: {} };
+      const gs = (m, c) => (k) => (k === "meta" ? m : k === "vcat" ? c : null);
+      const a = OS.liveSoon(gs(m0, c0)), m1 = a.writes.meta, c1 = a.writes.vcat;
+      const b = OS.liveSoon(gs(m1, c1));
+      const hid = OS.liveSoon(gs({ vod: { products: [Object.assign({}, P, { status: "hidden" })] } }, c0));
+      const other = OS.liveSoon(gs({ vod: { products: [Object.assign({}, P, { creatorPhoto: "x.webp" })] } }, c0));
+      const XS = VPS.pricer(c1), pv = XS.product("v15");
+      const ord = OS.OPS.map((o) => o.id), iL = ord.indexOf("2026-12-02-live-commerce"), iS = ord.indexOf("2026-12-02-live-soon");
+      ok(!!m1 && m1.vod.products.find((x) => x.id === "v15").status === "soon" && m1.vod.products.find((x) => x.id === "v14").status === "on" && P.status === "on" &&
+        !!c1 && c1.products.find((x) => x.id === "v15").status === "soon" && c1.products.find((x) => x.id === "v14").status === "on" &&
+        !Object.keys(b.writes).length && !Object.keys(hid.writes).length && /hidden/.test(hid.result.store) && !Object.keys(other.writes).length && other.result.skipped === "라이브 커머스 클래스 없음" &&
+        pv && pv.status === "soon" && iL >= 0 && iS === iL + 1 && OS.OPS[iS].run === OS.liveSoon,
+        "라이브 커머스 클래스 오픈 예정(2026-12-02-live-soon): 스토어 상태 · 결제 가격표 둘 다 soon(서버 결제 막힘) · 다른 클래스 그대로 · 두 번째는 할 일 없음 · 숨김이면 그대로 · 새 클래스가 아니면 안 건드림 · 새 강사 작업 바로 뒤", { a: a.result, b: b.result, hid: hid.result });
     }
     // 13) 제휴 혜택 ‘링크모음’ 탭 (2026-12-02) — 네이버 · 구글 같은 일반 사이트로 강의 중 빠르게 이동
     {

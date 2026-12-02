@@ -45,7 +45,8 @@ const CURRICULUM = [
 ];
 
 const LIVE_CLASS = {
-  id: "v15", status: "on", type: "vod", cat: "commerce", iid: "", creator: "{nm}", creatorPhoto: "assets/home/live-profile.webp",
+  id: "v15", status: "soon", type: "vod", // 2026-12-02 대표님 요청: 영상을 올리기 전이라 ‘오픈 예정’ (스토어에 보이고 · 결제는 안 돼요)
+  cat: "commerce", iid: "", creator: "{nm}", creatorPhoto: "assets/home/live-profile.webp",
   title: "생초보도 가능한 라이브 커머스 수익화",
   sub: "방송 준비 · 장비 세팅 · 진행 멘트 · 판매 구성까지, 첫 라이브를 켜는 날까지 함께해요",
   thumbText: "생초보도 가능한\n라이브 커머스 수익화",
