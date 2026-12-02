@@ -4983,9 +4983,16 @@ const hookDeposit = (oid, secret) => hook({ createdAt: new Date().toISOString(),
       const O12 = require(path.join(ROOT, "api/_lib/oneoff.js")), LC12 = require(path.join(ROOT, "api/_lib/livecls.js")), VP12 = require(path.join(ROOT, "api/_lib/vodprice.js"));
       const NM = "테스트강사", meta12 = { vod: { products: [{ id: "v14", title: "x", creator: "시바쌤", status: "on" }], homeRails: [{ k: "new", on: true, mode: "pin", picks: ["v4", "v8"] }, { k: "teach", on: true, picks: ["moon", "choi", "farmer", "ext:시바쌤", "logic"] }], insOff: ["ext:" + NM] } }, cat12 = { products: [{ id: "v14" }], settings: {} };
       const g12 = (m, c) => (k) => (k === "meta" ? m : k === "vcat" ? c : null);
-      const r0 = O12.liveCommerce(g12(meta12, cat12), () => [], {}), r1 = O12.liveCommerce(g12(meta12, cat12), () => [], { DC_LC_CREATOR: NM });
+      const r0 = O12.liveCommerce(g12(meta12, cat12), () => [], null, {}), r1 = O12.liveCommerce(g12(meta12, cat12), () => [], null, { DC_LC_CREATOR: NM });
       const p12 = r1.writes.meta && r1.writes.meta.vod.products.find((x) => x.id === "v15"), rails12 = r1.writes.meta && r1.writes.meta.vod.homeRails;
-      const r2 = O12.liveCommerce(g12(r1.writes.meta, r1.writes.vcat), () => [], { DC_LC_CREATOR: NM }), op12 = O12.OPS.find((o) => o.id === "2026-12-01-live-commerce");
+      const r2 = O12.liveCommerce(g12(r1.writes.meta, r1.writes.vcat), () => [], null, { DC_LC_CREATOR: NM }), op12 = O12.OPS.find((o) => o.id === "2026-12-02-live-commerce");
+      // 배포 작업이 부르는 모양 그대로 (init.runPendingOps: op.run(get, keys, ctx)) — 이름은 환경 변수에서 (2026-12-01 첫 배포 때 ctx 를 환경 변수로 읽어 건너뛴 버그)
+      const envRun = (v, fn) => { const o = process.env.DC_LC_CREATOR; if (v == null) delete process.env.DC_LC_CREATOR; else process.env.DC_LC_CREATOR = v; try { return fn(); } finally { if (o === undefined) delete process.env.DC_LC_CREATOR; else process.env.DC_LC_CREATOR = o; } };
+      const ctx12 = { updated: () => 0, row: () => ({ ver: 1 }), backups: async () => [], events: async () => [] };
+      const r3 = envRun(NM, () => op12.run(g12(meta12, cat12), () => [], ctx12)), w3 = envRun(NM, () => op12.when()), r4 = envRun(null, () => op12.run(g12(meta12, cat12), () => [], ctx12)), w4 = envRun(null, () => op12.when());
+      const p3 = r3.writes.meta && r3.writes.meta.vod.products.find((x) => x.id === "v15");
+      ok(!!p3 && p3.creator === NM && !!r3.writes.vcat && !r3.retry && w3 === true && w4 === false && r4.retry === true && !Object.keys(r4.writes).length && !O12.OPS.some((o) => o.id === "2026-12-01-live-commerce"),
+        "새 강사 작업: 배포 작업이 부르는 모양(op.run(get, keys, ctx))에서도 환경 변수 이름으로 v15 추가 · 이름이 없으면 기록 안 하고 다음 배포 때 다시(retry) · 작업 id 2026-12-02 (첫 배포 때 건너뛰고 기록된 2026-12-01 은 목록에서 뺌)", { r3: r3.result, r4 });
       const X12 = VP12.pricer(r1.writes.vcat), pv = X12.product("v15"), pls = X12.plansOf(pv);
       ok(r0.result.skipped === "DC_LC_CREATOR 없음" && !Object.keys(r0.writes).length && !!op12 && typeof op12.when === "function" && (process.env.DC_LC_CREATOR ? true : op12.when() === false) &&
         p12 && p12.creator === NM && p12.status === "on" && p12.type === "vod" && p12.cat === "commerce" && p12.badges.join() === "NEW" && p12.tagline === "라이브 커머스" && p12.field === "쇼핑몰 · 라이브커머스" && p12.creatorPhoto === "assets/home/live-profile.webp" &&

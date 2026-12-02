@@ -2044,9 +2044,11 @@ function farmerEbookOff(get) {
  * 3) 새로 올라온 클래스(new): 고정 순서(pin)가 있으면 맨 앞에 v15 (자동 순서면 올린 날짜가 가장 최근이라 저절로 맨 앞)
  * 4) 결제 가격표(vcat): v15 줄 — 6개월 690,000 · 12개월 990,000 · 코칭권 5회 150,000 (코칭권은 강사센터 계정을 연결하면 팔려요: 마스터 › VOD 강사 등록에서 이 크리에이터 체크)
  * 강사 스토어 숨김 목록(insOff)에 같은 키가 있으면 빼요 */
-function liveCommerce(get, keys, env) {
+function liveCommerce(get, keys, ctx, env) {
+  // 세 번째 칸은 배포 작업 도구(ctx)예요 — 이름은 환경 변수(process.env)에서만 읽어요 (네 번째 칸은 시험용)
+  // 첫 배포(2026-12-01)는 ctx 를 환경 변수로 잘못 읽어 건너뛰고 기록돼서 → 작업 id 를 새로 (2026-12-02)
   const LC = require("./livecls"), nm = LC.lcName(env);
-  if (!nm) return { writes: {}, result: { skipped: "DC_LC_CREATOR 없음" } };
+  if (!nm) return { writes: {}, result: { skipped: "DC_LC_CREATOR 없음" }, retry: true };
   const meta = get("meta");
   if (!isObj(meta) || !isObj(meta.vod) || !Array.isArray(meta.vod.products)) return { writes: {}, result: { skipped: "두고클래스 데이터 없음" } };
   const v = clone(meta.vod), result = {}, writes = {}, ID = LC.LIVE_CLASS.id;
@@ -2149,7 +2151,7 @@ const OPS = [
   { id: "2026-11-30-bual-blog", note: "부알남 클래스(v4) → ‘부알남의 블로그 수익화 입문’: 상세 문구 · 커리큘럼 43강(영상은 강사센터에서) · 자주 묻는 질문 · 수강권 6개월 590,000원 · 12개월 790,000원 · 결제 가격표 · 무료 LIVE(fl-logic) 주제 · 두잉고 강의 분야(비어 있을 때)", run: bualBlog },
   { id: "2026-11-30-hero-art-3d", note: "첫 화면 배너 3D 꾸밈: 강사 모집 배너 → 어두운 무대 + 3D 크롬 DOOGO CLASS 로고(강사 모집) · 갓농부 귤 · 시바쌤 택배 · 유나 AI 굿즈 3D 그림 (마스터가 이미 정한 배너는 그대로)", run: heroArt3d },
   { id: "2026-12-01-farmer-ebook-off", note: "갓농부 전자책 『농산물 상세페이지 문장 템플릿 100』(v11) 판매 중지 · 숨김: 스토어 판매 상태 hidden + 결제 가격표 막기 (지우지 않음 · 이미 산 회원은 그대로 내려받기 · 갓농부 전자책일 때만 · 이미 숨김이면 그대로)", run: farmerEbookOff },
-  { id: "2026-12-01-live-commerce", note: "새 강사(라이브 커머스 · 이름은 Vercel 환경 변수 DC_LC_CREATOR) · 새 클래스 v15 ‘생초보도 가능한 라이브 커머스 수익화’(수강권 6개월 690,000 · 12개월 990,000 · 코칭권 5회 150,000 · NEW · 쇼핑몰 · 커머스) · 강사진 문대표 바로 오른쪽 · 새로 올라온 맨 앞 · 결제 가격표", run: liveCommerce, when: () => !!require("./livecls").lcName() },
+  { id: "2026-12-02-live-commerce", note: "새 강사(라이브 커머스 · 이름은 Vercel 환경 변수 DC_LC_CREATOR) · 새 클래스 v15 ‘생초보도 가능한 라이브 커머스 수익화’(수강권 6개월 690,000 · 12개월 990,000 · 코칭권 5회 150,000 · NEW · 쇼핑몰 · 커머스) · 강사진 문대표 바로 오른쪽 · 새로 올라온 맨 앞 · 결제 가격표", run: liveCommerce, when: () => !!require("./livecls").lcName() },
 ];
 
 module.exports = { OPS, liveCommerce, farmerEbookOff, heroArt3d, HERO_ART_BY, farmer2eok, FARM_RE, bestShiba, bualBlog, BUAL_KEYS, shibaCopy, SSAM_COPY, shibaSsam, SHIBA_RE, sellerToShiba, SHIBA, moonDesignChannel, MOON_DESIGN_CH, moonPtInqClear, progRestore, progDiag, progDiag2, storePopOn, storeHomeOrder, STORE_PINS, choiHomeOff, choiStoreOff, choiStoreOn,moonSeniorCats, moonSeniorDropBb, SENIOR_CATS, launchOrdersClean, TEST_NOS, moonLibItems, moonLibFiles, LIB_FILES, pgFee75, partnersTabLinks, familyDemo, bookCoupon, moon3W5Online, MOON3_W5, moonBookFinal, BOOK_OLD_TXT, moonW2Title3, demoResetNow, moonW2Benchmark, W2B_DESC, W2B_FILE, moonAciPartners, MOON_ACI_CH, MOON_PARTNERS_1109, menuOrder, menuSeq, moon3CurMain, v2Teaser, V2_TEASER, liveLectures, MOON3_LEC, moonCalV2, moonCohortDates, launchTestClean, demoPartnerClear, demoInqClear, moonCoachesLive, plans612, demoStaffStop, mediaDoogomd, mediaDoogomdChannel, storeChoiToYuna, fullProgress, docsGuideSix, motivationVideos, moonDemoAccounts, moonProfile, billingVatIncluded, menuNamesV15, logicToBualnam, foodQuickLinkDesc, farmerToGodFarmer, vodDemoMember, hanaSecondCourse, moonBook, storeBank, STORE_BANK, launchReset, moon4th, moonApplyLink, MOON_APPLY, moonFree1117, MOON_FREE, moonFreeMission, MOON_MISSION };
