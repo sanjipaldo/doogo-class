@@ -89,8 +89,15 @@ function PtCard({ x }) {
   const cls = "res-card ch-card pt-card" + (x.featured ? " pt-feature" : "");
   return ok ? <a className={cls} href={x.url} target="_blank" rel="noopener" style={style}>{inner}</a> : <div className={cls + " off"} style={style}>{inner}</div>;
 }
+// 링크모음 (2026-12-02): 일반 사이트로 빠르게 — 작은 칸(아이콘 · 이름 · 주소) · 누르면 새 창 (예전 화면 app.js linkTile 같은 모양)
+function LinkTile({ x }) {
+  const DB = DBX(), u = DB.linkOf(x.url), t = DB.channelLook(Object.assign({ type: "other" }, x, { icon: x.icon || "globe" })), col = t.color || "var(--ink)", ink = t.color ? DB.inkOn(t.color) : "#fff";
+  const style = { "--ch": col, "--chi": ink };
+  const inner = <><span className="pt-link-ic" aria-hidden="true"><Icon n={t.icon} /></span><span className="pt-link-t"><b>{x.title || (u ? u.site : "링크")}</b><small>{u ? [u.site, x.desc].filter(Boolean).join(" · ") : "링크를 준비하고 있어요"}</small></span>{u ? <Icon n="arrowUpRight" c="sm" /> : null}</>;
+  return u ? <a className="pt-link" href={u.href} target="_blank" rel="noopener" style={style}>{inner}</a> : <div className="pt-link off" style={style}>{inner}</div>;
+}
 export function PartnersPage({ r }) {
-  const X = DGA(), S = st(), DB = DBX(), all = DB.partnersOf(S.D), G = DB.PARTNER_GROUPS;
+  const X = DGA(), S = st(), DB = DBX(), all = DB.partnersOf(S.D), G = DB.PARTNER_GROUPS.filter((g) => !g.links || all.some((x) => x.group === g.key));
   const tab = G.some((g) => g.key === r.params.get("tab")) ? r.params.get("tab") : "all", feat = all.find((x) => x.featured && x.url);
   const count = (k) => all.filter((x) => k === "all" || x.group === k).length;
   const secs = G.filter((g) => tab === "all" || tab === g.key).map((g) => { const list = all.filter((x) => x.group === g.key).sort((a, b) => (b.featured ? 1 : 0) - (a.featured ? 1 : 0)); return list.length ? { g, list } : null; }).filter(Boolean);
@@ -99,8 +106,8 @@ export function PartnersPage({ r }) {
       {feat ? <a className="pt-notice" href={feat.url} target="_blank" rel="noopener"><Mark k={isCafe(feat.url) ? "naver" : "kakao"} c="md" /><span><b>제휴 혜택 · 할인 코드는 모두 {feat.title}에서 안내해 드려요</b><small>{(feat.tag || "") + (feat.tag ? " · " : "")}카페에 가입하면 제휴사 할인 코드와 이용 방법을 바로 볼 수 있어요.</small></span><Icon n="arrowUpRight" c="sm" /></a> : null}
       <div className="utabs pt-tabs" role="tablist">{[["all", "전체보기"]].concat(G.map((g) => [g.key, g.label])).map((t) => <a key={t[0]} role="tab" href={"#/partners" + (t[0] === "all" ? "" : "?tab=" + t[0])} className={tab === t[0] ? "on" : ""} aria-selected={String(tab === t[0])}>{t[1]} <span className="fnum">{count(t[0])}</span></a>)}</div>
       {all.length ? (secs.length ? secs.map(({ g, list }) => (
-        <section key={g.key} className="pt-sec"><div className="section-head"><h2>{g.label} <span className="tiny">{list.length}곳</span></h2><span className="hint">{g.desc}</span></div>
-          <div className="grid-2 ch-grid">{list.map((x, i) => <PtCard key={x.id || i} x={x} />)}</div></section>
+        <section key={g.key} className={"pt-sec" + (g.links ? " pt-sec-links" : "")}><div className="section-head"><h2>{g.label} <span className="tiny">{list.length}{g.links ? "개" : "곳"}</span></h2><span className="hint">{g.desc}</span></div>
+          {g.links ? <div className="pt-links">{list.map((x, i) => <LinkTile key={x.id || i} x={x} />)}</div> : <div className="grid-2 ch-grid">{list.map((x, i) => <PtCard key={x.id || i} x={x} />)}</div>}</section>
       )) : <section className="card" style={{ marginTop: "14px" }}><Empty ic="handshake">이 분류에는 아직 등록된 곳이 없어요.</Empty></section>)
         : <section className="card" style={{ marginTop: "14px" }}><Empty ic="handshake">제휴 혜택을 준비하고 있어요.</Empty></section>}
     </div>

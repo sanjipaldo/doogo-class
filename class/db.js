@@ -437,7 +437,11 @@
     { id: "ch1", type: "kakao", title: "카카오톡 1:1 상담", desc: "수강 · 결제 · 개인 상황처럼 다른 사람에게 보이고 싶지 않은 내용은 1:1로 편하게 남겨 주세요.", url: "", hours: "평일 10:00 ~ 18:00", label: "카카오톡으로 상담하기" }
   ];
   // 제휴채널: 두고그룹 회사 · 외부 제휴사 바로가기. 강사가 따로 정하지 않았으면 문대표 구성을 그 강사 이름으로 쓴다
-  const PARTNER_GROUPS = [{ key: "doogo", label: "두고그룹", desc: "두고그룹이 직접 운영하는 서비스예요." }, { key: "partner", label: "제휴사", desc: "수강생 전용 혜택을 주는 외부 제휴사예요. 할인 코드는 카페 글에서 확인하세요." }];
+  // 링크모음 (2026-12-02 대표님 요청): 네이버 · 구글 같은 일반 사이트로 강의 중에 빠르게 이동하는 작은 링크 칸 (links: true → 작은 칸 · 비어 있으면 탭을 숨겨요)
+  const PARTNER_GROUPS = [{ key: "doogo", label: "두고그룹", desc: "두고그룹이 직접 운영하는 서비스예요." }, { key: "partner", label: "제휴사", desc: "수강생 전용 혜택을 주는 외부 제휴사예요. 할인 코드는 카페 글에서 확인하세요." },
+    { key: "links", label: "링크모음", desc: "자주 쓰는 사이트로 바로 이동해요. 누르면 새 창으로 열려요.", links: true }];
+  /** 링크모음 주소 → { href, host, site } (www.naver.com 처럼 https:// 없이 넣어도 돼요 · http(s) 만) — 아니면 null */
+  function linkOf(v) { const u = urlOf(v); return u ? Object.assign(u, { site: u.host.replace(/^(www|m)\./, "") }) : null; }
   const PARTNER_ICONS = CHANNEL_ICONS.concat([["building", "건물 (사무실)"], ["send", "보내기 (송금)"], ["coins", "동전 (결제 · 금융)"], ["handshake", "악수 (제휴)"], ["layers", "겹친 판 (정리 · 기획)"], ["sparkles", "반짝 (스튜디오 · 디자인)"], ["image", "사진 (이미지)"], ["activity", "그래프 (마케팅)"], ["search", "돋보기 (키워드 분석)"], ["settings", "톱니 (자동화)"], ["bot", "로봇 (챗봇)"], ["star", "별 (리뷰)"], ["userPlus", "사람 더하기 (회원가입)"], ["calculator", "계산기 (세무 · 회계)"], ["megaphone", "확성기 (홍보 · 인플루언서)"]]);
   function defaultPartners(c) {
     const src = (window.CLASS_SEED.content.moon || {}).partners || [];
@@ -1281,7 +1285,7 @@
   };
 
   window.DB = {
-    load, save, reset, store, clone, uid, esc, linkify, brief, youtubeId, ytThumb, libCatsOf, addMonths, accessUntil, accessExpired, ACCESS_MAX, untilPassed, replayLocked, studyMode, STUDY_MODE_LABEL, qThread, qLastAt, vimeoUrl, vimeoSrc, vidVal, vidOk, vidShow, extUrl, extSite, vdur, rich, libNoticeOf, CHANNEL_TYPES, CHANNEL_ICONS, CHANNEL_COLORS, channelType, channelLook, defaultChannels, channelsOf, PARTNER_GROUPS, PARTNER_ICONS, defaultPartners, partnersOf, inkOn, coachesOf, coach, findCoachLogin, findCoachLogins, QL_ICONS, defaultQuickLinks, quickLinksOf, csvData, MISSION_KINDS, missionKind, classDate, template, templateFromMoon, moonMenu, normalizeContent, LANDING_SECTIONS, landingOf, FREE_SECTIONS, freeOf,
+    load, save, reset, store, clone, uid, esc, linkify, brief, youtubeId, ytThumb, libCatsOf, addMonths, accessUntil, accessExpired, ACCESS_MAX, untilPassed, replayLocked, studyMode, STUDY_MODE_LABEL, qThread, qLastAt, vimeoUrl, vimeoSrc, vidVal, vidOk, vidShow, extUrl, extSite, vdur, rich, libNoticeOf, CHANNEL_TYPES, CHANNEL_ICONS, CHANNEL_COLORS, channelType, channelLook, defaultChannels, channelsOf, PARTNER_GROUPS, PARTNER_ICONS, defaultPartners, partnersOf, linkOf, inkOn, coachesOf, coach, findCoachLogin, findCoachLogins, QL_ICONS, defaultQuickLinks, quickLinksOf, csvData, MISSION_KINDS, missionKind, classDate, template, templateFromMoon, moonMenu, normalizeContent, LANDING_SECTIONS, landingOf, FREE_SECTIONS, freeOf,
     get data() { return db; },
     instructor, activeInstructors, liveInstructors, tracksOf, content, cohort, cohortsOf, studentsOf, student, certNo,
     VOD_MENUS, VOD_LIVE_ONLY, VOD_KEYS, vodContent, vodView, vodOwn, vodEnsure, vodCopy, vodCohortId, vodStudentsOf, isVodStudent, splitMid,

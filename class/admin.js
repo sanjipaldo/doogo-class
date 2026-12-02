@@ -1398,15 +1398,18 @@
         F("hours", "운영 시간 (선택)", "text", { hint: "예: 평일 10:00 ~ 18:00" }),
         F("label", "버튼 글자", "text", { hint: "예: 카카오톡으로 상담하기" }),
         F("note", "링크가 없을 때 보일 안내 (선택)", "textarea", { rows: 2, hint: "개별 카톡방처럼 공개 링크가 없는 채널이면 주소는 비우고 여기에 안내를 적어요. 예: 입금이 확인되면 담당 팀이 링크를 보내 드려요." })] },
-    partner: { name: "제휴 혜택", list: (c) => c.partners || (c.partners = DB.defaultPartners(c)), idp: "pt", init: () => ({ group: "partner", label: "바로가기", icon: "handshake", color: "#0a5de2" }),
-      fields: [F("title", "이름 (카드 제목)", "text", { hint: "예: 두고 N카페, 코워크시티" }),
+    // 링크모음 (2026-12-02): ‘링크 추가’(ctx links)는 분류가 링크모음으로 시작 · 링크모음이면 크게 보이기 · 머리말 · 강조 항목 · 버튼 글자 칸을 숨기고 주소는 https:// 를 붙여 저장
+    partner: { name: "제휴 혜택", list: (c) => c.partners || (c.partners = DB.defaultPartners(c)), idp: "pt", init: (ctx) => (ctx === "links" ? { group: "links", icon: "globe", color: "#0a5de2" } : { group: "partner", label: "바로가기", icon: "handshake", color: "#0a5de2" }),
+      fields: [F("title", "이름 (카드 제목)", "text", { hint: "예: 두고 N카페, 코워크시티 · 링크모음이면 네이버, 구글 뉴질랜드" }),
         F("group", "분류 (수강생 화면의 탭)", "select", { options: () => DB.PARTNER_GROUPS.map((g) => [g.key, g.label + " — " + g.desc]) }),
-        F("featured", "맨 위에 크게 보이기 (제휴 혜택을 안내하는 대표 카페 등 · 하나만 켜 주세요)", "checkbox"),
-        F("tag", "작은 머리말 (선택)", "text", { hint: "예: 비상주 사무실, 해외송금" }),
-        F("desc", "설명", "textarea", { rows: 3 }),
-        F("points", "강조 항목 (크게 보일 때만 · 한 줄에 하나)", "lines", { rows: 3 }),
-        F("url", "연결 주소", "url", { hint: "누르면 새 창으로 열려요. 네이버 카페 주소면 카드에 네이버 표시가 붙어요." }),
-        F("label", "버튼 글자", "text", { hint: "예: 제휴 혜택 보기" }),
+        F("featured", "맨 위에 크게 보이기 (제휴 혜택을 안내하는 대표 카페 등 · 하나만 켜 주세요)", "checkbox", { showIf: "group!=links", set: (it, v) => { it.featured = it.group === "links" ? false : v; } }),
+        F("tag", "작은 머리말 (선택)", "text", { showIf: "group!=links", hint: "예: 비상주 사무실, 해외송금" }),
+        F("desc", "설명 (링크모음이면 짧게 · 선택)", "textarea", { rows: 3 }),
+        F("points", "강조 항목 (크게 보일 때만 · 한 줄에 하나)", "lines", { showIf: "group!=links", rows: 3 }),
+        F("url", "연결 주소", "url", { hint: "누르면 새 창으로 열려요. 네이버 카페 주소면 카드에 네이버 표시가 붙어요. 링크모음은 www.naver.com 처럼 주소만 넣어도 돼요.",
+          check: (v) => { const f = document.getElementById("coll-form"); return f && f.group && f.group.value === "links" && v && !DB.linkOf(v) ? "주소를 확인해 주세요 (예: www.naver.com)" : ""; },
+          set: (it, v) => { const u = it.group === "links" ? DB.linkOf(v) : null; it.url = u ? u.href : v; } }),
+        F("label", "버튼 글자", "text", { showIf: "group!=links", hint: "예: 제휴 혜택 보기" }),
         F("icon", "카드 아이콘", "select", { options: () => DB.PARTNER_ICONS }),
         F("color", "카드 색", "select", { options: () => DB.CHANNEL_COLORS.concat([["#0d9488", "청록"], ["#4f46e5", "남색"]]) })] },
     ql: { name: "빠른 이동", list: (c) => c.quickLinks || (c.quickLinks = DB.defaultQuickLinks(c)), idp: "ql", init: () => ({ icon: "link" }),
@@ -1615,8 +1618,9 @@
     const form = document.getElementById("coll-form");
     if (!form) return;
     form.querySelectorAll("[data-show-if]").forEach((el) => {
-      const [k, v] = el.dataset.showIf.split("=");
-      el.hidden = !form[k] || form[k].value !== v;
+      // "칸=값"(그 값일 때만) · "칸!=값"(그 값이 아닐 때만 · 2026-12-02 링크모음)
+      const raw = el.dataset.showIf, neg = raw.indexOf("!=") > 0, [k, v] = raw.split(neg ? "!=" : "=");
+      el.hidden = !form[k] || (neg ? form[k].value === v : form[k].value !== v);
     });
   }
   // 폼 칸 값을 항목에 넣어요 (저장 · 복사 같이) — 잘못된 값이면 안내하고 false
@@ -2076,9 +2080,9 @@
   document.addEventListener("change", (e) => { const t = e.target; if (!isActive() || !t.form || t.form.id !== "student-form" || (t.name !== "accessMonths" && t.name !== "accessFrom")) return; const n = document.getElementById("sf-access-note"); if (n) n.innerHTML = accessNote(Number(t.form.accessMonths.value) || 0, t.form.accessFrom.value); });
   function pagePartners() {
     const c = C(), list = DB.partnersOf(c), G = DB.PARTNER_GROUPS;
-    return head("제휴 혜택" + (TRK() === "vod" ? " · VOD 버전" : ""), "수강생 메뉴 ‘제휴 혜택’에 탭(전체보기 · 두고그룹 · 제휴사)으로 보여요. ‘맨 위에 크게’를 켠 곳(예: 두고 N카페)은 가장 위에 큰 카드와 ‘제휴 혜택 · 할인 코드 안내’ 띠로 보여요.", addBtn("partner", "제휴처 추가")) +
+    return head("제휴 혜택" + (TRK() === "vod" ? " · VOD 버전" : ""), "수강생 메뉴 ‘제휴 혜택’에 탭(전체보기 · 두고그룹 · 제휴사 · 링크모음)으로 보여요. ‘맨 위에 크게’를 켠 곳(예: 두고 N카페)은 가장 위에 큰 카드와 ‘제휴 혜택 · 할인 코드 안내’ 띠로 보여요. 링크모음은 네이버 · 구글 같은 일반 사이트로 빠르게 가는 작은 칸이에요(비어 있으면 탭이 안 보여요).", addBtn("partner", "링크 추가", "links", "a-btn-ghost") + addBtn("partner", "제휴처 추가")) +
       '<section class="a-card">' + simpleList("partner", list, (x) => { const lk = DB.channelLook(Object.assign({ type: "other" }, x)); return '<span class="a-ch-ic" style="background:' + (lk.color || "var(--m-primary)") + ";color:" + DB.inkOn(lk.color) + '">' + icon(lk.icon, "sm") + '</span><div class="a-item-main"><b>' + esc(x.title) + "</b><small>" + esc([x.tag, x.url || "주소 없음 (‘준비 중’으로 보여요)"].filter(Boolean).join(" · ")) + "</small></div>" +
-        pill((G.find((g) => g.key === x.group) || G[0]).label, x.group === "doogo" ? "dark" : "info") + (x.featured ? pill("맨 위 크게", "ok") : ""); }, "제휴처가 없어요. ‘제휴처 추가’로 만들어 주세요.") + "</section>" +
+        pill((G.find((g) => g.key === x.group) || G[0]).label, x.group === "doogo" ? "dark" : x.group === "links" ? "mute" : "info") + (x.featured ? pill("맨 위 크게", "ok") : ""); }, "제휴처가 없어요. ‘제휴처 추가’로 만들어 주세요.") + "</section>" +
       '<p class="a-hint">' + icon("alert", "xs") + " 순서는 화살표로 바꿀 수 있어요. 메뉴를 숨기려면 ‘메뉴 구성’에서 제휴 혜택을 꺼 주세요. " + (Array.isArray(c.partners) || IID() === "moon" ? "" : "지금은 문대표 기본 구성(강사님 이름으로 바뀜)이 보이고 있어요. 하나라도 수정하면 강사님 것으로 저장돼요.") + "</p>";
   }
   function pageLibrary() {

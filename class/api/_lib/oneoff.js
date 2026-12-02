@@ -2036,6 +2036,22 @@ function farmerEbookOff(get) {
   return { writes, result };
 }
 
+/** 제휴 혜택 ‘링크모음’ (2026-12-02 대표님 요청): 강의 중 일반 사이트로 빠르게 이동하는 링크 탭 — 문대표 저장 목록에 예시 2개(네이버 · 구글 뉴질랜드)
+ *  링크모음(group links)이 하나라도 있으면 그대로 · 저장 목록이 없으면(기본 구성) 처음 데이터에 이미 들어 있어요 */
+const MOON_LINKS = [
+  { id: "pt-l-naver", group: "links", icon: "globe", color: "#03c75a", title: "네이버", url: "https://www.naver.com" },
+  { id: "pt-l-google", group: "links", icon: "globe", color: "#0a5de2", title: "구글 뉴질랜드", url: "https://www.google.co.nz" }
+];
+function moonLinks(get) {
+  const k = "content:moon", c = get(k);
+  if (!isObj(c)) return { writes: {}, result: { skipped: "문대표 콘텐츠 없음" } };
+  if (!Array.isArray(c.partners)) return { writes: {}, result: { skipped: "기본 구성 사용 중 (처음 데이터에 링크모음이 들어 있어요)" } };
+  if (c.partners.some((x) => isObj(x) && x.group === "links")) return { writes: {}, result: { skipped: "링크모음이 이미 있어요" } };
+  const ids = new Set(c.partners.map((x) => isObj(x) && x.id));
+  const add = MOON_LINKS.filter((x) => !ids.has(x.id)).map((x) => Object.assign({}, x));
+  if (!add.length) return { writes: {}, result: { skipped: "같은 id 가 이미 있어요" } };
+  return { writes: { [k]: Object.assign({}, c, { partners: c.partners.concat(add) }) }, result: { added: add.map((x) => x.title + " " + x.url) } };
+}
 /* ---------- 새 강사(라이브 커머스) · 새 클래스 v15 ‘생초보도 가능한 라이브 커머스 수익화’ (대표님 요청 2026-12-01) ----------
  * 강사 이름은 저장소에 적지 않아요 — Vercel 환경 변수 DC_LC_CREATOR 가 있어야 돌아요 (없으면 ‘아직 차례 아님’ · 넣고 다시 배포하면 그때 한 번)
  * 1) 스토어 데이터: 클래스 v15 추가 (api/_lib/livecls.js · 크리에이터 이름 · 강사 소개 속 이름 · 사진 assets/home/live-profile.webp · NEW · 쇼핑몰 · 커머스)
@@ -2151,7 +2167,8 @@ const OPS = [
   { id: "2026-11-30-bual-blog", note: "부알남 클래스(v4) → ‘부알남의 블로그 수익화 입문’: 상세 문구 · 커리큘럼 43강(영상은 강사센터에서) · 자주 묻는 질문 · 수강권 6개월 590,000원 · 12개월 790,000원 · 결제 가격표 · 무료 LIVE(fl-logic) 주제 · 두잉고 강의 분야(비어 있을 때)", run: bualBlog },
   { id: "2026-11-30-hero-art-3d", note: "첫 화면 배너 3D 꾸밈: 강사 모집 배너 → 어두운 무대 + 3D 크롬 DOOGO CLASS 로고(강사 모집) · 갓농부 귤 · 시바쌤 택배 · 유나 AI 굿즈 3D 그림 (마스터가 이미 정한 배너는 그대로)", run: heroArt3d },
   { id: "2026-12-01-farmer-ebook-off", note: "갓농부 전자책 『농산물 상세페이지 문장 템플릿 100』(v11) 판매 중지 · 숨김: 스토어 판매 상태 hidden + 결제 가격표 막기 (지우지 않음 · 이미 산 회원은 그대로 내려받기 · 갓농부 전자책일 때만 · 이미 숨김이면 그대로)", run: farmerEbookOff },
+  { id: "2026-12-02-moon-links", note: "문대표 제휴 혜택에 ‘링크모음’ 탭 예시 2개 (네이버 www.naver.com · 구글 뉴질랜드 www.google.co.nz) — 링크모음이 이미 있으면 그대로", run: moonLinks },
   { id: "2026-12-02-live-commerce", note: "새 강사(라이브 커머스 · 이름은 Vercel 환경 변수 DC_LC_CREATOR) · 새 클래스 v15 ‘생초보도 가능한 라이브 커머스 수익화’(수강권 6개월 690,000 · 12개월 990,000 · 코칭권 5회 150,000 · NEW · 쇼핑몰 · 커머스) · 강사진 문대표 바로 오른쪽 · 새로 올라온 맨 앞 · 결제 가격표", run: liveCommerce, when: () => !!require("./livecls").lcName() },
 ];
 
-module.exports = { OPS, liveCommerce, farmerEbookOff, heroArt3d, HERO_ART_BY, farmer2eok, FARM_RE, bestShiba, bualBlog, BUAL_KEYS, shibaCopy, SSAM_COPY, shibaSsam, SHIBA_RE, sellerToShiba, SHIBA, moonDesignChannel, MOON_DESIGN_CH, moonPtInqClear, progRestore, progDiag, progDiag2, storePopOn, storeHomeOrder, STORE_PINS, choiHomeOff, choiStoreOff, choiStoreOn,moonSeniorCats, moonSeniorDropBb, SENIOR_CATS, launchOrdersClean, TEST_NOS, moonLibItems, moonLibFiles, LIB_FILES, pgFee75, partnersTabLinks, familyDemo, bookCoupon, moon3W5Online, MOON3_W5, moonBookFinal, BOOK_OLD_TXT, moonW2Title3, demoResetNow, moonW2Benchmark, W2B_DESC, W2B_FILE, moonAciPartners, MOON_ACI_CH, MOON_PARTNERS_1109, menuOrder, menuSeq, moon3CurMain, v2Teaser, V2_TEASER, liveLectures, MOON3_LEC, moonCalV2, moonCohortDates, launchTestClean, demoPartnerClear, demoInqClear, moonCoachesLive, plans612, demoStaffStop, mediaDoogomd, mediaDoogomdChannel, storeChoiToYuna, fullProgress, docsGuideSix, motivationVideos, moonDemoAccounts, moonProfile, billingVatIncluded, menuNamesV15, logicToBualnam, foodQuickLinkDesc, farmerToGodFarmer, vodDemoMember, hanaSecondCourse, moonBook, storeBank, STORE_BANK, launchReset, moon4th, moonApplyLink, MOON_APPLY, moonFree1117, MOON_FREE, moonFreeMission, MOON_MISSION };
+module.exports = { OPS, moonLinks, MOON_LINKS, liveCommerce, farmerEbookOff, heroArt3d, HERO_ART_BY, farmer2eok, FARM_RE, bestShiba, bualBlog, BUAL_KEYS, shibaCopy, SSAM_COPY, shibaSsam, SHIBA_RE, sellerToShiba, SHIBA, moonDesignChannel, MOON_DESIGN_CH, moonPtInqClear, progRestore, progDiag, progDiag2, storePopOn, storeHomeOrder, STORE_PINS, choiHomeOff, choiStoreOff, choiStoreOn,moonSeniorCats, moonSeniorDropBb, SENIOR_CATS, launchOrdersClean, TEST_NOS, moonLibItems, moonLibFiles, LIB_FILES, pgFee75, partnersTabLinks, familyDemo, bookCoupon, moon3W5Online, MOON3_W5, moonBookFinal, BOOK_OLD_TXT, moonW2Title3, demoResetNow, moonW2Benchmark, W2B_DESC, W2B_FILE, moonAciPartners, MOON_ACI_CH, MOON_PARTNERS_1109, menuOrder, menuSeq, moon3CurMain, v2Teaser, V2_TEASER, liveLectures, MOON3_LEC, moonCalV2, moonCohortDates, launchTestClean, demoPartnerClear, demoInqClear, moonCoachesLive, plans612, demoStaffStop, mediaDoogomd, mediaDoogomdChannel, storeChoiToYuna, fullProgress, docsGuideSix, motivationVideos, moonDemoAccounts, moonProfile, billingVatIncluded, menuNamesV15, logicToBualnam, foodQuickLinkDesc, farmerToGodFarmer, vodDemoMember, hanaSecondCourse, moonBook, storeBank, STORE_BANK, launchReset, moon4th, moonApplyLink, MOON_APPLY, moonFree1117, MOON_FREE, moonFreeMission, MOON_MISSION };

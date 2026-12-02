@@ -37,10 +37,10 @@ export function Coaches() {
 export function Partners() {
   const A = ADM(), DB = DBX(), c = A.C(), list = DB.partnersOf(c), G = DB.PARTNER_GROUPS;
   return <>
-    <Head title={"제휴 혜택" + vodTag()} sub="수강생 메뉴 ‘제휴 혜택’에 탭(전체보기 · 두고그룹 · 제휴사)으로 보여요. ‘맨 위에 크게’를 켠 곳(예: 두고 N카페)은 가장 위에 큰 카드와 ‘제휴 혜택 · 할인 코드 안내’ 띠로 보여요." right={<AddBtn coll="partner" label="제휴처 추가" />} />
+    <Head title={"제휴 혜택" + vodTag()} sub="수강생 메뉴 ‘제휴 혜택’에 탭(전체보기 · 두고그룹 · 제휴사 · 링크모음)으로 보여요. ‘맨 위에 크게’를 켠 곳(예: 두고 N카페)은 가장 위에 큰 카드와 ‘제휴 혜택 · 할인 코드 안내’ 띠로 보여요. 링크모음은 네이버 · 구글 같은 일반 사이트로 빠르게 가는 작은 칸이에요(비어 있으면 탭이 안 보여요)." right={<><AddBtn coll="partner" label="링크 추가" ctx="links" cls="a-btn-ghost" /><AddBtn coll="partner" label="제휴처 추가" /></>} />
     <section className="a-card"><SimpleList coll="partner" items={list} one={(x) => { const lk = DB.channelLook(Object.assign({ type: "other" }, x)); return <>
       <span className="a-ch-ic" style={{ background: lk.color || "var(--m-primary)", color: DB.inkOn(lk.color) }}><Icon n={lk.icon} c="sm" /></span><Main b={x.title} s={[x.tag, x.url || "주소 없음 (‘준비 중’으로 보여요)"].filter(Boolean).join(" · ")} />
-      <Pill cls={x.group === "doogo" ? "dark" : "info"}>{(G.find((g) => g.key === x.group) || G[0]).label}</Pill>{x.featured ? <Pill cls="ok">맨 위 크게</Pill> : null}</>; }} empty="제휴처가 없어요. ‘제휴처 추가’로 만들어 주세요." /></section>
+      <Pill cls={x.group === "doogo" ? "dark" : x.group === "links" ? "mute" : "info"}>{(G.find((g) => g.key === x.group) || G[0]).label}</Pill>{x.featured ? <Pill cls="ok">맨 위 크게</Pill> : null}</>; }} empty="제휴처가 없어요. ‘제휴처 추가’로 만들어 주세요." /></section>
     <p className="a-hint"><Icon n="alert" c="xs" /> 순서는 화살표로 바꿀 수 있어요. 메뉴를 숨기려면 ‘메뉴 구성’에서 제휴 혜택을 꺼 주세요. {Array.isArray(c.partners) || A.IID() === "moon" ? "" : "지금은 문대표 기본 구성(강사님 이름으로 바뀜)이 보이고 있어요. 하나라도 수정하면 강사님 것으로 저장돼요."}</p>
   </>;
 }

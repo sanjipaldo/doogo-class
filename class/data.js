@@ -589,7 +589,10 @@ MOON_CONTENT.partners = [
     url: "https://cafe.naver.com/doogomarket?iframe_url_utf8=%2Fca-fe%2Fcafes%2F31581971%2Farticles%2F27%253FreferrerAllArticles%3Dfalse%2526menuid%3D64%2526boardtype%3DL%2526oldPath%3D%252FArticleRead.nhn%253FreferrerAllArticles%253Dfalse%2526menuid%253D64%2526boardtype%253DL%2526clubid%253D31581971%2526articleid%253D27", label: "제휴 혜택 보기" },
   { id: "pt-utransfer", group: "partner", icon: "send", color: "#4f46e5", tag: "해외송금", title: "유트랜스퍼",
     desc: "뉴질랜드 현지 공급처 결제처럼 해외로 송금할 때 수강생 제휴 혜택을 받을 수 있어요. 할인 코드와 이용 방법은 카페 글에서 확인하세요.",
-    url: "https://cafe.naver.com/f-e/cafes/31581971/articles/34?boardtype=L&menuid=64&referrerAllArticles=false", label: "제휴 혜택 보기" }
+    url: "https://cafe.naver.com/f-e/cafes/31581971/articles/34?boardtype=L&menuid=64&referrerAllArticles=false", label: "제휴 혜택 보기" },
+  // 링크모음 (2026-12-02): 강의 중 빠르게 여는 일반 사이트
+  { id: "pt-l-naver", group: "links", icon: "globe", color: "#03c75a", title: "네이버", url: "https://www.naver.com" },
+  { id: "pt-l-google", group: "links", icon: "globe", color: "#0a5de2", title: "구글 뉴질랜드", url: "https://www.google.co.nz" }
 ];
 MOON_CONTENT.curriculumName = "5주 기본 과정";
 MOON_CONTENT.curricula = [(function () {

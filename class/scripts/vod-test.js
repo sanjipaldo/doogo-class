@@ -5007,6 +5007,34 @@ const hookDeposit = (oid, secret) => hook({ createdAt: new Date().toISOString(),
         /const lenTxt = \(p\) => \{ const m = totalMin\(p\), n = lessons\(p\)\.length; return m > 0 \? aboutTxt\(m\) : n \? "총 " \+ n \+ "강" : "강의 준비 중"; \};/.test(vs) && !/aboutTxt\(totalMin\(p\)\)/.test(vs),
         "강사진 카드 아래 줄: 클래스 칸 field(예: 쇼핑몰 · 라이브커머스)가 있으면 분야 이름 대신 (예전 화면 = React) · 영상이 아직 없는 클래스는 ‘약 0분’ 대신 ‘총 18강’");
     }
+    // 13) 제휴 혜택 ‘링크모음’ 탭 (2026-12-02) — 네이버 · 구글 같은 일반 사이트로 강의 중 빠르게 이동
+    {
+      const vm13 = require("vm"), sb13 = { console, Date, Math, JSON, Intl, localStorage: { getItem: () => null, setItem: () => {}, removeItem: () => {}, key: () => null, length: 0 } };
+      sb13.window = sb13; vm13.createContext(sb13); ["shared/dates.js", "shared/data-rules.js", "shared/schedule.js", "data.js", "coach-perms.js", "db.js"].forEach((f) => vm13.runInContext(fs.readFileSync(path.join(ROOT, f), "utf8"), sb13, { filename: f }));
+      const D13 = sb13.DB, G13 = D13.PARTNER_GROUPS, seed13 = sb13.CLASS_SEED.content.moon.partners;
+      const lk = (v) => { const u = D13.linkOf(v); return u ? u.href + "|" + u.site : ""; };
+      ok(G13.map((g) => g.key).join() === "doogo,partner,links" && G13[2].label === "링크모음" && G13[2].links === true &&
+        lk("www.naver.com") === "https://www.naver.com|naver.com" && lk("https://www.google.co.nz") === "https://www.google.co.nz|google.co.nz" && lk(" m.naver.com/x?y=1 ") === "https://m.naver.com/x?y=1|naver.com" &&
+        lk("javascript:alert(1)") === "" && lk("naver") === "" && lk("http://a.b/\"x") === "" && lk("") === "" &&
+        seed13.filter((x) => x.group === "links").map((x) => x.title + " " + x.url).join(" / ") === "네이버 https://www.naver.com / 구글 뉴질랜드 https://www.google.co.nz" &&
+        D13.defaultPartners({ brand: { instructor: "시험강사" } }).filter((x) => x.group === "links").length === 2,
+        "링크모음: 분류 3번째(링크모음 · 작은 칸) · 주소는 www.naver.com 처럼 https:// 없이도 · javascript: · 점 없는 말 · 따옴표 주소는 안 받음 · 처음 데이터에 네이버 · 구글 뉴질랜드 (다른 강사 기본 구성에도)");
+      const OF13 = require(path.join(ROOT, "api/_lib/oneoff.js"));
+      const c13 = { brand: {}, partners: [{ id: "pt-cafe", group: "doogo", title: "두고 N카페" }, { id: "pt-x", group: "partner", title: "x" }] };
+      const g13 = (c) => (k) => (k === "content:moon" ? c : null);
+      const w1 = OF13.moonLinks(g13(c13)), c13b = w1.writes["content:moon"], w2 = OF13.moonLinks(g13(c13b)), w3 = OF13.moonLinks(g13({ brand: {} })), w4 = OF13.moonLinks(g13(null));
+      ok(!!c13b && c13b.partners.length === 4 && c13b.partners.slice(0, 2).map((x) => x.id).join() === "pt-cafe,pt-x" && c13b.partners.slice(2).map((x) => x.group + ":" + x.url).join() === "links:https://www.naver.com,links:https://www.google.co.nz" &&
+        c13.partners.length === 2 && !Object.keys(w2.writes).length && /이미/.test(w2.result.skipped) && !Object.keys(w3.writes).length && /기본 구성/.test(w3.result.skipped) && !Object.keys(w4.writes).length &&
+        OF13.OPS.some((o) => o.id === "2026-12-02-moon-links" && o.run === OF13.moonLinks && !o.when),
+        "링크모음 일회성(2026-12-02-moon-links): 문대표 저장 목록 끝에 예시 2개 · 원래 목록은 그대로 · 링크모음이 있으면 안 함 · 기본 구성이면 안 함(처음 데이터에 있음)", { w1: w1.result, w2: w2.result, w3: w3.result });
+      const ap13 = fs.readFileSync(path.join(ROOT, "app.js"), "utf8"), mj13 = fs.readFileSync(path.join(ROOT, "../ui/dg/More.jsx"), "utf8"), ad13 = fs.readFileSync(path.join(ROOT, "admin.js"), "utf8"), c2 = fs.readFileSync(path.join(ROOT, "../ui/center/Content2.jsx"), "utf8"), st13 = fs.readFileSync(path.join(ROOT, "styles.css"), "utf8");
+      ok(/function linkTile\(x\) \{/.test(ap13) && /const u = DB\.linkOf\(x\.url\)/.test(ap13) && /'<a class="pt-link" href="' \+ esc\(u\.href\) \+ '" target="_blank" rel="noopener"'/.test(ap13) && /G = DB\.PARTNER_GROUPS\.filter\(\(g\) => !g\.links \|\| all\.some\(\(x\) => x\.group === g\.key\)\)/.test(ap13) && /g\.links \? '<div class="pt-links">' \+ list\.map\(linkTile\)/.test(ap13) &&
+        /function LinkTile\(\{ x \}\)/.test(mj13) && /<a className="pt-link" href=\{u\.href\} target="_blank" rel="noopener"/.test(mj13) && /DB\.PARTNER_GROUPS\.filter\(\(g\) => !g\.links \|\| all\.some\(\(x\) => x\.group === g\.key\)\)/.test(mj13) && /g\.links \? <div className="pt-links">/.test(mj13) &&
+        /init: \(ctx\) => \(ctx === "links" \? \{ group: "links", icon: "globe"/.test(ad13) && (ad13.match(/showIf: "group!=links"/g) || []).length === 4 && /it\.featured = it\.group === "links" \? false : v;/.test(ad13) && /const u = it\.group === "links" \? DB\.linkOf\(v\) : null; it\.url = u \? u\.href : v;/.test(ad13) &&
+        /neg = raw\.indexOf\("!="\) > 0/.test(ad13) && /addBtn\("partner", "링크 추가", "links", "a-btn-ghost"\)/.test(ad13) && /<AddBtn coll="partner" label="링크 추가" ctx="links" cls="a-btn-ghost" \/>/.test(c2) &&
+        /\.pt-links \{ display: grid; grid-template-columns: repeat\(auto-fill, minmax\(230px, 1fr\)\)/.test(st13) && /\.pt-tabs \{ overflow-x: auto; overflow-y: hidden;/.test(st13) && /\.pt-links \{ grid-template-columns: 1fr 1fr;/.test(st13),
+        "링크모음 화면: 예전 화면 = React 같은 작은 칸(누르면 새 창 · https:// 붙인 주소) · 비어 있으면 탭 숨김 · 강사센터 ‘링크 추가’(분류 링크모음으로 시작 · 크게 보이기 · 머리말 · 강조 · 버튼 글자 칸 숨김 · 주소 https:// 붙여 저장) · 휴대폰 2칸 · 탭 가로 밀기");
+    }
     // 5) 체험 쿠폰 안내 — 마감일 지난 EBOOK20 을 안내하지 않게 (2026-12-01)
     const mt2 = fs.readFileSync(path.join(ROOT, "../ui/store/MyTabs2.jsx"), "utf8");
     ok(/code: "EBOOK20"[^}]*endAt: "",/.test(vs) && /function demoCp\(\)/.test(vs) && /c\.endAt && c\.endAt < today\(\)/.test(vs) && /\(demoCp\(\) \? '<p class="vd-muted vd-cp-hint">/.test(vs) && /couponCond, demoCp,/.test(vs) && /X\.demoCp && !X\.demoCp\(\) \? null : <p className="vd-muted vd-cp-hint">/.test(mt2),

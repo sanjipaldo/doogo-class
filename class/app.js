@@ -2305,9 +2305,16 @@
   }
 
   /* ---------------- 제휴채널 ---------------- */
-  // 두고그룹 회사 · 외부 제휴사를 탭(전체 · 두고그룹 · 제휴사)으로. featured(두고 N카페)는 맨 위 큰 카드 + 혜택 안내 띠
+  // 두고그룹 회사 · 외부 제휴사 · 링크모음을 탭(전체 · 두고그룹 · 제휴사 · 링크모음)으로. featured(두고 N카페)는 맨 위 큰 카드 + 혜택 안내 띠
+  // 링크모음(2026-12-02): 네이버 · 구글 같은 일반 사이트로 빠르게 — 작은 칸(아이콘 · 이름 · 주소) · 누르면 새 창 · 비어 있으면 탭을 숨겨요 (React More.jsx 같은 모양)
+  function linkTile(x) {
+    const u = DB.linkOf(x.url), t = DB.channelLook(Object.assign({ type: "other" }, x, { icon: x.icon || "globe" })), col = t.color || "var(--ink)", ink = t.color ? DB.inkOn(t.color) : "#fff";
+    const style = ' style="--ch:' + col + ";--chi:" + ink + '"';
+    const inner = '<span class="pt-link-ic" aria-hidden="true">' + icon(t.icon) + '</span><span class="pt-link-t"><b>' + esc(x.title || (u ? u.site : "링크")) + "</b><small>" + esc(u ? [u.site, x.desc].filter(Boolean).join(" · ") : "링크를 준비하고 있어요") + "</small></span>" + (u ? icon("arrowUpRight", "sm") : "");
+    return u ? '<a class="pt-link" href="' + esc(u.href) + '" target="_blank" rel="noopener"' + style + ">" + inner + "</a>" : '<div class="pt-link off"' + style + ">" + inner + "</div>";
+  }
   function pagePartners(r) {
-    const all = DB.partnersOf(D), G = DB.PARTNER_GROUPS;
+    const all = DB.partnersOf(D), G = DB.PARTNER_GROUPS.filter((g) => !g.links || all.some((x) => x.group === g.key));
     const tab = G.some((g) => g.key === r.params.get("tab")) ? r.params.get("tab") : "all";
     const feat = all.find((x) => x.featured && x.url);
     const isCafe = (u) => /cafe\.naver\.com/i.test(u || "");
@@ -2330,8 +2337,8 @@
     const section = (g) => {
       const list = all.filter((x) => x.group === g.key).sort((a, b) => (b.featured ? 1 : 0) - (a.featured ? 1 : 0));
       if (!list.length) return "";
-      return '<section class="pt-sec"><div class="section-head"><h2>' + esc(g.label) + ' <span class="tiny">' + list.length + '곳</span></h2><span class="hint">' + esc(g.desc) + "</span></div>" +
-        '<div class="grid-2 ch-grid">' + list.map(card).join("") + "</div></section>";
+      return '<section class="pt-sec' + (g.links ? " pt-sec-links" : "") + '"><div class="section-head"><h2>' + esc(g.label) + ' <span class="tiny">' + list.length + (g.links ? "개" : "곳") + '</span></h2><span class="hint">' + esc(g.desc) + "</span></div>" +
+        (g.links ? '<div class="pt-links">' + list.map(linkTile).join("") + "</div>" : '<div class="grid-2 ch-grid">' + list.map(card).join("") + "</div>") + "</section>";
     };
     return '<div class="page">' + pageHead(ML("partners"), "수강생만 받을 수 있는 제휴 혜택과 두고그룹 서비스를 모았어요.") +
       (feat ? '<a class="pt-notice" href="' + esc(feat.url) + '" target="_blank" rel="noopener">' + window.brandMark(isCafe(feat.url) ? "naver" : "kakao", "md") + "<span><b>제휴 혜택 · 할인 코드는 모두 " + esc(feat.title) + "에서 안내해 드려요</b><small>" + esc(feat.tag || "") + (feat.tag ? " · " : "") + "카페에 가입하면 제휴사 할인 코드와 이용 방법을 바로 볼 수 있어요.</small></span>" + icon("arrowUpRight", "sm") + "</a>" : "") +
