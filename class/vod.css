@@ -1642,6 +1642,12 @@ body[data-mode="vod"]:has(.vd-player) { background: #0c0c0c; }
 .vd-tc-n { position: absolute; left: 12px; bottom: 12px; z-index: 2; display: inline-flex; align-items: center; height: 26px; padding: 0 10px; border-radius: 999px; background: rgba(255, 255, 255, .94); box-shadow: 0 6px 14px -10px rgba(0, 0, 0, .4); font-size: 12px; font-weight: 700; color: var(--on1); }
 .vd-tc b { font-size: 20px; }
 .vd-tc small { font-size: 14px; }
+/* 강사진 카드 사진을 두잉고 소개 강사 카드(home.css .hm-tc-photo)와 같게 (2026-12-03 대표님 요청 ‘두잉고는 크고 두고클래스는 작아 보여요 — 똑같이’):
+ * 회색 칸은 위에서 14% 아래부터(::before) · 사진은 아래에 붙여 칸 높이의 106%(두잉고와 같은 크기) → 머리가 칸 위로 살짝 나오고 허리까지 보여요
+ * 칸 밖(아래 · 양옆)은 잘라요(clip-path · 아래 모서리 둥글게) · 위로는 12%까지 나와도 돼요 · 색 도형 · 클래스 수 표 · 아래 빨간 줄은 그대로 */
+.vd-tc-ph { overflow: visible; background: none; border-radius: 0; clip-path: inset(-12% 0 0 0 round 0 0 16px 16px); }
+.vd-tc-ph::before { content: ""; position: absolute; left: 0; right: 0; top: 14%; bottom: 0; border-radius: 16px; background: #f4f5f7; }
+.vd-tc-ph img { top: auto; bottom: 0; height: 106%; object-position: bottom center; translate: 0 4%; } /* 두잉고 카드도 4% 내려 있어요 (나타날 때는 8% → 4%) */
 
 /* ---------- 바닥: YOUR SUCCESS 흐르는 글씨 (늘 흐르고, 마우스를 올리면 멈춰요) ---------- */
 .vd-gf-mq-t { animation: vd-gf-mq 38s linear infinite; }
