@@ -4500,7 +4500,7 @@
   function vdInsCard() {
     const X = VX(); if (!X.tkey) return "";
     const off = X.insOff(), map = {};
-    VD().products.forEach((p) => { const k = X.tkey(p); if (!k) return; const t = (map[k] = map[k] || { k, name: p.creator || vdName(p.iid), n: 0, live: 0, ph: "" }); t.n++; if (p.status === "on" || p.status === "soon") t.live++; if (!t.ph) t.ph = X.phOf(p); });
+    VD().products.forEach((p) => { const k = X.tkey(p); if (!k) return; const t = (map[k] = map[k] || { k, name: p.creator || vdName(p.iid), n: 0, live: 0, ph: "" }); t.n++; if (p.status === "on" || p.status === "soon") t.live++; if (!t.ph) t.ph = X.teachPh ? X.teachPh(p) : X.phOf(p); });
     const list = Object.keys(map).map((k) => map[k]).sort((a, b) => (off.indexOf(a.k) >= 0) - (off.indexOf(b.k) >= 0) || b.n - a.n);
     if (!list.length) return "";
     return '<section class="a-card vda-ins"><div class="a-card-head"><h2>강사 스토어 노출</h2><span class="a-muted">끄면 그 강사의 클래스 · 배너 · 강사진 카드가 스토어에서 빠지고 새로 살 수 없어요. 클래스는 지우지 않아서 다시 켜면 그대로 돌아와요. 이미 산 회원은 내 강의실에서 계속 들어요.</span></div><div class="vda-ins-g">' +
@@ -4718,7 +4718,9 @@
             f("level", "난이도", d.level, ' maxlength="20" placeholder="입문 · 초급 · 중급"') + "</div>" +
           '<div class="a-form-row"><div class="a-field"><label for="vda-iid">강사 (정산 받는 사람)</label><select class="a-input" id="vda-iid" name="iid">' + vdInsOpts(d.iid) + '</select><small class="a-muted">두잉고 강사를 고르면 그 강사센터 ‘내 VOD 판매’에 판매 · 정산이 보여요.</small></div>' +
             f("creator", "크리에이터 표시 이름", d.creator, ' maxlength="20" placeholder="비우면 강사 이름"') + "</div>" +
-          '<div class="a-field vda-cph"><label for="vda-cph-file">강사 사진 <small>두잉고 계정이 없는 강사(예: 시바쌤)용 · 강사진 · 썸네일 · 강사 소개에 나와요. 두잉고 강사는 강사센터 브랜드 사진을 써요</small></label><div class="vda-cph-row"><span class="vda-cph-prev">' + (cph ? '<img src="' + esc(cph) + '" alt="">' : "<em>사진 없음</em>") + '</span><input class="a-input" id="vda-cph-file" type="file" accept="image/jpeg,image/png,image/webp" data-vda-img="creatorPhoto">' + (cph ? btn(icon("trash", "sm") + "사진 지우기", "vda-cph-del", "a-btn-ghost a-btn-sm") : "") + (cph && !d.creatorPhoto ? '<small class="a-muted">두고클래스가 넣어 둔 기본 사진이에요. 새 사진을 올리면 바뀌어요.</small>' : "") + "</div></div>" +
+          '<div class="a-field vda-cph"><label for="vda-cph-file">강사 사진 <small>두잉고 계정이 없는 강사(예: 시바쌤)용 · 썸네일 · 상세 · 강사 소개에 나와요(아래 강사진 사진이 없으면 강사진에도). 두잉고 강사는 강사센터 브랜드 사진을 써요</small></label><div class="vda-cph-row"><span class="vda-cph-prev">' + (cph ? '<img src="' + esc(cph) + '" alt="">' : "<em>사진 없음</em>") + '</span><input class="a-input" id="vda-cph-file" type="file" accept="image/jpeg,image/png,image/webp" data-vda-img="creatorPhoto">' + (cph ? btn(icon("trash", "sm") + "사진 지우기", "vda-cph-del", "a-btn-ghost a-btn-sm") : "") + (cph && !d.creatorPhoto ? '<small class="a-muted">두고클래스가 넣어 둔 기본 사진이에요. 새 사진을 올리면 바뀌어요.</small>' : "") + "</div></div>" +
+          // 강사진 · 두잉고 카드 사진 (2026-12-03): 비우면 위 강사 사진을 같이 써요 · 썸네일 · 상세는 늘 위 강사 사진
+          '<div class="a-field vda-cph vda-tph"><label for="vda-tph-file">강사진 · 두잉고 카드 사진 <small>선택 · 스토어 강사진 · 두잉고 소개 강사 카드에만 나와요(배경 없는 PNG 권장). 비우면 위 강사 사진을 같이 써요</small></label><div class="vda-cph-row"><span class="vda-cph-prev">' + (d.teachPhoto ? '<img src="' + esc(d.teachPhoto) + '" alt="">' : "<em>위 사진과 같음</em>") + '</span><input class="a-input" id="vda-tph-file" type="file" accept="image/jpeg,image/png,image/webp" data-vda-img="teachPhoto">' + (d.teachPhoto ? btn(icon("trash", "sm") + "사진 지우기", "vda-tph-del", "a-btn-ghost a-btn-sm") : "") + "</div></div>" +
           '<div class="a-field"><span class="a-label">판매 상태</span><div class="vda-radios">' + [["on", "판매 중", "스토어에 보이고 바로 살 수 있어요"], ["soon", "오픈 예정", "보이지만 아직 살 수 없어요"], ["hidden", "숨김", "스토어에 안 보여요 (준비 중)"]].map((x) => '<label class="vda-radio"><input type="radio" name="status" value="' + x[0] + '"' + (d.status === x[0] ? " checked" : "") + "><span><b>" + x[1] + "</b><small>" + x[2] + "</small></span></label>").join("") + "</div></div>" +
           f("openAt", "오픈 예정일 <small>(‘오픈 예정’일 때 썸네일 · 카드에 보여요)</small>", d.openAt, ' type="date"') +
           '<div class="a-field"><span class="a-label">배지 <small>(카드 · 상세 가격 아래 · BEST 파랑 · NEW 주황 · 업데이트 레드)</small></span><div class="vda-checks">' + [["BEST", "BEST"], ["NEW", "NEW"], ["UPDATE", "업데이트"], ["HOT", "HOT"], ["NICE", "추천"]].map((b) => '<label class="a-check"><input type="checkbox" name="badge" value="' + b[0] + '"' + ((d.badges || []).indexOf(b[0]) >= 0 ? " checked" : "") + "><span>" + b[1] + "</span></label>").join("") + "</div></div>" +
@@ -4931,7 +4933,7 @@
     if (!file || !ui.vdDraft) return;
     if (!/^image\//.test(file.type)) { toast("이미지 파일만 올릴 수 있어요.", "warn"); return; }
     vdSync(form);
-    if (k === "creatorPhoto") {
+    if (k === "creatorPhoto" || k === "teachPhoto") {
       input.value = "";
       try {
         // 배경을 뺀 PNG(누끼)는 그대로 PNG로, 나머지는 JPG로 — 가로 900px 안으로 줄여요
@@ -4939,8 +4941,8 @@
         const sc = Math.min(1, 900 / bmp.width), cv = document.createElement("canvas"); cv.width = Math.round(bmp.width * sc); cv.height = Math.round(bmp.height * sc); cv.getContext("2d").drawImage(bmp, 0, 0, cv.width, cv.height);
         const blob = await new Promise((ok) => cv.toBlob(ok, png ? "image/png" : "image/jpeg", 0.86));
         // 정식 서버: 파일 저장소 주소 · 시안: 그림 그대로(data URL) — 화면이 바로 <img> 로 보여요
-        ui.vdDraft.creatorPhoto = DB.remote && DB.remote.on ? (await VX().matPut(new File([blob], png ? "creator.png" : "creator.jpg", { type: blob.type }))).url : cv.toDataURL(png ? "image/png" : "image/jpeg", 0.86);
-        render(); toast("강사 사진을 올렸어요. 저장해 주세요.");
+        ui.vdDraft[k] = DB.remote && DB.remote.on ? (await VX().matPut(new File([blob], png ? "creator.png" : "creator.jpg", { type: blob.type }))).url : cv.toDataURL(png ? "image/png" : "image/jpeg", 0.86);
+        render(); toast((k === "teachPhoto" ? "강사진 사진" : "강사 사진") + "을 올렸어요. 저장해 주세요.");
       } catch (e) { toast("사진을 못 올렸어요. JPG · PNG로 올려 주세요.", "warn"); }
       return;
     }
@@ -5308,7 +5310,7 @@
    *  · ‘맨 앞’ · ↑ · ↓ 를 누르면 바로 저장(meta.vod.dgOrder) · 숨긴 강사는 저장된 자리를 지켜요(다시 켜면 그 자리) · ‘기본 순서로’ = 저장한 순서 지우기 */
   function dgOrderCard() {
     const X = VX(), list = X && X.dgLineup ? X.dgLineup() : [], saved = Array.isArray(VD().dgOrder) && VD().dgOrder.length > 0;
-    const phOf = (e) => (e.live ? (((DB.content(e.k) || {}).brand || {}).photo || "") : X.phOf ? X.phOf(e.p) : "");
+    const phOf = (e) => (e.live ? (((DB.content(e.k) || {}).brand || {}).photo || "") : X.teachPh ? X.teachPh(e.p) : X.phOf ? X.phOf(e.p) : "");
     const mv = (k, to, ic, lab, dis) => '<button type="button" class="a-icon-btn" data-action="hk-dgord" data-k="' + esc(k) + '" data-to="' + to + '" aria-label="' + lab + '"' + (dis ? " disabled" : "") + ">" + icon(ic, "sm") + "</button>";
     const row = (e, i) => { const ph = phOf(e);
       return '<li class="hk-it"><span class="hk-no">' + (i + 1) + '</span><span class="hk-th hk-av">' + (ph ? '<img src="' + esc(ph) + '" alt="">' : esc((e.name || "?").slice(0, 1))) + '</span><span class="hk-tx"><b>' + esc(e.name || "") + "</b><small>" +
@@ -6538,6 +6540,7 @@
         if (i >= 0) { v.insOff.splice(i, 1); commit(nm + " 강사를 스토어에 다시 보여요."); break; }
         confirmModal("스토어에서 숨기기", "<b>" + esc(nm) + "</b> 강사의 클래스 · 배너 · 강사진 카드를 스토어에서 숨길까요?<br>클래스는 지우지 않아요. 새로 살 수만 없고, 이미 산 회원은 계속 들을 수 있어요. 언제든 다시 켤 수 있어요.", "숨기기", true, () => { v.insOff.push(k); commit(nm + " 강사를 스토어에서 숨겼어요."); }); break; }
       case "vda-cph-del": if (ui.vdDraft) { ui.vdDraft.creatorPhoto = "none"; render(); toast("강사 사진을 지웠어요. 저장해 주세요."); } break;
+      case "vda-tph-del": if (ui.vdDraft) { delete ui.vdDraft.teachPhoto; render(); toast("강사진 사진을 지웠어요(위 강사 사진을 같이 써요). 저장해 주세요."); } break;
       case "vda-cancel-exp": { const ex = vdExpired(); confirmModal("기한 지난 주문 취소", "입금 기한(" + (Number(VD().settings.payDays) || 3) + "일)이 지난 무통장 주문 " + ex.length + "건을 한 번에 취소할까요?<br>쓴 쿠폰 · 포인트는 회원에게 돌려주고, 잡아 둔 자리도 다시 열려요.", "모두 취소", true, () => { if (vdSrv()) { vdBankAct("bankCancel", ex.filter((o) => !o.grp).map((o) => o.no), "입금 기한 지난 주문 " + ex.filter((o) => !o.grp).length + "건을 취소했어요."); return; } const at = Date.now(); ex.forEach((o) => { if (VX().restoreOrder) VX().restoreOrder(o); if (o.tea) o.tea.st = "cancel"; Object.assign(o, { status: "canceled", canceledAt: at, canceledBy: "기한 지남" }); }); commit("기한 지난 주문 " + ex.length + "건을 취소했어요."); }); break; }
       case "vda-mem": vdMemberModal(d.id); break;
       case "vda-pt": { const m = vdMember(d.id), amt = Math.round(Number((document.getElementById("vda-pt-amt") || {}).value) || 0), why = ((document.getElementById("vda-pt-why") || {}).value || "").trim(); if (!m) break; if (!amt) { toast("포인트를 적어 주세요 (빼기는 -500).", "warn"); break; } if (!why) { toast("사유를 적어 주세요.", "warn"); break; } if ((Number(m.points) || 0) + amt < 0) { toast("포인트가 0보다 작아질 수 없어요.", "warn"); break; } VX().addPoint(m, amt, why + " (운영자)"); DB.save(); actLog(m.name + " 포인트 " + (amt > 0 ? "+" : "") + amt); vdMemberModal(d.id); toast("포인트를 " + (amt > 0 ? "더했어요." : "뺐어요.")); break; }

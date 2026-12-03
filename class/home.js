@@ -231,7 +231,7 @@
   // VOD 카드 하나 (두잉고 기수 없이 DOOGO CLASS 에서 VOD 를 파는 강사 · 사진 · 클래스로 가는 카드)
   function vodCard(p, k, nm) {
     const X = window.VOD || {};
-    return { id: p.id, k, vod: "#/vod/p/" + p.id, name: nm, who: nm, title: p.title, t: null, photo: X.phOf ? X.phOf(p) : p.creatorPhoto || "", field: p.tagline || "",
+    return { id: p.id, k, vod: "#/vod/p/" + p.id, name: nm, who: nm, title: p.title, t: null, photo: X.teachPh ? X.teachPh(p) : X.phOf ? X.phOf(p) : p.creatorPhoto || "", field: p.tagline || "",
       yt: "", ig: "", kakao: "", weeks: 0, missions: 0, landing: false, free: false, plat: PLATFORMS.doogo };
   }
   // 두잉고 기수 없이 DOOGO CLASS 에서 VOD 를 파는 강사(예: 시바쌤) — 수강생은 두잉고 VOD 강의실에서 들어요. 사진 · 클래스로 가는 카드

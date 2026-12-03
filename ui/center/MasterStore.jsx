@@ -212,7 +212,7 @@ export function MasterVodDisplay({ n }) {
 function InsCard() {
   const A = ADM(), X = A.VX(); if (!X.tkey) return null;
   const off = X.insOff(), map = {};
-  A.VD().products.forEach((p) => { const k = X.tkey(p); if (!k) return; const t = (map[k] = map[k] || { k, name: p.creator || A.vdName(p.iid), n: 0, live: 0, ph: "" }); t.n++; if (p.status === "on" || p.status === "soon") t.live++; if (!t.ph) t.ph = X.phOf(p); });
+  A.VD().products.forEach((p) => { const k = X.tkey(p); if (!k) return; const t = (map[k] = map[k] || { k, name: p.creator || A.vdName(p.iid), n: 0, live: 0, ph: "" }); t.n++; if (p.status === "on" || p.status === "soon") t.live++; if (!t.ph) t.ph = X.teachPh ? X.teachPh(p) : X.phOf(p); });
   const list = Object.keys(map).map((k) => map[k]).sort((a, b) => (off.indexOf(a.k) >= 0) - (off.indexOf(b.k) >= 0) || b.n - a.n);
   if (!list.length) return null;
   return <section className="a-card vda-ins"><div className="a-card-head"><h2>강사 스토어 노출</h2><span className="a-muted">끄면 그 강사의 클래스 · 배너 · 강사진 카드가 스토어에서 빠지고 새로 살 수 없어요. 클래스는 지우지 않아서 다시 켜면 그대로 돌아와요. 이미 산 회원은 내 강의실에서 계속 들어요.</span></div><div className="vda-ins-g">

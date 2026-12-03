@@ -873,6 +873,9 @@
   const EXT_PH = { "시바쌤": "assets/home/shiba-profile.webp", "시바": "assets/home/shiba-profile.webp", "셀러훈": "assets/home/shiba-profile.webp" }; // 2026-11-30 셀러훈 → 시바 → 시바쌤 (예전 이름이 남은 데이터도 새 사진)
   const extPh = (name) => EXT_PH[String(name || "").trim()] || "";
   const phOf = (p) => (p ? insPhoto(p.iid) || (p.creatorPhoto === "none" ? "" : p.creatorPhoto || extPh(p.creator)) : "");
+  /** 강사진 · 두잉고 카드용 프로필 사진 (2026-12-03 대표님 요청): 클래스 칸 teachPhoto 가 있으면 그 사진, 없으면 위 강사 사진(썸네일 · 상세와 같은 사진)
+   *  — 두잉고 강사(브랜드 사진이 있는 강사)는 늘 브랜드 사진 · 썸네일 · 상세 · 공유 그림은 그대로 phOf(creatorPhoto) */
+  const teachPh = (p) => (p ? insPhoto(p.iid) || (p.teachPhoto && p.teachPhoto !== "none" ? p.teachPhoto : phOf(p)) : "");
   /* 강사 스토어 노출 (마스터 › VOD 클래스 관리 › 강사 노출): 끈 강사의 클래스 · 배너 · 강사진 카드는 스토어에서 빠지고 새로 살 수 없어요.
    * 클래스는 지우지 않고 판매 상태도 그대로라 다시 켜면 돌아와요. 이미 산 회원은 내 강의실에서 그대로 들어요 */
   const insOff = () => (Array.isArray(V().insOff) ? V().insOff : []);
@@ -1946,7 +1949,7 @@
     const map = {};
     V().products.filter((p) => tkey(p) && (p.status === "soon" || (p.status === "on" && !eventPast(p))) && bizShow(p)).forEach((p) => {
       const k = tkey(p), t = (map[k] = map[k] || { iid: k, name: (storeAs(p.iid) || {}).name || p.creator, tag: p.tagline || "", cats: [], ps: [], sold: 0, ph: "", field: "" });
-      if (!t.ph) t.ph = phOf(p);
+      if (!t.ph) t.ph = teachPh(p);
       // 강사 분야(클래스 칸 field · 2026-12-01): 강사진 카드 아래 줄에 분야 이름 대신 (예: ‘쇼핑몰 · 라이브커머스’) — 비우면 분야(카테고리) 이름
       if (!t.field && p.field) t.field = String(p.field);
       const cl = catOf(p.cat).label; if (t.cats.indexOf(cl) < 0) t.cats.push(cl); t.ps.push(p); t.sold += soldOf(p);
@@ -3116,7 +3119,7 @@
     (scope || document).querySelectorAll("[data-ts]:not([data-ts-on])").forEach((el) => { el.dataset.tsOn = "1"; loadJs("https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit").then(() => { if (window.turnstile) el.dataset.tsId = window.turnstile.render(el, { sitekey: k, size: "flexible" }); }, () => {}); });
   }
   const tsToken = (f) => { const el = f && f.querySelector("[data-ts]"); return el && window.turnstile && el.dataset.tsId != null ? window.turnstile.getResponse(el.dataset.tsId) || "" : ""; };
-  Object.assign(window.VOD, { loadCfg, cfgReady, payServer, kakaoServer, payApi, authApi, upsertMember, catalogSnap, catSoon, srvTrack, bankAuto, bankOf, tkey, phOf, insOff, insShown, dgLineup });
+  Object.assign(window.VOD, { loadCfg, cfgReady, payServer, kakaoServer, payApi, authApi, upsertMember, catalogSnap, catSoon, srvTrack, bankAuto, bankOf, tkey, phOf, teachPh, insOff, insShown, dgLineup });
   /* ---------- 카카오로 1초 가입 (시안) ----------
    * 실제 서비스: 카카오싱크 동의 화면(카카오가 띄움) → 인가 코드 → 서버에서 토큰 · 사용자 정보 → 회원 DB에 via:"kakao" · 카카오 회원번호로 저장
    * 시안: 같은 동의 항목을 보여 주고, 체험용 카카오 계정으로 가입 · 로그인해요 (이 브라우저에 기억 → 다음부터는 바로 로그인) */

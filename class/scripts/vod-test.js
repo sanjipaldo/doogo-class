@@ -4995,7 +4995,7 @@ const hookDeposit = (oid, secret) => hook({ createdAt: new Date().toISOString(),
         "새 강사 작업: 배포 작업이 부르는 모양(op.run(get, keys, ctx))에서도 환경 변수 이름으로 v15 추가 · 이름이 없으면 기록 안 하고 다음 배포 때 다시(retry) · 작업 id 2026-12-02 (첫 배포 때 건너뛰고 기록된 2026-12-01 은 목록에서 뺌)", { r3: r3.result, r4 });
       const X12 = VP12.pricer(r1.writes.vcat), pv = X12.product("v15"), pls = X12.plansOf(pv);
       ok(r0.result.skipped === "DC_LC_CREATOR 없음" && !Object.keys(r0.writes).length && !!op12 && typeof op12.when === "function" && (process.env.DC_LC_CREATOR ? true : op12.when() === false) &&
-        p12 && p12.creator === NM && p12.status === "soon" && p12.type === "vod" && p12.cat === "commerce" && p12.badges.join() === "NEW" && p12.tagline === "라이브 커머스" && p12.field === "쇼핑몰 · 라이브커머스" && p12.creatorPhoto === "assets/home/live-profile.webp" &&
+        p12 && p12.creator === NM && p12.status === "soon" && p12.type === "vod" && p12.cat === "commerce" && p12.badges.join() === "NEW" && p12.tagline === "라이브 커머스" && p12.field === "쇼핑몰 · 라이브커머스" && p12.creatorPhoto === "assets/home/live-hero.webp" && p12.teachPhoto === "assets/home/live-teach.webp" &&
         p12.title === "생초보도 가능한 라이브 커머스 수익화" && p12.creatorBio.indexOf(NM) >= 0 && JSON.stringify(p12).indexOf("{nm}") < 0 && p12.plans[180].price === 690000 && p12.plans[365].price === 990000 && p12.coach.n === 5 && p12.coach.price === 150000 &&
         p12.curriculum.length === 6 && p12.curriculum.reduce((a, c) => a + c.lessons.length, 0) === 18 && p12.curriculum.every((c) => c.lessons.every((l) => l.min === 0 && !l.video)) && p12.faq.some((f) => /수입은 보장하지 않아요/.test(f[1])) &&
         JSON.stringify(rails12.find((x) => x.k === "teach").picks) === JSON.stringify(["moon", "ext:" + NM, "choi", "farmer", "ext:시바쌤", "logic"]) && rails12.find((x) => x.k === "new").picks[0] === "v15" && r1.writes.meta.vod.insOff.indexOf("ext:" + NM) < 0 &&
@@ -5024,6 +5024,35 @@ const hookDeposit = (oid, secret) => hook({ createdAt: new Date().toISOString(),
         !Object.keys(b.writes).length && !Object.keys(hid.writes).length && /hidden/.test(hid.result.store) && !Object.keys(other.writes).length && other.result.skipped === "라이브 커머스 클래스 없음" &&
         pv && pv.status === "soon" && iL >= 0 && iS === iL + 1 && OS.OPS[iS].run === OS.liveSoon,
         "라이브 커머스 클래스 오픈 예정(2026-12-02-live-soon): 스토어 상태 · 결제 가격표 둘 다 soon(서버 결제 막힘) · 다른 클래스 그대로 · 두 번째는 할 일 없음 · 숨김이면 그대로 · 새 클래스가 아니면 안 건드림 · 새 강사 작업 바로 뒤", { a: a.result, b: b.result, hid: hid.result });
+    }
+    // 12-3) 라이브 커머스 강사 사진 · 두잉고 카드 순서 (2026-12-03) — 썸네일 · 상세 = 컬러 앉은 사진 · 강사진 · 두잉고 카드 = 흰 니트 사진(teachPhoto) · 문대표 바로 오른쪽
+    {
+      const OP = require(path.join(ROOT, "api/_lib/oneoff.js")), NMp = "시험강사", KEY = "ext:" + NMp;
+      const P0 = { id: "v15", status: "soon", type: "vod", creator: NMp, iid: "", creatorPhoto: "assets/home/live-profile.webp" };
+      const gp = (m) => (k) => (k === "meta" ? m : null);
+      const m0 = { vod: { products: [{ id: "v14", creator: "x" }, P0], dgOrder: ["moon", "farmer", "ext:시바쌤", KEY] } };
+      const a = OP.livePhotos(gp(m0)), m1 = a.writes.meta, p1 = m1 && m1.vod.products.find((x) => x.id === "v15");
+      const b = OP.livePhotos(gp(m1));
+      const e = OP.livePhotos(gp({ vod: { products: [Object.assign({}, P0)] } })), pe = e.writes.meta;
+      const own = OP.livePhotos(gp({ vod: { products: [Object.assign({}, P0, { creatorPhoto: "https://files.example/x.png", teachPhoto: "" })], dgOrder: ["moon", KEY] } }));
+      const noMoon = OP.livePhotos(gp({ vod: { products: [Object.assign({}, P0)], dgOrder: ["farmer", "choi"] } }));
+      const ord = OP.OPS.map((o) => o.id), iS = ord.indexOf("2026-12-02-live-soon"), iP = ord.indexOf("2026-12-03-live-photos");
+      const fsz = (f) => fs.statSync(path.join(ROOT, "assets/home/" + f)).size;
+      ok(!!p1 && p1.creatorPhoto === "assets/home/live-hero.webp" && p1.teachPhoto === "assets/home/live-teach.webp" && p1.status === "soon" && JSON.stringify(m1.vod.dgOrder) === JSON.stringify(["moon", KEY, "farmer", "ext:시바쌤"]) &&
+        P0.creatorPhoto === "assets/home/live-profile.webp" && !Object.keys(b.writes).length &&
+        JSON.stringify(pe.vod.dgOrder) === JSON.stringify(["moon", KEY]) &&
+        own.result.skipped === "라이브 커머스 클래스 없음" &&
+        JSON.stringify(noMoon.writes.meta.vod.dgOrder) === JSON.stringify([KEY, "farmer", "choi"]) &&
+        OP.LIVE_PH.test("assets/home/live-hero.webp") && OP.LIVE_PH.test("assets/home/live-profile.webp") && !OP.LIVE_PH.test("x/live-hero.webp") &&
+        iP === iS + 1 && OP.OPS[iP].run === OP.livePhotos && fsz("live-hero.webp") > 20000 && fsz("live-teach.webp") > 20000,
+        "라이브 커머스 강사 사진(2026-12-03-live-photos): 썸네일 · 상세 live-hero(처음 사진일 때만) · 강사진 · 두잉고 카드 live-teach(새 칸) · 두잉고 카드 순서 문대표 바로 오른쪽(저장 순서 없으면 [문대표, 강사] · 문대표가 없으면 맨 앞) · 두 번째는 할 일 없음 · 마스터가 사진을 바꾼 클래스는 안 건드림 · 오픈 예정 작업 바로 뒤 · 사진 파일", { a: a.result, b: b.result, own: own.result });
+      const rd = (f) => fs.readFileSync(path.join(ROOT, f), "utf8");
+      const vs3 = rd("vod" + ".js"), hm3 = rd("home.js"), ad3 = rd("admin.js"), ve3 = rd("../ui/center/VdEditor.jsx"), ms3 = rd("../ui/center/MasterStore.jsx");
+      ok(/const teachPh = \(p\) => \(p \? insPhoto\(p\.iid\) \|\| \(p\.teachPhoto && p\.teachPhoto !== "none" \? p\.teachPhoto : phOf\(p\)\) : ""\);/.test(vs3) && /if \(!t\.ph\) t\.ph = teachPh\(p\);/.test(vs3) && /tkey, phOf, teachPh, insOff/.test(vs3) &&
+        /photo: X\.teachPh \? X\.teachPh\(p\) : X\.phOf/.test(hm3) && /X\.teachPh \? X\.teachPh\(e\.p\) : X\.phOf/.test(ad3) && /if \(!t\.ph\) t\.ph = X\.teachPh \? X\.teachPh\(p\) : X\.phOf\(p\); \}\);/.test(ad3) && /if \(!t\.ph\) t\.ph = X\.teachPh \? X\.teachPh\(p\) : X\.phOf\(p\); \}\);/.test(ms3) &&
+        /data-vda-img="teachPhoto"/.test(ad3) && /if \(k === "creatorPhoto" \|\| k === "teachPhoto"\) \{/.test(ad3) && /ui\.vdDraft\[k\] = DB\.remote/.test(ad3) && /case "vda-tph-del": if \(ui\.vdDraft\) \{ delete ui\.vdDraft\.teachPhoto;/.test(ad3) &&
+        /data-vda-img="teachPhoto" \/>/.test(ve3) && /<Btn action="vda-tph-del"/.test(ve3),
+        "강사진 · 두잉고 카드 사진(teachPh): 클래스 칸 teachPhoto → 없으면 강사 사진 · 두잉고 강사는 브랜드 사진 · 강사진(예전 = React teacherList) · 두잉고 소개 카드 · 마스터 강사 목록 · 두잉고 카드 순서 줄 · 마스터 클래스 편집 ‘강사진 · 두잉고 카드 사진’ 올리기 · 지우기(예전 = React) · 썸네일 · 상세는 그대로 creatorPhoto");
     }
     // 13) 제휴 혜택 ‘링크모음’ 탭 (2026-12-02) — 네이버 · 구글 같은 일반 사이트로 강의 중 빠르게 이동
     {

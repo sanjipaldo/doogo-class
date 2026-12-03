@@ -2036,6 +2036,40 @@ function farmerEbookOff(get) {
   return { writes, result };
 }
 
+/* 라이브 커머스 클래스 사진 (처음 사진 · 2026-12-03 바꾼 사진) — 새 클래스인지 알아보는 데 써요 */
+const LIVE_PH = /^assets\/home\/live-(profile|hero)\.webp$/;
+/* ---------- 라이브 커머스 강사 사진 바꾸기 · 두잉고 카드 순서 (대표님 요청 2026-12-03) ----------
+ * 1) 썸네일 · 상세 · 공유 그림(creatorPhoto): 흑백 앉은 사진을 컬러로 바꾼 assets/home/live-hero.webp — 처음 사진(live-profile.webp)일 때만 (마스터가 새로 올렸으면 그대로)
+ * 2) 강사진 · 두잉고 소개 카드(teachPhoto · 새 칸): 흰 니트 사진 assets/home/live-teach.webp — 비어 있을 때만
+ * 3) 두잉고 소개 강사 카드 순서(meta.vod.dgOrder): 이 강사(ext:크리에이터 이름)를 문대표 바로 오른쪽 — 저장된 순서가 없으면 [문대표, 이 강사] (나머지는 원래 순서)
+ * 강사 이름은 저장소에 적지 않아요: 스토어 데이터의 클래스 크리에이터 이름을 그대로 써요 */
+function livePhotos(get) {
+  const ID = "v15", meta = get("meta");
+  if (!isObj(meta) || !isObj(meta.vod) || !Array.isArray(meta.vod.products)) return { writes: {}, result: { skipped: "두고클래스 데이터 없음" } };
+  const mine = (x) => isObj(x) && x.id === ID && (LIVE_PH.test(String(x.creatorPhoto || "")) || x.teachPhoto === "assets/home/live-teach.webp");
+  const p = meta.vod.products.find(mine);
+  if (!p) return { writes: {}, result: { skipped: "라이브 커머스 클래스 없음" } };
+  const result = {}, patch = {};
+  if (p.creatorPhoto === "assets/home/live-profile.webp") { patch.creatorPhoto = "assets/home/live-hero.webp"; result.thumb = "썸네일 · 상세 사진 → live-hero.webp"; }
+  else result.thumb = "그대로 (" + (p.creatorPhoto === "assets/home/live-hero.webp" ? "이미 바뀜" : "마스터가 바꾼 사진") + ")";
+  if (!p.teachPhoto) { patch.teachPhoto = "assets/home/live-teach.webp"; result.teach = "강사진 · 두잉고 카드 사진 → live-teach.webp"; }
+  else result.teach = "그대로 (이미 있음)";
+  const key = p.iid || (p.creator ? "ext:" + p.creator : "");
+  let ord = Array.isArray(meta.vod.dgOrder) ? meta.vod.dgOrder.filter((k) => typeof k === "string") : [];
+  const before = ord.join(",");
+  if (key) {
+    ord = ord.filter((k) => k !== key);
+    if (!ord.length) ord = ["moon", key];
+    else { const i = ord.indexOf("moon"); ord.splice(i < 0 ? 0 : i + 1, 0, key); }
+  }
+  const ordChanged = !!key && ord.join(",") !== before;
+  result.dgOrder = ordChanged ? "문대표 바로 오른쪽 (" + ord.indexOf(key) + "번째 자리 · 0부터)" : "그대로";
+  if (!Object.keys(patch).length && !ordChanged) return { writes: {}, result: Object.assign({ skipped: "바꿀 것 없음" }, result) };
+  const vod = Object.assign({}, meta.vod, { products: meta.vod.products.map((x) => (mine(x) ? Object.assign({}, x, patch) : x)) });
+  if (ordChanged) vod.dgOrder = ord;
+  return { writes: { meta: Object.assign({}, meta, { vod }) }, result };
+}
+
 /* ---------- 라이브 커머스 클래스(v15) ‘오픈 예정’으로 (대표님 요청 2026-12-02) ----------
  * 영상을 올리기 전이라 판매 상태를 판매 중(on) → 오픈 예정(soon) — 마스터 › DOOGO CLASS › VOD 클래스 관리 › 판매 상태 ‘오픈 예정’과 같아요.
  * 스토어(홈 · 목록 · 상세 · 강사진)에는 그대로 보이고 ‘오픈 예정’ 표시 · 오픈 알림 신청만 · 결제 가격표(vcat)도 soon 이라 서버가 결제를 받지 않아요.
@@ -2044,7 +2078,7 @@ function farmerEbookOff(get) {
 function liveSoon(get) {
   const ID = "v15", meta = get("meta");
   if (!isObj(meta) || !isObj(meta.vod) || !Array.isArray(meta.vod.products)) return { writes: {}, result: { skipped: "두고클래스 데이터 없음" } };
-  const mine = (x) => isObj(x) && x.id === ID && x.creatorPhoto === "assets/home/live-profile.webp";
+  const mine = (x) => isObj(x) && x.id === ID && LIVE_PH.test(String(x.creatorPhoto || ""));
   const p = meta.vod.products.find(mine), writes = {}, result = {};
   if (!p) return { writes: {}, result: { skipped: "라이브 커머스 클래스 없음" } };
   const st = p.status || "on";
@@ -2197,6 +2231,7 @@ const OPS = [
   { id: "2026-12-02-moon-links", note: "문대표 제휴 혜택에 ‘링크모음’ 탭 예시 2개 (네이버 www.naver.com · 구글 뉴질랜드 www.google.co.nz) — 링크모음이 이미 있으면 그대로", run: moonLinks },
   { id: "2026-12-02-live-commerce", note: "새 강사(라이브 커머스 · 이름은 Vercel 환경 변수 DC_LC_CREATOR) · 새 클래스 v15 ‘생초보도 가능한 라이브 커머스 수익화’(수강권 6개월 690,000 · 12개월 990,000 · 코칭권 5회 150,000 · NEW · 쇼핑몰 · 커머스) · 강사진 문대표 바로 오른쪽 · 새로 올라온 맨 앞 · 결제 가격표", run: liveCommerce, when: () => !!require("./livecls").lcName() },
   { id: "2026-12-02-live-soon", note: "라이브 커머스 클래스 ‘생초보도 가능한 라이브 커머스 수익화’(v15) 판매 상태 → 오픈 예정: 스토어에는 그대로 보이고 결제는 막힘(가격표도 soon) · 판매 중일 때만 바꿈", run: liveSoon },
+  { id: "2026-12-03-live-photos", note: "라이브 커머스 강사 사진: 썸네일 · 상세 = 컬러로 바꾼 앉은 사진(live-hero.webp) · 강사진 · 두잉고 카드 = 흰 니트 사진(live-teach.webp · 새 칸 teachPhoto) · 두잉고 소개 강사 카드 순서 문대표 바로 오른쪽 — 처음 사진일 때만 · 이미 있으면 그대로", run: livePhotos },
 ];
 
-module.exports = { OPS, liveSoon, moonLinks, MOON_LINKS, liveCommerce, farmerEbookOff, heroArt3d, HERO_ART_BY, farmer2eok, FARM_RE, bestShiba, bualBlog, BUAL_KEYS, shibaCopy, SSAM_COPY, shibaSsam, SHIBA_RE, sellerToShiba, SHIBA, moonDesignChannel, MOON_DESIGN_CH, moonPtInqClear, progRestore, progDiag, progDiag2, storePopOn, storeHomeOrder, STORE_PINS, choiHomeOff, choiStoreOff, choiStoreOn,moonSeniorCats, moonSeniorDropBb, SENIOR_CATS, launchOrdersClean, TEST_NOS, moonLibItems, moonLibFiles, LIB_FILES, pgFee75, partnersTabLinks, familyDemo, bookCoupon, moon3W5Online, MOON3_W5, moonBookFinal, BOOK_OLD_TXT, moonW2Title3, demoResetNow, moonW2Benchmark, W2B_DESC, W2B_FILE, moonAciPartners, MOON_ACI_CH, MOON_PARTNERS_1109, menuOrder, menuSeq, moon3CurMain, v2Teaser, V2_TEASER, liveLectures, MOON3_LEC, moonCalV2, moonCohortDates, launchTestClean, demoPartnerClear, demoInqClear, moonCoachesLive, plans612, demoStaffStop, mediaDoogomd, mediaDoogomdChannel, storeChoiToYuna, fullProgress, docsGuideSix, motivationVideos, moonDemoAccounts, moonProfile, billingVatIncluded, menuNamesV15, logicToBualnam, foodQuickLinkDesc, farmerToGodFarmer, vodDemoMember, hanaSecondCourse, moonBook, storeBank, STORE_BANK, launchReset, moon4th, moonApplyLink, MOON_APPLY, moonFree1117, MOON_FREE, moonFreeMission, MOON_MISSION };
+module.exports = { OPS, livePhotos, LIVE_PH, liveSoon, moonLinks, MOON_LINKS, liveCommerce, farmerEbookOff, heroArt3d, HERO_ART_BY, farmer2eok, FARM_RE, bestShiba, bualBlog, BUAL_KEYS, shibaCopy, SSAM_COPY, shibaSsam, SHIBA_RE, sellerToShiba, SHIBA, moonDesignChannel, MOON_DESIGN_CH, moonPtInqClear, progRestore, progDiag, progDiag2, storePopOn, storeHomeOrder, STORE_PINS, choiHomeOff, choiStoreOff, choiStoreOn,moonSeniorCats, moonSeniorDropBb, SENIOR_CATS, launchOrdersClean, TEST_NOS, moonLibItems, moonLibFiles, LIB_FILES, pgFee75, partnersTabLinks, familyDemo, bookCoupon, moon3W5Online, MOON3_W5, moonBookFinal, BOOK_OLD_TXT, moonW2Title3, demoResetNow, moonW2Benchmark, W2B_DESC, W2B_FILE, moonAciPartners, MOON_ACI_CH, MOON_PARTNERS_1109, menuOrder, menuSeq, moon3CurMain, v2Teaser, V2_TEASER, liveLectures, MOON3_LEC, moonCalV2, moonCohortDates, launchTestClean, demoPartnerClear, demoInqClear, moonCoachesLive, plans612, demoStaffStop, mediaDoogomd, mediaDoogomdChannel, storeChoiToYuna, fullProgress, docsGuideSix, motivationVideos, moonDemoAccounts, moonProfile, billingVatIncluded, menuNamesV15, logicToBualnam, foodQuickLinkDesc, farmerToGodFarmer, vodDemoMember, hanaSecondCourse, moonBook, storeBank, STORE_BANK, launchReset, moon4th, moonApplyLink, MOON_APPLY, moonFree1117, MOON_FREE, moonFreeMission, MOON_MISSION };
