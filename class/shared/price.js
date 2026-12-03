@@ -27,8 +27,9 @@
   /** 결제수단 키 (화면 순서) — 상품 종류별로 끌 수 있는 것 (서버 TOSS_METHODS 와 같은 이름 · 결제창형 tp 는 토스 창에서 골라서 여기서 못 꺼요) */
   const PAY_KEYS = ["transfer", "toss", "naver", "kakao", "card", "vbank"];
   /** 상품 종류별로 받지 않는 결제수단 기본값 (2026-12-01 대표님 요청 · 토스: 서비스 기간이 6개월을 넘는 상품은 가상계좌 불가)
-   *  VOD 강의는 가상계좌를 빼요 — 전자책 · 종이책 · LIVE · 오프라인은 모두 받아요. 마스터 설정(settings.payOff)이 있으면 그게 먼저 */
-  const PAY_OFF_DEF = { vod: ["vbank"], ebook: [], book: [], live: [], offline: [] };
+   *  2026-12-03 대표님 요청: 토스 가상계좌 심사가 VOD · 웨비나(LIVE) · 무료 강의 같은 강의 판매에는 나오지 않아 → 가상계좌는 **종이책만** 받아요
+   *  (VOD · 전자책 · LIVE · 오프라인은 가상계좌 빼기). 마스터 설정(settings.payOff)이 있으면 그게 먼저 */
+  const PAY_OFF_DEF = { vod: ["vbank"], ebook: ["vbank"], book: [], live: ["vbank"], offline: ["vbank"] };
   const isEvent = (p) => typeOf(p) === "live" || typeOf(p) === "offline";
   const isBook = (p) => typeOf(p) === "book";
   /** 무료 LIVE(0원 LIVE · 설명회) */

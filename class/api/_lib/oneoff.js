@@ -2036,6 +2036,33 @@ function farmerEbookOff(get) {
   return { writes, result };
 }
 
+/* ---------- 가상계좌는 종이책만 (대표님 요청 2026-12-03) ----------
+ * 토스 가상계좌 심사가 VOD · 웨비나(LIVE) · 무료 강의 같은 강의 판매에는 나오지 않아요 → 결제수단 설정(settings.payOff · 끈 수단 목록)에서
+ * VOD · 전자책 · LIVE · 오프라인은 가상계좌(vbank) 끄기 · 종이책은 켜기. 다른 수단(카드 · 간편결제 등)에 해 둔 설정은 그대로.
+ * 마스터가 결제수단을 한 번도 저장하지 않았으면(설정 없음) 코드 기본값(shared/price.js PAY_OFF_DEF)이 이미 ‘종이책만’이라 바꿀 것 없어요.
+ * 스토어 데이터(meta.vod.settings)와 결제 가격표(vcat.settings · 서버가 결제 준비 때 읽어요) 둘 다 */
+const VB_OFF = ["vod", "ebook", "live", "offline"];
+function vbankFix(po) {
+  if (!isObj(po)) return null;
+  const out = Object.assign({}, po); let ch = false;
+  VB_OFF.forEach((t) => { const a = Array.isArray(po[t]) ? po[t].slice() : []; if (a.indexOf("vbank") < 0) { a.push("vbank"); ch = true; } out[t] = a; });
+  const b = Array.isArray(po.book) ? po.book : []; if (b.indexOf("vbank") >= 0) { out.book = b.filter((k) => k !== "vbank"); ch = true; } else if (!Array.isArray(po.book)) out.book = [];
+  return ch ? out : null;
+}
+function vbankBookOnly(get) {
+  const meta = get("meta"), cat = get("vcat"), writes = {}, result = {};
+  const ms = isObj(meta) && isObj(meta.vod) && isObj(meta.vod.settings) ? meta.vod.settings : null;
+  const m2 = ms ? vbankFix(ms.payOff) : null;
+  if (m2) { writes.meta = Object.assign({}, meta, { vod: Object.assign({}, meta.vod, { settings: Object.assign({}, ms, { payOff: m2 }) }) }); result.store = "결제수단 설정 → 가상계좌는 종이책만"; }
+  else result.store = ms && isObj(ms.payOff) ? "이미 종이책만 (그대로)" : "저장된 설정 없음 (기본값이 종이책만)";
+  const cs = isObj(cat) && isObj(cat.settings) ? cat.settings : null;
+  const c2 = cs ? vbankFix(cs.payOff) : null;
+  if (c2) { writes.vcat = Object.assign({}, cat, { settings: Object.assign({}, cs, { payOff: c2 }) }); result.vcat = "결제 가격표 설정 → 가상계좌는 종이책만"; }
+  else result.vcat = cs && isObj(cs.payOff) ? "이미 종이책만 (그대로)" : "저장된 설정 없음 (기본값이 종이책만)";
+  if (!Object.keys(writes).length) return { writes: {}, result: Object.assign({ skipped: "바꿀 것 없음" }, result) };
+  return { writes, result };
+}
+
 /* 라이브 커머스 클래스 사진 (처음 사진 · 2026-12-03 바꾼 사진) — 새 클래스인지 알아보는 데 써요 */
 const LIVE_PH = /^assets\/home\/live-(profile|hero)\.webp$/;
 /* ---------- 라이브 커머스 강사 사진 바꾸기 · 두잉고 카드 순서 (대표님 요청 2026-12-03) ----------
@@ -2232,6 +2259,7 @@ const OPS = [
   { id: "2026-12-02-live-commerce", note: "새 강사(라이브 커머스 · 이름은 Vercel 환경 변수 DC_LC_CREATOR) · 새 클래스 v15 ‘생초보도 가능한 라이브 커머스 수익화’(수강권 6개월 690,000 · 12개월 990,000 · 코칭권 5회 150,000 · NEW · 쇼핑몰 · 커머스) · 강사진 문대표 바로 오른쪽 · 새로 올라온 맨 앞 · 결제 가격표", run: liveCommerce, when: () => !!require("./livecls").lcName() },
   { id: "2026-12-02-live-soon", note: "라이브 커머스 클래스 ‘생초보도 가능한 라이브 커머스 수익화’(v15) 판매 상태 → 오픈 예정: 스토어에는 그대로 보이고 결제는 막힘(가격표도 soon) · 판매 중일 때만 바꿈", run: liveSoon },
   { id: "2026-12-03-live-photos", note: "라이브 커머스 강사 사진: 썸네일 · 상세 = 컬러로 바꾼 앉은 사진(live-hero.webp) · 강사진 · 두잉고 카드 = 흰 니트 사진(live-teach.webp · 새 칸 teachPhoto) · 두잉고 소개 강사 카드 순서 문대표 바로 오른쪽 — 처음 사진일 때만 · 이미 있으면 그대로", run: livePhotos },
+  { id: "2026-12-03-vbank-book-only", note: "가상계좌는 종이책만: 저장된 결제수단 설정에서 VOD · 전자책 · LIVE · 오프라인 가상계좌 끄기 · 종이책 켜기 (다른 수단 설정은 그대로 · 설정이 없으면 코드 기본값이 이미 종이책만)", run: vbankBookOnly },
 ];
 
-module.exports = { OPS, livePhotos, LIVE_PH, liveSoon, moonLinks, MOON_LINKS, liveCommerce, farmerEbookOff, heroArt3d, HERO_ART_BY, farmer2eok, FARM_RE, bestShiba, bualBlog, BUAL_KEYS, shibaCopy, SSAM_COPY, shibaSsam, SHIBA_RE, sellerToShiba, SHIBA, moonDesignChannel, MOON_DESIGN_CH, moonPtInqClear, progRestore, progDiag, progDiag2, storePopOn, storeHomeOrder, STORE_PINS, choiHomeOff, choiStoreOff, choiStoreOn,moonSeniorCats, moonSeniorDropBb, SENIOR_CATS, launchOrdersClean, TEST_NOS, moonLibItems, moonLibFiles, LIB_FILES, pgFee75, partnersTabLinks, familyDemo, bookCoupon, moon3W5Online, MOON3_W5, moonBookFinal, BOOK_OLD_TXT, moonW2Title3, demoResetNow, moonW2Benchmark, W2B_DESC, W2B_FILE, moonAciPartners, MOON_ACI_CH, MOON_PARTNERS_1109, menuOrder, menuSeq, moon3CurMain, v2Teaser, V2_TEASER, liveLectures, MOON3_LEC, moonCalV2, moonCohortDates, launchTestClean, demoPartnerClear, demoInqClear, moonCoachesLive, plans612, demoStaffStop, mediaDoogomd, mediaDoogomdChannel, storeChoiToYuna, fullProgress, docsGuideSix, motivationVideos, moonDemoAccounts, moonProfile, billingVatIncluded, menuNamesV15, logicToBualnam, foodQuickLinkDesc, farmerToGodFarmer, vodDemoMember, hanaSecondCourse, moonBook, storeBank, STORE_BANK, launchReset, moon4th, moonApplyLink, MOON_APPLY, moonFree1117, MOON_FREE, moonFreeMission, MOON_MISSION };
+module.exports = { OPS, vbankBookOnly, vbankFix, livePhotos, LIVE_PH, liveSoon, moonLinks, MOON_LINKS, liveCommerce, farmerEbookOff, heroArt3d, HERO_ART_BY, farmer2eok, FARM_RE, bestShiba, bualBlog, BUAL_KEYS, shibaCopy, SSAM_COPY, shibaSsam, SHIBA_RE, sellerToShiba, SHIBA, moonDesignChannel, MOON_DESIGN_CH, moonPtInqClear, progRestore, progDiag, progDiag2, storePopOn, storeHomeOrder, STORE_PINS, choiHomeOff, choiStoreOff, choiStoreOn,moonSeniorCats, moonSeniorDropBb, SENIOR_CATS, launchOrdersClean, TEST_NOS, moonLibItems, moonLibFiles, LIB_FILES, pgFee75, partnersTabLinks, familyDemo, bookCoupon, moon3W5Online, MOON3_W5, moonBookFinal, BOOK_OLD_TXT, moonW2Title3, demoResetNow, moonW2Benchmark, W2B_DESC, W2B_FILE, moonAciPartners, MOON_ACI_CH, MOON_PARTNERS_1109, menuOrder, menuSeq, moon3CurMain, v2Teaser, V2_TEASER, liveLectures, MOON3_LEC, moonCalV2, moonCohortDates, launchTestClean, demoPartnerClear, demoInqClear, moonCoachesLive, plans612, demoStaffStop, mediaDoogomd, mediaDoogomdChannel, storeChoiToYuna, fullProgress, docsGuideSix, motivationVideos, moonDemoAccounts, moonProfile, billingVatIncluded, menuNamesV15, logicToBualnam, foodQuickLinkDesc, farmerToGodFarmer, vodDemoMember, hanaSecondCourse, moonBook, storeBank, STORE_BANK, launchReset, moon4th, moonApplyLink, MOON_APPLY, moonFree1117, MOON_FREE, moonFreeMission, MOON_MISSION };

@@ -5248,7 +5248,7 @@
       PAYM_T.map((t) => '<tr><th scope="row"><b>' + t[1] + "</b>" + (t[2] ? "<small>" + t[2] + "</small>" : "") + "</th>" +
         keys.map((k) => '<td class="center"><label class="vda-paym-c"><input type="checkbox" name="pm-' + t[0] + "-" + k + '"' + ((set[t[0]] || []).indexOf(k) >= 0 ? "" : " checked") + ' aria-label="' + esc(t[1] + " " + PAYM_NM[k]) + '"></label></td>').join("") +
         '<td class="vda-paym-now">' + now(t[0]) + "</td></tr>").join("") + "</tbody></table></div>" +
-      '<p class="a-muted p-small">' + icon("alert", "xs") + " 가상계좌: 토스페이먼츠 기준 서비스(수강) 기간이 6개월을 넘는 상품은 가상계좌를 받을 수 없어요 — 그래서 VOD 강의는 기본으로 꺼 두었어요. ‘토스 미개통’ 수단은 체크해 둬도 토스 승인 뒤 Vercel 환경 변수 TOSS_METHODS 에 넣어야 열려요. 종이책 퀵계좌이체는 구매안전서비스(에스크로)가 켜져야 보여요." + (tp ? " 지금은 결제창형 키라 결제수단을 토스 창 안에서 골라요 — 이 표는 결제창(구버전) 키에서만 적용돼요." : "") + "</p>" +
+      '<p class="a-muted p-small">' + icon("alert", "xs") + " 가상계좌: 토스 가상계좌 심사가 강의 판매(VOD · 웨비나 · 무료 강의 등)에는 나오지 않아 기본으로 <b>종이책만</b> 받아요 — VOD · 전자책 · LIVE · 오프라인은 꺼 두었어요. ‘토스 미개통’ 수단은 체크해 둬도 토스 승인 뒤 Vercel 환경 변수 TOSS_METHODS 에 넣어야 열려요. 종이책 퀵계좌이체는 구매안전서비스(에스크로)가 켜져야 보여요." + (tp ? " 지금은 결제창형 키라 결제수단을 토스 창 안에서 골라요 — 이 표는 결제창(구버전) 키에서만 적용돼요." : "") + "</p>" +
       '<div class="a-form-actions"><button class="a-btn a-btn-primary" type="submit">결제수단 저장</button></div></form></section>';
   }
   function saveVodPayM(f) {

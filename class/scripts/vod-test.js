@@ -1079,10 +1079,10 @@ const hookDeposit = (oid, secret) => hook({ createdAt: new Date().toISOString(),
   { const c0 = await store.getDoc("vcat"), PRx = require(path.join(ROOT, "shared/price.js")), VPx = require(path.join(TMP, "class/api/_lib/vodprice.js"));
     const mk = (S) => PRx.make({ settings: () => S, products: () => [], biz: () => ({}), now: Date.now, today: () => "2026-12-01", time: () => 0, dayOf: () => "", addDays: () => "", endOfDay: () => 0, dgOpen: () => false });
     const d = mk({}), m = mk({ payOff: { vod: [], ebook: ["vbank", "card", "bank", "x"] } });
-    ok(d.payOff({ type: "vod" }).join() === "vbank" && d.payOff({}).join() === "vbank" && !d.payOff({ type: "ebook" }).length && !d.payOff({ type: "book" }).length && !d.payOff({ type: "live" }).length
-      && !m.payOff({ type: "vod" }).length && m.payOff({ type: "ebook" }).join() === "card,vbank" && !m.payOff({ type: "book" }).length
+    ok(d.payOff({ type: "vod" }).join() === "vbank" && d.payOff({}).join() === "vbank" && d.payOff({ type: "ebook" }).join() === "vbank" && !d.payOff({ type: "book" }).length && d.payOff({ type: "live" }).join() === "vbank" && d.payOff({ type: "offline" }).join() === "vbank"
+      && !m.payOff({ type: "vod" }).length && m.payOff({ type: "ebook" }).join() === "card,vbank" && !m.payOff({ type: "book" }).length && m.payOff({ type: "live" }).join() === "vbank"
       && VPx.pricer({ products: [], settings: {} }).payOff({ type: "vod" }).join() === "vbank" && VPx.pricer({ products: [], settings: { payOff: { vod: ["toss"] } } }).payOff({ type: "vod" }).join() === "toss",
-      "공용 규칙 payOff: 기본 VOD 가상계좌만 끔 · 전자책 · 종이책 · LIVE 는 모두 받음 · 마스터 설정이 먼저(모르는 값은 버림) · 서버 가격표도 같게");
+      "공용 규칙 payOff: 기본 가상계좌는 종이책만(VOD · 전자책 · LIVE · 오프라인 끔 · 2026-12-03) · 마스터 설정이 먼저(모르는 값은 버림 · 안 적은 종류는 기본값) · 서버 가격표도 같게");
     // 마스터가 ‘VOD 강의 · 가상계좌’를 다시 켜면 받아요 (아래 가상계좌 시험은 VOD 로 해요)
     await store.writeDoc("vcat", Object.assign({}, c0.v, { settings: Object.assign({}, c0.v.settings, { payOff: { vod: [], ebook: [], book: [], live: [], offline: [] } }) }), c0.ver); }
   r = await call("vod-pay", { body: { action: "prepare", pid: "v5", kind: "course", plan: 365, points: 1000, method: "vbank" } });
@@ -5053,6 +5053,24 @@ const hookDeposit = (oid, secret) => hook({ createdAt: new Date().toISOString(),
         /data-vda-img="teachPhoto"/.test(ad3) && /if \(k === "creatorPhoto" \|\| k === "teachPhoto"\) \{/.test(ad3) && /ui\.vdDraft\[k\] = DB\.remote/.test(ad3) && /case "vda-tph-del": if \(ui\.vdDraft\) \{ delete ui\.vdDraft\.teachPhoto;/.test(ad3) &&
         /data-vda-img="teachPhoto" \/>/.test(ve3) && /<Btn action="vda-tph-del"/.test(ve3),
         "강사진 · 두잉고 카드 사진(teachPh): 클래스 칸 teachPhoto → 없으면 강사 사진 · 두잉고 강사는 브랜드 사진 · 강사진(예전 = React teacherList) · 두잉고 소개 카드 · 마스터 강사 목록 · 두잉고 카드 순서 줄 · 마스터 클래스 편집 ‘강사진 · 두잉고 카드 사진’ 올리기 · 지우기(예전 = React) · 썸네일 · 상세는 그대로 creatorPhoto");
+    }
+    // 12-4) 가상계좌는 종이책만 (2026-12-03) — 저장된 결제수단 설정 고치기 (다른 수단은 그대로)
+    {
+      const OV = require(path.join(ROOT, "api/_lib/oneoff.js"));
+      const gv = (m, c) => (k) => (k === "meta" ? m : k === "vcat" ? c : null);
+      const saved = { vod: [], ebook: ["card"], book: ["vbank", "kakao"], live: [] };
+      const m0 = { vod: { products: [], settings: { coach: 1, payOff: saved } } }, c0 = { products: [], settings: { tea: 2, payOff: saved } };
+      const a = OV.vbankBookOnly(gv(m0, c0)), po = a.writes.meta && a.writes.meta.vod.settings.payOff, pc = a.writes.vcat && a.writes.vcat.settings.payOff;
+      const b = OV.vbankBookOnly(gv(a.writes.meta, a.writes.vcat));
+      const none = OV.vbankBookOnly(gv({ vod: { products: [], settings: {} } }, { products: [], settings: {} }));
+      const PRv = require(path.join(ROOT, "shared/price.js"));
+      const X = PRv.make({ settings: () => a.writes.meta.vod.settings, products: () => [], biz: () => ({}), now: Date.now, today: () => "2026-12-03", time: () => 0, dayOf: () => "", addDays: () => "", endOfDay: () => 0, dgOpen: () => false });
+      ok(!!po && po.vod.join() === "vbank" && po.ebook.join() === "card,vbank" && po.book.join() === "kakao" && po.live.join() === "vbank" && po.offline.join() === "vbank" && a.writes.meta.vod.settings.coach === 1 &&
+        !!pc && JSON.stringify(pc) === JSON.stringify(po) && a.writes.vcat.settings.tea === 2 && saved.book.join() === "vbank,kakao" &&
+        !Object.keys(b.writes).length && /이미/.test(b.result.store) && !Object.keys(none.writes).length && /기본값이 종이책만/.test(none.result.store) &&
+        X.payOff({ type: "book" }).join() === "kakao" && X.payOff({ type: "vod" }).join() === "vbank" &&
+        OV.OPS.some((o) => o.id === "2026-12-03-vbank-book-only" && o.run === OV.vbankBookOnly && !o.when),
+        "가상계좌는 종이책만(2026-12-03-vbank-book-only): 저장된 결제수단 설정(스토어 데이터 · 결제 가격표 둘 다)에서 VOD · 전자책 · LIVE · 오프라인 가상계좌 끄기 · 종이책 켜기 · 다른 수단 · 다른 설정은 그대로 · 두 번째는 할 일 없음 · 설정이 없으면 안 건드림(기본값이 이미 종이책만)", { a: a.result, b: b.result });
     }
     // 13) 제휴 혜택 ‘링크모음’ 탭 (2026-12-02) — 네이버 · 구글 같은 일반 사이트로 강의 중 빠르게 이동
     {
