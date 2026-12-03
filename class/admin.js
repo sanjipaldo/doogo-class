@@ -5230,7 +5230,7 @@
       (rows ? '<div class="a-table-wrap"><table class="a-table vda-fun-t"><thead><tr><th>무료 LIVE</th><th>신청</th><th>이어지는 유료 강의</th><th>상태</th><th>얼리버드 결제</th><th class="right">관리</th></tr></thead><tbody>' + rows + "</tbody></table></div>" : '<p class="a-muted">아직 무료 LIVE가 없어요. ‘무료 LIVE 만들기’를 눌러 시작해 보세요.</p>') + "</section>";
   }
   /* 결제수단 · 상품 종류별 (2026-12-01 대표님 요청 · 토스: 서비스 기간이 6개월을 넘는 상품은 가상계좌 불가)
-   *  체크한 결제수단만 그 종류 상품의 결제 화면에 보여요 (settings.payOff = 끈 것 목록 · 비우면 VOD 가상계좌만 꺼짐)
+   *  체크한 결제수단만 그 종류 상품의 결제 화면에 보여요 (settings.payOff = 끈 것 목록) · 가상계좌는 전자책 · 종이책만 고정(2026-12-03)
    *  서버 결제 준비(vod-pay prepare)도 같은 규칙으로 막아요 (shared/price.js payOff) · 예전 화면 · React 화면(MasterStore.jsx)이 이 HTML 을 같이 써요 */
   const PAYM_T = [["vod", "VOD 강의", "수강권 · 코칭권 · TEA TIME"], ["ebook", "전자책", ""], ["book", "종이책", "배송"], ["live", "LIVE 강의", ""], ["offline", "오프라인 강의", ""]];
   const PAYM_NM = { transfer: "퀵계좌이체", toss: "토스페이", naver: "네이버페이", kakao: "카카오페이", card: "카드/간편결제", vbank: "가상계좌" };
@@ -5244,16 +5244,17 @@
     const now = (t) => { if (wait) return '<span class="a-muted">결제 서버 설정을 불러오는 중…</span>'; const l = X.payOpts({ type: t }).filter((z) => !z[3]).map((z) => z[2]); return l.length ? esc(l.join(" · ")) : '<b class="vda-paym-none">' + icon("alert", "xs") + " 결제할 수단이 없어요</b>"; };
     return '<section class="a-card vda-paym"><div class="a-card-head"><h2>' + icon("creditCard", "sm") + " 결제수단 · 상품 종류별</h2><span class=\"a-muted\">체크한 결제수단만 그 종류 상품의 결제 화면에 보여요 · 서버도 같은 규칙으로 막아요</span></div>" +
       '<form id="vda-paym-form" class="a-form" novalidate><div class="a-table-wrap"><table class="a-table vda-paym-t"><thead><tr><th>상품 종류</th>' +
-      keys.map((k) => '<th class="center">' + esc(PAYM_NM[k]) + (tp || wait ? "" : open.indexOf(k) >= 0 ? '<small class="vda-paym-st on">열림</small>' : '<small class="vda-paym-st">토스 미개통</small>') + "</th>").join("") + "<th>지금 결제 화면</th></tr></thead><tbody>" +
+      keys.map((k) => '<th class="center">' + esc(PAYM_NM[k]) + (k === "vbank" ? '<small class="vda-paym-st fixed">전자책 · 종이책 고정</small>' : "") + (tp || wait ? "" : open.indexOf(k) >= 0 ? '<small class="vda-paym-st on">열림</small>' : '<small class="vda-paym-st">토스 미개통</small>') + "</th>").join("") + "<th>지금 결제 화면</th></tr></thead><tbody>" +
       PAYM_T.map((t) => '<tr><th scope="row"><b>' + t[1] + "</b>" + (t[2] ? "<small>" + t[2] + "</small>" : "") + "</th>" +
-        keys.map((k) => '<td class="center"><label class="vda-paym-c"><input type="checkbox" name="pm-' + t[0] + "-" + k + '"' + ((set[t[0]] || []).indexOf(k) >= 0 ? "" : " checked") + ' aria-label="' + esc(t[1] + " " + PAYM_NM[k]) + '"></label></td>').join("") +
+        // 가상계좌 칸은 고정 (2026-12-03 · 전자책 · 종이책만 · shared/price.js VBANK_ON) — 바꿀 수 없게 잠가요
+        keys.map((k) => '<td class="center"><label class="vda-paym-c' + (k === "vbank" ? " fixed" : "") + '"' + (k === "vbank" ? ' title="가상계좌는 전자책 · 종이책만 (고정)"' : "") + '><input type="checkbox" name="pm-' + t[0] + "-" + k + '"' + ((set[t[0]] || []).indexOf(k) >= 0 ? "" : " checked") + (k === "vbank" ? " disabled" : "") + ' aria-label="' + esc(t[1] + " " + PAYM_NM[k]) + (k === "vbank" ? " (고정)" : "") + '"></label></td>').join("") +
         '<td class="vda-paym-now">' + now(t[0]) + "</td></tr>").join("") + "</tbody></table></div>" +
-      '<p class="a-muted p-small">' + icon("alert", "xs") + " 가상계좌: 토스 가상계좌 심사가 강의 판매(VOD · 웨비나 · 무료 강의 등)에는 나오지 않아 기본으로 <b>종이책만</b> 받아요 — VOD · 전자책 · LIVE · 오프라인은 꺼 두었어요. ‘토스 미개통’ 수단은 체크해 둬도 토스 승인 뒤 Vercel 환경 변수 TOSS_METHODS 에 넣어야 열려요. 종이책 퀵계좌이체는 구매안전서비스(에스크로)가 켜져야 보여요." + (tp ? " 지금은 결제창형 키라 결제수단을 토스 창 안에서 골라요 — 이 표는 결제창(구버전) 키에서만 적용돼요." : "") + "</p>" +
+      '<p class="a-muted p-small">' + icon("alert", "xs") + " 가상계좌: 토스 가상계좌 심사가 강의 판매(VOD · 웨비나 · 무료 강의 등)에는 나오지 않아 <b>전자책 · 종이책만</b> 받아요(고정 — VOD · LIVE · 오프라인은 늘 꺼짐 · 이 칸은 바꿀 수 없어요). ‘토스 미개통’ 수단은 체크해 둬도 토스 승인 뒤 Vercel 환경 변수 TOSS_METHODS 에 넣어야 열려요. 종이책 퀵계좌이체는 구매안전서비스(에스크로)가 켜져야 보여요." + (tp ? " 지금은 결제창형 키라 결제수단을 토스 창 안에서 골라요 — 이 표는 결제창(구버전) 키에서만 적용돼요." : "") + "</p>" +
       '<div class="a-form-actions"><button class="a-btn a-btn-primary" type="submit">결제수단 저장</button></div></form></section>';
   }
   function saveVodPayM(f) {
     const X = VX(), keys = Object.keys(PAYM_NM), open = X.cfgReady && !X.cfgReady() ? [] : (X.payOpts ? X.payOpts() : []).filter((z) => !z[3]).map((z) => z[0]), off = {};
-    PAYM_T.forEach((t) => { off[t[0]] = keys.filter((k) => !(f["pm-" + t[0] + "-" + k] && f["pm-" + t[0] + "-" + k].checked)); });
+    PAYM_T.forEach((t) => { off[t[0]] = keys.filter((k) => (k === "vbank" ? t[0] !== "ebook" && t[0] !== "book" : !(f["pm-" + t[0] + "-" + k] && f["pm-" + t[0] + "-" + k].checked))); }); // 가상계좌는 고정
     // 지금 열린 결제수단을 한 종류에서 모두 끄면 그 상품은 결제할 수 없어요 — 하나는 남겨 두게 해요 (결제창형 tp 는 이 표와 상관없어요)
     const dead = open.indexOf("tp") < 0 && open.some((k) => keys.indexOf(k) >= 0) ? PAYM_T.filter((t) => !open.some((k) => keys.indexOf(k) >= 0 && off[t[0]].indexOf(k) < 0)) : [];
     if (dead.length) { toast(dead[0][1] + "에 지금 열린 결제수단을 하나는 남겨 주세요.", "warn"); return; }

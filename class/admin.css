@@ -3792,6 +3792,10 @@ body[data-ath="nz"] .a-vpbar-t small { color: #9cc3ee; }
 .vda-paym-t tbody th small { display: block; font-size: 11.5px; font-weight: 500; color: var(--m-muted, #6b7280); }
 .vda-paym-st { display: block; margin-top: 2px; font-size: 10.5px; font-weight: 600; color: var(--m-muted, #9ca3af); }
 .vda-paym-st.on { color: #0f9d58; }
+/* 가상계좌 칸 고정 (2026-12-03 · 전자책 · 종이책만) — 잠긴 체크 칸은 흐리게 */
+.vda-paym-st.fixed { color: #6d28d9; }
+.vda-paym-c.fixed { opacity: .55; cursor: not-allowed; }
+.vda-paym-c.fixed input { cursor: not-allowed; }
 .vda-paym-c { display: inline-flex; padding: 6px; cursor: pointer; }
 .vda-paym-c input { width: 18px; height: 18px; accent-color: var(--a-accent, #e11d48); cursor: pointer; }
 .vda-paym-now { min-width: 160px; font-size: 13px; color: var(--m-text, #111827); }

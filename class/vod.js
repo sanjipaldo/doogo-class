@@ -1314,7 +1314,7 @@
   function payOpts(p) {
     // 종이책(배송 상품)을 퀵계좌이체로 받으려면 구매안전서비스(에스크로)가 있어야 해요 — 서버 TOSS_ESCROW 가 켜져 있을 때만(toss.escrow) 열어요 (서버 prepare 도 같게)
     const T = SRV() ? CFG && CFG.toss : null, ship = !!(p && isBook(p)) && !(T && T.escrow);
-    // 상품 종류별로 끈 결제수단 (마스터 ‘결제수단’ 설정 · 기본: 가상계좌는 종이책만 · 2026-12-01 · 12-03) — 상품을 안 주면(마스터 안내) 빼지 않아요 · 서버 prepare 도 같게
+    // 상품 종류별로 끈 결제수단 (마스터 ‘결제수단’ 설정 · 가상계좌는 전자책 · 종이책만 고정(VBANK_ON) · 2026-12-01 · 12-03) — 상품을 안 주면(마스터 안내) 빼지 않아요 · 서버 prepare 도 같게
     const off = p ? PRC().payOff(p) : [], no = (k) => (ship && k === "transfer") || off.indexOf(k) >= 0;
     const ms = SRV() ? (T && T.methods) || [] : PAY_ALL, ks = PAY_ORD.filter((k) => ms.indexOf(k) >= 0 && !no(k));
     const lab = (k, easy) => (k === "card" && easy ? ["card", "", "카드/간편결제"] : PAY_OPT[k]);

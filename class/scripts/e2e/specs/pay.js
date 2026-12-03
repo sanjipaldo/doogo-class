@@ -72,24 +72,30 @@ module.exports = {
     }
     const d = L.shapeDiff(shape.off, shape.all);
     await run.check(!d, "결제 화면: 예전 화면 = React 화면 (결제 수단 목록 · 배지 · 안내까지 같은 모양)", d, page);
-    // 상품 종류별 결제수단 (2026-12-01): VOD 강의 가상계좌는 서버도 409 → 마스터가 ‘VOD 전시 · 쿠폰 · 설정 › 결제수단’에서 켜면 결제 화면에 생겨요
+    // 가상계좌는 전자책 · 종이책만 고정 (2026-12-03 대표님 요청): VOD 강의 가상계좌는 서버도 409 · 마스터 표의 가상계좌 칸은 잠겨 있어요(전자책 · 종이책 켜짐 · 나머지 꺼짐) · 저장해도 VOD 결제 화면엔 가상계좌가 없어요
     const vb0 = await page.evaluate(() => fetch("/api/vod-pay", { method: "POST", credentials: "same-origin", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ action: "prepare", pid: "v8", kind: "course", plan: 365, method: "vbank" }) }).then(async (r) => r.status + " " + ((await r.json()).message || "")));
     const mp0 = await L.newPage(browser);
     run.watch(mp0, "마스터 결제수단");
     await FL.master(mp0, base, info);
     await L.open(mp0, base, "/center/master/vod-display"); await mp0.waitForTimeout(800);
-    await mp0.check('input[name="pm-vod-vbank"]'); await mp0.click('#vda-paym-form button[type="submit"]'); await mp0.waitForTimeout(300);
+    const lock = await mp0.evaluate(() => ["vod", "ebook", "book", "live", "offline"].map((t) => { const i = document.querySelector('input[name="pm-' + t + '-vbank"]'); return i ? t + ":" + (i.disabled ? "잠김" : "열림") + ":" + (i.checked ? 1 : 0) : t + ":없음"; }).join(","));
+    await mp0.click('#vda-paym-form button[type="submit"]'); await mp0.waitForTimeout(300);
     const t0 = await L.toasts(mp0); await mp0.waitForTimeout(2600); // 서버 가격표 올리기 (저장 1.5초 뒤)
     await mp0.context().close();
     await L.open(page, base, "/vod/checkout/v8"); await page.waitForTimeout(500);
     const sV8 = await st();
-    await run.check(/^409 이 상품은 가상계좌로 결제할 수 없어요/.test(vb0) && /결제수단 설정을 저장했어요/.test(t0) && sV8.keys.join() === "transfer,toss,naver,kakao,card,vbank",
-      "상품 종류별 결제수단: VOD 강의 가상계좌는 서버도 거절(409) → 마스터가 표에서 켜고 저장하면 VOD 결제 화면에 가상계좌 입금", { vb0, t0, keys: sV8.keys }, page);
+    await run.check(/^409 이 상품은 가상계좌로 결제할 수 없어요/.test(vb0) && lock === "vod:잠김:0,ebook:잠김:1,book:잠김:1,live:잠김:0,offline:잠김:0" && /결제수단 설정을 저장했어요/.test(t0) && sV8.keys.join() === "transfer,toss,naver,kakao,card",
+      "가상계좌는 전자책 · 종이책만 고정: VOD 강의 가상계좌는 서버도 거절(409) · 마스터 표 가상계좌 칸 잠김(전자책 · 종이책 켜짐 · VOD · LIVE · 오프라인 꺼짐) · 저장해도 VOD 결제 화면에 가상계좌 없음", { vb0, lock, t0, keys: sV8.keys }, page);
+    const bid0 = await page.evaluate(() => { const X = window.VOD, b = X.listed().find((x) => X.isBook(x) && x.status === "on" && X.priceOf(x) > 0); return b ? b.id : ""; });
     // 결제하기 → 가짜 토스 SDK 가 받은 값 (React 화면 · 예전 화면이 같은 결제 함수)
-    const pay = async (k) => {
-      await L.open(page, base, "/vod/checkout/v8"); await page.waitForTimeout(400);
+    const pay = async (k, pid) => {
+      await L.open(page, base, "/vod/checkout/" + (pid || "v8")); await page.waitForTimeout(400);
       await page.evaluate(() => { window.__tossReq = null; });
       if (k !== "card") await pick(k);
+      // 종이책은 배송지를 적어야 결제돼요 (시험용 가짜 주소)
+      if (await page.$('input[name="saddr1"]')) {
+        await page.evaluate(() => { const set = (n, v) => { const i = document.querySelector('input[name="' + n + '"]'); if (i && !i.value) i.value = v; }; set("sname", "체험회원"); set("sphone", "010-1234-5678"); set("saddr1", "서울 강남구 테헤란로 123"); set("saddr2", "4층"); });
+      }
       const tot = (await st()).tot;
       await page.check("input[data-agree-all]");
       await page.click("button[data-co-btn]");
@@ -98,7 +104,7 @@ module.exports = {
       return { q, tot: Number(tot), saved };
     };
     const ok = (x) => !!(x.q && x.q.ck === "test_ck_e2e_fake" && x.q.customerKey && x.q.customerKey !== "@@ANONYMOUS" && /^pay_/.test(x.q.req.orderId) && x.q.req.amount.currency === "KRW" && x.q.req.amount.value === x.tot && x.tot > 0 && x.q.req.successUrl === base + "/" && x.q.req.failUrl === base + "/" && x.q.req.orderName && x.saved && x.saved.id === x.q.req.orderId);
-    const pS = await pay("toss"), pN = await pay("naver"), pK = await pay("kakao"), pT = await pay("transfer"), pC = await pay("card"), pV = await pay("vbank");
+    const pS = await pay("toss"), pN = await pay("naver"), pK = await pay("kakao"), pT = await pay("transfer"), pC = await pay("card"), pV = await pay("vbank", bid0); // 가상계좌 결제는 종이책으로 (VOD 는 가상계좌 없음 · 2026-12-03)
     await run.check(ok(pS) && pS.q.req.method === "CARD" && pS.q.req.card.flowMode === "DIRECT" && pS.q.req.card.easyPay === "TOSSPAY" && ok(pN) && pN.q.req.method === "CARD" && pN.q.req.card.flowMode === "DIRECT" && pN.q.req.card.easyPay === "NAVERPAY" && ok(pK) && pK.q.req.card.flowMode === "DIRECT" && pK.q.req.card.easyPay === "KAKAOPAY",
       "결제하기: 토스페이 · 네이버페이 · 카카오페이 → 그 간편결제 창을 바로 (카드 · flowMode DIRECT · TOSSPAY · NAVERPAY · KAKAOPAY) · 서버가 정한 금액 · 주문 번호 · 돌아올 주소", { pS, pN, pK }, page);
     await run.check(ok(pT) && pT.q.req.method === "TRANSFER" && !pT.q.req.card, "결제하기: 퀵계좌이체 → 토스 계좌이체 창 (TRANSFER · 은행 고르기)", pT, page);

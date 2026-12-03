@@ -263,7 +263,7 @@ async function prepare(res, m, b, req) {
   if (q.total > 0) {
     if (isPgMethod(method) && !(toss.on() && toss.methods().indexOf(method) >= 0)) return fail(res, 409, toss.on() ? "이 결제수단은 받지 않아요. 다른 결제 방법을 골라 주세요." : "결제 준비 중이에요. 결제가 열리면 바로 알려 드릴게요.");
     if (!isPgMethod(method) && method !== "bank") return fail(res, 400, "결제 방법을 골라 주세요.");
-    // 상품 종류별로 끈 결제수단 (마스터 ‘결제수단’ 설정 · 기본: 가상계좌는 종이책만 — 토스 가상계좌 심사가 강의 판매엔 안 나와요 · 화면 payOpts 도 같게 · 2026-12-01 · 12-03)
+    // 상품 종류별로 끈 결제수단 (마스터 ‘결제수단’ 설정 · 가상계좌는 전자책 · 종이책만 고정(shared/price.js VBANK_ON · 저장값과 상관없이) — 토스 가상계좌 심사가 강의 판매엔 안 나와요 · 화면 payOpts 도 같게 · 2026-12-01 · 12-03)
     if ((q.off || []).indexOf(method) >= 0) return fail(res, 409, "이 상품은 " + (PAY_NM[method] || "이 결제수단") + "로 결제할 수 없어요. 다른 결제 방법을 골라 주세요.");
     // 종이책(배송 상품)을 현금(퀵계좌이체)으로 받으려면 구매안전서비스(에스크로)가 있어야 해요 — 토스 에스크로를 켜기 전(TOSS_ESCROW)엔 막아요 (화면 payOpts 도 같게 · 2026-11-24)
     if (method === "transfer" && !toss.escrowOn() && q.items.some((it) => it.ship || it.shipFee != null)) return fail(res, 409, "종이책은 퀵계좌이체로 결제할 수 없어요. 카드 · 토스페이로 결제해 주세요.");

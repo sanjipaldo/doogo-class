@@ -1068,8 +1068,8 @@ const hookDeposit = (oid, secret) => hook({ createdAt: new Date().toISOString(),
   ok(r.json.ok && r.json.member, "가상계좌 테스트 회원 가입", r.json);
   const vaMid = r.json.member.id;
   { const vc = jar.dc_v; delete jar.dc_v; jar.dc_a = MASTER; const jm = await boot(); await sync([{ k: "vm:" + vaMid, base: verOf(jm, "vm:" + vaMid), ops: [{ p: ["points"], v: 3000 }] }]); delete jar.dc_a; jar.dc_v = vc; }
-  r = await call("vod-pay", { body: { action: "prepare", pid: "v5", kind: "course", plan: 365, points: 1000, method: "vbank" } });
-  ok(r.status === 409, "가상계좌가 닫혀 있으면 결제 준비 거절", r.json);
+  r = await call("vod-pay", { body: { action: "prepare", pid: "v10", kind: "course", points: 1000, method: "vbank" } });
+  ok(r.status === 409, "가상계좌가 닫혀 있으면 결제 준비 거절 (전자책도)", r.json);
   r = await call("vod-pay", { body: { action: "prepare", pid: "v5", kind: "course", plan: 365, method: "naver" } });
   ok(r.status === 409 && /받지 않아요/.test(r.json.message), "네이버페이를 열지 않았으면 결제 준비 거절", r.json);
   process.env.TOSS_METHODS = "card,transfer,vbank,naver,kakao,toss";
@@ -1078,14 +1078,18 @@ const hookDeposit = (oid, secret) => hook({ createdAt: new Date().toISOString(),
   ok(r.status === 409 && /이 상품은 가상계좌로 결제할 수 없어요/.test(r.json.message), "상품 종류별 결제수단: 기본은 VOD 강의 가상계좌 거절 (서버 prepare)", r.json);
   { const c0 = await store.getDoc("vcat"), PRx = require(path.join(ROOT, "shared/price.js")), VPx = require(path.join(TMP, "class/api/_lib/vodprice.js"));
     const mk = (S) => PRx.make({ settings: () => S, products: () => [], biz: () => ({}), now: Date.now, today: () => "2026-12-01", time: () => 0, dayOf: () => "", addDays: () => "", endOfDay: () => 0, dgOpen: () => false });
-    const d = mk({}), m = mk({ payOff: { vod: [], ebook: ["vbank", "card", "bank", "x"] } });
-    ok(d.payOff({ type: "vod" }).join() === "vbank" && d.payOff({}).join() === "vbank" && d.payOff({ type: "ebook" }).join() === "vbank" && !d.payOff({ type: "book" }).length && d.payOff({ type: "live" }).join() === "vbank" && d.payOff({ type: "offline" }).join() === "vbank"
-      && !m.payOff({ type: "vod" }).length && m.payOff({ type: "ebook" }).join() === "card,vbank" && !m.payOff({ type: "book" }).length && m.payOff({ type: "live" }).join() === "vbank"
-      && VPx.pricer({ products: [], settings: {} }).payOff({ type: "vod" }).join() === "vbank" && VPx.pricer({ products: [], settings: { payOff: { vod: ["toss"] } } }).payOff({ type: "vod" }).join() === "toss",
-      "공용 규칙 payOff: 기본 가상계좌는 종이책만(VOD · 전자책 · LIVE · 오프라인 끔 · 2026-12-03) · 마스터 설정이 먼저(모르는 값은 버림 · 안 적은 종류는 기본값) · 서버 가격표도 같게");
-    // 마스터가 ‘VOD 강의 · 가상계좌’를 다시 켜면 받아요 (아래 가상계좌 시험은 VOD 로 해요)
-    await store.writeDoc("vcat", Object.assign({}, c0.v, { settings: Object.assign({}, c0.v.settings, { payOff: { vod: [], ebook: [], book: [], live: [], offline: [] } }) }), c0.ver); }
+    const d = mk({}), m = mk({ payOff: { vod: [], ebook: ["vbank", "card", "bank", "x"], book: ["vbank", "kakao"], live: [] } });
+    ok(d.payOff({ type: "vod" }).join() === "vbank" && d.payOff({}).join() === "vbank" && !d.payOff({ type: "ebook" }).length && !d.payOff({ type: "book" }).length && d.payOff({ type: "live" }).join() === "vbank" && d.payOff({ type: "offline" }).join() === "vbank"
+      && m.payOff({ type: "vod" }).join() === "vbank" && m.payOff({ type: "ebook" }).join() === "card" && m.payOff({ type: "book" }).join() === "kakao" && m.payOff({ type: "live" }).join() === "vbank"
+      && PRx.VBANK_ON.ebook && PRx.VBANK_ON.book && !PRx.VBANK_ON.vod && !PRx.VBANK_ON.live && !PRx.VBANK_ON.offline
+      && VPx.pricer({ products: [], settings: {} }).payOff({ type: "vod" }).join() === "vbank" && VPx.pricer({ products: [], settings: { payOff: { vod: ["toss"] } } }).payOff({ type: "vod" }).join() === "toss,vbank" && !VPx.pricer({ products: [], settings: { payOff: { ebook: ["vbank"] } } }).payOff({ type: "ebook" }).length,
+      "공용 규칙 payOff: 가상계좌는 전자책 · 종이책만 고정(2026-12-03 — 마스터 설정이 켜도 VOD · LIVE · 오프라인은 끔 · 꺼도 전자책 · 종이책은 켬) · 다른 수단은 마스터 설정이 먼저(모르는 값은 버림) · 서버 가격표도 같게");
+    // 마스터 설정이 VOD 가상계좌를 켜 둬도(예전 저장값) 서버는 계속 거절 · 아래 가상계좌 시험은 전자책(v10)으로 해요
+    const eb10 = { id: "v10", title: "전자책", type: "ebook", status: "on", price: 39000, sale: 29000 };
+    await store.writeDoc("vcat", Object.assign({}, c0.v, { products: (c0.v.products || []).filter((p) => p.id !== "v10").concat([eb10]), settings: Object.assign({}, c0.v.settings, { payOff: { vod: [], ebook: ["vbank"], book: [], live: [], offline: [] } }) }), c0.ver); }
   r = await call("vod-pay", { body: { action: "prepare", pid: "v5", kind: "course", plan: 365, points: 1000, method: "vbank" } });
+  ok(r.status === 409 && /이 상품은 가상계좌로 결제할 수 없어요/.test(r.json.message), "가상계좌 고정: 저장된 설정이 VOD 가상계좌를 켜 둬도 서버는 거절 (전자책 · 종이책만)", r.json);
+  r = await call("vod-pay", { body: { action: "prepare", pid: "v10", kind: "course", points: 1000, method: "vbank" } });
   ok(r.json.ok && r.json.paymentId && r.json.amount > 0 && r.json.customerKey && /^[A-Za-z0-9_=.@-]{2,50}$/.test(r.json.customerKey), "가상계좌 결제 준비 (포인트 1,000 사용 · 토스 구매자 키)", r.json);
   const vaP = r.json.paymentId, vaN = r.json.no, vaAmt = r.json.amount, VA_DUE = "2026-11-02T23:59:59";
   vaLike(vaP, vaAmt, "88", "56211234567890", VA_DUE);
@@ -1115,7 +1119,7 @@ const hookDeposit = (oid, secret) => hook({ createdAt: new Date().toISOString(),
   ok(r.json.member.points === 2000, "입금돼도 포인트는 한 번만 빠져요", r.json.member.points);
   r = await call("vod-pay", { body: { action: "cancel", no: vaN } });
   ok(r.status === 400 && /계좌/.test(r.json.message) && (await store.getDoc("vo:" + vaN)).v.status === "paid", "가상계좌 바로 취소: 환불 받을 계좌가 없으면 막아요 (주문은 그대로)", r.json);
-  { r = await call("vod-pay", { body: { action: "prepare", pid: "v6", kind: "course", plan: 180, method: "vbank" } });
+  { r = await call("vod-pay", { body: { action: "prepare", pid: "v10", kind: "course", method: "vbank" } });
     const vq = r.json.paymentId, vqN = r.json.no, vqA = r.json.amount;
     vaLike(vq, vqA, "90", "7979000000009", VA_DUE);
     await call("vod-pay", { body: cpl(vq) }); deposit(vq); await hookDeposit(vq);
@@ -1152,7 +1156,7 @@ const hookDeposit = (oid, secret) => hook({ createdAt: new Date().toISOString(),
   r = await call("vod-auth", { body: { action: "me" } });
   const vaPt0 = r.json.member.points;
   ok(vaPt0 === 3000, "가상계좌 전액 환불 → 써 둔 포인트 1,000을 돌려받아요 (환불 규정)", vaPt0);
-  r = await call("vod-pay", { body: { action: "prepare", pid: "v6", kind: "course", plan: 180, points: 500, method: "vbank" } });
+  r = await call("vod-pay", { body: { action: "prepare", pid: "v10", kind: "course", points: 500, method: "vbank" } });
   const vaP2 = r.json.paymentId, vaN2 = r.json.no;
   vaLike(vaP2, r.json.amount, "20", "1002000000001", VA_DUE);
   r = await call("vod-pay", { body: cpl(vaP2) });
@@ -1219,9 +1223,9 @@ const hookDeposit = (oid, secret) => hook({ createdAt: new Date().toISOString(),
     const d = await store.getDoc("vo:" + no); return { q, o: (d && d.v) || {} };
   };
   delete jar.dc_a;
-  let vr = await vaRace("v6", "member");
+  let vr = await vaRace("v10", "member"); // 가상계좌는 전자책 · 종이책만 (2026-12-03)
   ok(vr.q.status === 409 && /입금이 확인돼/.test(vr.q.json.message) && vr.o.status === "paid" && !PG[vr.o.paymentId].closed && PG[vr.o.paymentId].status === "DONE", "회원 입금 전 취소 · 그 사이 입금됨 → 취소하지 않고 결제 완료로 (수강 열림)", { q: vr.q.json, st: vr.o.status });
-  { const vc = jar.dc_v; const p = await call("vod-pay", { body: { action: "prepare", pid: "v5", kind: "course", plan: 180, method: "vbank" } }); const pp = p.json.paymentId, pn = p.json.no;
+  { const vc = jar.dc_v; const p = await call("vod-pay", { body: { action: "prepare", pid: "v10", kind: "course", method: "vbank" } }); const pp = p.json.paymentId, pn = p.json.no;
     vaLike(pp, p.json.amount, "90", "7979000000002", VA_DUE); await call("vod-pay", { body: cpl(pp) }); deposit(pp);
     delete jar.dc_v; jar.dc_a = MASTER;
     const q = await call("vod-pay", { body: { action: "bankCancel", no: pn } }), o = (await store.getDoc("vo:" + pn)).v;
@@ -5054,7 +5058,7 @@ const hookDeposit = (oid, secret) => hook({ createdAt: new Date().toISOString(),
         /data-vda-img="teachPhoto" \/>/.test(ve3) && /<Btn action="vda-tph-del"/.test(ve3),
         "강사진 · 두잉고 카드 사진(teachPh): 클래스 칸 teachPhoto → 없으면 강사 사진 · 두잉고 강사는 브랜드 사진 · 강사진(예전 = React teacherList) · 두잉고 소개 카드 · 마스터 강사 목록 · 두잉고 카드 순서 줄 · 마스터 클래스 편집 ‘강사진 · 두잉고 카드 사진’ 올리기 · 지우기(예전 = React) · 썸네일 · 상세는 그대로 creatorPhoto");
     }
-    // 12-4) 가상계좌는 종이책만 (2026-12-03) — 저장된 결제수단 설정 고치기 (다른 수단은 그대로)
+    // 12-4) 가상계좌는 전자책 · 종이책만 (2026-12-03) — 저장된 결제수단 설정 고치기 (다른 수단은 그대로)
     {
       const OV = require(path.join(ROOT, "api/_lib/oneoff.js"));
       const gv = (m, c) => (k) => (k === "meta" ? m : k === "vcat" ? c : null);
@@ -5065,12 +5069,12 @@ const hookDeposit = (oid, secret) => hook({ createdAt: new Date().toISOString(),
       const none = OV.vbankBookOnly(gv({ vod: { products: [], settings: {} } }, { products: [], settings: {} }));
       const PRv = require(path.join(ROOT, "shared/price.js"));
       const X = PRv.make({ settings: () => a.writes.meta.vod.settings, products: () => [], biz: () => ({}), now: Date.now, today: () => "2026-12-03", time: () => 0, dayOf: () => "", addDays: () => "", endOfDay: () => 0, dgOpen: () => false });
-      ok(!!po && po.vod.join() === "vbank" && po.ebook.join() === "card,vbank" && po.book.join() === "kakao" && po.live.join() === "vbank" && po.offline.join() === "vbank" && a.writes.meta.vod.settings.coach === 1 &&
+      ok(!!po && po.vod.join() === "vbank" && po.ebook.join() === "card" && po.book.join() === "kakao" && po.live.join() === "vbank" && po.offline.join() === "vbank" && a.writes.meta.vod.settings.coach === 1 &&
         !!pc && JSON.stringify(pc) === JSON.stringify(po) && a.writes.vcat.settings.tea === 2 && saved.book.join() === "vbank,kakao" &&
-        !Object.keys(b.writes).length && /이미/.test(b.result.store) && !Object.keys(none.writes).length && /기본값이 종이책만/.test(none.result.store) &&
-        X.payOff({ type: "book" }).join() === "kakao" && X.payOff({ type: "vod" }).join() === "vbank" &&
+        !Object.keys(b.writes).length && /이미/.test(b.result.store) && !Object.keys(none.writes).length && /기본값이 전자책 · 종이책만/.test(none.result.store) &&
+        X.payOff({ type: "book" }).join() === "kakao" && X.payOff({ type: "ebook" }).join() === "card" && X.payOff({ type: "vod" }).join() === "vbank" &&
         OV.OPS.some((o) => o.id === "2026-12-03-vbank-book-only" && o.run === OV.vbankBookOnly && !o.when),
-        "가상계좌는 종이책만(2026-12-03-vbank-book-only): 저장된 결제수단 설정(스토어 데이터 · 결제 가격표 둘 다)에서 VOD · 전자책 · LIVE · 오프라인 가상계좌 끄기 · 종이책 켜기 · 다른 수단 · 다른 설정은 그대로 · 두 번째는 할 일 없음 · 설정이 없으면 안 건드림(기본값이 이미 종이책만)", { a: a.result, b: b.result });
+        "가상계좌는 전자책 · 종이책만(2026-12-03-vbank-book-only): 저장된 결제수단 설정(스토어 데이터 · 결제 가격표 둘 다)에서 VOD · LIVE · 오프라인 가상계좌 끄기 · 전자책 · 종이책 켜기 · 다른 수단 · 다른 설정은 그대로 · 두 번째는 할 일 없음 · 설정이 없으면 안 건드림(기본값이 이미 같음)", { a: a.result, b: b.result });
     }
     // 13) 제휴 혜택 ‘링크모음’ 탭 (2026-12-02) — 네이버 · 구글 같은 일반 사이트로 강의 중 빠르게 이동
     {
