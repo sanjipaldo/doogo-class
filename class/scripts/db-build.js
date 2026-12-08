@@ -88,6 +88,13 @@ const init = require("../api/_lib/init");
       au.rows.filter((r) => r.verdict !== "open").slice(0, 12).forEach((r) => console.log("[pay]   " + (r.verdict === "ok" ? "맞음" : "확인 필요") + " " + r.no + " · " + r.method + " · 주문 " + (r.status || "-") + " · 토스 " + (r.pg || "-") + " · " + (r.amount != null ? r.amount + "원" : "") + " · " + r.why));
     }
   } catch (e) { console.log("[pay] 토스페이먼츠 연결 확인을 못 했어요 (빌드는 계속)"); }
+  // 전자 계약 주민등록번호 암호화 열쇠 (2026-12): 어느 열쇠로 잠그는지 이름만 적어요 (값 · 길이 외에는 안 적어요 · 빌드는 멈추지 않아요)
+  try {
+    const kr = require("../api/_lib/esign").keyring().map((k) => k.kid), WHO = { pii: "DC_PII_KEY", files: "DC_FILES_KEY", ss: "SESSION_SECRET", dev: "로컬 개발 열쇠" };
+    const bad = String(process.env.DC_PII_KEY || "").trim() && kr[0] !== "pii";
+    console.log("[esign] 주민등록번호 암호화 열쇠: " + (kr.length ? WHO[kr[0]] + (kr[0] === "pii" ? " (64자리 16진수 ✓)" : " — DC_PII_KEY 를 넣는 걸 권해요") + (kr.length > 1 ? " · 예전 기록도 열 수 있는 열쇠: " + kr.slice(1).map((k) => WHO[k]).join(", ") : "") : "없음 — 강사 전자 계약 서명을 받을 수 없어요 (SESSION_SECRET 또는 DC_PII_KEY)"));
+    if (bad) console.warn("[esign] 주의: DC_PII_KEY 가 있는데 64자리 16진수가 아니라 쓰지 않았어요 — 값을 확인해 주세요 (그전 열쇠로 잠가요)");
+  } catch (e) { console.log("[esign] 열쇠 확인을 못 했어요 (빌드는 계속)"); }
   if (!prod && !staging) { console.log("[db] 미리보기 배포라 데이터는 바꾸지 않아요."); return; }
   if (staging) {
     const MARK = "__staging-db__";

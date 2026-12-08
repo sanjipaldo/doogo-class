@@ -205,6 +205,36 @@ module.exports = {
     await run.check(!!ct && ct.es === 2 && ct.btn && /판매 종료까지/.test(ct.text) && /계약 중/.test(ct.text),
       "마스터 › 강사 계약 · 서류: 그 강사 줄 — 계약 기간 ‘서명한 날 ~ 판매 종료까지’ · 계약 중 · 이용 계약서 · 개인정보 동의 칩 ‘전자 서명’ · 계약서류 버튼", ct && { es: ct.es, btn: ct.btn, text: ct.text.slice(0, 160) }, page);
 
+    // 2-3) 입점 카드 없이 만든 VOD 강사(강사 플랫폼 관리 › VOD 강사 등록 · 전자 계약 안 함) → 강사 계약 · 서류 표 ‘전자 계약 보내기’ → 서명 대기 · 방식 바꾸기
+    const solo = { name: "오육칠" + sfx, nick: "오육셀러" + sfx, pin: "5791" }, soloCourse = "E2E 보내기 강의 " + sfx;
+    await L.open(page, base, "/center/master/instructors");
+    await page.click('[data-action="vins-add"]');
+    await page.waitForSelector("#vins-form #vf-name");
+    await page.fill("#vf-name", solo.name); await page.fill("#vf-phone4", solo.pin); await page.fill("#vf-display", solo.nick);
+    await page.check('#vins-form input[name=plan][value="none"]');
+    await page.click('#modal-root button[type="submit"][form="vins-form"]');
+    await page.waitForSelector("#ins-guide-ta", { timeout: 8000 }).catch(() => {});
+    await page.click('#modal-root [data-action="modal-close"]').catch(() => {});
+    await L.flushed(page);
+    const ctRow = (nick) => page.evaluate((nk) => { const tr = Array.from(document.querySelectorAll(".ct-table tbody tr")).find((r) => (r.querySelector("td b") || {}).textContent === nk), q = tr && tr.querySelector('[data-action="es-req"]');
+      return tr ? { req: !!q, reqTxt: q ? q.textContent.trim() : "", docs: !!tr.querySelector('[data-action="es-docs"]'), memo: ((tr.querySelector(".es-st") || {}).textContent || "").trim(), id: q ? q.dataset.id : "" } : null; }, nick);
+    await L.open(page, base, "/center/master/contracts");
+    const c0 = await ctRow(solo.nick), cSigned = await ctRow(vod.nick);
+    await run.check(!!c0 && c0.req && c0.reqTxt === "전자 계약 보내기" && !c0.docs && !c0.memo && !!cSigned && cSigned.docs && !cSigned.req,
+      "강사 계약 · 서류: 입점 카드 없이 만든 VOD 강사 줄에 ‘전자 계약 보내기’ (서명 끝난 강사 줄은 ‘계약서류’만)", { c0, cSigned }, page);
+    await page.click('.ct-table [data-action="es-req"][data-id="' + c0.id + '"]');
+    await page.waitForSelector("#esr-form");
+    const esr = await page.evaluate(() => ({ title: ((document.querySelector("#modal-root .a-modal-title, #modal-root h2, #modal-root h3") || {}).textContent || "").trim(), plans: Array.from(document.querySelectorAll("#esr-form input[name=plan]")).map((x) => x.value + (x.checked ? "*" : "")).join(","), rate: !!(document.querySelector("#esr-form input[name=rate]") || {}).checked }));
+    await page.check('#esr-form input[name=plan][value="A"]');
+    await page.fill("#esr-course", soloCourse);
+    await page.click('#modal-root button[type="submit"][form="esr-form"]');
+    await page.waitForTimeout(400); await L.flushed(page);
+    await L.open(page, base, "/center/master/contracts"); // 서버에 저장된 값으로 다시
+    const c1 = await ctRow(solo.nick);
+    const es1 = await page.evaluate((nk) => { const i = DB.data.instructors.find((x) => x.displayName === nk), e = i && i.esign, r = i && (window.ADM.VD().insRates || {})[i.id]; return e ? { plan: e.plan, course: e.course, req: Number(e.req) > 0, signed: !!e.signedAt, rate: r ? r.vod : null, rPlan: r ? r.plan : null } : null; }, solo.nick);
+    await run.check(/^전자 계약 보내기/.test(esr.title) && esr.plans === "A,B" && esr.rate && !!c1 && c1.req && c1.reqTxt === "방식 바꾸기" && /전자 계약 서명 대기 · A/.test(c1.memo) && !!es1 && es1.plan === "A" && es1.course === soloCourse && es1.req && !es1.signed && es1.rate === 50 && es1.rPlan === "A",
+      "보내기 창(A · B · 정산 비율도 바꾸기 기본 체크) → A 로 보내면 그 줄은 ‘전자 계약 서명 대기 · A’ + ‘방식 바꾸기’ · 정산 비율 A(VOD 50%) (서버에 저장 · 강사님 첫 로그인 때 계약서 창)", { esr, c1, es1 }, page);
+
     // 3) LIVE: 두잉고 문의 → 계약 완료 → LIVE 플랫폼 만들기 → 강사 로그인 → 두잉고만 · DOOGO CLASS 자물쇠
     await FL.master(page, base, info);
     const lid = await openCard(live.name);
@@ -229,6 +259,11 @@ module.exports = {
 
     // 4) 연결된 계정이 없어지면(지워짐) 카드에 등록 버튼이 다시 — 화면에서만 지워 보고 저장하지 않아요
     await FL.master(page, base, info);
+    // (먼저) 강사 계약 · 서류: LIVE 강사(DOOGO CLASS 잠김) 줄에는 ‘전자 계약 보내기’가 없어요
+    await L.open(page, base, "/center/master/contracts");
+    const ctLive = await page.evaluate((nm) => { const ins = DB.data.instructors.find((x) => x.name === nm), b = ins && document.querySelector('.ct-table [data-action="ct-edit"][data-id="' + ins.id + '"]'), tr = b && b.closest("tr");
+      return tr ? { vod: DB.tracksOf(ins).vod, req: !!tr.querySelector('[data-action="es-req"]') } : null; }, live.name);
+    await run.check(!!ctLive && ctLive.vod === false && !ctLive.req, "강사 계약 · 서류: LIVE 강사(DOOGO CLASS 잠김) 줄에는 ‘전자 계약 보내기’가 없어요", ctLive, page);
     await openCard(live.name);
     await page.evaluate((lid) => { const q = DB.inquiries().find((x) => x.id === lid), i = DB.data.instructors.findIndex((x) => x.id === q.iid); if (i >= 0) DB.data.instructors.splice(i, 1); }, lid);
     await page.click('article.a-inq[data-inq="' + lid + '"] .a-inq-row'); await page.waitForTimeout(300);

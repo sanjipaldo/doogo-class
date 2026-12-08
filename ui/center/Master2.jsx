@@ -62,7 +62,7 @@ export function MasterSite({ n }) {
 export function MasterData() {
   const A = ADM(), DB = DBX(), json = JSON.stringify(A.snapshot()), kb = Math.round(new Blob([json]).size / 1024), on = DB.remote.on;
   return <>
-    <Head title="데이터 관리" sub={on ? "데이터는 서버(Turso 데이터베이스)에 저장돼요. 어느 기기에서 로그인해도 같은 내용이 보여요. 혹시 모를 상황에 대비해 가끔 백업해 두세요." : "지금은 서버 없이 이 브라우저에 저장돼요. 다른 컴퓨터로 옮기거나 혹시 모를 상황에 대비해 백업해 두세요."} />
+    <Head title="데이터 관리" sub={on ? "데이터는 서버(Supabase 데이터베이스)에 저장돼요. 어느 기기에서 로그인해도 같은 내용이 보여요. 혹시 모를 상황에 대비해 가끔 백업해 두세요." : "지금은 서버 없이 이 브라우저에 저장돼요. 다른 컴퓨터로 옮기거나 혹시 모를 상황에 대비해 백업해 두세요."} />
     <div className="a-kpis"><Kpi label="저장된 데이터" value={kb + "KB"} sub={on ? "서버 데이터베이스 (사진은 따로 보관)" : "브라우저 저장 공간 약 5MB 중"} href="#/center/master/data" tone={!on && kb > 3500 ? "warn" : ""} />
       <Kpi label="강사 플랫폼" value={DB.data.instructors.length + "개"} sub="콘텐츠 포함" href="#/center/master/instructors" /><Kpi label="수강생" value={DB.data.students.length + "명"} sub="제출 기록 포함" href="#/center/master/students" /><Kpi label="강사 공지" value={DB.data.announcements.length + "건"} sub="" href="#/center/master/notices" /></div>
     <section className="a-card"><div className="a-card-head"><h2>백업</h2><span className="a-muted">아래 내용을 복사해서 메모장 등에 보관하세요</span></div><textarea key={json.length} className="a-input a-mono" id="backup-out" rows="5" readOnly defaultValue={json} /><div className="a-card-foot"><Btn action="backup-copy" cls="a-btn-primary a-btn-sm"><Icon n="clipboard" c="sm" />백업 내용 복사</Btn></div></section>

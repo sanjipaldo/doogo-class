@@ -343,8 +343,44 @@ ${CO}(이하 "회사")는 ${SITE}(이하 "서비스")를 운영하면서 「개�
     "아래에 지금 방침과 개정 방침 전문을 차례로 실었습니다.\n\n" +
     "## 지금 개인정보처리방침 (" + R2_DATE + " 전까지 적용)\n";
   const FULL2 = "\n\n## ━━ 개정 개인정보처리방침 전문 (" + R2_DATE + " 시행) ━━\n";
+  /* 2026-12 3차 개정 — 개인정보처리방침: VOD 강사 전자 계약(성명 · 연락처 · 주소 · 주민등록번호 · 서명) · 데이터베이스 위탁사를 Turso 에서 Supabase 로 (2026-11-05 옮김)
+   * 2차 개정(R2_*)이 시행된 방침 위에 바꿔요. 공지일(R3_NOTICE_FROM)부터 개정 안내를 보여 주고, R3_FROM(한국 시간 0시)이 되면 새 글로 저절로 바뀌어요.
+   * 운영 배포가 늦어지면 이 날짜 넷만 고쳐요 (공지일 = 운영에 올린 날 · 시행일 = 공지일 + 7일 — 13번 · 2차 개정과 같은 방식) */
+  const R3_DATE = "2026년 12월 15일", R3_FROM = "2026-12-15", R3_NOTICE_DATE = "2026년 12월 8일", R3_NOTICE_FROM = "2026-12-08";
+  const TODAY_KST = new Date(Date.now() + 9 * 3600e3).toISOString().slice(0, 10);
+  const R3_ON = TODAY_KST >= R3_FROM, R3_PRE = !R3_ON && TODAY_KST >= R3_NOTICE_FROM; // 공지일 전(지난 날짜로 돌려 보는 시험)에는 2차 개정 글 그대로
+  const PRIVACY_R3_CHANGES = [
+    ["시행일: " + R2_DATE, "시행일: " + R3_DATE],
+    ["- 강사 · 코치: 입점 계약 체결과 이행, 강사 플랫폼 개설 · 운영, 로그인, 이용료 청구 · 입금 확인 · 세금계산서 발행, VOD 판매 정산",
+      "- 강사 · 코치: 입점 계약 체결과 이행(전자 계약 체결 · 계약서 보관 · 발급 포함), 강사 플랫폼 개설 · 운영, 로그인, 이용료 청구 · 입금 확인 · 세금계산서 발행, VOD 판매 정산과 정산금 지급, 사업소득 원천징수 신고 등 세법에 따른 의무 이행"],
+    ["- 이용료 · 정산 처리: 담당자 이름, 연락처(휴대전화번호), 이메일, 상호, 사업자등록번호, 입금자명, 정산 받을 계좌",
+      "- 이용료 · 정산 처리: 담당자 이름, 연락처(휴대전화번호), 이메일, 상호, 사업자등록번호, 입금자명, 정산 받을 계좌\n" +
+      "- 전자 계약 체결(VOD 강의 계약): 성명, 휴대전화번호, 주소, 주민등록번호, 전자 서명(직접 그린 서명 이미지), 서명 일시, 서명할 때의 접속 IP 주소 · 브라우저 정보, 계약서 번호\n" +
+      "- 주민등록번호는 「소득세법」과 같은 법 시행령에 따른 사업소득 원천징수 신고 · 지급명세서 제출(「소득세법」 제127조 · 제164조)에만 쓰며, 법령이 주민등록번호 처리를 요구하는 경우이므로 「개인정보 보호법」 제24조의2 제1항 제1호에 따라 처리합니다."],
+    ["- 세금계산서 등 거래에 관한 장부와 증빙: 5년(국세기본법)",
+      "- 세금계산서 등 거래에 관한 장부와 증빙: 5년(국세기본법)\n- 강사와 맺은 계약서(전자 서명 기록 포함)와 정산 · 원천징수 신고에 관한 기록(성명 · 주소 · 주민등록번호 등): 5년(국세기본법)"],
+    ["- ChiselStrike, Inc. (Turso · 미국 · turso.tech): 서비스 데이터베이스 저장과 백업 — 위 2번 항목 중 서비스 이용에 필요한 정보",
+      "- Supabase, Inc. (미국 · privacy@supabase.com · 데이터 저장 위치: 대한민국 서울(AWS 서울 리전)): 서비스 데이터베이스 · 파일 저장과 백업 — 위 2번 항목 중 서비스 이용에 필요한 정보 (주민등록번호는 암호화한 상태로만 저장)"],
+    ["- 비밀번호는 복원할 수 없는 방식(단방향 암호화)으로 저장",
+      "- 비밀번호는 복원할 수 없는 방식(단방향 암호화)으로 저장\n- 주민등록번호는 암호화(AES-256)하여 저장하고 암호화 열쇠는 데이터베이스와 분리된 환경 설정에 보관하며, 화면 · 계약서에는 가려서 표시하고 원천징수 신고를 맡은 최고 관리자만 전체 번호를 열람(열람 기록을 남김)"],
+    ["이 개인정보처리방침은 " + R2_DATE + "부터 적용되며,", "이 개인정보처리방침은 " + R3_DATE + "부터 적용되며,"],
+    [NEW_DATE + "부터 적용하던 종전 방침은 이 방침으로 대신합니다.", R2_DATE + "부터 적용하던 종전 방침은 이 방침으로 대신합니다."],
+    [R2_DATE + " 개정(결제대행 위탁사를 토스페이먼츠로 변경)", R2_DATE + " 개정(결제대행 위탁사를 토스페이먼츠로 변경) · " + R3_DATE + " 개정(강사 전자 계약 항목 · 주민등록번호 처리 근거, 데이터베이스 위탁사를 Supabase로 변경)"]
+  ];
+  const PRIVACY_R3 = swap("privacy-3", PRIVACY_R2, PRIVACY_R3_CHANGES);
+  const NOTICE_P3 = "## [개정 안내] " + R3_DATE + "부터 개인정보처리방침이 바뀝니다\n" +
+    "공지일: " + R3_NOTICE_DATE + " · 시행일: " + R3_DATE + "\n" +
+    "개정 사유: VOD 강사와 전자 계약(강사센터에서 서명)을 맺기 시작했고, 서비스 데이터베이스를 Supabase로 옮겨서 처리 목적 · 항목 · 보유 기간 · 위탁 · 안전성 확보 조치를 맞춥니다.\n" +
+    "- 1번(처리 목적): 강사 · 코치에 전자 계약 체결 · 계약서 보관 · 발급, 정산금 지급, 사업소득 원천징수 신고 등 세법에 따른 의무 이행을 더합니다.\n" +
+    "- 2번(처리 항목): 전자 계약 항목(성명, 휴대전화번호, 주소, 주민등록번호, 전자 서명, 서명 일시, 서명할 때의 접속 IP 주소 · 브라우저 정보, 계약서 번호)과 주민등록번호를 처리하는 법령 근거를 더합니다.\n" +
+    "- 3번(보유 기간): 강사와 맺은 계약서와 정산 · 원천징수 신고 기록을 국세기본법에 따라 5년 동안 보관한다는 내용을 더합니다.\n" +
+    "- 6번(위탁 · 국외 이전): 데이터베이스 저장 · 백업 위탁사를 ChiselStrike, Inc.(Turso)에서 Supabase, Inc.(데이터는 대한민국 서울에 저장)로 바꿉니다.\n" +
+    "- 8번(안전성 확보 조치): 주민등록번호 암호화 저장 · 가림 표시 · 열람 제한을 더합니다.\n" +
+    "아래에 지금 방침과 개정 방침 전문을 차례로 실었습니다.\n\n" +
+    "## 지금 개인정보처리방침 (" + R3_DATE + " 전까지 적용)\n";
+  const FULL3 = "\n\n## ━━ 개정 개인정보처리방침 전문 (" + R3_DATE + " 시행) ━━\n";
   const TERMS_SHOW = NEW_ON ? TERMS_NEW : NOTICE_T + TERMS + FULL("이용약관") + TERMS_NEW;
-  const PRIVACY_SHOW = !NEW_ON ? NOTICE_P + PRIVACY + FULL("개인정보처리방침") + PRIVACY_NEW : R2_ON ? PRIVACY_R2 : NOTICE_P2 + PRIVACY_NEW + FULL2 + PRIVACY_R2;
+  const PRIVACY_SHOW = !NEW_ON ? NOTICE_P + PRIVACY + FULL("개인정보처리방침") + PRIVACY_NEW : !R2_ON ? NOTICE_P2 + PRIVACY_NEW + FULL2 + PRIVACY_R2 : R3_ON ? PRIVACY_R3 : R3_PRE ? NOTICE_P3 + PRIVACY_R2 + FULL3 + PRIVACY_R3 : PRIVACY_R2;
 
   // [[환불표]] · [[쿠폰]] 자리는 화면(vod.js 환불정책)이 마스터 › 환불 · 취소 관리 설정으로 채워요
   const REFUND = `시행일: ${DATE}
@@ -430,7 +466,7 @@ THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLI
 
   window.CLASS_LEGAL = { terms: ["이용약관", TERMS_SHOW], privacy: ["개인정보처리방침", PRIVACY_SHOW], refund: ["환불정책", REFUND], oss: ["오픈소스 라이선스", OSS] };
   // 개정 예고 중이면 바닥 저작권 줄 위에 조용한 개정 안내 한 줄 (시행일이 되면 저절로 사라져요)
-  window.CLASS_LEGAL_NOTICE = !NEW_ON ? { date: NEW_DATE, from: NEW_FROM, docs: ["terms", "privacy"] } : !R2_ON ? { date: R2_DATE, from: R2_FROM, docs: ["privacy"] } : null;
+  window.CLASS_LEGAL_NOTICE = !NEW_ON ? { date: NEW_DATE, from: NEW_FROM, docs: ["terms", "privacy"] } : !R2_ON ? { date: R2_DATE, from: R2_FROM, docs: ["privacy"] } : R3_PRE ? { date: R3_DATE, from: R3_FROM, docs: ["privacy"] } : null;
   window.CLASS_LEGAL_MISS = MISS;
 
   // 글 → 화면: "## " 소제목 · "- " 점 목록 · 빈 줄 문단, 주소(https:// · www.)는 새 창 링크
