@@ -13,7 +13,7 @@ function deployIncludes() {
   return fs.existsSync(nc) ? (require(nc).INCLUDE || []).filter((g) => /^class\//.test(g)).map((g) => g.slice(6)) : [];
 }
 fs.cpSync(path.join(ROOT, "api"), path.join(TMP, "class/api"), { recursive: true });
-fs.cpSync(path.join(ROOT, "data.js"), path.join(TMP, "class/data.js")); fs.cpSync(path.join(ROOT, "db.js"), path.join(TMP, "class/db.js")); fs.cpSync(path.join(ROOT, "coach-perms.js"), path.join(TMP, "class/coach-perms.js")); fs.cpSync(path.join(ROOT, "shared"), path.join(TMP, "class/shared"), { recursive: true });
+fs.cpSync(path.join(ROOT, "data.js"), path.join(TMP, "class/data.js")); fs.cpSync(path.join(ROOT, "db.js"), path.join(TMP, "class/db.js")); fs.cpSync(path.join(ROOT, "coach-perms.js"), path.join(TMP, "class/coach-perms.js")); fs.cpSync(path.join(ROOT, "shared"), path.join(TMP, "class/shared"), { recursive: true }); fs.cpSync(path.join(ROOT, "contract-forms.js"), path.join(TMP, "class/contract-forms.js")); // 전자 계약 글 (api/_lib/esign.js 가 읽어요)
 fs.mkdirSync(path.join(TMP, "class/scripts")); ["db-build.js", "files-move.js"].forEach((f) => fs.cpSync(path.join(ROOT, "scripts", f), path.join(TMP, "class/scripts", f))); // 2부 B1: 빌드 단계 · 파일 옮기기 (같은 저장소 모듈)
 fs.symlinkSync(path.join(ROOT, "..", "node_modules"), path.join(TMP, "node_modules"), "dir"); // 공식 SDK (저장소 맨 위 npm install)
 Object.assign(process.env, { CLASS_SQLITE: path.join(TMP, "t.db"), SESSION_SECRET: "test-session", VOD_SERVER_AUTH: "1", TOSS_CLIENT_KEY: "test_ck_dctest", TOSS_SECRET_KEY: "test_sk_dctest", KAKAO_REST_KEY: "rest-test", KAKAO_CLIENT_SECRET: "cs-test", KAKAO_REDIRECT_URI: "https://www.doogoclass.com/api/vod-kakao", KAKAO_ADMIN_KEY: "admin-test" });
@@ -4311,7 +4311,7 @@ const hookDeposit = (oid, secret) => hook({ createdAt: new Date().toISOString(),
       /else \(q\.replies \|\| \(q\.replies = \[\]\)\)\.push\(\{ id: DB\.uid\("r"\), body: ans, at: now, by: ac\.by, byId: ac\.byId, role: ac\.role \}\)/.test(ad83) &&
       /"q-edit-form": saveQEdit/.test(ad83) && /case "q-edit":/.test(ad83) && /case "q-del":/.test(ad83) && /return ac\.role === "coach" \? !!e\.byId && e\.byId === ac\.byId : true;/.test(ad83) &&
       ui83.every((t) => /<Isl key=\{x\.q\.id \+ ":" \+ n\} html=\{A\.qThreadHtml\(x, [34], A\.Q_PH(_CO)?\)\} \/>/.test(t) && !/a-q-by|defaultValue=\{x\.q\.answer/.test(t)),
-      "강사센터: 1:1 요청 · 오류 신고 모아보기 · 1:1 코칭 답변 세 곳이 같은 스레드(글 전체 · 누가 · 언제 · 수정/지우기) — 첫 답변이 있으면 ‘답글 달기’ · 코치는 자기 글만 고쳐요 (예전 화면 = React)");
+      "강사센터: 1:1 요청 · 강의실 1:1 문의 내역 · 1:1 코칭 답변 세 곳이 같은 스레드(글 전체 · 누가 · 언제 · 수정/지우기) — 첫 답변이 있으면 ‘답글 달기’ · 코치는 자기 글만 고쳐요 (예전 화면 = React)");
     ok(/th = DB\.qThread\(q\)/.test(ap83) && /th = DB\.qThread\(q\)/.test(bd83) && /req-answer' \+ \(k \? " is-re" : ""\)/.test(ap83) && /"card req-answer" \+ \(k \? " is-re" : ""\)/.test(bd83) && !/\.req-answer\.re\b|\.a-qt-it\.re\b/.test(fs.readFileSync(path.join(ROOT, "styles.css"), "utf8") + fs.readFileSync(path.join(ROOT, "admin.css"), "utf8")) &&
       /esc\(e\.by \|\| D\.brand\.instructor \+ " · 운영자"\)/.test(ap83) && /\{e\.by \|\| D\.brand\.instructor \+ " · 운영자"\}/.test(bd83) && (ap83.match(/DB\.qLastAt\(/g) || []).length === 3 && !/<h2>강사 답변<\/h2>/.test(ap83 + bd83),
       "수강생 화면: 답변 · 답글을 쓴 사람 이름(강사 · 코치 · 운영팀)과 시각까지 차례로 · 답글은 들여서 · 새 답글도 ‘새 답변’ 표시 (예전 화면 = React)");
@@ -5108,6 +5108,140 @@ const hookDeposit = (oid, secret) => hook({ createdAt: new Date().toISOString(),
     const mt2 = fs.readFileSync(path.join(ROOT, "../ui/store/MyTabs2.jsx"), "utf8");
     ok(/code: "EBOOK20"[^}]*endAt: "",/.test(vs) && /function demoCp\(\)/.test(vs) && /c\.endAt && c\.endAt < today\(\)/.test(vs) && /\(demoCp\(\) \? '<p class="vd-muted vd-cp-hint">/.test(vs) && /couponCond, demoCp,/.test(vs) && /X\.demoCp && !X\.demoCp\(\) \? null : <p className="vd-muted vd-cp-hint">/.test(mt2),
       "마이페이지 쿠폰: ‘시안 체험 코드 EBOOK20’ 안내는 그 쿠폰이 켜져 있고 마감일 전일 때만 (예전 화면 = React) · 처음 데이터의 체험 쿠폰은 마감일 없음");
+  }
+  // ---------- 전자 계약 (2026-12): 강사 첫 로그인 계약서 서명 · 보관 · 권한 · 주민등록번호 암호화 (api/_lib/esign.js) — 시험 값은 모두 가짜 ----------
+  {
+    console.log("전자 계약 (첫 로그인 계약서)");
+    const ES = require(path.join(TMP, "class/api/_lib/esign.js")), ACe = require(path.join(TMP, "class/api/_lib/access.js")), ste = require(path.join(TMP, "class/api/_lib/store.js"));
+    const GF = require(path.join(TMP, "class/contract-forms.js"));
+    const RRN = "9001011234567"; // 가짜 번호 (형식만 맞춘 시험 값)
+    ok(ES.rrnOk(RRN) && !ES.rrnOk("9013011234567") && !ES.rrnOk("9001001234567") && !ES.rrnOk("9001019234567") && !ES.rrnOk("900101123456") && ES.rrnMask(RRN) === "900101-1******",
+      "주민등록번호: 13자리 · 월(1~12) · 날(1~31) · 7번째(1~8) 검사 · 화면에는 뒷자리를 가려요");
+    const bx = ES.seal(RRN, "t-es"), bp = bx.split("."), tam = bp.slice();
+    tam[4] = (tam[4][0] === "A" ? "B" : "A") + tam[4].slice(1);
+    ok(bp.length === 5 && bp[0] === "v1" && bp[1] === "ss" && bx.indexOf(RRN) < 0 && ES.open(bx, "t-es") === RRN && ES.open(bx, "t-x") === null && ES.open(tam.join("."), "t-es") === null,
+      "주민등록번호는 AES-256-GCM 으로 잠가요 (열쇠: SESSION_SECRET 에서 · 다른 강사 칸으로 옮기거나 고치면 안 열려요)", bp[1]);
+    process.env.DC_PII_KEY = "ab".repeat(32);
+    const bx2 = ES.seal(RRN, "t-es");
+    ok(bx2.split(".")[1] === "pii" && ES.open(bx2, "t-es") === RRN && ES.open(bx, "t-es") === RRN, "DC_PII_KEY 를 넣으면 새 번호는 그 열쇠로 잠그고 · 예전 열쇠(SESSION_SECRET)로 잠근 것도 열려요");
+    delete process.env.DC_PII_KEY;
+    const pr = ES.pub({ no: "x", signer: { name: "가", rrnMask: "900101-1******", rrnBox: bx }, ip: "1.2.3.4" });
+    ok(!pr.signer.rrnBox && pr.ip === "1.2.3.*" && pr.signer.rrnMask === "900101-1******", "화면으로 보내는 계약서: 주민번호 암호문은 빼고 · IP 끝자리는 가려요", pr);
+    ok(ES.pending({ plan: "A", req: 5 }) && !ES.pending({ plan: "A", req: 5, signedReq: 5 }) && ES.pending({ plan: "B", req: 7, signedReq: 5 }) && !ES.pending({ plan: "Z", req: 5 }) && !ES.pending({ plan: "A" }) && !ES.pending(null),
+      "서명할 계약: 보낸 요청(req) ≠ 서명한 요청(signedReq) — 화면 · 서버 시계와 상관없이");
+    // 계약 방식 A · B — 관리자 화면(admin.js ES_PLAN) = 계약서 글(contract-forms.js PLANS)
+    const adE = fs.readFileSync(path.join(ROOT, "admin.js"), "utf8"), esm = adE.match(/const ES_PLAN = \{([\s\S]*?)\n {2}\};/);
+    const planOk = !!esm && ["A", "B"].every((k) => { const P = GF.PLANS[k], m = esm[1].match(new RegExp(k + ': \\{ name: "([^"]+)"[^\\n]*ins: (\\d+), ad: (\\d+)[^\\n]*memo: "([^"]+)"')); return !!m && m[1] === P.name && Number(m[2]) === P.ins && Number(m[3]) === P.ad && m[4] === P.memo; });
+    ok(planOk && GF.PLANS.A.ins === 50 && GF.PLANS.B.ins === 30 && GF.PLANS.A.ins + GF.PLANS.A.co === 100 && GF.PLANS.B.ins + GF.PLANS.B.co === 100,
+      "계약 방식 A(강사 5 : 회사 5) · B(강사 3 : 회사 7): 관리자 화면(ES_PLAN)과 계약서 글(PLANS)의 이름 · 비율 · 메모가 같아요");
+    const dd = GF.esignDocs("B", { 강사명: "전자계약강사", 강사성명: "가짜강사", 강의: "시험 강의", 연락처: "010-0000-0000", 강사주소: "가짜시 가짜로 1", 주민번호: "900101-1******", 시작일: "2026년 12월 8일", 종료일: "대상 강의 판매를 끝내는 날" }), dtx = JSON.stringify(dd);
+    ok(dd.length === 2 && dd[0].key === "vod" && dd[1].key === "privacy" && !/\{\{/.test(dtx) && /강사 3 : 회사 7/.test(dtx) && /30%/.test(dtx) && dtx.indexOf(RRN) < 0 && /900101-1\*{6}/.test(dtx) && dd.every((d) => d.title && d.body && d.parties.length === 2),
+      "계약서 2종(강의 계약서 · 개인정보 처리업무 위탁 계약서): 빈 {{칸}} 없이 채우고 · B 방식 비율 · 주민번호는 가린 값만", dd.map((d) => d.title));
+    // 보기 · 쓰기 규칙
+    const iv0 = { id: "t-es", status: "active", tracks: { live: false, vod: true }, esign: { plan: "B", req: 5, signedReq: 5, signedAt: 9, no: "DCE-1" } };
+    const pvE = ACe.view("ins:t-es", JSON.parse(JSON.stringify(iv0)), {}), cvE = ACe.view("ins:t-es", JSON.parse(JSON.stringify(iv0)), { admin: { role: "coach", iid: "t-es", perms: [] } });
+    ok(!pvE.esign && !cvE.esign && ACe.view("esign:t-es", { list: [] }, { admin: { role: "master" } }) === undefined && ACe.writer("esign:t-es", { admin: { role: "master" } }, false) === null,
+      "방문자 · 수강생 · 코치에게는 계약 정보를 안 보내요 · 보관한 계약서(esign:…)는 누구에게도 보내지 않고 화면에서 쓸 수도 없어요");
+    // 서버: 마스터가 계약 요청 → 강사 서명 → 보관 · 계약 · 서류 자동 채움 · 권한
+    useJar({ dc_a: auth.sign({ r: "master" }) });
+    let je = await boot();
+    const req0 = Date.now() - 1000;
+    r = await sync([{ k: "ins:t-es", base: verOf(je, "ins:t-es"), put: { id: "t-es", name: "가짜강사", phone4: "4321", displayName: "전자계약강사", status: "active", createdAt: 1, tracks: { live: false, vod: true }, esign: { plan: "B", course: "시험 강의", req: req0, by: "마스터", signedAt: 99, signedReq: req0, no: "FAKE" } } }]);
+    let ie = (await ste.getDoc("ins:t-es")).v;
+    ok(r.results && !r.results[0].error && ie.esign.plan === "B" && ie.esign.req === req0 && !ie.esign.signedAt && !ie.esign.signedReq && !ie.esign.no,
+      "마스터가 VOD 강사 계정 + 계약 요청(B 방식) 저장 — 서명 기록(signedAt · signedReq · no)은 화면이 보내도 서버가 지워요 (서버만 써요)", ie.esign);
+    useJar({ dc_a: auth.sign({ r: "instructor", iid: "t-es" }) });
+    je = await boot();
+    const mine = docOf(je, "ins:t-es");
+    ok(mine && mine.esign && mine.esign.plan === "B" && mine.esign.req === req0 && !(je.docs || []).some((d) => /^esign:/.test(d[0])), "강사 본인은 자기 계약 요청을 받아요 (첫 로그인 계약서 창) · 보관함 문서는 안 받아요", mine && mine.esign);
+    r = await sync([{ k: "ins:t-es", base: verOf(je, "ins:t-es"), put: Object.assign({}, mine, { esign: { plan: "A", req: 1, signedReq: 1, signedAt: 1, no: "FAKE" } }) }]);
+    ie = (await ste.getDoc("ins:t-es")).v;
+    ok(ie.esign.plan === "B" && ie.esign.req === req0 && !ie.esign.signedAt && !ie.esign.no, "강사는 계약 요청 · 서명 기록을 화면 저장으로 바꿀 수 없어요 (서명은 서명 API 로만)", ie.esign);
+    const sig = "data:image/png;base64," + Buffer.concat([Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]), crypto.randomBytes(400)]).toString("base64");
+    const sb = (x) => call("auth", { body: Object.assign({ action: "esign", op: "sign", req: req0, name: "가짜강사", phone: "010-0000-0000", rrn: RRN, addr: "가짜시 가짜로 1 (시험)", sig, agree: true }, x || {}) });
+    r = await sb({ rrn: "9013011234567" });
+    ok(r.status === 400 && /주민/.test(r.json.message), "주민등록번호 모양이 틀리면 받지 않아요", r.json);
+    r = await sb({ agree: false });
+    ok(r.status === 400 && /동의/.test(r.json.message), "‘읽고 동의합니다’ 없으면 받지 않아요", r.json);
+    r = await sb({ sig: "data:image/png;base64,AAAA" });
+    ok(r.status === 400 && /서명/.test(r.json.message), "서명 그림이 없거나 PNG 가 아니면 받지 않아요", r.json);
+    r = await sb({ phone: "02-123-4567" });
+    ok(r.status === 400 && /휴대폰/.test(r.json.message), "휴대폰 번호가 아니면 받지 않아요", r.json);
+    r = await sb({ req: req0 + 1 });
+    ok(r.status === 409 && r.json.error === "changed", "그새 마스터가 계약 요청을 바꿨으면(다른 req) 새로 고친 뒤 다시", r.json);
+    r = await sb();
+    ie = (await ste.getDoc("ins:t-es")).v;
+    const boxE = (await ste.getDoc("esign:t-es")).v, recE = boxE.list[0], ctE = ((await ste.getDoc("meta")).v.contracts || {})["t-es"];
+    ok(r.status === 200 && r.json.ok && /^DCE-\d{8}-[0-9A-F]{6}$/.test(r.json.no) && r.json.rec && r.json.rec.no === r.json.no && !r.json.rec.signer.rrnBox && r.json.rec.signer.rrnMask === "900101-1******" && JSON.stringify(r.json).indexOf(RRN) < 0,
+      "강사가 서명 → 문서 번호 · 방금 서명한 계약서(주민번호는 가린 것만 — 바로 PDF 받기용)를 돌려줘요", r.json && r.json.no);
+    ok(boxE.list.length === 1 && recE.plan === "B" && ES.open(recE.signer.rrnBox, "t-es") === RRN && JSON.stringify(boxE).indexOf(RRN) < 0 && recE.docs.length === 2 && /^[0-9a-f]{64}$/.test(recE.hash) && /^[0-9a-f]{64}$/.test(recE.sigHash) && recE.sig === sig && recE.date === r.json.date && recE.req === req0,
+      "서버 보관(esign:t-es): 서명한 그대로의 계약서 글 2종 · 서명 그림 · 문서 지문(hash) · 주민번호는 암호문으로만");
+    ok(ie.esign.signedReq === req0 && ie.esign.no === r.json.no && ie.esign.signedAt > 0 && ie.esign.n === 1 && !ES.pending(ie.esign), "강사 계정: 서명한 요청 · 문서 번호 — 다시 들어와도 계약서 창이 안 떠요", ie.esign);
+    ok(ctE && ctE.docs.contract.esign && ctE.docs.privacy.esign && ctE.docs.contract.no === r.json.no && ctE.start === r.json.date && /강사 3 : 회사 7/.test(ctE.feeNote) && ctE.contact === "가짜강사" && ctE.phone === "010-0000-0000",
+      "마스터 › 강사 계약 · 서류: ‘이용 계약서’ · ‘개인정보 처리 위탁 동의’가 전자 서명으로 채워지고 · 비어 있던 시작일 · 이용료 · 담당자 · 연락처도", ctE);
+    r = await sb();
+    ok(r.status === 409 && r.json.error === "done" && (await ste.getDoc("esign:t-es")).v.list.length === 1, "같은 계약에 또 서명하면 받지 않아요 (한 건만 보관)", r.json);
+    r = await call("auth", { body: { action: "esign", op: "get", iid: "choi" } });
+    ok(r.json.ok && r.json.iid === "t-es" && r.json.list.length === 1 && r.json.list[0].no === recE.no && !r.json.list[0].signer.rrnBox && JSON.stringify(r.json).indexOf(RRN) < 0,
+      "강사는 자기 계약서만 봐요 (다른 강사 iid 를 보내도 자기 것 · 주민번호는 가린 것만)", r.json.iid);
+    r = await call("auth", { body: { action: "esign", op: "rrn", iid: "t-es", no: recE.no } });
+    ok(r.status === 403, "강사는 주민등록번호 전체를 열 수 없어요", r.json);
+    // 계약 요청이 없는 다른 강사 (코치 1명) — 시험용 계정
+    await ste.writeDoc("ins:t-es2", { id: "t-es2", name: "가짜둘", phone4: "5432", displayName: "다른강사", status: "active", createdAt: 1, tracks: { live: false, vod: true }, coaches: [{ id: "c-es", name: "가짜코치", phone4: "9999", status: "active", track: "vod", perms: ["teatime"] }] }, null);
+    useJar({ dc_a: auth.sign({ r: "instructor", iid: "t-es2" }) });
+    r = await call("auth", { body: { action: "esign", op: "get", iid: "t-es" } });
+    ok(r.json.ok && r.json.iid === "t-es2" && !r.json.list.length, "다른 강사의 계약서는 못 봐요 (자기 것만 · 없으면 빈 목록)", r.json);
+    r = await call("auth", { body: { action: "esign", op: "sign", req: 1, name: "가짜", phone: "01000000000", rrn: RRN, addr: "가짜시 가짜로 1", sig, agree: true } });
+    ok(r.status === 409 && r.json.error === "noreq", "계약 요청이 없는 강사는 서명할 계약서가 없어요", r.json);
+    const ctok = auth.sign({ r: "coach", iid: "t-es2", cid: "c-es" }), cidE = await auth.identify({ headers: { cookie: "dc_a=" + ctok } });
+    ok(cidE.admin && cidE.admin.role === "coach" && cidE.admin.iid === "t-es2", "시험용 코치 로그인 확인", cidE.admin);
+    useJar({ dc_a: ctok });
+    r = await call("auth", { body: { action: "esign", op: "get", iid: "t-es" } });
+    const rc = await call("auth", { body: { action: "esign", op: "sign", req: req0, name: "가짜", phone: "01000000000", rrn: RRN, addr: "가짜시 가짜로 1", sig, agree: true } });
+    ok(r.status === 403 && rc.status === 403, "코치는 계약서를 보거나 서명할 수 없어요", [r.json, rc.json]);
+    // 운영자(스태프): 계약 · 서류(또는 입점 문의) 메뉴가 열린 사람만 보기 · 주민번호 전체는 최고 관리자만
+    const mr = await ste.getDoc("meta"), mv = mr.v;
+    mv.staff = (mv.staff || []).filter((x) => !/^st-es/.test(x.id)).concat([{ id: "st-es1", name: "운영일", status: "active", perms: ["master/contracts"] }, { id: "st-es2", name: "운영이", status: "active", perms: ["master/notices"] }]);
+    ok((await ste.writeDoc("meta", mv, mr.ver)) !== false, "시험용 운영자 계정 2개 (계약 메뉴 · 공지 메뉴)");
+    useJar({ dc_a: auth.sign({ r: "master", staffId: "st-es1" }) });
+    r = await call("auth", { body: { action: "esign", op: "get", iid: "t-es" } });
+    const rs = await call("auth", { body: { action: "esign", op: "rrn", iid: "t-es", no: recE.no } });
+    ok(r.json.ok && r.json.list.length === 1 && rs.status === 403, "계약 · 서류 메뉴가 열린 운영자: 계약서는 보지만 주민등록번호 전체는 못 열어요", [r.status, rs.status]);
+    useJar({ dc_a: auth.sign({ r: "master", staffId: "st-es2" }) });
+    r = await call("auth", { body: { action: "esign", op: "get", iid: "t-es" } });
+    ok(r.status === 403, "계약 메뉴가 없는 운영자는 계약서를 못 봐요", r.json);
+    useJar({ dc_a: auth.sign({ r: "master" }) });
+    const ev0 = Date.now() - 1;
+    r = await call("auth", { body: { action: "esign", op: "get", iid: "t-es" } });
+    const rr = await call("auth", { body: { action: "esign", op: "rrn", iid: "t-es", no: recE.no } });
+    const evs = await ste.listEvents(ev0, "esign-rrn");
+    ok(r.json.ok && r.json.req.plan === "B" && r.json.list.length === 1 && rr.json.ok && rr.json.rrn === "900101-1234567" && evs.length === 1 && evs[0].data.iid === "t-es" && JSON.stringify(evs).indexOf(RRN) < 0,
+      "최고 관리자: 계약서 보기 · 원천징수 신고용 주민등록번호 전체 열기 (열람 기록이 남고 · 기록에 번호는 안 남겨요)", { n: evs.length });
+    // 마스터가 예전 값으로 저장해도 서명 기록 · 전자 서명 칸은 그대로
+    je = await boot();
+    const mIns = docOf(je, "ins:t-es"), mMeta = JSON.parse(JSON.stringify(docOf(je, "meta")));
+    r = await sync([{ k: "ins:t-es", base: verOf(je, "ins:t-es"), put: Object.assign({}, mIns, { displayName: "전자계약강사2", esign: { plan: "B", course: "시험 강의", req: req0, by: "마스터" } }) }]);
+    ie = (await ste.getDoc("ins:t-es")).v;
+    ok(!r.results[0].error && ie.displayName === "전자계약강사2" && ie.esign.signedReq === req0 && ie.esign.no === recE.no && ie.esign.signedAt === recE.signedAt, "마스터가 서명 기록 없는 예전 값으로 강사 계정을 저장해도 서명 기록은 그대로 (서버가 지켜요)", ie.esign);
+    mMeta.contracts["t-es"].docs = {}; mMeta.contracts["t-es"].memo = "메모 바꿈";
+    r = await sync([{ k: "meta", base: verOf(je, "meta"), put: mMeta }]);
+    const ctE2 = (await ste.getDoc("meta")).v.contracts["t-es"];
+    ok(!r.results[0].error && ctE2.memo === "메모 바꿈" && ctE2.docs.contract && ctE2.docs.contract.esign && ctE2.docs.privacy && ctE2.docs.privacy.esign, "계약 · 서류 창에서 전자 서명 칸을 지워 저장해도 그대로 (다른 칸은 바뀌어요)", ctE2.docs);
+    // 마스터가 다시 보내면(새 강의 · 방식 바꿈) 서명 기다리는 중 → 강사가 한 번 더 서명 · 예전 계약서도 보관
+    je = await boot();
+    const req1 = req0 + 5000, i2 = docOf(je, "ins:t-es");
+    r = await sync([{ k: "ins:t-es", base: verOf(je, "ins:t-es"), put: Object.assign({}, i2, { esign: Object.assign({}, i2.esign, { plan: "A", course: "두 번째 강의", req: req1 }) }) }]);
+    ie = (await ste.getDoc("ins:t-es")).v;
+    ok(ES.pending(ie.esign) && ie.esign.plan === "A" && ie.esign.no === recE.no && ie.esign.signedReq === req0, "마스터가 다시 보내면(새 요청) 서명 기다리는 중 — 예전 서명 기록은 그대로", ie.esign);
+    useJar({ dc_a: auth.sign({ r: "instructor", iid: "t-es" }) });
+    r = await sb({ req: req1 });
+    ie = (await ste.getDoc("ins:t-es")).v;
+    const box2 = (await ste.getDoc("esign:t-es")).v;
+    ok(r.json.ok && box2.list.length === 2 && box2.list[1].plan === "A" && box2.list[1].course === "두 번째 강의" && ie.esign.n === 2 && ie.esign.signedReq === req1 && !ES.pending(ie.esign) && /강사 5 : 회사 5/.test(JSON.stringify(box2.list[1].docs)),
+      "새 요청에 다시 서명 → 계약서 2건 보관 (A 방식 글로)", { n: box2.list.length });
+    r = await call("auth", { body: { action: "esign", op: "get" } });
+    ok(r.json.list.length === 2 && r.json.list[0].req === req1, "계약서 목록은 최근 것부터", r.json.list.map((x) => x.no));
+    useJar({});
   }
   console.log("\n결과: " + pass + "개 통과 · " + failN + "개 실패");
   fs.rmSync(TMP, { recursive: true, force: true });

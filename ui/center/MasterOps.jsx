@@ -3,7 +3,7 @@
  * 예전 admin.js pageMasterCerts 를 React 로 (Next.js 전환 6단계)
  *  · 명단 보기 · 기수 고르기 · 수료번호 조회는 예전 admin.js 이벤트가 그대로 받아요 */
 import Icon from "../lib/Icon.jsx";
-import { ADM, DBX, Btn, Head, Kpi, Empty, Pill, Pager } from "./bits.jsx";
+import { ADM, DBX, Btn, Head, Kpi, Empty, Pill, Pager, Isl } from "./bits.jsx";
 
 function CertResult({ q }) {
   const A = ADM(), DB = DBX(), s = DB.data.students.find((x) => A.certNoOf(x) === q) || DB.data.students.find((x) => A.certNoLegacy(x) === q);
@@ -43,10 +43,10 @@ export function MasterCerts() {
 /* ---------------- 강사 계약 · 서류 #/center/master/contracts (예전 pageMasterContracts) ----------------
  *  · 계약 등록 · 수정 창(서류 올리기 · 채워서 인쇄)은 아직 예전 창이에요 */
 export function MasterContracts() {
-  const A = ADM(), DB = DBX(), cs = A.CONTRACTS(), DOCS = A.DOCS, ff = DB.date.fmtFull;
+  const A = ADM(), DB = DBX(), cs = A.CONTRACTS(), DOCS = A.DOCS;
   const list = DB.data.instructors.map((ins) => ({ ins, c: cs[ins.id], s: A.contractState(cs[ins.id]) })).sort((a, b) => a.s[2] - b.s[2]);
   const H = "#/center/master/contracts", miss = list.filter((x) => x.c && A.docMissing(x.c)).length, soon = list.filter((x) => x.s[2] === 1).length;
-  const DocChips = ({ c }) => <span className="ct-docs">{DOCS.map((x) => { const f = c && c.docs && c.docs[x[0]]; return <span key={x[0]} className={"ct-doc " + (f ? "on" : "")} title={x[1] + (f ? " · " + (f.at || "") + " 받음" : " · 미제출")}>{f ? <Icon n="check" c="xs" /> : null}{x[1]}</span>; })}</span>;
+  const DocChips = ({ c }) => <span className="ct-docs">{DOCS.map((x) => { const f = c && c.docs && c.docs[x[0]]; return <span key={x[0]} className={"ct-doc " + (f ? "on" : "") + (f && f.esign ? " es" : "")} title={x[1] + (f ? " · " + (f.at || "") + (f.esign ? " 전자 서명" : " 받음") : " · 미제출")}>{f ? <Icon n="check" c="xs" /> : null}{x[1]}</span>; })}</span>;
   return <>
     <Head title="강사 계약 · 서류" sub="강사님별 이용 계약 기간과 받아야 할 서류를 관리해요. 만료가 다가오거나 서류가 빠진 강사님을 먼저 보여 드려요." />
     <div className="a-kpis">
@@ -59,8 +59,8 @@ export function MasterContracts() {
       {[["service", "두잉고 서비스 이용 계약서", "계약 기간 · 이용료 · 환불 · 두고클래스 판매 정산 · 해지"], ["privacy", "개인정보 처리업무 위탁 계약서", "수강생 개인정보 처리 위탁 (개인정보 보호법 제26조) · 재위탁 · 안전 조치"]].map((x) => <div key={x[0]} className="ct-tpl-item"><span className="ct-tpl-ic"><Icon n="file" c="sm" /></span><div><b>{x[1]}</b><small>{x[2]}</small></div><a className="a-btn a-btn-sm" href={window.DG_FORMS_FILES[x[0]]} download=""><Icon n="download" c="sm" />Word 양식</a></div>)}
       </div><p className="a-muted p-small">강사님 정보로 채운 계약서는 강사별 ‘계약 등록 · 수정’ 창의 ‘채워서 인쇄 · PDF’ 로 만들어요. 서명한 파일을 받으면 같은 창에서 올려 주세요.</p></section>
     <section className="a-card"><div className="a-card-head"><h2>강사별 계약</h2><span className="a-muted">서류 4종: {DOCS.map((x) => x[1]).join(" · ")}</span></div><div className="a-table-wrap"><table className="a-table ct-table"><thead><tr><th>강사</th><th>계약 기간</th><th>상태</th><th>이용료 기준</th><th>서류</th><th>담당자</th><th className="right"></th></tr></thead><tbody>
-      {list.map(({ ins, c, s }) => <tr key={ins.id}><td><span className="mc-dot" style={{ "--c": A.insTheme(ins.id) }} /><b>{ins.displayName}</b><small className="a-memo">{ins.name}</small></td><td>{c && c.start ? ff(c.start) + " ~ " + ff(c.end) : <span className="a-muted">-</span>}</td><td><Pill cls={s[1]}>{s[0]}</Pill></td><td><small>{(c && c.feeNote) || "-"}</small></td><td><DocChips c={c} /></td>
-        <td>{(c && c.contact) || "-"}{c && c.phone ? <small className="a-memo">{c.phone}</small> : null}</td><td className="right"><Btn action="ct-edit" cls={c ? "a-btn-ghost a-btn-sm" : "a-btn-primary a-btn-sm"} data-id={ins.id}>{c ? "수정" : "계약 등록"}</Btn></td></tr>)}</tbody></table></div></section>
+      {list.map(({ ins, c, s }) => <tr key={ins.id}><td><span className="mc-dot" style={{ "--c": A.insTheme(ins.id) }} /><b>{ins.displayName}</b><small className="a-memo">{ins.name}</small></td><td>{c && c.start ? A.ctPeriod(c) : <span className="a-muted">-</span>}</td><td><Pill cls={s[1]}>{s[0]}</Pill></td><td><small>{(c && c.feeNote) || "-"}</small></td><td><DocChips c={c} /></td>
+        <td>{(c && c.contact) || "-"}{c && c.phone ? <small className="a-memo">{c.phone}</small> : null}</td><td className="right"><Isl html={A.ctEsBtn(ins.id)} /><Btn action="ct-edit" cls={c ? "a-btn-ghost a-btn-sm" : "a-btn-primary a-btn-sm"} data-id={ins.id}>{c ? "수정" : "계약 등록"}</Btn></td></tr>)}</tbody></table></div></section>
     <p className="a-muted p-small p-privacy"><Icon n="lock" c="xs" /> 서류 파일은 지금 이 브라우저에만 저장돼요(시안). 정식 반영 때 암호화된 서버 저장소로 옮겨요.</p>
   </>;
 }

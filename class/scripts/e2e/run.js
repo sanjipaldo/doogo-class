@@ -42,7 +42,9 @@ const SPECS = ["routes", "logins", "store", "classroom", "outbox", "center", "id
   if (!remote && process.env.E2E_DB === "pg") console.log("[e2e] 저장소: Postgres (PGlite · 테스트마다 시험 DB 를 옮기기 도구로 복사 · 문서마다 확인)");
   if (!remote && process.env.E2E_AREAS) console.log("[e2e] 2부 영역 스위치: " + process.env.E2E_AREAS + " (시험 DB 마다 그 칸으로 맞춘 뒤 · 서버도 같은 스위치)");
   if (!remote && process.env.E2E_FILES === "storage") console.log("[e2e] 사진 · 첨부: 가짜 Supabase Storage (진짜 HTTP · 비공개 버킷 · FILES_STORE=supabase · 시험 DB 의 파일 내용도 모두 Storage 로)");
-  const browser = await L.chromium().launch();
+  // 리눅스 로캘이 UTF-8 이 아니면(C · POSIX — 서버 · 컨테이너) 브라우저가 한글 내려받기 이름(a[download])을 ‘download’로 바꿔요 → 사용자 컴퓨터처럼 UTF-8 로 띄워요
+  const utf8 = /utf-?8/i.test(process.env.LC_ALL || process.env.LC_CTYPE || process.env.LANG || "");
+  const browser = await L.chromium().launch(process.platform === "linux" && !utf8 ? { env: Object.assign({}, process.env, { LC_ALL: "C.UTF-8" }) } : {});
   const results = [];
   for (const name of list) {
     const spec = require("./specs/" + name);

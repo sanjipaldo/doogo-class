@@ -5,6 +5,7 @@
  *  · 같은 이름(띄어쓰기 무시) + 뒷자리 계정은 막고 · 연결된 계정이 지워지면 카드에 등록 버튼이 다시 보여요
  *  이름 · 전화번호는 모두 시험용(실제 사람 아님) */
 "use strict";
+const fs = require("fs");
 const FL = require("./_flows");
 
 module.exports = {
@@ -52,11 +53,20 @@ module.exports = {
     await page.waitForSelector("#vins-form #vf-name");
     const pre = await page.evaluate((nick) => ({ name: document.getElementById("vf-name").value, pin: document.getElementById("vf-phone4").value, display: document.getElementById("vf-display").value, ext: !!(document.querySelector('#vins-form input[name=ext][value="' + nick + '"]') || {}).checked }), vod.nick);
     await run.check(pre.name === vod.name && pre.pin === vod.pin && pre.display === vod.nick && pre.ext, "등록 창: 이름(아이디) · 뒷자리(비밀번호) · 활동명이 지원서로 채워지고, 같은 이름의 스토어 외부 클래스는 미리 체크", pre, page);
+    // 전자 계약 (2026-12): 계약 방식(A 5 : 5 · B 3 : 7 · 전자 계약 안 함)을 고르지 않으면 등록하지 않아요 → B(0원 시작 · 강사 3 : 회사 7)로 등록
+    const plans = await page.evaluate(() => Array.from(document.querySelectorAll("#vins-form input[name=plan]")).map((x) => x.value + (x.checked ? "*" : "")).join(","));
+    await page.click('#modal-root button[type="submit"][form="vins-form"]');
+    await page.waitForTimeout(300);
+    const planErr = (await L.text(page, "#vf-error")) || "";
+    await run.check(plans === "A,B,none" && /전자 계약 방식/.test(planErr) && !!(await page.$("#vins-form")), "등록 창: 전자 계약 방식(A 5 : 5 · B 3 : 7 · 전자 계약 안 함) — 미리 고른 것 없이, 안 고르면 등록하지 않아요", { plans, planErr }, page);
+    await page.check('#vins-form input[name=plan][value="B"]');
     await page.click('#modal-root button[type="submit"][form="vins-form"]');
     await page.waitForSelector("#ins-guide-ta", { timeout: 8000 }).catch(() => {});
     const done = await page.evaluate(() => ({ title: (document.querySelector("#modal-root .a-modal-title, #modal-root h2, #modal-root h3") || {}).textContent || "", body: (document.getElementById("modal-root") || {}).innerText || "", guide: (document.getElementById("ins-guide-ta") || {}).value || "" }));
     await run.check(/VOD 강사 계정을 만들었어요/.test(done.title + done.body) && done.body.indexOf(vod.name) >= 0 && done.body.indexOf(vod.pin) >= 0 && /연결한 두고클래스 강의\s*1개/.test(done.body) && /\/center\/login/.test(done.guide) && done.guide.indexOf("아이디 " + vod.name) >= 0 && done.guide.indexOf(vod.pin) < 0,
       "등록 결과 창: 아이디 · 비밀번호 · 연결한 클래스 1개 + 강사님께 보낼 안내(강사센터 주소 · 아이디, 비밀번호 숫자는 안 넣음)", { title: done.title, guide: done.guide }, page);
+    await run.check(/전자 계약\s*B · 0원 시작 · 강사 3 : 회사 7/.test(done.body) && /‘두고클래스 강의 계약서’ 창이 떠요/.test(done.guide) && /B · 0원 시작 · 강사 3 : 회사 7/.test(done.guide),
+      "등록 결과 창: 전자 계약 줄(B · 0원 시작 · 강사 3 : 회사 7) + 안내 글에 ‘처음 로그인하면 계약서 창이 떠요’", { guide: done.guide.slice(-160) }, page);
     await page.click('#modal-root [data-action="modal-close"]').catch(() => {});
     await page.waitForTimeout(400);
     // 등록까지 끝나면 ‘처리할 일’에서 빠져요 → ‘전체’ 탭에서 카드 다시 열기
@@ -68,10 +78,17 @@ module.exports = {
     const steps = await page.evaluate((id) => document.querySelectorAll('article.a-inq[data-inq="' + id + '"] .p-track li.done').length, vid);
     await run.check(/강사센터 계정이 열려 있어요/.test(acc) && /DOOGO CLASS 열림/.test(acc) && /두잉고 잠김/.test(acc) && /1개 연결됨/.test(acc) && acc.indexOf(vod.name) >= 0 && steps === 5,
       "카드: 강사센터 계정 칸(아이디 · 비밀번호 · DOOGO CLASS 열림 · 두잉고 잠김 · 클래스 1개) · 진행 5단계 모두 끝", { acc: acc.slice(0, 240), steps }, page);
+    const esb = (await L.text(page, 'article.a-inq[data-inq="' + vid + '"] .a-inq-top .es-box')) || "";
+    await run.check(/계약서류/.test(esb) && /서명 기다리는 중/.test(esb) && /B · 0원 시작/.test(esb) && !!(await page.$('article.a-inq[data-inq="' + vid + '"] .a-inq-top > .a-inq-info + .es-box')),
+      "입점 카드: 연락처 오른쪽 ‘계약서류’ 칸 — 서명 기다리는 중 (B · 0원 시작)", esb.slice(0, 160), page);
     const mv = await page.evaluate(([pid, nick, vid]) => { const A = window.ADM, v = A.VD(), q = DB.inquiries().find((x) => x.id === vid) || {}, p = v.products.find((x) => x.id === pid) || {}, t = (v.homeRails || []).find((r) => r && r.k === "teach") || {};
-      return { iid: q.iid || "", pIid: p.iid || "", rate: ((v.insRates || {})[q.iid] || {}).vod, extRate: !!(v.insRates || {})["ext:" + nick], pick: (t.picks || []).indexOf(q.iid) >= 0, extPick: (t.picks || []).indexOf("ext:" + nick) >= 0, tracks: (DB.instructor(q.iid) || {}).tracks }; }, [pid, vod.nick, vid]);
-    await run.check(mv.iid && mv.pIid === mv.iid && mv.rate === 60 && !mv.extRate && mv.pick && !mv.extPick && mv.tracks && mv.tracks.vod === true && mv.tracks.live === false,
-      "연결: 클래스 강사가 새 계정으로 · 외부 키로 정한 정산 비율(60) · 강사진 순서가 새 계정 키로 옮겨짐 · 열린 영역 DOOGO CLASS만", mv, page);
+      const R = (v.insRates || {})[q.iid] || {}, es = (DB.instructor(q.iid) || {}).esign || {};
+      return { iid: q.iid || "", pIid: p.iid || "", rate: R.vod, coach: R.coach, ad: R.ad, plan: R.plan, hist60: (R.hist || []).some((e) => e && e.vod === 60), past: window.VOD.rateAt(q.iid, "vod", 1), now: window.VOD.rateAt(q.iid, "vod", 0),
+        es: { plan: es.plan, req: Number(es.req) > 0, signed: !!es.signedReq, no: es.no || "" }, extRate: !!(v.insRates || {})["ext:" + nick], pick: (t.picks || []).indexOf(q.iid) >= 0, extPick: (t.picks || []).indexOf("ext:" + nick) >= 0, tracks: (DB.instructor(q.iid) || {}).tracks }; }, [pid, vod.nick, vid]);
+    await run.check(mv.iid && mv.pIid === mv.iid && !mv.extRate && mv.pick && !mv.extPick && mv.tracks && mv.tracks.vod === true && mv.tracks.live === false,
+      "연결: 클래스 강사가 새 계정으로 · 외부 키로 정한 정산 비율 · 강사진 순서가 새 계정 키로 옮겨짐 · 열린 영역 DOOGO CLASS만", mv, page);
+    await run.check(mv.rate === 30 && mv.coach === 30 && mv.ad === 50 && mv.plan === "B" && mv.hist60 && mv.past === 60 && mv.now === 30 && mv.es.plan === "B" && mv.es.req && !mv.es.signed && !mv.es.no,
+      "전자 계약 B: 정산 비율이 B 방식(VOD · 코칭 30 · 광고비 50)으로 · 외부 키 비율(60)은 기록으로 남아 지난 주문은 60 · 계약 요청(B · 서명 전)", { rate: mv.rate, coach: mv.coach, ad: mv.ad, plan: mv.plan, hist60: mv.hist60, past: mv.past, now: mv.now, es: mv.es }, page);
     await L.flushed(page);
 
     // 계정은 이미 있는데 같은 이름의 외부 클래스가 스토어에 따로 있으면(예: 계정만 먼저 만들고 클래스는 외부 강사로 올린 경우) 계정 칸 ‘스토어 클래스 연결’로 옮겨요
@@ -110,6 +127,83 @@ module.exports = {
     const vin = await page.evaluate((pid) => { const s = DB.session.admin() || {}, lv = document.querySelector('.a-trk-sw [data-k="live"]'), vd = document.querySelector('.a-trk-sw [data-k="vod"]');
       return { role: s.role, trk: window.ADM.TRK(), liveLock: !!lv && lv.classList.contains("is-lock") && lv.dataset.action === "trk-lock", vodOn: !!vd && vd.getAttribute("aria-selected") === "true", mine: window.ADM.vodProds().map((p) => p.id).indexOf(pid) >= 0 }; }, pid);
     await run.check(vin.role === "instructor" && vin.trk === "vod" && vin.liveLock && vin.vodOn && vin.mine, "VOD 강사: 이름 + 뒷자리로 로그인 → DOOGO CLASS 탭이 열리고 두잉고(LIVE) 탭은 자물쇠 · 옮긴 클래스가 내 VOD 에", vin, page);
+
+    // 2-1) 전자 계약 (2026-12): 처음 들어오면 ‘두고클래스 강의 계약서’ 창 — 닫기 없음(로그아웃만) · 화면을 다시 그려도 그대로
+    //      → 이름 · 휴대폰 · 주민등록번호(시험용 가짜 번호) · 주소 · 서명 · 동의 → 서버 보관(문서 번호 · 주민등록번호는 가린 것만 돌려줘요) → PDF 내려받기
+    const RRN1 = "900101", RRN2 = "1234567";
+    await page.waitForSelector("#modal-root .es-gate", { timeout: 10000 }).catch(() => {});
+    const gate = () => page.evaluate(() => { const m = document.querySelector("#modal-root .es-gate"); return m ? { text: m.innerText, boxes: m.querySelectorAll(".es-docbox").length, sig: !!m.querySelector("canvas#es-sig"), close: !!document.querySelector('#modal-root [data-action="modal-close"]'), logout: !!m.querySelector('[data-action="logout"]') } : null; });
+    const g0 = await gate();
+    await run.check(!!g0 && /B · 0원 시작/.test(g0.text) && /강사 3 : 회사 7/.test(g0.text) && /두고클래스 강의 계약서/.test(g0.text) && /개인정보 처리업무 위탁 계약서/.test(g0.text) && g0.boxes === 2 && g0.sig && !g0.close && g0.logout,
+      "강사 첫 로그인: 계약서 창(B · 0원 시작 · 강사 3 : 회사 7 · 강의 계약서 + 개인정보 처리업무 위탁 계약서 · 서명 칸) — 닫기 없이 로그아웃만", g0 && Object.assign({}, g0, { text: g0.text.slice(0, 160) }), page);
+    await page.evaluate(() => window.AdminApp.render());
+    await page.waitForTimeout(300);
+    const g1 = await gate();
+    await page.click("#es-submit"); await page.waitForTimeout(200);
+    const e0 = (await L.text(page, "#es-error")) || "";
+    await run.check(!!g1 && /이름/.test(e0), "계약서 창은 화면을 다시 그려도 그대로 · 빈칸으로 서명하면 막아요", { g1: !!g1, e0 }, page);
+    await page.fill("#es-name", vod.name);
+    await page.fill("#es-phone", "01024681357");
+    await page.fill("#es-rrn1", RRN1);
+    await page.fill("#es-rrn2", RRN2);
+    await page.fill("#es-addr", "시험시 시험로 1 (E2E)");
+    const lv = await page.evaluate(() => ({ phone: document.getElementById("es-phone").value, f: Array.from(document.querySelectorAll("#modal-root .es-f.on")).map((s) => s.dataset.esF + "=" + s.textContent).join(" | "), html: document.getElementById("modal-root").innerHTML }));
+    const bx = await page.$eval("#es-sig", (c) => { c.scrollIntoView({ block: "center" }); const r = c.getBoundingClientRect(); return { x: r.left, y: r.top, w: r.width, h: r.height }; });
+    await page.mouse.move(bx.x + bx.w * 0.2, bx.y + bx.h * 0.65);
+    await page.mouse.down();
+    for (let i = 1; i <= 14; i++) await page.mouse.move(bx.x + bx.w * (0.2 + i * 0.04), bx.y + bx.h * (0.5 - 0.25 * Math.sin(i * 0.9)), { steps: 3 });
+    await page.mouse.up();
+    const ink = await page.evaluate(() => document.getElementById("es-sig").classList.contains("has-ink"));
+    await page.click("#es-submit"); await page.waitForTimeout(200);
+    const e1 = (await L.text(page, "#es-error")) || "";
+    await run.check(lv.phone === "010-2468-1357" && lv.f.indexOf("name=" + vod.name) >= 0 && lv.f.indexOf("rrn=" + RRN1 + "-1******") >= 0 && lv.f.indexOf("addr=시험시 시험로 1 (E2E)") >= 0 && lv.html.indexOf(RRN2) < 0 && ink && /동의/.test(e1),
+      "계약서 칸: 휴대폰 번호 자동 하이픈 · 적는 대로 계약서 미리보기에 채워짐(주민등록번호는 가린 모양만) · 서명 · ‘동의합니다’ 체크 안 하면 막아요", { phone: lv.phone, f: lv.f.replace(vod.name, "OOO"), leak: lv.html.indexOf(RRN2) >= 0, ink, e1 }, page);
+    await page.check("#es-agree");
+    const [sr] = await Promise.all([
+      page.waitForResponse((r) => r.url().indexOf("/api/auth") >= 0 && r.request().method() === "POST" && (r.request().postData() || "").indexOf('"op":"sign"') >= 0, { timeout: 15000 }).catch(() => null),
+      page.click("#es-submit")
+    ]);
+    const sj = sr ? await sr.json().catch(() => ({})) : {}, sTxt = JSON.stringify(sj);
+    await page.waitForFunction(() => /계약이 끝났어요/.test((document.getElementById("modal-root") || {}).innerText || ""), null, { timeout: 10000 }).catch(() => {});
+    const fin = await page.evaluate(() => (document.getElementById("modal-root") || {}).innerText || "");
+    const sg = (sj.rec && sj.rec.signer) || {};
+    await run.check(sj.ok && /^DCE-\d{8}-[0-9A-F]{6}$/.test(sj.no || "") && sg.rrnMask === RRN1 + "-1******" && sg.phone === "010-2468-1357" && sTxt.indexOf(RRN2) < 0 && !sj.rec.rrn && fin.indexOf(sj.no) >= 0 && /두고클래스 강의 계약을 마쳤어요/.test(fin) && !(await page.$("#modal-root .es-gate")),
+      "서명하고 계약 완료 → 서버 보관(문서 번호 DCE-날짜-코드) · 돌려받는 값에도 주민등록번호는 가린 것만 · ‘계약이 끝났어요’ 창", { no: sj.no, mask: sg.rrnMask, leak: sTxt.indexOf(RRN2) >= 0, fin: fin.slice(0, 160) }, page);
+    const [dl] = await Promise.all([page.waitForEvent("download", { timeout: 30000 }), page.click('#modal-root [data-action="es-pdf"]')]);
+    const pdf = fs.readFileSync(await dl.path()), pdfName = dl.suggestedFilename(), pdfS = pdf.toString("latin1");
+    const pdfPages = (pdfS.match(/\/Type \/Page /g) || []).length;
+    await run.check(pdfS.slice(0, 5) === "%PDF-" && /%%EOF\s*$/.test(pdfS.slice(-16)) && pdf.length > 20000 && pdfPages >= 2 && /^두고클래스 강의 계약서 - .+ - DCE-\d{8}-[0-9A-F]{6}\.pdf$/.test(pdfName),
+      "‘계약서 PDF 받기’ → PDF 파일(A4 · " + pdfPages + "쪽) 내려받기", { size: pdf.length, pages: pdfPages, name: pdfName.replace(vod.nick, "OOO").replace(vod.name, "OOO") }, page);
+    await page.click('#modal-root [data-action="modal-close"]').catch(() => {});
+    await L.flushed(page);
+    await L.open(page, base, "/center/contract");
+    await page.waitForTimeout(500);
+    const ic = await page.evaluate(() => { const c = document.querySelector(".es-ins"), s = DB.session.admin() || {}, e = (DB.instructor(s.instructorId) || {}).esign || {};
+      return { gate: !!document.querySelector("#modal-root .es-gate"), card: c ? c.innerText.replace(/\s+/g, " ") : "", btn: !!document.querySelector('.es-ins [data-action="es-docs"]'), pills: Array.from(document.querySelectorAll(".vda-help-l li > .a-pill")).filter((x) => x.textContent === "전자 서명").length, signed: Number(e.signedReq) > 0 && Number(e.signedReq) === Number(e.req), no: e.no || "" }; });
+    await run.check(!ic.gate && /서명 완료/.test(ic.card) && /B · 0원 시작/.test(ic.card) && ic.btn && ic.pills === 2 && ic.signed && ic.no === sj.no,
+      "서명 뒤 다시 들어와도 계약서 창 없음 · 강사센터 계약 · 서류: 전자 계약 ‘서명 완료’(B · 0원 시작 · 계약서류 · PDF) · 이용 계약서 · 개인정보 처리 위탁 동의가 ‘전자 서명’으로 채워짐", ic, page);
+
+    // 2-2) 마스터: 입점 카드 ‘계약서류’(전자 계약 완료) → 계약서 목록(주민등록번호 가림) → 최고 관리자만 전체 번호 보기 · 강사 계약 · 서류 표
+    await FL.master(page, base, info);
+    await L.open(page, base, "/center/master/partners");
+    await page.click('[data-action="inq-tab"][data-k="all"]'); await page.waitForTimeout(300);
+    await page.click('article.a-inq[data-inq="' + vid + '"] .a-inq-row'); await page.waitForTimeout(500);
+    const esb2 = (await L.text(page, 'article.a-inq[data-inq="' + vid + '"] .a-inq-top .es-box')) || "";
+    await page.click('article.a-inq[data-inq="' + vid + '"] .es-box [data-action="es-docs"]');
+    await page.waitForSelector("#es-list .es-rec", { timeout: 10000 }).catch(() => {});
+    const ml = await page.evaluate(() => ({ text: ((document.getElementById("es-list") || {}).innerText || "").replace(/\s+/g, " "), html: (document.getElementById("modal-root") || {}).innerHTML || "", recs: document.querySelectorAll("#es-list .es-rec").length, rrnBtn: !!document.querySelector('#es-list [data-action="es-rrn"]') }));
+    await run.check(/전자 계약 완료/.test(esb2) && /B · 0원 시작/.test(esb2) && esb2.indexOf(sj.no) >= 0 && ml.recs === 1 && ml.text.indexOf(RRN1 + "-1******") >= 0 && ml.html.indexOf(RRN2) < 0 && ml.text.indexOf(sj.no) >= 0 && ml.rrnBtn,
+      "마스터 입점 카드: 연락처 오른쪽 ‘계약서류’ — 전자 계약 완료(B · 문서 번호) → 계약서 목록(서명한 분 · 휴대폰 · 주민등록번호 가림 · PDF · 보기)", { esb2: esb2.slice(0, 160), recs: ml.recs, leak: ml.html.indexOf(RRN2) >= 0, rrnBtn: ml.rrnBtn }, page);
+    await page.click('#es-list [data-action="es-rrn"]');
+    await page.waitForSelector("#es-list .es-rrn-v.on", { timeout: 8000 }).catch(() => {});
+    const full = (await L.text(page, "#es-list .es-rrn-v")) || "";
+    await run.check(full === RRN1 + "-" + RRN2, "최고 관리자: ‘전체 번호 보기’로 원천징수 신고용 주민등록번호 전체 (서버가 열람 기록을 남겨요)", full === RRN1 + "-" + RRN2 ? "ok" : "다름", page);
+    await page.click('#modal-root [data-action="modal-close"]').catch(() => {});
+    await L.open(page, base, "/center/master/contracts");
+    const ct = await page.evaluate((nick) => { const tr = Array.from(document.querySelectorAll(".ct-table tbody tr")).find((r) => (r.querySelector("td b") || {}).textContent === nick);
+      return tr ? { es: tr.querySelectorAll(".ct-doc.on.es").length, btn: !!tr.querySelector('[data-action="es-docs"]'), text: tr.innerText.replace(/\s+/g, " ") } : null; }, vod.nick);
+    await run.check(!!ct && ct.es === 2 && ct.btn && /판매 종료까지/.test(ct.text) && /계약 중/.test(ct.text),
+      "마스터 › 강사 계약 · 서류: 그 강사 줄 — 계약 기간 ‘서명한 날 ~ 판매 종료까지’ · 계약 중 · 이용 계약서 · 개인정보 동의 칩 ‘전자 서명’ · 계약서류 버튼", ct && { es: ct.es, btn: ct.btn, text: ct.text.slice(0, 160) }, page);
 
     // 3) LIVE: 두잉고 문의 → 계약 완료 → LIVE 플랫폼 만들기 → 강사 로그인 → 두잉고만 · DOOGO CLASS 자물쇠
     await FL.master(page, base, info);
@@ -152,8 +246,8 @@ module.exports = {
     const perPage = await page.evaluate(() => document.querySelectorAll(".vi-card").length);
     await goCard(viId);
     const vi = await page.evaluate(([iid, ptitle]) => { const c = document.querySelector('.vi-card[data-vi="' + iid + '"]');
-      return { nav: !!document.querySelector('.a-nav[href="#/center/master/vod-ins"].on'), logo: !!document.querySelector(".a-top .a-logo-home.a-logo-dc img.a-dc-word"), card: !!c, cls: !!c && c.innerText.indexOf(ptitle) >= 0, rate: !!c && /VOD 강의 60%/.test(c.innerText.replace(/\s+/g, " ")) }; }, [viId, ptitle]);
-    await run.check(viId && perPage <= 2 && vi.nav && vi.logo && vi.card && vi.cls && vi.rate, "DOOGO CLASS › 강사 관리: 왼쪽 메뉴 · DOOGO CLASS 로고 · 한 쪽에 2명(쪽 번호로 넘김) · 강사 카드에 옮긴 클래스 · 정산 비율(VOD 60%)", Object.assign({ perPage }, vi), page);
+      return { nav: !!document.querySelector('.a-nav[href="#/center/master/vod-ins"].on'), logo: !!document.querySelector(".a-top .a-logo-home.a-logo-dc img.a-dc-word"), card: !!c, cls: !!c && c.innerText.indexOf(ptitle) >= 0, rate: !!c && /VOD 강의 30%/.test(c.innerText.replace(/\s+/g, " ")) }; }, [viId, ptitle]);
+    await run.check(viId && perPage <= 2 && vi.nav && vi.logo && vi.card && vi.cls && vi.rate, "DOOGO CLASS › 강사 관리: 왼쪽 메뉴 · DOOGO CLASS 로고 · 한 쪽에 2명(쪽 번호로 넘김) · 강사 카드에 옮긴 클래스 · 정산 비율(B 방식 · VOD 30%)", Object.assign({ perPage }, vi), page);
     await page.click('.vi-card[data-vi="' + viId + '"] [data-action="vins-edit"]');
     await page.waitForSelector("#vins-edit-form #ve-pw");
     await page.fill("#ve-pw", "9753"); await page.selectOption("#ve-type", "biz");

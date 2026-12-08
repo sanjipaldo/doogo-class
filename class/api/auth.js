@@ -212,6 +212,8 @@ module.exports = handler(["POST"], async (req, res) => {
   if (b.action === "student") return studentLogin(req, res, b);
   if (b.action === "admin") return adminLogin(req, res, b);
   if (b.action === "coachSwitch") return coachSwitch(req, res, b);
+  // 전자 계약 (2026-12): 강사 첫 로그인 계약서 서명 · 서명한 계약서 보기 · 원천징수용 주민번호 열람(최고 관리자) — _lib/esign.js
+  if (b.action === "esign") return require("./_lib/esign").run(req, res, b);
   if (b.action === "logout") {
     const w = b.which === "admin" ? ["admin"] : b.which === "student" ? ["student"] : ["student", "admin"];
     // 체험(테스트) 계정은 나갈 때(자동 로그아웃 포함)도 처음 상태로 — 쿠키를 지우기 전에 누구인지 봐요

@@ -47,8 +47,36 @@ function keepSettleType(o, n) {
   return n;
 }
 /* 강사 계정에서 마스터 · 서버만 정하는 칸 (2026-11): 열린 두잉고(tracks: LIVE · DOOGO CLASS) · 잠긴 영역 입점 신청 중 표시(trackReq) — 강사가 보내도 서버 값 그대로 */
-const INS_MASTER = ["tracks", "trackReq"];
+const INS_MASTER = ["tracks", "trackReq", "esign"];
 const keepServerKeys = (o, n, keys) => { keys.forEach((k) => { if (o && o[k] !== undefined) n[k] = clone(o[k]); else delete n[k]; }); return n; };
+/* 전자 계약 (2026-12 · _lib/esign.js): ins.esign = { plan, course, req, by } 은 마스터가 보내는 계약 요청 · { signedAt, signedReq, no, n } 은 서명했을 때 서버만 써요.
+ * 마스터 화면이 오래된 값으로 저장하거나 요청을 지워도 서버가 쓴 서명 기록은 그대로 (강사 · 코치는 esign 을 아예 못 고쳐요 — INS_MASTER) */
+const ESIGN_SERVER = ["signedAt", "signedReq", "no", "n"];
+function keepEsign(o, n) {
+  if (n == null || typeof n !== "object") return n;
+  const oe = o && o.esign && typeof o.esign === "object" ? o.esign : null;
+  if (!oe || !oe.signedAt) { if (n.esign && typeof n.esign === "object") ESIGN_SERVER.forEach((k) => delete n.esign[k]); return n; }
+  if (!n.esign || typeof n.esign !== "object") n.esign = { plan: oe.plan, course: oe.course, req: oe.signedReq, by: oe.by };
+  ESIGN_SERVER.forEach((k) => { if (oe[k] !== undefined) n.esign[k] = oe[k]; });
+  return n;
+}
+/* meta.contracts[iid].docs 의 전자 서명 칸({ esign: 1, no }) — 서버(서명할 때)만 써요. 계약 · 서류 창을 오래된 값으로 저장해도 · 강사가 서류를 다시 올려도 그대로.
+ * 마스터가 그 강사 계약 기록을 통째로 지우는 건 그대로 둬요 (강사 계정 지우기 등) */
+function keepEsignDocs(o, n) {
+  if (n == null || typeof n !== "object") return n;
+  const oc = (o && o.contracts) || {};
+  Object.keys(oc).forEach((iid) => {
+    const od = (oc[iid] && oc[iid].docs) || {};
+    Object.keys(od).forEach((k) => {
+      if (!od[k] || !od[k].esign) return;
+      const c = n.contracts && n.contracts[iid];
+      if (!c || typeof c !== "object") return;
+      c.docs = c.docs && typeof c.docs === "object" ? c.docs : {};
+      c.docs[k] = clone(od[k]);
+    });
+  });
+  return n;
+}
 /* meta 에서 마스터만 보는 칸 (운영자 · 파트너 계정에는 비밀번호가 들어 있어요 · 온드미디어 계정 · RS 지급 기록) */
 const MASTER_META = ["staff", "affiliates", "affPayouts", "adminLog", "media", "mdPayouts"];
 const adminOf = (ids, iid) => !!(ids.admin && (ids.admin.role === "master" || ids.admin.iid === iid));
@@ -91,10 +119,10 @@ function publicContent(c) {
 /** 방문자 · 수강생이 보는 강사 계정: 뒷자리(비밀번호) · 코치 · 연락처 · 정산 정보 · 입점 신청 표시는 빼요
  *  강사센터 로그인 이름(name)도 빼고 그 자리에 수강생에게 보이는 이름(displayName)을 넣어요 — 화면은 원래 displayName 을 써요
  *  (예전에는 로그인 이름이 공개돼 비밀이 숫자 4자리뿐이었어요 · Next.js 전환 4단계 · 2026-11) */
-function publicIns(v) { const o = clone(v); ["phone4", "coaches", "contact", "vodSettle", "trackReq"].forEach((k) => delete o[k]); o.name = String((v && v.displayName) || ""); return o; }
+function publicIns(v) { const o = clone(v); ["phone4", "coaches", "contact", "vodSettle", "trackReq", "esign"].forEach((k) => delete o[k]); o.name = String((v && v.displayName) || ""); return o; }
 /** 코치가 보는 강사 계정: 뒷자리(비밀번호)는 빼고, 정산 받을 정보(계좌 · 사업자번호 · 이메일)는 정산 유형만 남겨요 — 계좌 등록은 강사님만 */
 function coachIns(v) {
-  const o = clone(v); delete o.phone4; delete o.contact;
+  const o = clone(v); delete o.phone4; delete o.contact; delete o.esign; // 전자 계약(계약 방식 · 서명 기록)은 강사 본인 · 마스터만
   o.coaches = (o.coaches || []).map((c) => { const x = Object.assign({}, c); delete x.phone4; return x; });
   if (o.vodSettle && typeof o.vodSettle === "object") { const s = o.vodSettle; o.vodSettle = {}; ["type", "typeBy", "typeAt"].forEach((k) => { if (s[k] !== undefined) o.vodSettle[k] = s[k]; }); }
   return o;
@@ -193,11 +221,11 @@ function writer(k, ids, creating) {
   if (K.vod) return VA.writer(K, ids, creating);
   const same = (o, n) => n;
   // 마스터가 meta 를 저장할 때 온드미디어 새 비밀번호는 해시로 바꾸고, 화면이 모르는 해시는 서버 값을 지켜요
-  if (isMaster(ids)) return { fix: K.type === "meta" ? (o, n) => MD.fixMaster(o, n) : same };
+  if (isMaster(ids)) return { fix: K.type === "meta" ? (o, n) => keepEsignDocs(o, MD.fixMaster(o, n)) : K.type === "ins" ? keepEsign : same };
   switch (K.type) {
     case "meta":
       // 강사: 자기 VOD 클래스 커리큘럼 · 자기 제출 서류만 (나머지는 서버 값 그대로)
-      if (!creating && ids.admin && ids.admin.role === "instructor") return { fix: (o, n) => VA.fixInstructorMeta(o, n, ids.admin.iid) };
+      if (!creating && ids.admin && ids.admin.role === "instructor") return { fix: (o, n) => keepEsignDocs(o, VA.fixInstructorMeta(o, n, ids.admin.iid)) };
       // VOD 강의 · 수업 자료를 맡은 코치: 그 강사 VOD 클래스의 커리큘럼(강의 영상 · 자료 · 설명)만 (서류 · 두잉고 열기 · 가격은 못 고쳐요)
       if (!creating && ids.admin && ids.admin.role === "coach" && COACH.canWrite("meta", ids.admin.perms || [])) return { fix: (o, n) => VA.fixInstructorMeta(o, n, ids.admin.iid, true) };
       if (!creating && ids.partner) return { fix: (o, n) => fixPartnerMeta(o, n, ids.partner.pid) };

@@ -126,13 +126,15 @@
   }
   function openModal(title, body, actions, size) {
     // 팝업은 X(또는 취소 · 닫기 버튼)를 눌러야만 닫혀요 — 바깥 어두운 곳을 누르거나 ESC 로는 닫히지 않아요 (쓰던 내용이 날아가지 않게, 2026-11)
+    if (esignHold()) return; // 강사 첫 로그인 계약서 창은 서명 · 로그아웃 전에는 다른 창이 덮지 못해요 (4-1 전자 계약)
     modalRoot.innerHTML = '<div class="a-modal-backdrop"><div class="a-modal ' + (size || "") + '" role="dialog" aria-modal="true" aria-labelledby="a-modal-title">' +
       '<div class="a-modal-head"><h3 id="a-modal-title">' + esc(title) + '</h3><button class="a-icon-btn" data-action="modal-close" aria-label="닫기">' + icon("x") + "</button></div>" +
       '<div class="a-modal-body">' + body + "</div>" + (actions ? '<div class="a-modal-actions">' + actions + "</div>" : "") + "</div></div>";
     const f = modalRoot.querySelector(".a-modal-body input:not([type=checkbox]), .a-modal-body textarea, .a-modal-body select");
     if (f) f.focus();
   }
-  const closeModal = () => { modalRoot.innerHTML = ""; confirmFn = null; };
+  // 강사 첫 로그인 계약서 창(.es-gate)은 서명하거나 로그아웃할 때까지 다시 그리기 · 닫기로 닫히지 않아요 (4-1 전자 계약)
+  const closeModal = () => { if (esignHold()) return; modalRoot.innerHTML = ""; confirmFn = null; };
   function confirmModal(title, msg, okLabel, danger, fn) {
     openModal(title, '<p class="a-confirm">' + msg + "</p>", btn("취소", "modal-close") + btn(okLabel, "confirm-ok", danger ? "a-btn-danger" : "a-btn-primary"));
     confirmFn = fn;
@@ -468,10 +470,16 @@
   }
   const customPages = (iid) => DB.menuConfig(iid).items.filter((x) => DB.isCustom(x.key) && x.type !== "link");
   const allRequests = () => DB.data.instructors.flatMap((ins) => DB.requests(ins.id).filter((x) => !DB.isVodStudent(x.s)).map((x) => Object.assign({ ins }, x))).sort((a, b) => b.q.at - a.q.at);
+  /** 1:1 문의가 어느 강의 · 몇 기에서 왔는지 (마스터 › 강의실 1:1 문의 내역 · 2026-12) — { course: 강의 제목(기수가 기본이 아닌 커리큘럼이면 ‘ · 커리큘럼 이름’), cohort: 기수 이름 }
+   *  React 화면(Master2 MasterReports)도 같이 써요 */
+  const reqWhere = (x) => {
+    const b = ((DB.content(x.ins.id) || {}).brand) || {}, co = DB.studentCohort(x.s), cu = co && co.kind !== "vod" && (co.curriculumId || "main") !== "main" ? DB.curriculumOf(co) : null;
+    return { course: (b.courseTitle || x.ins.displayName || "") + (cu && cu.name ? " · " + cu.name : ""), cohort: cohortName(x.s.cohortId) };
+  };
   const masterNavRaw = () => [
     ["운영", [["master", "대시보드", "grid"], ["master/billing", "기수 신청 · 매출", "coins", DB.bills().filter((b) => DB.billState(b) === "requested").length], ["master/rs", "영업 패밀리 관리", "link", (() => { let n = 0; affList().forEach((p) => affMonths(p).forEach((g) => { if (!g.po && todayStr() >= g.payDate) n++; })); return n; })()], ["master/instructors", "강사 플랫폼 관리", "store"], ["master/contracts", "강사 계약 · 서류", "file", contractAlerts() || ""], ["master/menus", "메뉴 · 색상 설정", "sliders"], ["master/site", "첫 화면 · 사업자 정보", "building"]]],
     ["학사 관리", [["master/plan", "기수 · 일정 설계", "layers"], ["master/calendar", "전체 기수 일정", "calendar"], ["master/health", "플랫폼 현황", "activity"], ["master/sla", "과제 검수 · 응답", "clock", slaRows().reduce((a, r) => a + r.late.length, 0) || ""], ["master/certs", "수료 관리", "award"], ["master/students", "전체 수강생", "users"]]],
-    ["지원", [["master/partners", "강사 입점 문의", "handshake", (() => { const a = masterInqAlerts(); return a.inq + a.msg || ""; })()], ["master/reports", "오류 신고 모아보기", "bug", allRequests().filter((x) => !x.q.answer).length], ["master/notices", "강사 공지", "megaphone"]]],
+    ["지원", [["master/partners", "강사 입점 문의", "handshake", (() => { const a = masterInqAlerts(); return a.inq + a.msg || ""; })()], ["master/reports", "강의실 1:1 문의 내역", "message", allRequests().filter((x) => !x.q.answer).length], ["master/notices", "강사 공지", "megaphone"]]],
     ["시스템", [["master/staff", "운영자 · 활동 기록", "shieldCheck"], ["master/data", "데이터 관리", "database"]]]
   ];
   /* 마스터 관리 영역: 두잉고(강사 플랫폼 · 기수 운영) / DOOGO CLASS(VOD 스토어 · 회원 · 주문) — 왼쪽 위 탭으로 오가요 */
@@ -1261,7 +1269,7 @@
   /* ---------------- 1:1 요청 답변 스레드 (2026-11-24 · 대표님 요청) ----------------
    *  답변 칸(textarea)에 넣어 두던 답을 글 그대로 다 보여 주고(잘리지 않게), 글마다 누가(강사 · 코치 · 운영팀) · 언제 썼는지 표시.
    *  첫 답변 뒤에는 다른 사람(예: 코치가 답한 뒤 강사)이 답글을 이어 달 수 있어요 — 수강생 화면에도 같은 순서로 보여요 (DB.qThread).
-   *  강사센터 1:1 요청 · 마스터 오류 신고 모아보기 · 1:1 코칭 답변이 같이 쓰고, React 화면도 이 HTML 을 그대로 써요 (ui/center Questions · Master2 · VodPages2) */
+   *  강사센터 1:1 요청 · 마스터 강의실 1:1 문의 내역 · 1:1 코칭 답변이 같이 쓰고, React 화면도 이 HTML 을 그대로 써요 (ui/center Questions · Master2 · VodPages2) */
   const Q_PH = "예: 확인해 보니 ○○ 문제였어요. 지금 고쳤으니 새로고침 후 다시 해 주세요.", Q_PH_CO = "예: 샘플 요청 메일에 단가를 같이 물어봐도 괜찮아요. ‘검토용’이라고 밝혀 두면 답장이 더 빨라요.";
   const qCanEdit = (e) => { const ac = actor(); return ac.role === "coach" ? !!e.byId && e.byId === ac.byId : true; }; // 코치는 자기 글만 · 강사 · 운영팀은 모두
   function qThreadHtml(x, rows, ph) {
@@ -2591,19 +2599,19 @@
       const waiting = DB.studentsOf(ins.id).filter((s) => s.status === "pending").length;
       const last = subs[0] ? subs[0].sub.at : 0;
       const flags = [];
-      if (reqs) flags.push(pill("오류 신고 " + reqs, "bad"));
+      if (reqs) flags.push(pill("1:1 문의 " + reqs, "bad"));
       if (pend >= 10) flags.push(pill("검수 밀림 " + pend, "warn"));
       if (waiting) flags.push(pill("승인 대기 " + waiting, "warn"));
       if (!co) flags.push(pill("기수 없음", "mute"));
       return { ins, co, st, avg, done, pend, reqs, last, flags };
     });
     const totalReq = rows.reduce((a, r) => a + r.reqs, 0);
-    return head("플랫폼 현황", "강사별로 수강생 진행률, 검수 밀림, 답변 안 된 오류 신고를 한눈에 보고 도움이 필요한 강사를 먼저 챙겨요.") +
+    return head("플랫폼 현황", "강사별로 수강생 진행률, 검수 밀림, 답변 안 된 1:1 문의를 한눈에 보고 도움이 필요한 강사를 먼저 챙겨요.") +
       '<div class="a-kpis">' +
         kpi("운영 중 플랫폼", rows.filter((r) => r.ins.status === "active").length + "개", "전체 " + rows.length + "개", "#/center/master/instructors") +
         kpi("진행 중 수강생", rows.reduce((a, r) => a + r.st.length, 0) + "명", "현재 기수 기준", "#/center/master/students") +
         kpi("수료 조건 달성", rows.reduce((a, r) => a + r.done, 0) + "명", "필수 과제 모두 통과", "#/center/master/health") +
-        kpi("답변 안 된 오류 신고", totalReq + "건", "모든 플랫폼 합계", "#/center/master/reports", totalReq ? "warn" : "") +
+        kpi("답변 안 된 1:1 문의", totalReq + "건", "모든 강의실 합계", "#/center/master/reports", totalReq ? "warn" : "") +
       "</div>" +
       '<section class="a-card"><div class="a-card-head"><h2>강사별 현황</h2></div><div class="a-table-wrap"><table class="a-table"><thead><tr><th>강사</th><th>현재 기수</th><th>수강생</th><th>평균 진행률</th><th>수료 가능</th><th>검수 대기</th><th>최근 제출</th><th>살펴볼 점</th><th class="right"></th></tr></thead><tbody>' +
         rows.map((r) => "<tr><td><b>" + esc(r.ins.displayName) + '</b><small class="a-memo">' + esc(r.ins.name) + "</small></td><td>" + (r.co ? esc(r.co.name) + ' <small class="a-memo">' + DB.STATUS_LABEL[DB.cohortStatus(r.co)] + "</small>" : "-") + '</td><td class="num">' + r.st.length + "명</td>" +
@@ -2612,21 +2620,23 @@
       "</tbody></table></div></section>";
   }
 
-  /* ---------------- 마스터: 오류 신고 모아보기 ---------------- */
+  /* ---------------- 마스터: 강의실 1:1 문의 내역 (예전 이름 ‘오류 신고 모아보기’ · 2026-12 이름 바꿈 · 강의 제목 · 기수 표시) ---------------- */
   function pageMasterReports() {
     const all = allRequests();
     const list = all.filter((x) => ui.mRepIns === "all" || x.ins.id === ui.mRepIns);
     const shown = list.filter((x) => ui.qFilter === "all" || (ui.qFilter === "open" ? !x.q.answer : !!x.q.answer));
     const tabs = [["open", "답변 대기", list.filter((x) => !x.q.answer).length], ["done", "답변 완료", list.filter((x) => x.q.answer).length], ["all", "전체", list.length]].map((t) =>
       '<button type="button" class="a-tab' + (ui.qFilter === t[0] ? " on" : "") + '" data-action="q-tab" data-k="' + t[0] + '">' + t[1] + ' <span class="num">' + t[2] + "</span></button>").join("");
-    return head("오류 신고 모아보기", "모든 강사 플랫폼에서 수강생이 남긴 프로그램 오류·불편 신고예요. 플랫폼 문제는 마스터가 직접 답하고 고칠 수 있어요. (강사도 자기 강사센터에서 볼 수 있어요)") +
+    return head("강의실 1:1 문의 내역", "모든 강사 강의실에서 수강생이 남긴 1:1 문의예요. 어느 강의 · 몇 기 수강생의 문의인지 함께 보여요. 마스터도 직접 답할 수 있어요. (강사도 자기 강사센터에서 볼 수 있어요)") +
       '<section class="a-card"><div class="a-toolbar"><div class="a-tabs">' + tabs + '</div><div class="a-filters"><select class="a-input a-sm" id="m-rep-ins" aria-label="강사"><option value="all">전체 강사</option>' + DB.data.instructors.map((x) => '<option value="' + x.id + '"' + (ui.mRepIns === x.id ? " selected" : "") + ">" + esc(x.displayName) + "</option>").join("") + "</select></div></div>" +
         requestCards(shown, true) + "</section>";
   }
+  /** 문의 제목 옆: 강의 제목 · 기수 (마스터 › 강의실 1:1 문의 내역) */
+  const reqWhereHtml = (x) => { const w = reqWhere(x); return '<span class="a-q-where"><span class="a-q-course" title="강의">' + icon("book", "xs") + esc(w.course) + '</span><span class="a-q-cohort" title="기수">' + esc(w.cohort) + "</span></span>"; };
   function requestCards(shown, showIns) {
-    if (!shown.length) return emptyBox("bug", ui.qFilter === "open" ? "답변을 기다리는 신고가 없어요." : "신고가 없어요.");
+    if (!shown.length) return emptyBox("message", ui.qFilter === "open" ? "답변을 기다리는 문의가 없어요." : "문의가 없어요.");
     return '<div class="a-stack">' + shown.map((x) =>
-      '<article class="a-q"><div class="a-q-head"><span class="a-avatar">' + esc(x.s.name.slice(0, 1)) + "</span><div><b>#" + x.no + " " + esc(x.q.title) + "</b><small>" + (showIns ? esc(x.ins.displayName) + " · " : "") + esc(x.s.name) + " · " + esc(cohortName(x.s.cohortId)) + " · " + fmtStamp(x.q.at) + "</small></div>" + pill(x.q.category || "기타", "mute") + (x.q.answer ? pill("답변 완료", "ok") : pill("답변 대기", "warn")) + "</div>" +
+      '<article class="a-q"><div class="a-q-head"><span class="a-avatar">' + esc(x.s.name.slice(0, 1)) + "</span><div><b>#" + x.no + " " + esc(x.q.title) + "</b>" + (showIns ? reqWhereHtml(x) : "") + "<small>" + (showIns ? esc(x.ins.displayName) + " · " : "") + esc(x.s.name) + " · " + esc(cohortName(x.s.cohortId)) + " · " + fmtStamp(x.q.at) + "</small></div>" + pill(x.q.category || "기타", "mute") + (x.q.answer ? pill("답변 완료", "ok") : pill("답변 대기", "warn")) + "</div>" +
                 '<p class="a-q-body">' + esc(x.q.body) + "</p>" +
       ((x.q.images || []).length ? '<div class="a-shots a-q-shots">' + x.q.images.map((im) => '<a class="a-shot" href="' + im.data + '" target="_blank" rel="noopener"><img src="' + im.data + '" alt="' + esc(im.name) + '"></a>').join("") + "</div>" : "") +
       qThreadHtml(x, 3, Q_PH) + "</article>").join("") + "</div>";
@@ -2715,7 +2725,9 @@
       "· 강사센터: " + location.origin + "/center/login\n" +
       "· 로그인: ‘강사’ 탭 → 아이디 " + acc.name + " · 비밀번호 전화번호 뒷자리 4자리\n" +
       "· 열린 메뉴: " + (vodOnly ? "DOOGO CLASS(VOD) — 클래스 · 판매 · 정산 · VOD 수강생 강의실" : liveOnly ? "두잉고(LIVE) — 기수 · 수강생 · 과제" : "두잉고(LIVE) · DOOGO CLASS(VOD)") +
-      (vodOnly ? "\n두잉고(LIVE) 탭은 잠겨 있어요. 필요하면 자물쇠를 눌러 입점 신청해 주세요." : liveOnly ? "\nDOOGO CLASS(VOD) 탭은 잠겨 있어요. 필요하면 자물쇠를 눌러 입점 신청해 주세요." : "");
+      (vodOnly ? "\n두잉고(LIVE) 탭은 잠겨 있어요. 필요하면 자물쇠를 눌러 입점 신청해 주세요." : liveOnly ? "\nDOOGO CLASS(VOD) 탭은 잠겨 있어요. 필요하면 자물쇠를 눌러 입점 신청해 주세요." : "") +
+      // 전자 계약 (2026-12): 서명할 계약서가 있으면 — 첫 로그인 때 계약서 창이 떠요
+      (esignPending(acc.esign) ? "\n· 처음 로그인하면 ‘두고클래스 강의 계약서’ 창이 떠요. 계약서를 읽고 이름 · 휴대폰 번호 · 주민등록번호(원천징수 신고용) · 주소를 적은 뒤 서명해 주세요. (" + ES_PLAN[acc.esign.plan].name + " · " + ES_PLAN[acc.esign.plan].ratio + ")" : "");
   }
   /** 계정을 만든 뒤(또는 ‘로그인 안내’) 창: 아이디 · 비밀번호 · 열린 영역 + 강사님께 보낼 안내 복사 */
   function insDoneModal(acc, linked, again) {
@@ -2724,7 +2736,8 @@
       '<div class="a-trk-lead ok">' + icon("check", "sm") + "<div><b>" + esc(acc.displayName) + " 강사님이 지금 바로 로그인할 수 있어요</b><p>강사센터 로그인 → ‘강사’ 탭에서 아래 아이디 · 비밀번호를 넣으면 " +
         (vodOnly ? "<b>DOOGO CLASS(VOD) 탭</b>이 열리고 두잉고(LIVE) 탭은 자물쇠예요." : o.live && !o.vod ? "<b>두잉고(LIVE) 탭</b>이 열리고 DOOGO CLASS(VOD) 탭은 자물쇠예요." : "두잉고(LIVE) · DOOGO CLASS(VOD) 탭이 모두 열려요.") + (acc.status === "active" ? "" : " 지금은 ‘멈춤’이라 로그인이 막혀 있어요.") + "</p></div></div>" +
       '<dl class="a-inq-info a-inq-acc-dl"><div><dt>아이디 (강사 이름)</dt><dd><b>' + esc(acc.name) + "</b></dd></div><div><dt>비밀번호</dt><dd>전화번호 뒷자리 <b>" + esc(acc.phone4) + "</b></dd></div>" +
-        (linked ? "<div><dt>연결한 두고클래스 강의</dt><dd>" + linked + "개 — 강사센터 DOOGO CLASS 탭에 보여요</dd></div>" : "") + "</dl>" +
+        (linked ? "<div><dt>연결한 두고클래스 강의</dt><dd>" + linked + "개 — 강사센터 DOOGO CLASS 탭에 보여요</dd></div>" : "") +
+        (esignPending(acc.esign) ? "<div><dt>전자 계약</dt><dd>" + esc(ES_PLAN[acc.esign.plan].name + " · " + ES_PLAN[acc.esign.plan].ratio) + " — 강사님이 처음 로그인하면 계약서 창이 떠요</dd></div>" : "") + "</dl>" +
       '<div class="a-field"><label for="ins-guide-ta">강사님께 보낼 안내 <small>(카카오톡 · 문자로 보내 주세요)</small></label><textarea class="a-input" id="ins-guide-ta" rows="6" readonly>' + esc(insGuideText(acc)) + "</textarea></div>",
       '<span class="a-spacer"></span>' + btn("닫기", "modal-close") + btn(icon("clipboard", "sm") + "안내 복사", "ins-guide-copy", "a-btn-primary"), "md");
   }
@@ -2883,12 +2896,13 @@
           (pa ? '<span class="a-pill p-aff-pill">' + icon("handshake", "xs") + esc(pa.name) + " 패밀리 소개</span>" : "") + (un ? '<span class="a-pill inq-new-msg">' + icon("bell", "xs") + "새 메시지 " + un + "</span>" : "") + pill(st[1], st[2]) + "</span>" +
         '<span class="a-inq-when">' + fmtStamp(x.at) + "<small>" + (inqTodo(x) ? ago(x.at) : (x.ref ? "추천 코드 " + esc(x.ref) : "")) + "</small></span>" + '<span class="a-inq-chev">' + icon("chevDown", "sm") + "</span></button>";
       if (!open) return '<article class="a-inq a-inq2' + (next ? " is-next" : "") + (un ? " has-msg" : "") + '" data-inq="' + esc(x.id) + '">' + row + "</article>";
+      const dz = inqDocsHtml(x); // 계약서류 칸 (전자 계약 · 연락처 오른쪽)
       return '<article class="a-inq a-inq2 open' + (next ? " is-next" : "") + (un ? " has-msg" : "") + '" data-inq="' + esc(x.id) + '"' + (un ? ' data-unread="1"' : "") + ">" + row + '<div class="a-inq-body">' +
-        inqTrack(x) +
+        inqTrack(x) + (dz ? '<div class="a-inq-top">' : "") +
         '<dl class="a-inq-info"><div><dt>이메일</dt><dd><a href="mailto:' + esc(x.email) + '">' + esc(x.email) + "</a></dd></div><div><dt>연락처</dt><dd><a href=\"tel:" + esc(String(x.phone || "").replace(/[^0-9+]/g, "")) + '">' + esc(x.phone) + "</a></dd></div>" +
           "<div><dt>강의 · 활동하는 곳</dt><dd>" + esc(String(x.where || "").replace(/^\[[^\]]*\]\s*/, "") || "-") + "</dd></div><div><dt>대표 채널 · 포트폴리오</dt><dd>" + link(x.link) + "</dd></div>" +
           (x.ref || x.byPartner ? "<div><dt>추천</dt><dd>" + (x.ref ? "추천 코드 " + esc(x.ref) : "") + (x.byPartner ? (x.ref ? " · " : "") + "패밀리가 직접 추천" : "") + "</dd></div>" : "") +
-          (inqDeckTx(x) ? '<div><dt>제안서 메일</dt><dd class="' + (x.deckMail.ok ? "a-inq-mail-ok" : "a-inq-mail-no") + '">' + esc(inqDeckTx(x)) + "</dd></div>" : "") + "</dl>" +
+          (inqDeckTx(x) ? '<div><dt>제안서 메일</dt><dd class="' + (x.deckMail.ok ? "a-inq-mail-ok" : "a-inq-mail-no") + '">' + esc(inqDeckTx(x)) + "</dd></div>" : "") + "</dl>" + (dz ? dz + "</div>" : "") +
         '<div class="a-inq-block"><b>어떤 강의인가요</b><p>' + esc(x.course) + "</p></div>" +
         (x.form ? '<div class="a-inq-block a-inq-pt"><b>' + icon("handshake", "xs") + "두고 파트너스 지원서</b><dl class=\"a-inq-info\">" + inqFormRows(x.form).map((r) => "<div" + (r[2] ? ' class="wide"' : "") + "><dt>" + r[0] + "</dt><dd>" + r[1] + "</dd></div>").join("") + "</dl></div>" : "") +
         (x.message ? '<div class="a-inq-block"><b>남긴 말</b><p>' + esc(x.message) + "</p></div>" : "") +
@@ -3629,6 +3643,8 @@
         '<div class="a-field"><label for="vf-phone4">전화번호 뒷자리 <small>(비밀번호)</small></label><input class="a-input" id="vf-phone4" name="phone4" inputmode="numeric" maxlength="4" value="' + esc(ph4) + '"></div></div>' +
         '<div class="a-field"><label for="vf-display">DOOGO CLASS에 보이는 이름 <small>(활동명)</small></label><input class="a-input" id="vf-display" name="displayName" maxlength="20" value="' + esc(F.nick || pre.name || "") + '" placeholder="예: 시바쌤"><small class="a-muted">강사센터 · VOD 수강생 강의실에 보여요. 두고클래스 강의의 강사 이름은 VOD 클래스 관리에서 따로 정할 수 있어요.</small></div>' +
         '<div class="a-field"><label for="vf-course">대표 클래스 이름 <small>(선택)</small></label><input class="a-input" id="vf-course" name="courseTitle" maxlength="60" value="' + esc(String(F.topic || "").slice(0, 60)) + '" placeholder="예: 광고 없이 월 100 버는 중국 구매대행"></div>' +
+        // 전자 계약 (2026-12): 강사님과 정한 계약 방식 — 강사님이 처음 로그인하면 이 방식의 계약서 창이 떠요 (4-1)
+        '<div class="a-field"><span class="a-label">전자 계약 방식 <small>(강사님과 정한 방식 · 첫 로그인 때 계약서 창이 떠요)</small></span>' + esPlanCards(pre.plan || "") + "</div>" +
         '<div class="a-form-row"><div class="a-field"><label for="vf-cphone">연락처</label><input class="a-input" id="vf-cphone" name="cphone" type="tel" maxlength="20" value="' + esc(pre.phone || "") + '" placeholder="010-0000-0000"></div>' +
         '<div class="a-field"><label for="vf-email">이메일 <small>(정산 · 안내 받을 곳)</small></label><input class="a-input" id="vf-email" name="email" type="email" maxlength="100" value="' + esc(pre.email || "") + '"></div></div>' +
         // 스토어에 두잉고 계정 없이 먼저 올린 이 강사님 클래스(예: ‘시바쌤’)가 있으면 같이 옮겨요 — 지원서 이름 · 활동명과 같으면 미리 체크
@@ -3643,6 +3659,8 @@
     if (!/^\d{4}$/.test(phone4)) { err.textContent = "전화번호 뒷자리는 숫자 4자리예요."; return; }
     { const t = loginTaken(name, phone4); if (t) { err.textContent = "같은 이름 · 뒷자리로 로그인하는 계정이 이미 있어요 (" + t + "). 이름을 조금 다르게(예: 이름 뒤 숫자) 해 주세요."; return; } }
     if (email && !EMAIL_RE.test(email)) { err.textContent = "이메일을 확인해 주세요."; return; }
+    const plan = (f.querySelector("input[name=plan]:checked") || {}).value || "";
+    if (!ES_PLAN[plan] && plan !== "none") { err.textContent = "전자 계약 방식(A · B 또는 ‘전자 계약 안 함’)을 골라 주세요."; return; }
     const nid = DB.uid("i");
     DB.data.instructors.push({ id: nid, name, phone4, displayName, status: "active", createdAt: todayStr(), tracks: { live: false, vod: true }, contact: { phone: f.cphone.value.trim(), email } });
     const brand = { name: displayName, instructor: displayName, courseTitle: f.courseTitle.value.trim() || displayName + " VOD 클래스", theme: "white" };
@@ -3660,7 +3678,9 @@
     }
     // 스토어에 먼저 올린 이 강사님 클래스(외부 크리에이터)를 이 계정으로
     const linked = Array.from(f.querySelectorAll("input[name=ext]:checked")).reduce((a, i) => a + linkExt(i.value, nid), 0);
-    commit(displayName + " VOD 강사 계정을 만들었어요" + (linked ? " · 강의 " + linked + "개 연결" : "") + ".");
+    // 전자 계약: 고른 방식으로 계약 요청 + 정산 비율 (옮긴 클래스의 예전 비율보다 계약 비율이 먼저 — 예전 비율은 기록에 남아요)
+    if (ES_PLAN[plan]) esignRequest(nid, plan, brand.courseTitle, true);
+    commit(displayName + " VOD 강사 계정을 만들었어요" + (linked ? " · 강의 " + linked + "개 연결" : "") + (ES_PLAN[plan] ? " · 전자 계약 " + ES_PLAN[plan].name : "") + ".");
     insDoneModal(DB.instructor(nid), linked);
   }
   function saveIns(f) {
@@ -6661,9 +6681,9 @@
   const insDocMissing = (iid) => (isCoach() ? 0 : docMissing(CONTRACTS()[iid]));
   function pageInsContract() {
     const iid = IID(), c = CONTRACTS()[iid], s = contractState(c);
-    return head("계약 · 서류", "두잉고와 맺은 이용 계약 기간과 제출 서류를 확인해요. 빠진 서류는 여기서 바로 올려 주세요.") +
-      '<section class="a-card"><div class="a-card-head"><h2>이용 계약</h2>' + pill(s[0], s[1]) + "</div>" + (c && c.start ? '<dl class="vda-mem-dl"><div><dt>계약 기간</dt><dd>' + esc(c.start) + " ~ " + esc(c.end) + "</dd></div><div><dt>이용료</dt><dd>" + esc(c.feeNote || "-") + "</dd></div><div><dt>담당</dt><dd>" + esc(c.contact || "두잉고 운영팀") + "</dd></div>" + (c.memo ? "<div><dt>메모</dt><dd>" + esc(c.memo) + "</dd></div>" : "") + "</dl>" : emptyBox("file", "아직 계약 정보가 없어요. 두잉고 운영팀이 곧 등록해 드려요.")) + "</section>" +
-      '<section class="a-card"><div class="a-card-head"><h2>제출 서류</h2><span class="a-muted">' + (DOCS.length - docMissing(c)) + " / " + DOCS.length + '</span></div><ul class="vda-help-l">' + DOCS.map((x) => { const f = c && c.docs && c.docs[x[0]]; return "<li>" + (f ? pill("제출 완료", "ok") : pill("미제출", "warn")) + "<b>" + esc(x[1]) + "</b><small>" + (f ? esc((f.name || "") + " · " + (f.at || "")) : "PDF · JPG · PNG · 10MB 이하") + '</small><label class="a-btn a-btn-ghost a-btn-sm">' + icon("upload", "sm") + (f ? "다시 올리기" : "올리기") + '<input type="file" class="sr-only" accept="application/pdf,image/*" data-ct-up="' + x[0] + '"></label></li>'; }).join("") + '</ul><p class="a-muted p-small">' + icon("lock", "xs") + " 올린 서류는 두잉고 운영팀(마스터)만 볼 수 있어요. 계약 기간이 끝나기 30일 전에 갱신 안내를 드려요.</p></section>";
+    return head("계약 · 서류", "두잉고와 맺은 이용 계약 기간과 제출 서류를 확인해요. 빠진 서류는 여기서 바로 올려 주세요.") + esInsCardHtml(iid) +
+      '<section class="a-card"><div class="a-card-head"><h2>이용 계약</h2>' + pill(s[0], s[1]) + "</div>" + (c && c.start ? '<dl class="vda-mem-dl"><div><dt>계약 기간</dt><dd>' + esc(c.start) + " ~ " + esc(c.end || "판매 종료까지") + "</dd></div><div><dt>이용료</dt><dd>" + esc(c.feeNote || "-") + "</dd></div><div><dt>담당</dt><dd>" + esc(c.contact || "두잉고 운영팀") + "</dd></div>" + (c.memo ? "<div><dt>메모</dt><dd>" + esc(c.memo) + "</dd></div>" : "") + "</dl>" : emptyBox("file", "아직 계약 정보가 없어요. 두잉고 운영팀이 곧 등록해 드려요.")) + "</section>" +
+      '<section class="a-card"><div class="a-card-head"><h2>제출 서류</h2><span class="a-muted">' + (DOCS.length - docMissing(c)) + " / " + DOCS.length + '</span></div><ul class="vda-help-l">' + DOCS.map((x) => { const f = c && c.docs && c.docs[x[0]]; return "<li>" + (f ? pill(f.esign ? "전자 서명" : "제출 완료", "ok") : pill("미제출", "warn")) + "<b>" + esc(x[1]) + "</b><small>" + (f ? esc((f.name || "") + " · " + (f.at || "")) : "PDF · JPG · PNG · 10MB 이하") + "</small>" + ctInsDocTail(x[0], f) + "</li>"; }).join("") + '</ul><p class="a-muted p-small">' + icon("lock", "xs") + " 올린 서류는 두잉고 운영팀(마스터)만 볼 수 있어요. 계약 기간이 끝나기 30일 전에 갱신 안내를 드려요.</p></section>";
   }
   document.addEventListener("change", async (e) => {
     const t = e.target; if (!isActive() || !t.matches || !t.matches("[data-ct-up]")) return;
@@ -6672,6 +6692,7 @@
     if (f.size > 10 * 1048576) { toast("10MB 이하 파일만 올릴 수 있어요.", "warn"); return; }
     let url = ""; if (window.VOD && window.VOD.matPut) { const r = await window.VOD.matPut(f, "adm").catch(() => null); url = r ? r.url : ""; }
     const cs = CONTRACTS(), c = (cs[iid] = cs[iid] || { feeNote: "", contact: "", phone: "", email: "", memo: "", docs: {} }); c.docs = c.docs || {};
+    if (c.docs[k] && c.docs[k].esign) { toast("전자 서명한 계약서는 바꿀 수 없어요.", "warn"); return; }
     c.docs[k] = { name: f.name, at: todayStr(), url, by: "instructor" }; DB.save(); render(); toast("‘" + (DOCS.find((x) => x[0] === k) || ["", "서류"])[1] + "’을 올렸어요.");
   });
   /* ---------------- 렌더 ---------------- */
@@ -7722,6 +7743,7 @@
   }
   function contractState(c) {
     if (!c || !c.start) return ["계약 미등록", "mute", 9];
+    if (!c.end) return ["계약 중", "ok", 3]; // 전자 계약(두고클래스 강의 계약서): 서명한 날부터 판매를 끝낼 때까지
     const left = dayDiff(todayStr(), c.end);
     if (left < 0) return ["계약 만료", "bad", 0];
     if (left <= 30) return ["만료 " + left + "일 전", "warn", 1];
@@ -7731,7 +7753,7 @@
   const contractAlerts = () => { const cs = CONTRACTS(); return DB.data.instructors.filter((i) => i.status === "active").filter((i) => { const c = cs[i.id], s = contractState(c); return s[2] <= 1 || s[2] === 9 || docMissing(c); }).length; };
   function pageMasterContracts() {
     const cs = CONTRACTS(), list = DB.data.instructors.map((ins) => ({ ins, c: cs[ins.id], s: contractState(cs[ins.id]) })).sort((a, b) => a.s[2] - b.s[2]);
-    const docChips = (c) => '<span class="ct-docs">' + DOCS.map((x) => { const f = c && c.docs && c.docs[x[0]]; return '<span class="ct-doc ' + (f ? "on" : "") + '" title="' + esc(x[1] + (f ? " · " + (f.at || "") + " 받음" : " · 미제출")) + '">' + (f ? icon("check", "xs") : "") + esc(x[1]) + "</span>"; }).join("") + "</span>";
+    const docChips = (c) => '<span class="ct-docs">' + DOCS.map((x) => { const f = c && c.docs && c.docs[x[0]]; return '<span class="ct-doc ' + (f ? "on" : "") + (f && f.esign ? " es" : "") + '" title="' + esc(x[1] + (f ? " · " + (f.at || "") + (f.esign ? " 전자 서명" : " 받음") : " · 미제출")) + '">' + (f ? icon("check", "xs") : "") + esc(x[1]) + "</span>"; }).join("") + "</span>";
     return head("강사 계약 · 서류", "강사님별 이용 계약 기간과 받아야 할 서류를 관리해요. 만료가 다가오거나 서류가 빠진 강사님을 먼저 보여 드려요.") +
       '<div class="a-kpis">' +
         kpi("계약 중", list.filter((x) => x.s[2] === 3 || x.s[2] === 1).length + "명", "전체 강사 " + list.length + "명", "#/center/master/contracts", "ok") +
@@ -7743,31 +7765,38 @@
         [["service", "두잉고 서비스 이용 계약서", "계약 기간 · 이용료 · 환불 · 두고클래스 판매 정산 · 해지"], ["privacy", "개인정보 처리업무 위탁 계약서", "수강생 개인정보 처리 위탁 (개인정보 보호법 제26조) · 재위탁 · 안전 조치"]].map((x) => '<div class="ct-tpl-item"><span class="ct-tpl-ic">' + icon("file", "sm") + "</span><div><b>" + x[1] + "</b><small>" + x[2] + '</small></div><a class="a-btn a-btn-sm" href="' + esc(window.DG_FORMS_FILES[x[0]]) + '" download>' + icon("download", "sm") + "Word 양식</a></div>").join("") +
       "</div><p class=\"a-muted p-small\">강사님 정보로 채운 계약서는 강사별 ‘계약 등록 · 수정’ 창의 ‘채워서 인쇄 · PDF’ 로 만들어요. 서명한 파일을 받으면 같은 창에서 올려 주세요.</p></section>" +
       '<section class="a-card"><div class="a-card-head"><h2>강사별 계약</h2><span class="a-muted">서류 4종: ' + DOCS.map((x) => x[1]).join(" · ") + "</span></div>" + '<div class="a-table-wrap"><table class="a-table ct-table"><thead><tr><th>강사</th><th>계약 기간</th><th>상태</th><th>이용료 기준</th><th>서류</th><th>담당자</th><th class="right"></th></tr></thead><tbody>' +
-        list.map(({ ins, c, s }) => '<tr><td><span class="mc-dot" style="--c:' + insTheme(ins.id) + '"></span><b>' + esc(ins.displayName) + '</b><small class="a-memo">' + esc(ins.name) + "</small></td><td>" + (c && c.start ? fmtFull(c.start) + " ~ " + fmtFull(c.end) : '<span class="a-muted">-</span>') + "</td><td>" + pill(s[0], s[1]) + "</td><td><small>" + esc((c && c.feeNote) || "-") + "</small></td><td>" + docChips(c) + "</td><td>" + esc((c && c.contact) || "-") + (c && c.phone ? '<small class="a-memo">' + esc(c.phone) + "</small>" : "") + '</td><td class="right">' + btn(c ? "수정" : "계약 등록", "ct-edit", c ? "a-btn-ghost a-btn-sm" : "a-btn-primary a-btn-sm", ' data-id="' + esc(ins.id) + '"') + "</td></tr>").join("") +
+        list.map(({ ins, c, s }) => '<tr><td><span class="mc-dot" style="--c:' + insTheme(ins.id) + '"></span><b>' + esc(ins.displayName) + '</b><small class="a-memo">' + esc(ins.name) + "</small></td><td>" + (c && c.start ? ctPeriod(c) : '<span class="a-muted">-</span>') + "</td><td>" + pill(s[0], s[1]) + "</td><td><small>" + esc((c && c.feeNote) || "-") + "</small></td><td>" + docChips(c) + "</td><td>" + esc((c && c.contact) || "-") + (c && c.phone ? '<small class="a-memo">' + esc(c.phone) + "</small>" : "") + '</td><td class="right">' + ctEsBtn(ins.id) + btn(c ? "수정" : "계약 등록", "ct-edit", c ? "a-btn-ghost a-btn-sm" : "a-btn-primary a-btn-sm", ' data-id="' + esc(ins.id) + '"') + "</td></tr>").join("") +
         "</tbody></table></div></section>" +
       '<p class="a-muted p-small p-privacy">' + icon("lock", "xs") + " 서류 파일은 지금 이 브라우저에만 저장돼요(시안). 정식 반영 때 암호화된 서버 저장소로 옮겨요.</p>";
   }
   function contractForm(iid) {
-    const ins = DB.instructor(iid), c = CONTRACTS()[iid] || { start: todayStr(), end: addDays(todayStr(), 364), feeNote: "기수마다 1인 수강료 × 1명분 (부가세 포함)", contact: ins.name, phone: "", email: "", memo: "", docs: {} };
+    const ins = DB.instructor(iid), c = CONTRACTS()[iid] || { start: todayStr(), end: esignState(iid).k === "none" ? addDays(todayStr(), 364) : "", feeNote: "기수마다 1인 수강료 × 1명분 (부가세 포함)", contact: ins.name, phone: "", email: "", memo: "", docs: {} };
+    const esOn = esignState(iid).k !== "none" || DOCS.some((x) => c.docs && c.docs[x[0]] && c.docs[x[0]].esign); // 전자 계약: 끝나는 날 없이 판매를 끝낼 때까지
     const fld = (id, label, val, attrs) => '<div class="a-field"><label for="ct-' + id + '">' + label + '</label><input class="a-input" id="ct-' + id + '" name="' + id + '" value="' + esc(val == null ? "" : val) + '"' + (attrs || "") + "></div>";
     openModal(ins.displayName + " 계약 · 서류",
       '<form id="ct-form" class="a-form" data-id="' + esc(iid) + '" novalidate>' +
-        '<div class="a-form-row">' + fld("start", "계약 시작일", c.start, ' type="date"') + fld("end", "계약 종료일", c.end, ' type="date"') + "</div>" +
+        '<div class="a-form-row">' + fld("start", "계약 시작일", c.start, ' type="date"') + fld("end", esOn ? "계약 종료일 <small>(비워 두면 판매 종료까지)</small>" : "계약 종료일", c.end, ' type="date"') + "</div>" +
         fld("feeNote", "이용료 기준", c.feeNote, ' maxlength="80"') +
         '<div class="a-form-row">' + fld("contact", "담당자", c.contact, ' maxlength="20"') + fld("phone", "연락처", c.phone, ' maxlength="20" inputmode="tel"') + "</div>" +
         fld("email", "이메일 (세금계산서)", c.email, ' maxlength="80" type="email"') +
-        '<div class="a-field"><label>서류</label><div class="ct-up">' + DOCS.map((x) => { const f = c.docs && c.docs[x[0]]; return '<div class="ct-up-row"><label class="a-check"><input type="checkbox" name="doc-' + x[0] + '"' + (f ? " checked" : "") + "><span>" + x[1] + "</span></label>" + (f ? '<small class="a-muted">' + (f.data ? '<a href="' + f.data + '" download="' + esc(f.name) + '">' + esc(f.name) + "</a>" : esc(f.name)) + " · " + esc(f.at || "") + "</small>" : '<small class="a-muted">미제출</small>') + '<input type="file" name="file-' + x[0] + '" accept=".pdf,.jpg,.jpeg,.png" aria-label="' + x[1] + ' 파일">' + (CT_FORM[x[0]] ? ctTplBtns(CT_FORM[x[0]], iid) : "") + "</div>"; }).join("") + '</div><small class="a-muted">파일을 올리면 자동으로 ‘받음’ 표시돼요. (2MB 이하 · PDF · 이미지) · 이용 계약서와 개인정보 처리 위탁 계약서는 한 번만 받으면 계약 기간 동안 여는 모든 기수(2기 · 3기 …)에 적용돼요.</small></div>' +
+        '<div class="a-field"><label>서류</label><div class="ct-up">' + DOCS.map((x) => { const f = c.docs && c.docs[x[0]];
+          // 전자 서명한 서류(강사 첫 로그인 계약서)는 서버가 채운 칸 — 여기서 고치거나 지울 수 없어요 · ‘계약서류’로 보기 · PDF
+          if (f && f.esign) return '<div class="ct-up-row es"><label class="a-check"><input type="checkbox" name="doc-' + x[0] + '" checked disabled><span>' + x[1] + '</span></label><small class="a-muted">' + icon("shieldCheck", "xs") + " " + esc(f.name) + " · " + esc(f.at || "") + (f.no ? " · " + esc(f.no) : "") + "</small>" + btn(icon("file", "sm") + "계약서류", "es-docs", "a-btn-ghost a-btn-sm", ' data-id="' + esc(iid) + '"') + "</div>";
+          return '<div class="ct-up-row"><label class="a-check"><input type="checkbox" name="doc-' + x[0] + '"' + (f ? " checked" : "") + "><span>" + x[1] + "</span></label>" + (f ? '<small class="a-muted">' + (f.data ? '<a href="' + f.data + '" download="' + esc(f.name) + '">' + esc(f.name) + "</a>" : esc(f.name)) + " · " + esc(f.at || "") + "</small>" : '<small class="a-muted">미제출</small>') + '<input type="file" name="file-' + x[0] + '" accept=".pdf,.jpg,.jpeg,.png" aria-label="' + x[1] + ' 파일">' + (CT_FORM[x[0]] ? ctTplBtns(CT_FORM[x[0]], iid) : "") + "</div>"; }).join("") + '</div><small class="a-muted">파일을 올리면 자동으로 ‘받음’ 표시돼요. (2MB 이하 · PDF · 이미지) · 이용 계약서와 개인정보 처리 위탁 계약서는 한 번만 받으면 계약 기간 동안 여는 모든 기수(2기 · 3기 …)에 적용돼요.</small></div>' +
         '<div class="a-field"><label for="ct-memo">메모</label><textarea class="a-input" id="ct-memo" name="memo" rows="2" maxlength="500">' + esc(c.memo || "") + "</textarea></div>" +
         '<p class="a-error" id="ct-error"></p></form>',
       btn("취소", "modal-close") + '<button class="a-btn a-btn-primary" type="submit" form="ct-form">저장</button>', "md");
   }
   async function saveContract(f) {
     const err = document.getElementById("ct-error"), v = (k) => (f[k] ? f[k].value.trim() : ""), iid = f.dataset.id;
-    if (!v("start") || !v("end")) { err.textContent = "계약 시작일과 종료일을 넣어 주세요."; return; }
-    if (v("end") < v("start")) { err.textContent = "종료일이 시작일보다 빨라요."; return; }
     const cs = CONTRACTS(), old = cs[iid] || { docs: {} }, docs = Object.assign({}, old.docs || {});
+    // 전자 계약(두고클래스 강의 계약서)은 끝나는 날이 없어요 — 판매를 끝낼 때까지 (종료일을 비워 둬도 돼요)
+    const esOn = esignState(iid).k !== "none" || DOCS.some((x) => docs[x[0]] && docs[x[0]].esign);
+    if (!v("start") || (!v("end") && !esOn)) { err.textContent = "계약 시작일과 종료일을 넣어 주세요."; return; }
+    if (v("end") && v("end") < v("start")) { err.textContent = "종료일이 시작일보다 빨라요."; return; }
     const read = (file) => new Promise((ok) => { const r = new FileReader(); r.onload = () => ok(r.result); r.onerror = () => ok(null); r.readAsDataURL(file); });
     for (const x of DOCS) {
+      if (docs[x[0]] && docs[x[0]].esign) continue; // 전자 서명 칸은 그대로 (서버도 지켜요 · api/_lib/access.js keepEsignDocs)
       const file = f["file-" + x[0]] && f["file-" + x[0]].files[0];
       if (file) {
         if (file.size > 2 * 1024 * 1024) { err.textContent = x[1] + " 파일이 2MB를 넘어요."; return; }
@@ -7778,6 +7807,292 @@
     cs[iid] = { start: v("start"), end: v("end"), feeNote: v("feeNote"), contact: v("contact"), phone: v("phone"), email: v("email"), memo: v("memo"), docs };
     commit(insName(iid) + " 계약 · 서류 정보를 저장했어요.");
   }
+
+  /* ---------- 4-1) 전자 계약 (2026-12) ----------
+   * VOD 강사로 등록할 때(또는 입점 카드 · ‘전자 계약 보내기’) 마스터가 강사님과 정한 계약 방식을 고르면 ins.esign = { plan, course, req, by }
+   *   A · 런칭 패키지 110만원 (강사 5 : 회사 5) · B · 0원 시작 (강사 3 : 회사 7) — 정산 비율(VOD 강의 · 1:1 코칭권 · TEA TIME · 추가 광고비 강사 몫 50%)도 그 방식으로
+   * → 강사가 강사센터에 들어오면 계약서 창이 떠요 (닫기 없음 · 로그아웃만) — 이름 · 휴대폰 · 주민등록번호 · 주소 · 계약일(자동) · 서명 + ‘읽고 동의합니다’
+   * → 서버(api/_lib/esign.js)가 contract-forms.js 글로 계약서를 만들어 서명과 함께 보관하고 · 계약 · 서류의 ‘이용 계약서’ · ‘개인정보 처리 위탁 동의’를 ‘전자 서명’으로 채워요
+   * → 입점 카드(연락처 오른쪽) · 강사 계약 · 서류 · 강사센터 계약 · 서류의 ‘계약서류’ 버튼 — 계약서 보기 · PDF 내려받기 (esign.js)
+   * 주민등록번호는 서버에서 암호화해 보관하고 화면 · PDF 에는 가려서 보여요 (원천징수 신고용 전체 번호는 최고 관리자만 · 열람 기록이 남아요)
+   * 계약 방식 글(이름 · 비율)은 contract-forms.js PLANS 와 같아야 해요 (scripts/vod-test.js 가 맞춰 봐요) */
+  const ES_PLAN = {
+    A: { name: "A · 런칭 패키지 110만원", ratio: "강사 5 : 회사 5", ins: 50, ad: 50, sub: "110만원(부가세 포함 · 처음 1회) — 촬영 · 편집 · 초기 광고 30만원 · 브랜딩 · 런칭 기획 · 플랫폼 0원", memo: "A 방식 · 런칭 패키지 110만원 · 강사 5 : 두고 5 (전자 계약)" },
+    B: { name: "B · 0원 시작", ratio: "강사 3 : 회사 7", ins: 30, ad: 50, sub: "시작 비용 0원 · 플랫폼 제공 · 초기 광고 30만원 지원 없음 (광고는 협의 후)", memo: "B 방식 · 0원 시작 · 강사 3 : 두고 7 (전자 계약)" }
+  };
+  /** 서명할 계약 요청이 있나 — 마스터가 보낸 요청(req)과 서명한 요청(signedReq · 서버만 써요)이 다르면 (서버 api/_lib/esign.js pending 과 같은 규칙) */
+  function esignPending(e) { return !!(e && ES_PLAN[e.plan] && Number(e.req) > 0 && Number(e.req) !== Number(e.signedReq)); }
+  /** 이 강사 전자 계약: k = none(안 보냄) · wait(서명 기다림) · done(서명 완료) · old = 예전에 서명한 계약서가 있는데 새 요청을 기다리는 중 */
+  function esignState(iid) {
+    const i = DB.instructor(iid), e = i && i.esign;
+    if (!e || !ES_PLAN[e.plan]) return { k: "none", P: null, e: null, old: false };
+    const w = esignPending(e);
+    return { k: w ? "wait" : "done", P: ES_PLAN[e.plan], e, old: !!(w && e.no) };
+  }
+  const esBy = () => (S && S.staffId ? (staffOf(S.staffId) || {}).name || "운영자" : "마스터");
+  const esStamp = (ms) => { const d = new Date(Number(ms) || 0); return fmtFull(DB.date.toStr(d)) + " " + String(d.getHours()).padStart(2, "0") + ":" + String(d.getMinutes()).padStart(2, "0"); };
+  /** 계약 방식 고르기 (VOD 강사 등록 · 전자 계약 보내기 창) — noNone: ‘전자 계약 안 함’ 없이 */
+  const esPlanCards = (sel, noNone) => '<div class="a-radio-cards es-plans">' + ["A", "B"].map((k) => { const P = ES_PLAN[k]; return '<label class="es-plan es-plan-' + k.toLowerCase() + '"><input type="radio" name="plan" value="' + k + '"' + (sel === k ? " checked" : "") + "><span><b>" + esc(P.name) + " <em>" + esc(P.ratio) + "</em></b><small>" + esc(P.sub) + "</small></span></label>"; }).join("") +
+    (noNone ? "" : '<label class="es-plan es-plan-none"><input type="radio" name="plan" value="none"' + (sel === "none" ? " checked" : "") + "><span><b>전자 계약 안 함</b><small>종이 계약 · 시험 계정 — 나중에 입점 카드의 ‘전자 계약 보내기’로 보낼 수 있어요</small></span></label>") + "</div>";
+  /** 계약 방식 → 정산 비율: VOD 강의 · 1:1 코칭권 · TEA TIME = 계약 비율 · 추가 광고비 강사 몫 50% — 전자책 · 종이책 · LIVE 는 지금 비율 그대로 (예전 확정은 hist 로) */
+  function esignApplyRate(iid, plan) {
+    const P = ES_PLAN[plan], X = VX(), v = VD();
+    if (!P || !X || !X.rateOf) return;
+    const cur = X.rateOf(iid), vals = {};
+    X.RATE_KEYS.forEach((y) => { vals[y[0]] = cur[y[0]]; });
+    vals.vod = vals.coach = vals.tea = vals.addon = P.ins; vals.ad = P.ad;
+    v.insRates = v.insRates || {};
+    const prev = v.insRates[iid] || {}, keep = (e) => { const o = {}; ["vod", "ebook", "book", "live", "coach", "tea", "addon", "ad", "at", "from", "by"].forEach((k) => { if (e[k] != null) o[k] = e[k]; }); return o; };
+    // 예전 비율(옮긴 클래스의 외부 키 비율처럼 확정 시각이 없는 것도)은 기록으로 — 오늘 전에 결제한 주문은 그 비율로 정산해요 (vod.js rateAt)
+    const k0 = keep(prev), hist = (prev.hist || []).concat(Object.keys(k0).length ? [k0] : []).slice(-50);
+    v.insRates[iid] = Object.assign(vals, { memo: P.memo, at: Date.now(), from: Date.now(), by: esBy(), hist, plan });
+  }
+  /** 전자 계약 보내기 (마스터) — 서명한 기록(signedAt · signedReq · no)은 서버만 고쳐요, 여기서는 그대로 둬요 */
+  function esignRequest(iid, plan, course, rate) {
+    const i = DB.instructor(iid);
+    if (!i || !ES_PLAN[plan]) return false;
+    i.esign = Object.assign({}, i.esign && typeof i.esign === "object" ? i.esign : {}, { plan, course: String(course || "").trim().slice(0, 80), req: Date.now(), by: esBy() });
+    if (rate) esignApplyRate(iid, plan);
+    return true;
+  }
+  /** contract-forms.js · esign.js 를 필요할 때 받아요 (처음 화면 스크립트 목록 · areas.js 에는 넣지 않아요) — admin.js 와 같은 곳 · 같은 판(?v=) */
+  let esLoadP = null;
+  function esignLoad() {
+    if (window.ESIGN && window.DG_FORMS && window.DG_FORMS.esignDocs) return Promise.resolve();
+    if (esLoadP) return esLoadP;
+    const me = document.querySelector('script[src*="admin.js"]'), base = (me && me.src) || document.baseURI, q = base.split("#")[0].split("?")[1] || "";
+    const one = (f, ok) => new Promise((res, rej) => {
+      if (ok()) return res();
+      const s = document.createElement("script"), u = new URL(f, base); u.search = q ? "?" + q : "";
+      s.src = u.href; s.onload = () => (ok() ? res() : rej(new Error(f))); s.onerror = () => rej(new Error(f)); document.head.appendChild(s);
+    });
+    esLoadP = one("contract-forms.js", () => !!(window.DG_FORMS && window.DG_FORMS.esignDocs)).then(() => one("esign.js", () => !!window.ESIGN)).catch((e) => { esLoadP = null; throw e; });
+    return esLoadP;
+  }
+  /** 계약서 회사 칸 — 마스터 › 첫 화면 사업자 정보가 있으면 그 값 (서버 esign.js company 와 같은 규칙) */
+  function esCompany() {
+    const s = DB.siteInfo ? DB.siteInfo() : {}, C = window.DG_FORMS.COMPANY;
+    return { 회사: s.company && /두고/.test(s.company) ? String(s.company).replace(/^\(주\)/, "주식회사 ") : C.회사, 대표: s.ceo || C.대표, 사업자번호: s.bizNo || C.사업자번호, 주소: s.address || C.주소 };
+  }
+
+  /* --- 강사 첫 로그인 계약서 창 --- */
+  const esDone = {}; // 이 화면에서 방금 서명한 요청 (서버 값이 새로 들어오기 전까지)
+  let esPad = null;
+  function esignNeedMe() {
+    if (!S || S.role !== "instructor" || S.actingAs || !DB.remote.on) return false;
+    const i = DB.instructor(S.instructorId), e = i && i.esign;
+    return esignPending(e) && !esDone[e.req];
+  }
+  /** 계약서 창이 떠 있고 아직 서명 전이면 다른 창 · 다시 그리기가 닫지 못해요 (closeModal · openModal) */
+  function esignHold() { return !!modalRoot.querySelector(".es-gate") && esignNeedMe(); }
+  /** 다시 그릴 때마다: 서명할 계약서가 있으면 창을 띄우고, 없으면(서명 · 로그아웃) 닫아요 */
+  function esignGate() {
+    if (!esignNeedMe()) { if (modalRoot.querySelector(".es-gate")) { if (esPad) { esPad.destroy(); esPad = null; } modalRoot.innerHTML = ""; } return; }
+    if (modalRoot.querySelector(".es-gate")) return;
+    esignLoad().then(() => { if (esignNeedMe() && !modalRoot.querySelector(".es-gate")) esignGateOpen(); }, () => toast("계약서를 불러오지 못했어요. 새로 고침해 주세요.", "warn"));
+  }
+  const ES_PH = { name: "(이름)", phone: "(휴대폰 번호)", rrn: "(주민등록번호)", addr: "(주소)" };
+  function esignGateOpen() {
+    const ins = DB.instructor(S.instructorId), e = ins.esign, G = window.DG_FORMS, X = window.ESIGN, P = ES_PLAN[e.plan];
+    const d = ui.esDraft && Number(ui.esDraft.req) === Number(e.req) ? ui.esDraft : (ui.esDraft = { req: e.req });
+    const day = X.koDate(todayStr()), course = e.course || (ins.displayName || ins.name) + " 강의";
+    const docs = G.esignDocs(e.plan, Object.assign(esCompany(), { 강사명: ins.displayName || ins.name, 강사성명: "\u0001name\u0001", 강의: course, 연락처: "\u0001phone\u0001", 강사주소: "\u0001addr\u0001", 주민번호: "\u0001rrn\u0001", 시작일: day, 종료일: "대상 강의 판매를 끝내는 날" }));
+    const mark = (h) => h.replace(/\u0001(name|phone|rrn|addr)\u0001/g, (m0, k) => '<span class="es-f" data-es-f="' + k + '">' + ES_PH[k] + "</span>");
+    if (esPad) { esPad.destroy(); esPad = null; }
+    modalRoot.innerHTML = '<div class="a-modal-backdrop es-gate-bg"><div class="a-modal lg es-gate" role="dialog" aria-modal="true" aria-labelledby="es-title">' +
+      '<div class="a-modal-head"><h3 id="es-title">두고클래스 강의 계약서 · 전자 서명</h3></div>' +
+      '<div class="a-modal-body">' +
+        '<div class="es-hello">' + icon("file", "sm") + "<div><b>" + esc(ins.displayName || ins.name) + " 강사님, 두고클래스 입점을 환영해요!</b><p>강사센터를 쓰기 전에 아래 계약서 2가지를 읽고, 계약하는 분 정보를 적은 뒤 서명해 주세요. 서명하면 바로 강사센터가 열려요.</p></div></div>" +
+        '<dl class="es-sum"><div><dt>계약 방식</dt><dd><b>' + esc(P.name) + "</b> · " + esc(P.ratio) + "</dd></div><div><dt>대상 강의</dt><dd>" + esc(course) + "</dd></div><div><dt>계약일</dt><dd>" + esc(day) + ' <small>(오늘 · 자동 기입)</small></dd></div></dl>' +
+        '<div class="es-docs">' + docs.map((dc, i) => '<section class="es-docbox"><h4 class="es-docbox-h"><span>' + (i + 1) + "</span>" + esc(dc.title) + '</h4><div class="es-docbox-in" tabindex="0" role="document" aria-label="' + esc(dc.title) + '">' + X.docHtml(dc, { mark, date: day }) + "</div></section>").join("") + "</div>" +
+        '<form id="es-form" class="a-form es-form" data-req="' + esc(String(e.req)) + '" novalidate autocomplete="off">' +
+          '<h4 class="es-form-h">' + icon("pen", "sm") + "계약하는 분 정보</h4>" +
+          '<div class="a-form-row"><div class="a-field"><label for="es-name">이름 <small>(실명)</small></label><input class="a-input" id="es-name" name="name" maxlength="40" autocomplete="name" value="' + esc(d.name || "") + '"></div>' +
+          '<div class="a-field"><label for="es-phone">휴대폰 번호</label><input class="a-input" id="es-phone" name="phone" type="tel" inputmode="numeric" maxlength="13" autocomplete="tel" placeholder="010-0000-0000" value="' + esc(d.phone || "") + '"></div></div>' +
+          '<div class="a-field"><label for="es-rrn1">주민등록번호</label><div class="es-rrn"><input class="a-input" id="es-rrn1" name="rrn1" inputmode="numeric" maxlength="6" placeholder="앞 6자리" autocomplete="off" value="' + esc(d.rrn1 || "") + '"><span aria-hidden="true">-</span><input class="a-input" id="es-rrn2" name="rrn2" type="password" inputmode="numeric" maxlength="7" placeholder="뒤 7자리" autocomplete="off" aria-label="주민등록번호 뒤 7자리"></div>' +
+            '<small class="a-muted es-note">' + icon("lock", "xs") + "정산할 때 원천징수(3.3%) 신고에만 써요. 암호화해서 보관하고, 계약서 · 화면에는 뒷자리를 가려서 보여요.</small></div>" +
+          '<div class="a-field"><label for="es-addr">주소</label><input class="a-input" id="es-addr" name="addr" maxlength="200" autocomplete="street-address" placeholder="도로명 주소 + 상세 주소" value="' + esc(d.addr || "") + '"></div>' +
+          '<div class="a-field"><span class="a-label">계약일</span><p class="es-date">' + esc(day) + ' <small class="a-muted">서명하는 날로 자동 기입돼요</small></p></div>' +
+          '<div class="a-field"><span class="a-label" id="es-sig-l">서명 <small>(손가락이나 마우스로 이름을 써 주세요)</small></span><div class="es-sigbox"><canvas id="es-sig" role="img" aria-labelledby="es-sig-l"></canvas><span class="es-sig-ph" aria-hidden="true">여기에 서명해 주세요</span>' + btn(icon("refresh", "sm") + "지우기", "es-sig-clear", "a-btn-ghost a-btn-sm es-sig-clear") + "</div></div>" +
+          '<label class="a-check es-agree"><input type="checkbox" name="agree" id="es-agree"><span>나는 위 계약서(두고클래스 강의 계약서 · 개인정보 처리업무 위탁 계약서) 내용을 모두 읽고 동의합니다.</span></label>' +
+          '<p class="a-error" id="es-error" role="alert"></p>' +
+        "</form>" +
+      "</div>" +
+      '<div class="a-modal-actions">' + btn(icon("logout", "sm") + "로그아웃", "logout", "a-btn-ghost") + '<span class="a-spacer"></span><button class="a-btn a-btn-primary" type="submit" form="es-form" id="es-submit">' + icon("pen", "sm") + "서명하고 계약 완료</button></div></div></div>";
+    esPad = X.pad(document.getElementById("es-sig"), () => { if (ui.esDraft && esPad && !esPad.empty()) ui.esDraft.sig = esPad.png(); });
+    if (d.sig) esPad.restore(d.sig);
+    esLive(document.getElementById("es-form"));
+  }
+  /** 계약서 미리보기의 입력 칸 자리(이름 · 휴대폰 · 주민등록번호 · 주소)를 적는 대로 바꿔요 — 주민등록번호는 가린 모양으로만 */
+  function esLive(f) {
+    if (!f) return;
+    const v = (k) => { const el = f.elements.namedItem(k); return String((el && el.value) || "").trim(); }, r1 = v("rrn1").replace(/\D/g, ""), g = v("rrn2").replace(/\D/g, "").slice(0, 1);
+    const val = { name: v("name"), phone: v("phone"), addr: v("addr"), rrn: r1 ? r1 + "-" + (g || "_") + "******" : "" };
+    modalRoot.querySelectorAll(".es-f").forEach((s) => { const k = s.dataset.esF; s.textContent = val[k] || ES_PH[k]; s.classList.toggle("on", !!val[k]); });
+  }
+  async function esignSubmit(f) {
+    const err = document.getElementById("es-error"), sb = document.getElementById("es-submit"), X = window.ESIGN;
+    const ins = S && DB.instructor(S.instructorId), e = ins && ins.esign;
+    if (!e || !X) return;
+    const el = (k) => f.elements.namedItem(k), F = { name: el("name"), phone: el("phone"), rrn1: el("rrn1"), rrn2: el("rrn2"), addr: el("addr"), agree: el("agree") };
+    const name = F.name.value.trim().replace(/\s+/g, " "), phone = F.phone.value.replace(/\D/g, ""), rrn = (F.rrn1.value + F.rrn2.value).replace(/\D/g, ""), addr = F.addr.value.trim().replace(/\s+/g, " ");
+    const bad = (m, el) => { err.textContent = m; if (el && el.focus) el.focus(); };
+    if (name.length < 2) return bad("이름(실명)을 적어 주세요.", F.name);
+    if (!X.phoneOk(phone)) return bad("휴대폰 번호를 확인해 주세요. (예: 010-1234-5678)", F.phone);
+    if (!X.rrnOk(rrn)) return bad("주민등록번호 13자리를 확인해 주세요.", /^\d{6}$/.test(F.rrn1.value) ? F.rrn2 : F.rrn1);
+    if (addr.length < 5) return bad("주소를 적어 주세요.", F.addr);
+    if (!esPad || esPad.empty()) return bad("서명 칸에 서명해 주세요.");
+    if (!F.agree.checked) return bad("계약서 내용을 읽고 ‘동의합니다’에 체크해 주세요.", F.agree);
+    err.textContent = ""; sb.disabled = true;
+    const sbh = sb.innerHTML; sb.innerHTML = icon("refresh", "sm") + "계약서 보관하는 중…";
+    let j = null;
+    try { j = await DB.remote.call("auth", { action: "esign", op: "sign", req: e.req, name, phone, rrn, addr, sig: esPad.png(), agree: true }); }
+    catch (x) { j = { error: "net", message: x && x.readonly ? "지금 서버 점검 중이에요. 잠시 뒤 다시 해 주세요." : "인터넷 연결을 확인하고 다시 해 주세요." }; }
+    if (sb.isConnected) { sb.disabled = false; sb.innerHTML = sbh; }
+    if (!j || !j.ok) {
+      if (j && j.error === "done") { esDone[e.req] = true; esignFinish(null); return; }
+      if (j && j.error === "changed") DB.remote.refresh().then(() => { if (esPad) { esPad.destroy(); esPad = null; } modalRoot.innerHTML = ""; esignGate(); }, () => {});
+      return bad((j && j.message) || "서명을 보관하지 못했어요. 다시 해 주세요.");
+    }
+    F.rrn2.value = "";
+    esDone[e.req] = true; ui.esDraft = null;
+    esignFinish(j);
+  }
+  /** 서명을 마치면: 계약서 창 → ‘계약이 끝났어요’ (PDF 받기) · 서버 값 다시 받기 (계약 · 서류 칸이 채워져 있어요) */
+  function esignFinish(j) {
+    if (esPad) { esPad.destroy(); esPad = null; }
+    const rec = j && j.rec, iid = S && S.instructorId;
+    if (rec && iid) esCache[iid] = [rec].concat((esCache[iid] || []).filter((x) => x.no !== rec.no));
+    openModal("계약이 끝났어요", '<div class="a-trk-lead ok">' + icon("check", "sm") + "<div><b>두고클래스 강의 계약을 마쳤어요</b><p>" + (rec ? "문서 번호 <b>" + esc(rec.no) + "</b> · " : "") + "서명한 계약서는 두고클래스가 안전하게 보관해요. 강사센터 ‘계약 · 서류’에서 언제든 다시 보고 PDF로 받을 수 있어요.</p></div></div>",
+      '<span class="a-spacer"></span>' + (rec ? btn(icon("download", "sm") + "계약서 PDF 받기", "es-pdf", "a-btn-outline", ' data-id="' + esc(iid) + '" data-no="' + esc(rec.no) + '"') : "") + btn("강사센터 시작하기", "modal-close", "a-btn-primary"), "md");
+    if (DB.remote.on) DB.remote.refresh().catch(() => {});
+  }
+
+  /* --- 계약서류 (보기 · PDF) — 마스터 · 계약/입점 메뉴가 열린 운영자 · 강사 본인 --- */
+  const esCache = {}; // iid → 서버에서 받은 계약서 목록 (주민등록번호는 가린 것만)
+  async function esignDocsOpen(iid) {
+    const ins = DB.instructor(iid); if (!ins) return;
+    openModal("계약서류 · " + (ins.displayName || ins.name), '<div class="es-list" id="es-list"><p class="a-muted es-loading">' + icon("refresh", "xs") + "계약서를 불러오는 중…</p></div>", btn("닫기", "modal-close"), "md");
+    let j = null;
+    try { await esignLoad(); j = await DB.remote.call("auth", { action: "esign", op: "get", iid }); } catch (x) { j = null; }
+    const box = document.getElementById("es-list"); if (!box) return;
+    if (!j || !j.ok) { box.innerHTML = emptyBox("alert", j && j.error === "forbidden" ? "계약서를 볼 권한이 없어요." : "계약서를 불러오지 못했어요. 잠시 뒤 다시 해 주세요."); return; }
+    esCache[iid] = j.list || [];
+    box.innerHTML = esListHtml(iid, j.req, esCache[iid]);
+  }
+  function esListHtml(iid, req, list) {
+    const top = !!(S && S.role === "master" && !S.staffId && !S.actingAs), X = window.ESIGN, at = (r) => ' data-id="' + esc(iid) + '" data-no="' + esc(r.no) + '"';
+    const wait = esignPending(req) ? '<p class="es-wait">' + icon("clock", "xs") + "<span><b>서명 기다리는 중</b> · " + esc(ES_PLAN[req.plan].name) + " · " + esStamp(req.req) + " 보냄 — 강사님이 강사센터에 들어오면 계약서 창이 떠요.</span></p>" : "";
+    if (!list.length) return wait + emptyBox("file", "아직 서명한 전자 계약서가 없어요.");
+    return wait + list.map((r) => '<article class="es-rec"><div class="es-rec-h"><span class="es-rec-ic">' + icon("shieldCheck", "sm") + "</span><div><b>" + esc((r.docs || []).map((d) => d.title).join(" · ")) + "</b><small>" + esc(r.no) + " · " + esc(X.koDate(r.date)) + " 서명 · " + esc(r.planName || r.plan) + "</small></div></div>" +
+      '<dl class="a-inq-info es-rec-dl"><div><dt>서명한 분</dt><dd>' + esc(r.signer.name) + "</dd></div><div><dt>휴대폰</dt><dd>" + esc(r.signer.phone) + '</dd></div><div><dt>주민등록번호</dt><dd><span class="es-rrn-v" data-no="' + esc(r.no) + '">' + esc(r.signer.rrnMask) + "</span>" + (top ? btn(icon("eye", "xs") + "전체 보기", "es-rrn", "a-btn-text a-btn-sm es-rrn-btn", at(r)) : "") + "</dd></div>" +
+        "<div><dt>주소</dt><dd>" + esc(r.signer.addr) + "</dd></div><div><dt>대상 강의</dt><dd>" + esc(r.course) + "</dd></div><div><dt>서명한 시각</dt><dd>" + esc(X.kstStamp(r.signedAt)) + "</dd></div></dl>" +
+      '<div class="a-row-actions">' + btn(icon("download", "sm") + "PDF 내려받기", "es-pdf", "a-btn-primary a-btn-sm", at(r)) + btn(icon("eye", "sm") + "계약서 보기", "es-view", "a-btn-outline a-btn-sm", at(r)) + "</div></article>").join("");
+  }
+  function esignView(iid, no) {
+    const r = (esCache[iid] || []).find((x) => x.no === no), X = window.ESIGN; if (!r || !X) return;
+    const at = ' data-id="' + esc(iid) + '" data-no="' + esc(no) + '"';
+    openModal(((r.docs || [])[0] || {}).title + " · " + r.no, '<div class="es-view">' + (r.docs || []).map((d) => X.docHtml(d, { sig: r.sig, date: X.koDate(r.date) })).join('<hr class="es-hr">') + "</div>",
+      btn("목록", "es-docs", "a-btn-ghost", ' data-id="' + esc(iid) + '"') + '<span class="a-spacer"></span>' + btn(icon("download", "sm") + "PDF 내려받기", "es-pdf", "a-btn-primary", at), "lg");
+  }
+  async function esignPdf(iid, no, a) {
+    const r = (esCache[iid] || []).find((x) => x.no === no); if (!r) return;
+    const h = a ? a.innerHTML : "";
+    if (a) { a.disabled = true; a.innerHTML = icon("refresh", "sm") + "PDF 만드는 중…"; }
+    try { await esignLoad(); const blob = await window.ESIGN.pdf(r); await window.ESIGN.save(blob, ((r.docs || [])[0] || {}).title + " - " + insName(iid) + " - " + r.no + ".pdf"); toast("계약서 PDF를 내려받았어요."); }
+    catch (x) { toast("PDF를 만들지 못했어요. 다시 해 주세요.", "warn"); }
+    finally { if (a && a.isConnected) { a.disabled = false; a.innerHTML = h; } }
+  }
+  /** 원천징수 신고용 주민등록번호 전체 (최고 관리자만 · 서버가 열람 기록을 남겨요) — 30초 뒤 다시 가려요 */
+  async function esignRrn(iid, no, a) {
+    if (!(S && S.role === "master" && !S.staffId)) return;
+    a.disabled = true;
+    const j = await DB.remote.call("auth", { action: "esign", op: "rrn", iid, no }).catch(() => null);
+    if (a.isConnected) a.disabled = false;
+    if (!j || !j.ok) { toast((j && j.message) || "주민등록번호를 열지 못했어요.", "warn"); return; }
+    const sel = '.es-rrn-v[data-no="' + no + '"]', v = document.querySelector(sel);
+    if (v) { v.textContent = j.rrn; v.classList.add("on"); }
+    a.remove();
+    setTimeout(() => { const w = document.querySelector(sel), r = (esCache[iid] || []).find((x) => x.no === no); if (w) { w.textContent = r ? r.signer.rrnMask : ""; w.classList.remove("on"); } }, 30000);
+  }
+  /** 전자 계약 보내기 · 방식 바꾸기 (마스터) */
+  function esignReqForm(iid) {
+    const ins = DB.instructor(iid); if (!ins) return;
+    const st = esignState(iid), e = st.e || {}, b = ((DB.content(iid) || {}).brand) || {};
+    openModal((st.k === "none" ? "전자 계약 보내기" : st.k === "wait" ? "전자 계약 방식 바꾸기" : "전자 계약 다시 보내기") + " · " + (ins.displayName || ins.name),
+      '<form id="esr-form" class="a-form" data-id="' + esc(iid) + '" novalidate>' +
+        '<p class="a-hint">' + icon("file", "xs") + "<span>강사님과 정한 계약 방식을 골라 주세요. 보내면 강사님이 강사센터에 들어올 때 <b>두고클래스 강의 계약서 · 개인정보 처리업무 위탁 계약서</b> 창이 뜨고, 이름 · 휴대폰 · 주민등록번호 · 주소를 적고 서명하면 계약이 끝나요.</span></p>" +
+        (st.k === "done" ? '<p class="es-wait">' + icon("alert", "xs") + "<span>이미 서명한 계약서(" + esc(e.no || "") + ")가 있어요. 다시 보내면 강사님이 새 계약서에 한 번 더 서명해요 (예전 계약서는 그대로 보관). 새 강의를 계약할 때 쓰세요.</span></p>" : "") +
+        '<div class="a-field"><span class="a-label">계약 방식</span>' + esPlanCards(st.k === "wait" ? e.plan : "", true) + "</div>" +
+        '<div class="a-field"><label for="esr-course">대상 강의 <small>(계약서 제2조에 들어가요)</small></label><input class="a-input" id="esr-course" name="course" maxlength="80" value="' + esc(e.course || b.courseTitle || "") + '"></div>' +
+        '<label class="a-check"><input type="checkbox" name="rate"' + (st.k === "done" ? "" : " checked") + '><span>정산 비율도 이 방식으로 바꾸기 <small class="a-muted">(VOD 강의 · 1:1 코칭권 · TEA TIME · 추가 광고비 강사 몫 50%)</small></span></label>' +
+        '<p class="a-error" id="esr-error"></p></form>',
+      btn("취소", "modal-close") + '<button class="a-btn a-btn-primary" type="submit" form="esr-form">' + icon("send", "sm") + "보내기</button>", "md");
+  }
+  /** 입점 카드 ‘계약서류’ 칸 (연락처 오른쪽 · 예전 화면 · React 같이 씀) — 이 지원서로 만든 VOD 강사 계정의 전자 계약 */
+  function inqDocsHtml(x) {
+    const acc = x && !x.addTo ? inqAcc(x) : null;
+    if (!acc || !DB.tracksOf(acc).vod) return "";
+    const st = esignState(acc.id), id = ' data-id="' + esc(acc.id) + '"', e = st.e || {};
+    const body = st.k === "done"
+      ? '<p class="es-box-s ok">' + icon("shieldCheck", "xs") + "<span><b>전자 계약 완료</b><small>" + esc(st.P.name) + " · " + esc(st.P.ratio) + "</small><small>" + (e.signedAt ? esStamp(e.signedAt) + " 서명" : "") + "</small>" + (e.no ? '<small class="es-no">' + esc(e.no) + "</small>" : "") + "</span></p>" + '<div class="es-box-a">' + btn(icon("file", "sm") + "계약서류", "es-docs", "a-btn-primary a-btn-sm", id) + "</div>"
+      : st.k === "wait"
+        ? '<p class="es-box-s wait">' + icon("clock", "xs") + "<span><b>서명 기다리는 중</b><small>" + esc(st.P.name) + " · " + esc(st.P.ratio) + "</small><small>강사님이 강사센터에 들어오면 계약서 창이 떠요</small></span></p>" + '<div class="es-box-a">' + (st.old ? btn(icon("file", "sm") + "계약서류", "es-docs", "a-btn-outline a-btn-sm", id) : "") + btn(icon("pen", "sm") + "방식 바꾸기", "es-req", "a-btn-ghost a-btn-sm", id) + "</div>"
+        : '<p class="es-box-s none">' + icon("file", "xs") + "<span><b>전자 계약 전</b><small>강사님과 정한 방식(A 5 : 5 · B 3 : 7)으로 계약서를 보내 주세요</small></span></p>" + '<div class="es-box-a">' + btn(icon("send", "sm") + "전자 계약 보내기", "es-req", "a-btn-primary a-btn-sm", id) + "</div>";
+    return '<div class="es-box"><b class="es-box-h">' + icon("file", "xs") + "계약서류</b>" + body + "</div>";
+  }
+  /** 강사 계약 · 서류 표의 ‘계약서류’ 버튼 (서명한 계약서가 있을 때) */
+  const ctEsBtn = (iid) => { const st = esignState(iid); return st.e && st.e.no ? btn(icon("file", "sm") + "계약서류", "es-docs", "a-btn-outline a-btn-sm", ' data-id="' + esc(iid) + '"') : ""; };
+  /** 강사센터 계약 · 서류: 전자 계약 칸 (서명 완료 · 기다리는 중) */
+  function esInsCardHtml(iid) {
+    const st = esignState(iid), e = st.e;
+    if (!e) return "";
+    return '<section class="a-card es-ins"><div class="a-card-head"><h2>전자 계약</h2>' + (st.k === "done" ? pill("서명 완료", "ok") : pill("서명 기다리는 중", "warn")) + "</div>" +
+      '<dl class="vda-mem-dl"><div><dt>계약 방식</dt><dd>' + esc(st.P.name) + " · " + esc(st.P.ratio) + "</dd></div><div><dt>대상 강의</dt><dd>" + esc(e.course || "-") + "</dd></div>" +
+        (e.no ? "<div><dt>서명한 계약서</dt><dd>" + esc(e.no) + (e.signedAt ? " · " + esStamp(e.signedAt) : "") + "</dd></div>" : "") + "</dl>" +
+      (e.no ? '<div class="a-row-actions">' + btn(icon("file", "sm") + "계약서류 · PDF", "es-docs", "a-btn-primary a-btn-sm", ' data-id="' + esc(iid) + '"') + "</div>" : "") + "</section>";
+  }
+  /** 강사센터 서류 줄 오른쪽: 전자 서명한 서류는 ‘계약서류’ 버튼 · 아니면 올리기 */
+  const ctInsDocTail = (k, f) => (f && f.esign ? btn(icon("file", "sm") + "계약서류", "es-docs", "a-btn-ghost a-btn-sm", ' data-id="' + esc(IID()) + '"')
+    : '<label class="a-btn a-btn-ghost a-btn-sm">' + icon("upload", "sm") + (f ? "다시 올리기" : "올리기") + '<input type="file" class="sr-only" accept="application/pdf,image/*" data-ct-up="' + k + '"></label>');
+  /** 계약 기간 글 — 전자 계약(두고클래스 강의 계약서)은 끝나는 날이 없어요 (판매를 끝낼 때까지) */
+  const ctPeriod = (c) => fmtFull(c.start) + " ~ " + (c.end ? fmtFull(c.end) : "판매 종료까지");
+  document.addEventListener("submit", (ev) => {
+    if (!isActive()) return;
+    const f = ev.target;
+    if (f.id === "es-form") { ev.preventDefault(); esignSubmit(f); return; }
+    if (f.id !== "esr-form") return;
+    ev.preventDefault();
+    const err = document.getElementById("esr-error"), iid = f.dataset.id, plan = (f.querySelector("input[name=plan]:checked") || {}).value, course = f.elements.namedItem("course").value.trim();
+    if (!ES_PLAN[plan]) { err.textContent = "계약 방식(A · B)을 골라 주세요."; return; }
+    if (!course) { err.textContent = "대상 강의 이름을 적어 주세요."; return; }
+    if (!esignRequest(iid, plan, course, f.elements.namedItem("rate").checked)) { err.textContent = "강사 계정을 찾지 못했어요."; return; }
+    commit(insName(iid) + " 강사님께 전자 계약(" + ES_PLAN[plan].name + ")을 보냈어요.");
+  });
+  document.addEventListener("click", (ev) => {
+    if (!isActive()) return;
+    const a = ev.target.closest && ev.target.closest("[data-action]");
+    if (!a || a.disabled) return;
+    const d = a.dataset;
+    switch (d.action) {
+      case "es-sig-clear": if (esPad) { esPad.clear(); if (ui.esDraft) delete ui.esDraft.sig; } break;
+      case "es-docs": esignDocsOpen(d.id); break;
+      case "es-view": esignView(d.id, d.no); break;
+      case "es-pdf": esignPdf(d.id, d.no, a); break;
+      case "es-rrn": esignRrn(d.id, d.no, a); break;
+      case "es-req": esignReqForm(d.id); break;
+    }
+  });
+  document.addEventListener("input", (ev) => {
+    const t = ev.target;
+    if (!isActive() || !t.form || t.form.id !== "es-form") return;
+    { const er = document.getElementById("es-error"); if (er && er.textContent) er.textContent = ""; } // 고치기 시작하면 지난 안내는 지워요
+    if (t.name === "phone") { const dd = t.value.replace(/\D/g, "").slice(0, 11), fm = window.ESIGN ? window.ESIGN.fmtPhone(dd) : dd; if (fm !== t.value) t.value = fm; }
+    if (t.name === "rrn1" || t.name === "rrn2") { const dd = t.value.replace(/\D/g, ""); if (dd !== t.value) t.value = dd; if (t.name === "rrn1" && dd.length === 6 && ev.inputType && ev.inputType.indexOf("insert") === 0) t.form.elements.namedItem("rrn2").focus(); }
+    const dr = ui.esDraft || (ui.esDraft = { req: t.form.dataset.req });
+    if (t.name === "name" || t.name === "phone" || t.name === "addr" || t.name === "rrn1") dr[t.name] = t.value; // 주민등록번호 뒷자리는 남기지 않아요
+    esLive(t.form);
+  });
 
   /* ---------- 5) 운영자 계정 · 활동 기록 ---------- */
   function pageMasterStaff() {
@@ -8958,6 +9273,7 @@
     if (master) { staffStrip(main); notifyBills(); notifyPartnerMsgs(); }
     vdurFill(master);
     document.title = pageTitle("center", master);
+    esignGate(); // 서명할 전자 계약이 있는 강사면 계약서 창 (React 화면은 Center.jsx 가 같은 함수를)
   }
   /* 영상 길이 자동 채우기 — 고칠 수 있는 강의 중 영상은 있는데 실제 길이(durSec)가 없거나 영상이 바뀐 것은
    * 서버에서 실제 길이를 받아 조용히 저장해요 (분 칸도 맞춰요). 마스터: DOOGO CLASS 모든 클래스 ·
@@ -9640,7 +9956,7 @@
     vodProds, VD_ST, vdMember, VD_OST, vdMask, vdRsTag, vdRbTag, VD_PAY, vdOnline, vdLive, vdYM, vdYMtxt, vdPayDate, vuChip, vdP, SALES_SUB, adTypeName,
     vdKey, vdKeep, vdStmt, vdStState, vdRefundsOf, vdRfAmt, vdRfKind, vdRfSettle, vdRfSum, vdRfCases, vdYMadd, vcMan, vsPayLine, vsPaySchedule, vdProf, vsMarkSeen, vsThisMonth, vsPayCard, vsRateCard, vdChTags, vdAdCell, vdNextTxt, teaItem, annSeenKey,
     // 마스터: 대시보드 · 강사 플랫폼 · 전체 수강생 (운영자 계정이면 맡지 않은 버튼 · 링크를 빼요 — staffStrip)
-    sumMoney, dgSplitBtn, insName, billKpis, masterLevels, staffStrip, SITE_FIELDS, tagCard, serverBackups, snapshot, insOk, insTheme, cohortStudents, dLeft, SLA, slaRows, hoursTxt, ageH, allRequests, vdRecruitNew, vdAlarmOf, vdShipAll, boClaimOn, vdRefReqs, adTypeShort, HM_CUT, RAIL_MODE, BAN_PC, BAN_M, vdCpStat, vdSrv, rkRange, rkAgg, RK_PER, FIN_KIND, vdKeyName, vdRateIns, vdRoas, roasTxt, vdAdLocked, AD_CH, adChName, vdName, vdStmtKeys, vdKindsOf, vdKindChips, vdTaxCell, vdProfPill, vdRuleTxt, vdRateKeys, vdRateNextTxt, pageSlice, finMemoRun, vdFin, vdNetBetween, ymStart, finShort, vdSold, vdPayKey, vdKeep, vdFee, vdFeeRate, VD_PAY_KEYS, vdKindKey, vdLive, vdRefAmt, vdYM, vdRefWait, VD_BANK_MODES, vdBankMode, vdCash, vdCashTodo, vdCashMemo, vdAcctTxt, RF_KIND, rfKindOf, rfPg, BO_ST, BO_TABS, boIn, boTab, boPickable, boWhen, boPayTxt, boCash, boEsc, vdDue, vdDep, vdGrpAmt, vdBankLoad, vdWhen, vdCare, vdExpired, vdPending, vdRqTxt, adTypeName, vdFunMemo, vuChip, vdRoster, crmF, crmAll, crmList, crmSelIds, crmIn, CRM_CHIPS, crmStage, crmChs, crmAv, crmE, crmVia, crmDate, CRM_SRC, crmSrcK, crmAgo, CH3n, CRM, KK_IC, crmStamp, crmTest, CRM_FIELDS, crmFld, crmOpts, crmRuleTxt, CRM_AUTO, crmReach, CRM_CH, crmCfg, crmSendCfg, crmLive, CRM_LINK, VU_TPL, crmConv, crmChipName, CRM_ORDER, mdSeed, mdList, mdStmt, mdOrders, manTxt, mdYtLink, mdSubsTxt, mdRateWhy, mdSum, mdRs, mdPeriod, mdInPeriod, mdBase, mdOf, mdLinkProducts, MD_PERIODS, mdCreator, mdLinkRow, mdRange, mdRangeOrders, MD_RANGES, mdRangeOf, mdOrderTable, mdStState, billTodo, CAL_TYPES, billEvents, paidIn, BILL_KIND, dayOf, BILL_TABS, planEvs, certData, certNoOf, certNoLegacy, CONTRACTS, DOCS, contractState, docMissing, STAFF, masterNavRaw, masterDcNavRaw, affList, affSum, affMonths, inqAff, affNet, affRate, monthKo, TAX, affTaxKey, AFFN, affNoticeList, inqStatus, vidKind, matChip, vuHist, esc, crmProf, crmPh, crmSrc, customPages, inqIsVod, INQ_TODO, msgUnreadM, inqIsPt, markInqSeen, inqLink, inqFormRows, inqDeckTx, inqLogHtml, INQ_STATUS, TRACK_TAB, refUrl, affInsCell, AFF_ST, affRows, affInqs, inqUpdated, findInq, inqTrack, inqRegHtml, inqAcc, inqTodo, inqThread, maskPhone, maskMail, drawAffQr, affKitT, AFF_FAQ, mdPaidOut, mdOst, mdMonths, lpDraft, FREE_TABS, LP_HINT, vdDraft, vdPrevHtml, vdFunPrev, vdDimgs, DM_OPTS, IMG_SPEC, adKind, adWhere, pageTrack, VOD_ONLY_PAGES, trackLockCard,
+    sumMoney, dgSplitBtn, insName, billKpis, masterLevels, staffStrip, SITE_FIELDS, tagCard, serverBackups, snapshot, insOk, insTheme, cohortStudents, dLeft, SLA, slaRows, hoursTxt, ageH, allRequests, reqWhere, ES_PLAN, esignPending, esignState, esignGate, inqDocsHtml, ctEsBtn, esInsCardHtml, ctInsDocTail, ctPeriod, vdRecruitNew, vdAlarmOf, vdShipAll, boClaimOn, vdRefReqs, adTypeShort, HM_CUT, RAIL_MODE, BAN_PC, BAN_M, vdCpStat, vdSrv, rkRange, rkAgg, RK_PER, FIN_KIND, vdKeyName, vdRateIns, vdRoas, roasTxt, vdAdLocked, AD_CH, adChName, vdName, vdStmtKeys, vdKindsOf, vdKindChips, vdTaxCell, vdProfPill, vdRuleTxt, vdRateKeys, vdRateNextTxt, pageSlice, finMemoRun, vdFin, vdNetBetween, ymStart, finShort, vdSold, vdPayKey, vdKeep, vdFee, vdFeeRate, VD_PAY_KEYS, vdKindKey, vdLive, vdRefAmt, vdYM, vdRefWait, VD_BANK_MODES, vdBankMode, vdCash, vdCashTodo, vdCashMemo, vdAcctTxt, RF_KIND, rfKindOf, rfPg, BO_ST, BO_TABS, boIn, boTab, boPickable, boWhen, boPayTxt, boCash, boEsc, vdDue, vdDep, vdGrpAmt, vdBankLoad, vdWhen, vdCare, vdExpired, vdPending, vdRqTxt, adTypeName, vdFunMemo, vuChip, vdRoster, crmF, crmAll, crmList, crmSelIds, crmIn, CRM_CHIPS, crmStage, crmChs, crmAv, crmE, crmVia, crmDate, CRM_SRC, crmSrcK, crmAgo, CH3n, CRM, KK_IC, crmStamp, crmTest, CRM_FIELDS, crmFld, crmOpts, crmRuleTxt, CRM_AUTO, crmReach, CRM_CH, crmCfg, crmSendCfg, crmLive, CRM_LINK, VU_TPL, crmConv, crmChipName, CRM_ORDER, mdSeed, mdList, mdStmt, mdOrders, manTxt, mdYtLink, mdSubsTxt, mdRateWhy, mdSum, mdRs, mdPeriod, mdInPeriod, mdBase, mdOf, mdLinkProducts, MD_PERIODS, mdCreator, mdLinkRow, mdRange, mdRangeOrders, MD_RANGES, mdRangeOf, mdOrderTable, mdStState, billTodo, CAL_TYPES, billEvents, paidIn, BILL_KIND, dayOf, BILL_TABS, planEvs, certData, certNoOf, certNoLegacy, CONTRACTS, DOCS, contractState, docMissing, STAFF, masterNavRaw, masterDcNavRaw, affList, affSum, affMonths, inqAff, affNet, affRate, monthKo, TAX, affTaxKey, AFFN, affNoticeList, inqStatus, vidKind, matChip, vuHist, esc, crmProf, crmPh, crmSrc, customPages, inqIsVod, INQ_TODO, msgUnreadM, inqIsPt, markInqSeen, inqLink, inqFormRows, inqDeckTx, inqLogHtml, INQ_STATUS, TRACK_TAB, refUrl, affInsCell, AFF_ST, affRows, affInqs, inqUpdated, findInq, inqTrack, inqRegHtml, inqAcc, inqTodo, inqThread, maskPhone, maskMail, drawAffQr, affKitT, AFF_FAQ, mdPaidOut, mdOst, mdMonths, lpDraft, FREE_TABS, LP_HINT, vdDraft, vdPrevHtml, vdFunPrev, vdDimgs, DM_OPTS, IMG_SPEC, adKind, adWhere, pageTrack, VOD_ONLY_PAGES, trackLockCard,
     /** 아직 React 로 옮기지 않은 화면 · 다른 영역 안내 화면의 본문 (예전 HTML — React 틀 안에 그대로) */
     legacyPage: (p) => { const r = p.r; if (p.area === "partner") return (PPAGES[r.parts[1] || ""] || pagePartnerHome)(r); if (p.area === "media") return (MDPAGES[r.parts[1] || ""] || pageMediaHome)(r);
       const fn = p.master ? (MPAGES[r.parts[1] || ""] || pageMasterHome) : p.offTrack ? trackOffPage : (PAGES[p.k0] || pageDashboard);

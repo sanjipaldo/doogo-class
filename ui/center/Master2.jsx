@@ -13,17 +13,17 @@ export function MasterHealth() {
     const avg = st.length ? Math.round(st.reduce((a, r) => a + r.st.pct, 0) / st.length) : 0, done = st.filter((r) => r.st.reqTotal && r.st.reqDone === r.st.reqTotal).length;
     const subs = A.allSubmissions(ins.id, "all"), pend = subs.filter((x) => x.review === "pending").length, reqs = DB.requests(ins.id).filter((x) => !x.q.answer && !DB.isVodStudent(x.s)).length, waiting = DB.studentsOf(ins.id).filter((s) => s.status === "pending").length;
     const flags = [];
-    if (reqs) flags.push(["오류 신고 " + reqs, "bad"]); if (pend >= 10) flags.push(["검수 밀림 " + pend, "warn"]); if (waiting) flags.push(["승인 대기 " + waiting, "warn"]); if (!co) flags.push(["기수 없음", "mute"]);
+    if (reqs) flags.push(["1:1 문의 " + reqs, "bad"]); if (pend >= 10) flags.push(["검수 밀림 " + pend, "warn"]); if (waiting) flags.push(["승인 대기 " + waiting, "warn"]); if (!co) flags.push(["기수 없음", "mute"]);
     return { ins, co, st, avg, done, pend, reqs, last: subs[0] ? subs[0].sub.at : 0, flags };
   });
   const totalReq = rows.reduce((a, r) => a + r.reqs, 0);
   return <>
-    <Head title="플랫폼 현황" sub="강사별로 수강생 진행률, 검수 밀림, 답변 안 된 오류 신고를 한눈에 보고 도움이 필요한 강사를 먼저 챙겨요." />
+    <Head title="플랫폼 현황" sub="강사별로 수강생 진행률, 검수 밀림, 답변 안 된 1:1 문의를 한눈에 보고 도움이 필요한 강사를 먼저 챙겨요." />
     <div className="a-kpis">
       <Kpi label="운영 중 플랫폼" value={rows.filter((r) => r.ins.status === "active").length + "개"} sub={"전체 " + rows.length + "개"} href="#/center/master/instructors" />
       <Kpi label="진행 중 수강생" value={rows.reduce((a, r) => a + r.st.length, 0) + "명"} sub="현재 기수 기준" href="#/center/master/students" />
       <Kpi label="수료 조건 달성" value={rows.reduce((a, r) => a + r.done, 0) + "명"} sub="필수 과제 모두 통과" href="#/center/master/health" />
-      <Kpi label="답변 안 된 오류 신고" value={totalReq + "건"} sub="모든 플랫폼 합계" href="#/center/master/reports" tone={totalReq ? "warn" : ""} />
+      <Kpi label="답변 안 된 1:1 문의" value={totalReq + "건"} sub="모든 강의실 합계" href="#/center/master/reports" tone={totalReq ? "warn" : ""} />
     </div>
     <section className="a-card"><div className="a-card-head"><h2>강사별 현황</h2></div><div className="a-table-wrap"><table className="a-table"><thead><tr><th>강사</th><th>현재 기수</th><th>수강생</th><th>평균 진행률</th><th>수료 가능</th><th>검수 대기</th><th>최근 제출</th><th>살펴볼 점</th><th className="right" /></tr></thead><tbody>
       {rows.map((r) => (
@@ -132,20 +132,22 @@ export function MasterSla({ n }) {
   </>;
 }
 
-/** 오류 신고 모아보기 #/center/master/reports (예전 pageMasterReports · requestCards) — 탭 · 강사 고르기 · 답변(폼 .a-q-form)은 예전 이벤트 */
+/** 강의실 1:1 문의 내역 #/center/master/reports (예전 이름 ‘오류 신고 모아보기’ · 예전 pageMasterReports · requestCards) — 탭 · 강사 고르기 · 답변(폼 .a-q-form)은 예전 이벤트
+ *  제목 아래 강의 제목 · 기수 (A.reqWhere · 2026-12) */
+const ReqWhere = ({ w }) => <span className="a-q-where"><span className="a-q-course" title="강의"><Icon n="book" c="xs" />{w.course}</span><span className="a-q-cohort" title="기수">{w.cohort}</span></span>;
 export function MasterReports({ n }) {
   const A = ADM(), DB = DBX(), ui = A.ui, fs = (t) => DB.date.fmtStamp(t), all = A.allRequests(), list = all.filter((x) => ui.mRepIns === "all" || x.ins.id === ui.mRepIns);
   const shown = list.filter((x) => ui.qFilter === "all" || (ui.qFilter === "open" ? !x.q.answer : !!x.q.answer));
   const tabs = [["open", "답변 대기", list.filter((x) => !x.q.answer).length], ["done", "답변 완료", list.filter((x) => x.q.answer).length], ["all", "전체", list.length]];
   return <>
-    <Head title="오류 신고 모아보기" sub="모든 강사 플랫폼에서 수강생이 남긴 프로그램 오류·불편 신고예요. 플랫폼 문제는 마스터가 직접 답하고 고칠 수 있어요. (강사도 자기 강사센터에서 볼 수 있어요)" />
+    <Head title="강의실 1:1 문의 내역" sub="모든 강사 강의실에서 수강생이 남긴 1:1 문의예요. 어느 강의 · 몇 기 수강생의 문의인지 함께 보여요. 마스터도 직접 답할 수 있어요. (강사도 자기 강사센터에서 볼 수 있어요)" />
     <section className="a-card"><div className="a-toolbar"><div className="a-tabs">{tabs.map((t) => <button key={t[0]} type="button" className={"a-tab" + (ui.qFilter === t[0] ? " on" : "")} data-action="q-tab" data-k={t[0]}>{t[1]} <span className="num">{t[2]}</span></button>)}</div>
       <div className="a-filters"><select key={"r" + ui.mRepIns} className="a-input a-sm" id="m-rep-ins" aria-label="강사" defaultValue={ui.mRepIns}><option value="all">전체 강사</option>{DB.data.instructors.map((x) => <option key={x.id} value={x.id}>{x.displayName}</option>)}</select></div></div>
       {shown.length ? <div className="a-stack">{shown.map((x) => (
-        <article key={x.ins.id + x.q.id} className="a-q"><div className="a-q-head"><span className="a-avatar">{x.s.name.slice(0, 1)}</span><div><b>#{x.no} {x.q.title}</b><small>{x.ins.displayName + " · " + x.s.name + " · " + A.cohortName(x.s.cohortId) + " · " + fs(x.q.at)}</small></div><Pill cls="mute">{x.q.category || "기타"}</Pill>{x.q.answer ? <Pill cls="ok">답변 완료</Pill> : <Pill cls="warn">답변 대기</Pill>}</div>
+        <article key={x.ins.id + x.q.id} className="a-q"><div className="a-q-head"><span className="a-avatar">{x.s.name.slice(0, 1)}</span><div><b>#{x.no} {x.q.title}</b><ReqWhere w={A.reqWhere(x)} /><small>{x.ins.displayName + " · " + x.s.name + " · " + A.cohortName(x.s.cohortId) + " · " + fs(x.q.at)}</small></div><Pill cls="mute">{x.q.category || "기타"}</Pill>{x.q.answer ? <Pill cls="ok">답변 완료</Pill> : <Pill cls="warn">답변 대기</Pill>}</div>
           <p className="a-q-body">{x.q.body}</p>
           {(x.q.images || []).length ? <div className="a-shots a-q-shots">{x.q.images.map((im, i) => <a key={i} className="a-shot" href={im.data} target="_blank" rel="noopener"><img src={im.data} alt={im.name} /></a>)}</div> : null}
           {/* 답변 스레드 · 답글 칸 (2026-11-24) — 예전 admin.js qThreadHtml 그대로 · 다시 그릴 때(n)마다 빈 답글 칸으로 */}<Isl key={x.q.id + ":" + n} html={A.qThreadHtml(x, 3, A.Q_PH)} /></article>
-      ))}</div> : <Empty ic="bug">{ui.qFilter === "open" ? "답변을 기다리는 신고가 없어요." : "신고가 없어요."}</Empty>}</section>
+      ))}</div> : <Empty ic="message">{ui.qFilter === "open" ? "답변을 기다리는 문의가 없어요." : "문의가 없어요."}</Empty>}</section>
   </>;
 }

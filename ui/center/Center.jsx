@@ -57,6 +57,7 @@ export default function Center({ n, h }) {
     if (p.area === "partner") A.notifyPartnerSide();
     if (p.area === "center") { if (p.master) { A.notifyBills(); A.notifyPartnerMsgs(); } A.vdurFill(p.master); }
     document.title = A.pageTitle(p.area, p.master);
+    if (p.area === "center") A.esignGate(); // 서명할 전자 계약이 있는 강사면 첫 로그인 계약서 창 (예전 화면 render() 와 같은 함수 — 강사가 아니면 아무것도 안 해요)
   }, [n, h]); // eslint-disable-line react-hooks/exhaustive-deps
   if (p.login) return <CenterLogin />;
   // 패밀리센터 · 온드미디어 센터: 모르는 메뉴는 예전처럼 홈으로

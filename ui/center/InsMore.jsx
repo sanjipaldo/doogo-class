@@ -9,11 +9,13 @@ export function InsContract() {
   const A = ADM(), iid = A.IID(), c = A.CONTRACTS()[iid], s = A.contractState(c), DOCS = A.DOCS;
   return <>
     <Head title="계약 · 서류" sub="두잉고와 맺은 이용 계약 기간과 제출 서류를 확인해요. 빠진 서류는 여기서 바로 올려 주세요." />
+    {/* 전자 계약 칸 (2026-12): 계약 방식 · 서명한 계약서 · 계약서류 · PDF — 예전 화면과 같은 조각 */}
+    <Isl html={A.esInsCardHtml(iid)} />
     <section className="a-card"><div className="a-card-head"><h2>이용 계약</h2><Pill cls={s[1]}>{s[0]}</Pill></div>
-      {c && c.start ? <dl className="vda-mem-dl"><div><dt>계약 기간</dt><dd>{c.start + " ~ " + c.end}</dd></div><div><dt>이용료</dt><dd>{c.feeNote || "-"}</dd></div><div><dt>담당</dt><dd>{c.contact || "두잉고 운영팀"}</dd></div>{c.memo ? <div><dt>메모</dt><dd>{c.memo}</dd></div> : null}</dl>
+      {c && c.start ? <dl className="vda-mem-dl"><div><dt>계약 기간</dt><dd>{c.start + " ~ " + (c.end || "판매 종료까지")}</dd></div><div><dt>이용료</dt><dd>{c.feeNote || "-"}</dd></div><div><dt>담당</dt><dd>{c.contact || "두잉고 운영팀"}</dd></div>{c.memo ? <div><dt>메모</dt><dd>{c.memo}</dd></div> : null}</dl>
         : <Empty ic="file">아직 계약 정보가 없어요. 두잉고 운영팀이 곧 등록해 드려요.</Empty>}</section>
     <section className="a-card"><div className="a-card-head"><h2>제출 서류</h2><span className="a-muted">{DOCS.length - A.docMissing(c)} / {DOCS.length}</span></div><ul className="vda-help-l">{DOCS.map((x) => { const f = c && c.docs && c.docs[x[0]]; return (
-      <li key={x[0]}>{f ? <Pill cls="ok">제출 완료</Pill> : <Pill cls="warn">미제출</Pill>}<b>{x[1]}</b><small>{f ? (f.name || "") + " · " + (f.at || "") : "PDF · JPG · PNG · 10MB 이하"}</small><label className="a-btn a-btn-ghost a-btn-sm"><Icon n="upload" c="sm" />{f ? "다시 올리기" : "올리기"}<input type="file" className="sr-only" accept="application/pdf,image/*" data-ct-up={x[0]} /></label></li>); })}</ul>
+      <li key={x[0]}>{f ? <Pill cls="ok">{f.esign ? "전자 서명" : "제출 완료"}</Pill> : <Pill cls="warn">미제출</Pill>}<b>{x[1]}</b><small>{f ? (f.name || "") + " · " + (f.at || "") : "PDF · JPG · PNG · 10MB 이하"}</small>{f && f.esign ? <Isl html={A.ctInsDocTail(x[0], f)} /> : <label className="a-btn a-btn-ghost a-btn-sm"><Icon n="upload" c="sm" />{f ? "다시 올리기" : "올리기"}<input type="file" className="sr-only" accept="application/pdf,image/*" data-ct-up={x[0]} /></label>}</li>); })}</ul>
       <p className="a-muted p-small"><Icon n="lock" c="xs" /> 올린 서류는 두잉고 운영팀(마스터)만 볼 수 있어요. 계약 기간이 끝나기 30일 전에 갱신 안내를 드려요.</p></section>
   </>;
 }

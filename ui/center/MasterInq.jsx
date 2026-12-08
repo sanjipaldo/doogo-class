@@ -9,6 +9,11 @@ import { useEffect } from "react";
 import Icon from "../lib/Icon.jsx";
 import { ADM, DBX, Btn, Head, Empty, Pill, Isl } from "./bits.jsx";
 
+/** 연락처 칸 + 오른쪽 계약서류 칸 (전자 계약 2026-12) — 계약서류 칸이 없으면 연락처 칸만 (예전 화면 .a-inq-top 과 같은 모양) */
+function InqTop({ dz, children }) {
+  return dz ? <div className="a-inq-top">{children}<Isl html={dz} /></div> : children;
+}
+
 export function MasterPartners({ only }) {
   const A = ADM(), DB = DBX(), ui = A.ui, isVod = A.inqIsVod, fk = only ? "vrFilter" : "inqFilter";
   const all = DB.inquiries().filter((x) => !only || isVod(x)), todo = all.filter(A.inqTodo); // 계약 완료인데 아직 계정을 안 만든 새 강사도 처리할 일 (2026-11-06)
@@ -41,10 +46,13 @@ export function MasterPartners({ only }) {
     const ai = x.addTo ? DB.instructor(x.addTo) : null, w = x.want === "vod" ? "vod" : "live", id = { "data-id": x.id };
     return <article className={cls} data-inq={x.id} data-unread={un ? "1" : undefined}>{row}<div className="a-inq-body">
       <Isl html={A.inqTrack(x)} />
+      {/* 계약서류 칸 (전자 계약 · 연락처 오른쪽) — 예전 화면과 같은 조각 (inqDocsHtml) */}
+      <InqTop dz={A.inqDocsHtml(x)}>
       <dl className="a-inq-info"><div><dt>이메일</dt><dd><a href={"mailto:" + (x.email || "")}>{x.email}</a></dd></div><div><dt>연락처</dt><dd><a href={"tel:" + String(x.phone || "").replace(/[^0-9+]/g, "")}>{x.phone}</a></dd></div>
         <div><dt>강의 · 활동하는 곳</dt><dd>{String(x.where || "").replace(/^\[[^\]]*\]\s*/, "") || "-"}</dd></div><div><dt>대표 채널 · 포트폴리오</dt><dd><Isl html={A.inqLink(x.link)} /></dd></div>
         {x.ref || x.byPartner ? <div><dt>추천</dt><dd>{(x.ref ? "추천 코드 " + x.ref : "") + (x.byPartner ? (x.ref ? " · " : "") + "패밀리가 직접 추천" : "")}</dd></div> : null}
         {A.inqDeckTx(x) ? <div><dt>제안서 메일</dt><dd className={x.deckMail.ok ? "a-inq-mail-ok" : "a-inq-mail-no"}>{A.inqDeckTx(x)}</dd></div> : null}</dl>
+      </InqTop>
       <div className="a-inq-block"><b>어떤 강의인가요</b><p>{x.course}</p></div>
       {x.form ? <div className="a-inq-block a-inq-pt"><b><Icon n="handshake" c="xs" />두고 파트너스 지원서</b><dl className="a-inq-info">{A.inqFormRows(x.form).map((rr, i) => <div key={i} className={rr[2] ? "wide" : undefined}><dt>{rr[0]}</dt><dd><Isl html={rr[1]} /></dd></div>)}</dl></div> : null}
       {x.message ? <div className="a-inq-block"><b>남긴 말</b><p>{x.message}</p></div> : null}

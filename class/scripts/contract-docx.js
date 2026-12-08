@@ -58,7 +58,9 @@ function doc(f) {
 }
 (async () => {
   for (const k of Object.keys(FORMS)) {
-    const f = FORMS[k], file = path.join(OUT, f.file);
+    const f = FORMS[k];
+    if (!f.file) continue; // 전자 계약 전용 글(두고클래스 강의 계약서 · vod)은 Word 양식이 없어요
+    const file = path.join(OUT, f.file);
     fs.mkdirSync(path.dirname(file), { recursive: true });
     fs.writeFileSync(file, await Packer.toBuffer(doc(f)));
     console.log("[contract-docx] " + f.file);
