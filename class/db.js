@@ -881,6 +881,7 @@
     R.epoch = j.epoch || R.epoch;
     R.now = j.now;
     if (j.pub) R.pub = j.pub; // 공개 숫자 (회원 수 — api/bootstrap.js pubStats · 2026-11-24)
+    if (j.esignFrom) R.esignFrom = j.esignFrom; // 전자 계약 서명 받기 시작일 (api/_lib/esign.js from · 2026-12)
     R.ver = {}; R.last = {}; R.prog = {}; R.inq = {}; R.bill = {};
     const d = { instructors: [], content: {}, cohorts: [], students: [] };
     (j.docs || []).forEach((x) => { R.ver[x[0]] = x[2]; R.last[x[0]] = JSON.stringify(x[1]); placeIn(d, x[0], x[1]); });
@@ -1266,6 +1267,7 @@
     get on() { return R.on; },
     get me() { return R.me; },
     get pub() { return R.pub || {}; },
+    get esignFrom() { return R.esignFrom || ""; },
     connect, refresh, flush, poll, call,
     login: (payload) => call("auth", payload),
     logout: (which) => flush().catch(() => {}).then(() => call("auth", { action: "logout", which })),

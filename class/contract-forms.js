@@ -250,7 +250,10 @@
   const fill = (text, vals) => String(text || "").replace(/\{\{([^}]+)\}\}/g, (m, k) => (vals && vals[k] ? String(vals[k]) : "__________"));
   // 회사 쪽 기본값 (마스터 › 첫 화면 · 사업자 정보가 있으면 그 값으로 바꿔 채워요)
   const COMPANY = { 회사: "주식회사 두고홀딩스", 대표: "문원오", 사업자번호: "726-87-03167", 주소: "세종특별자치시 갈매로 353 에비뉴힐 5층 5023호" };
-  const api = { FORMS, fill, COMPANY, keys: ["service", "privacy"], PLANS, esignDocs };
+  /* 전자 계약 서명을 받기 시작하는 날 (한국 시간 0시) — 개인정보처리방침 3차 개정 시행일(legal.js R3_FROM)과 같아요 (scripts/vod-test.js 가 맞춰 봐요)
+   * 그 전에 보낸 요청은 이날부터 강사님 화면에 계약서 창이 떠요 · 서버(api/_lib/esign.js)도 그 전 서명은 받지 않아요 (시험은 서버 환경 변수 DC_ESIGN_FROM 으로 바꿔요) */
+  const ESIGN_FROM = "2026-12-15";
+  const api = { FORMS, fill, COMPANY, keys: ["service", "privacy"], PLANS, esignDocs, ESIGN_FROM };
   root.DG_FORMS = api;
   if (typeof module !== "undefined" && module.exports) module.exports = api;
 })(typeof window !== "undefined" ? window : globalThis);

@@ -113,6 +113,9 @@ function sigOk(s) {
 }
 /** 서명할 계약 요청이 있나 — 마스터가 보낸 요청(req)과 서명한 요청(signedReq)이 다르면 (화면 admin.js esignPending 과 같은 규칙) */
 const pending = (e) => !!(e && G.PLANS[e.plan] && Number(e.req) > 0 && Number(e.req) !== Number(e.signedReq));
+/** 서명 받기 시작일 (YYYY-MM-DD · 한국 시간 0시) — contract-forms.js ESIGN_FROM (개인정보처리방침 3차 개정 시행일) · 시험은 DC_ESIGN_FROM 으로
+ *  그 전에는 서명을 받지 않고(409 notyet) · 화면도 계약서 창을 띄우지 않아요 (api/bootstrap.js 가 이 날짜를 화면에 알려 줘요 → admin.js esOpen) */
+function from() { const v = String(process.env.DC_ESIGN_FROM || "").trim(); return /^\d{4}-\d{2}-\d{2}$/.test(v) ? v : G.ESIGN_FROM; }
 const docNo = (ms) => "DCE-" + dayOf(ms).replace(/-/g, "") + "-" + crypto.randomBytes(3).toString("hex").toUpperCase();
 
 /** 서명 받기 */
@@ -127,6 +130,8 @@ async function sign(req, res, ids, b) {
   if (!rq || !G.PLANS[rq.plan]) return send(res, 409, { error: "noreq", message: "받을 계약서가 없어요. 두잉고 운영팀에 문의해 주세요." });
   if (!pending(rq)) return send(res, 409, { error: "done", message: "이미 서명한 계약서예요." });
   if (Number(b.req) !== Number(rq.req)) return send(res, 409, { error: "changed", message: "계약 내용이 바뀌었어요. 화면을 새로 고친 뒤 다시 확인해 주세요." });
+  const f0 = from();
+  if (dayOf(now) < f0) return send(res, 409, { error: "notyet", from: f0, message: "전자 계약 서명은 " + koDate(f0) + "부터 할 수 있어요." });
   const name = str(b.name, 40), phone = String(b.phone || "").replace(/\D/g, ""), rrn = String(b.rrn || "").replace(/\D/g, ""), addr = str(String(b.addr || "").replace(/\s+/g, " "), 200);
   const bad = (m) => store.rlFail(rlKey).then(() => send(res, 400, { error: "invalid", message: m }));
   if (name.length < 2) return bad("이름을 확인해 주세요.");
@@ -205,4 +210,4 @@ async function run(req, res, b) {
   return send(res, 400, { error: "op" });
 }
 
-module.exports = { run, rrnOk, rrnMask, seal, open, keyring, pub, maskIp, pending };
+module.exports = { run, rrnOk, rrnMask, seal, open, keyring, pub, maskIp, pending, from };

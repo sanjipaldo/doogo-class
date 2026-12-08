@@ -2727,7 +2727,7 @@
       "· 열린 메뉴: " + (vodOnly ? "DOOGO CLASS(VOD) — 클래스 · 판매 · 정산 · VOD 수강생 강의실" : liveOnly ? "두잉고(LIVE) — 기수 · 수강생 · 과제" : "두잉고(LIVE) · DOOGO CLASS(VOD)") +
       (vodOnly ? "\n두잉고(LIVE) 탭은 잠겨 있어요. 필요하면 자물쇠를 눌러 입점 신청해 주세요." : liveOnly ? "\nDOOGO CLASS(VOD) 탭은 잠겨 있어요. 필요하면 자물쇠를 눌러 입점 신청해 주세요." : "") +
       // 전자 계약 (2026-12): 서명할 계약서가 있으면 — 첫 로그인 때 계약서 창이 떠요
-      (esignPending(acc.esign) ? "\n· 처음 로그인하면 ‘두고클래스 강의 계약서’ 창이 떠요. 계약서를 읽고 이름 · 휴대폰 번호 · 주민등록번호(원천징수 신고용) · 주소를 적은 뒤 서명해 주세요. (" + ES_PLAN[acc.esign.plan].name + " · " + ES_PLAN[acc.esign.plan].ratio + ")" : "");
+      (esignPending(acc.esign) ? "\n· " + (esOpen() ? "처음 로그인하면" : esFromTxt() + "부터 로그인하면") + " ‘두고클래스 강의 계약서’ 창이 떠요. 계약서를 읽고 이름 · 휴대폰 번호 · 주민등록번호(원천징수 신고용) · 주소를 적은 뒤 서명해 주세요. (" + ES_PLAN[acc.esign.plan].name + " · " + ES_PLAN[acc.esign.plan].ratio + ")" : "");
   }
   /** 계정을 만든 뒤(또는 ‘로그인 안내’) 창: 아이디 · 비밀번호 · 열린 영역 + 강사님께 보낼 안내 복사 */
   function insDoneModal(acc, linked, again) {
@@ -2737,7 +2737,7 @@
         (vodOnly ? "<b>DOOGO CLASS(VOD) 탭</b>이 열리고 두잉고(LIVE) 탭은 자물쇠예요." : o.live && !o.vod ? "<b>두잉고(LIVE) 탭</b>이 열리고 DOOGO CLASS(VOD) 탭은 자물쇠예요." : "두잉고(LIVE) · DOOGO CLASS(VOD) 탭이 모두 열려요.") + (acc.status === "active" ? "" : " 지금은 ‘멈춤’이라 로그인이 막혀 있어요.") + "</p></div></div>" +
       '<dl class="a-inq-info a-inq-acc-dl"><div><dt>아이디 (강사 이름)</dt><dd><b>' + esc(acc.name) + "</b></dd></div><div><dt>비밀번호</dt><dd>전화번호 뒷자리 <b>" + esc(acc.phone4) + "</b></dd></div>" +
         (linked ? "<div><dt>연결한 두고클래스 강의</dt><dd>" + linked + "개 — 강사센터 DOOGO CLASS 탭에 보여요</dd></div>" : "") +
-        (esignPending(acc.esign) ? "<div><dt>전자 계약</dt><dd>" + esc(ES_PLAN[acc.esign.plan].name + " · " + ES_PLAN[acc.esign.plan].ratio) + " — 강사님이 처음 로그인하면 계약서 창이 떠요</dd></div>" : "") + "</dl>" +
+        (esignPending(acc.esign) ? "<div><dt>전자 계약</dt><dd>" + esc(ES_PLAN[acc.esign.plan].name + " · " + ES_PLAN[acc.esign.plan].ratio) + " — " + (esOpen() ? "강사님이 처음 로그인하면" : esFromTxt() + "부터 강사님이 로그인하면") + " 계약서 창이 떠요</dd></div>" : "") + "</dl>" +
       '<div class="a-field"><label for="ins-guide-ta">강사님께 보낼 안내 <small>(카카오톡 · 문자로 보내 주세요)</small></label><textarea class="a-input" id="ins-guide-ta" rows="6" readonly>' + esc(insGuideText(acc)) + "</textarea></div>",
       '<span class="a-spacer"></span>' + btn("닫기", "modal-close") + btn(icon("clipboard", "sm") + "안내 복사", "ins-guide-copy", "a-btn-primary"), "md");
   }
@@ -3644,7 +3644,7 @@
         '<div class="a-field"><label for="vf-display">DOOGO CLASS에 보이는 이름 <small>(활동명)</small></label><input class="a-input" id="vf-display" name="displayName" maxlength="20" value="' + esc(F.nick || pre.name || "") + '" placeholder="예: 시바쌤"><small class="a-muted">강사센터 · VOD 수강생 강의실에 보여요. 두고클래스 강의의 강사 이름은 VOD 클래스 관리에서 따로 정할 수 있어요.</small></div>' +
         '<div class="a-field"><label for="vf-course">대표 클래스 이름 <small>(선택)</small></label><input class="a-input" id="vf-course" name="courseTitle" maxlength="60" value="' + esc(String(F.topic || "").slice(0, 60)) + '" placeholder="예: 광고 없이 월 100 버는 중국 구매대행"></div>' +
         // 전자 계약 (2026-12): 강사님과 정한 계약 방식 — 강사님이 처음 로그인하면 이 방식의 계약서 창이 떠요 (4-1)
-        '<div class="a-field"><span class="a-label">전자 계약 방식 <small>(강사님과 정한 방식 · 첫 로그인 때 계약서 창이 떠요)</small></span>' + esPlanCards(pre.plan || "") + "</div>" +
+        '<div class="a-field"><span class="a-label">전자 계약 방식 <small>(강사님과 정한 방식 · ' + (esOpen() ? "첫 로그인 때" : esFromTxt() + "부터 로그인하면") + ' 계약서 창이 떠요)</small></span>' + esPlanCards(pre.plan || "") + "</div>" +
         '<div class="a-form-row"><div class="a-field"><label for="vf-cphone">연락처</label><input class="a-input" id="vf-cphone" name="cphone" type="tel" maxlength="20" value="' + esc(pre.phone || "") + '" placeholder="010-0000-0000"></div>' +
         '<div class="a-field"><label for="vf-email">이메일 <small>(정산 · 안내 받을 곳)</small></label><input class="a-input" id="vf-email" name="email" type="email" maxlength="100" value="' + esc(pre.email || "") + '"></div></div>' +
         // 스토어에 두잉고 계정 없이 먼저 올린 이 강사님 클래스(예: ‘시바쌤’)가 있으면 같이 옮겨요 — 지원서 이름 · 활동명과 같으면 미리 체크
@@ -7822,6 +7822,13 @@
   };
   /** 서명할 계약 요청이 있나 — 마스터가 보낸 요청(req)과 서명한 요청(signedReq · 서버만 써요)이 다르면 (서버 api/_lib/esign.js pending 과 같은 규칙) */
   function esignPending(e) { return !!(e && ES_PLAN[e.plan] && Number(e.req) > 0 && Number(e.req) !== Number(e.signedReq)); }
+  /** 서명 받기 시작일 (서버가 알려 줘요 — 개인정보 처리방침 3차 개정 시행일 · api/_lib/esign.js from) — 그 전에 보낸 요청은 이날(한국 시간 0시)부터 강사님 화면에 계약서 창이 떠요 (서버도 그 전 서명은 받지 않아요) */
+  let esNotYet = ""; // 서버가 ‘아직’(409 notyet)이라고 답한 시작일 — 이 화면에서는 시작 전으로 (기기 시계가 틀려도)
+  const esFrom = () => esNotYet || (DB.remote && DB.remote.esignFrom) || "";
+  const esOpen = () => { const f = esFrom(); return !esNotYet && (!f || new Date(Date.now() + 9 * 3600e3).toISOString().slice(0, 10) >= f); };
+  const esFromTxt = () => { const f = esFrom(); return /^\d{4}-\d{2}-\d{2}$/.test(f) ? Number(f.slice(5, 7)) + "월 " + Number(f.slice(8, 10)) + "일" : "처리방침 시행일"; };
+  /** 서명 시작 전이면 "12월 15일부터 " (안내 글 앞에 붙여요) · 시작했으면 "" */
+  const esLater = () => (esOpen() ? "" : esFromTxt() + "부터 ");
   /** 이 강사 전자 계약: k = none(안 보냄) · wait(서명 기다림) · done(서명 완료) · old = 예전에 서명한 계약서가 있는데 새 요청을 기다리는 중 */
   function esignState(iid) {
     const i = DB.instructor(iid), e = i && i.esign;
@@ -7881,7 +7888,7 @@
   function esignNeedMe() {
     if (!S || S.role !== "instructor" || S.actingAs || !DB.remote.on) return false;
     const i = DB.instructor(S.instructorId), e = i && i.esign;
-    return esignPending(e) && !esDone[e.req];
+    return esignPending(e) && !esDone[e.req] && esOpen(); // 서명 시작일 전에는 계약서 창을 띄우지 않아요 (계약 · 서류의 ‘전자 계약’ 칸에 시작일 안내)
   }
   /** 계약서 창이 떠 있고 아직 서명 전이면 다른 창 · 다시 그리기가 닫지 못해요 (closeModal · openModal) */
   function esignHold() { return !!modalRoot.querySelector(".es-gate") && esignNeedMe(); }
@@ -7951,6 +7958,8 @@
     if (sb.isConnected) { sb.disabled = false; sb.innerHTML = sbh; }
     if (!j || !j.ok) {
       if (j && j.error === "done") { esDone[e.req] = true; esignFinish(null); return; }
+      // 서명 시작일 전 (이 기기 시계가 앞서 있을 때 등): 서버 날짜를 따라 계약서 창을 닫아요 (다시 열면 그날부터)
+      if (j && j.error === "notyet") { esNotYet = String(j.from || esFrom() || "-"); esignGate(); toast(j.message || "아직 서명할 수 없어요.", "warn"); return; }
       if (j && j.error === "changed") DB.remote.refresh().then(() => { if (esPad) { esPad.destroy(); esPad = null; } modalRoot.innerHTML = ""; esignGate(); }, () => {});
       return bad((j && j.message) || "서명을 보관하지 못했어요. 다시 해 주세요.");
     }
@@ -7982,7 +7991,7 @@
   }
   function esListHtml(iid, req, list) {
     const top = !!(S && S.role === "master" && !S.staffId && !S.actingAs), X = window.ESIGN, at = (r) => ' data-id="' + esc(iid) + '" data-no="' + esc(r.no) + '"';
-    const wait = esignPending(req) ? '<p class="es-wait">' + icon("clock", "xs") + "<span><b>서명 기다리는 중</b> · " + esc(ES_PLAN[req.plan].name) + " · " + esStamp(req.req) + " 보냄 — 강사님이 강사센터에 들어오면 계약서 창이 떠요.</span></p>" : "";
+    const wait = esignPending(req) ? '<p class="es-wait">' + icon("clock", "xs") + "<span><b>서명 기다리는 중</b> · " + esc(ES_PLAN[req.plan].name) + " · " + esStamp(req.req) + " 보냄 — " + esLater() + "강사님이 강사센터에 들어오면 계약서 창이 떠요.</span></p>" : "";
     if (!list.length) return wait + emptyBox("file", "아직 서명한 전자 계약서가 없어요.");
     return wait + list.map((r) => '<article class="es-rec"><div class="es-rec-h"><span class="es-rec-ic">' + icon("shieldCheck", "sm") + "</span><div><b>" + esc((r.docs || []).map((d) => d.title).join(" · ")) + "</b><small>" + esc(r.no) + " · " + esc(X.koDate(r.date)) + " 서명 · " + esc(r.planName || r.plan) + "</small></div></div>" +
       '<dl class="a-inq-info es-rec-dl"><div><dt>서명한 분</dt><dd>' + esc(r.signer.name) + "</dd></div><div><dt>휴대폰</dt><dd>" + esc(r.signer.phone) + '</dd></div><div><dt>주민등록번호</dt><dd><span class="es-rrn-v" data-no="' + esc(r.no) + '">' + esc(r.signer.rrnMask) + "</span>" + (top ? btn(icon("eye", "xs") + "전체 보기", "es-rrn", "a-btn-text a-btn-sm es-rrn-btn", at(r)) : "") + "</dd></div>" +
@@ -8024,6 +8033,7 @@
     openModal((st.k === "none" ? "전자 계약 보내기" : st.k === "wait" ? "전자 계약 방식 바꾸기" : "전자 계약 다시 보내기") + " · " + (ins.displayName || ins.name),
       '<form id="esr-form" class="a-form" data-id="' + esc(iid) + '" novalidate>' +
         '<p class="a-hint">' + icon("file", "xs") + "<span>강사님과 정한 계약 방식을 골라 주세요. 보내면 강사님이 강사센터에 들어올 때 <b>두고클래스 강의 계약서 · 개인정보 처리업무 위탁 계약서</b> 창이 뜨고, 이름 · 휴대폰 · 주민등록번호 · 주소를 적고 서명하면 계약이 끝나요.</span></p>" +
+        (esOpen() ? "" : '<p class="es-wait es-later">' + icon("clock", "xs") + "<span>개인정보 처리방침 개정(" + esc(esFromTxt()) + " 시행) 전이라 지금 보내도 강사님 계약서 창은 <b>" + esc(esFromTxt()) + "부터</b> 떠요. 미리 보내 두셔도 돼요.</span></p>") +
         (st.k === "done" ? '<p class="es-wait">' + icon("alert", "xs") + "<span>이미 서명한 계약서(" + esc(e.no || "") + ")가 있어요. 다시 보내면 강사님이 새 계약서에 한 번 더 서명해요 (예전 계약서는 그대로 보관). 새 강의를 계약할 때 쓰세요.</span></p>" : "") +
         '<div class="a-field"><span class="a-label">계약 방식</span>' + esPlanCards(st.k === "wait" ? e.plan : "", true) + "</div>" +
         '<div class="a-field"><label for="esr-course">대상 강의 <small>(계약서 제2조에 들어가요)</small></label><input class="a-input" id="esr-course" name="course" maxlength="80" value="' + esc(e.course || b.courseTitle || "") + '"></div>' +
@@ -8039,7 +8049,7 @@
     const body = st.k === "done"
       ? '<p class="es-box-s ok">' + icon("shieldCheck", "xs") + "<span><b>전자 계약 완료</b><small>" + esc(st.P.name) + " · " + esc(st.P.ratio) + "</small><small>" + (e.signedAt ? esStamp(e.signedAt) + " 서명" : "") + "</small>" + (e.no ? '<small class="es-no">' + esc(e.no) + "</small>" : "") + "</span></p>" + '<div class="es-box-a">' + btn(icon("file", "sm") + "계약서류", "es-docs", "a-btn-primary a-btn-sm", id) + "</div>"
       : st.k === "wait"
-        ? '<p class="es-box-s wait">' + icon("clock", "xs") + "<span><b>서명 기다리는 중</b><small>" + esc(st.P.name) + " · " + esc(st.P.ratio) + "</small><small>강사님이 강사센터에 들어오면 계약서 창이 떠요</small></span></p>" + '<div class="es-box-a">' + (st.old ? btn(icon("file", "sm") + "계약서류", "es-docs", "a-btn-outline a-btn-sm", id) : "") + btn(icon("pen", "sm") + "방식 바꾸기", "es-req", "a-btn-ghost a-btn-sm", id) + "</div>"
+        ? '<p class="es-box-s wait">' + icon("clock", "xs") + "<span><b>서명 기다리는 중</b><small>" + esc(st.P.name) + " · " + esc(st.P.ratio) + "</small><small>" + esLater() + "강사님이 강사센터에 들어오면 계약서 창이 떠요</small></span></p>" + '<div class="es-box-a">' + (st.old ? btn(icon("file", "sm") + "계약서류", "es-docs", "a-btn-outline a-btn-sm", id) : "") + btn(icon("pen", "sm") + "방식 바꾸기", "es-req", "a-btn-ghost a-btn-sm", id) + "</div>"
         : '<p class="es-box-s none">' + icon("file", "xs") + "<span><b>전자 계약 전</b><small>강사님과 정한 방식(A 5 : 5 · B 3 : 7)으로 계약서를 보내 주세요</small></span></p>" + '<div class="es-box-a">' + btn(icon("send", "sm") + "전자 계약 보내기", "es-req", "a-btn-primary a-btn-sm", id) + "</div>";
     return '<div class="es-box"><b class="es-box-h">' + icon("file", "xs") + "계약서류</b>" + body + "</div>";
   }
@@ -8053,14 +8063,15 @@
     return docs;
   };
   /** 강사 계약 · 서류 표 ‘상태’ 칸 아래 한 줄 — 전자 계약을 보내고 서명을 기다리는 중일 때 */
-  const ctEsMemo = (iid) => { const st = esignState(iid); return st.k === "wait" ? '<small class="a-memo es-st">' + icon("clock", "xs") + " 전자 계약 서명 대기 · " + esc(st.P.name.split(" · ")[0]) + "</small>" : ""; };
+  const ctEsMemo = (iid) => { const st = esignState(iid); return st.k === "wait" ? '<small class="a-memo es-st">' + icon("clock", "xs") + " 전자 계약 서명 대기 · " + esc(st.P.name.split(" · ")[0]) + (esOpen() ? "" : " · " + esFromTxt() + "부터") + "</small>" : ""; };
   /** 강사센터 계약 · 서류: 전자 계약 칸 (서명 완료 · 기다리는 중) */
   function esInsCardHtml(iid) {
     const st = esignState(iid), e = st.e;
     if (!e) return "";
     return '<section class="a-card es-ins"><div class="a-card-head"><h2>전자 계약</h2>' + (st.k === "done" ? pill("서명 완료", "ok") : pill("서명 기다리는 중", "warn")) + "</div>" +
       '<dl class="vda-mem-dl"><div><dt>계약 방식</dt><dd>' + esc(st.P.name) + " · " + esc(st.P.ratio) + "</dd></div><div><dt>대상 강의</dt><dd>" + esc(e.course || "-") + "</dd></div>" +
-        (e.no ? "<div><dt>서명한 계약서</dt><dd>" + esc(e.no) + (e.signedAt ? " · " + esStamp(e.signedAt) : "") + "</dd></div>" : "") + "</dl>" +
+        (e.no ? "<div><dt>서명한 계약서</dt><dd>" + esc(e.no) + (e.signedAt ? " · " + esStamp(e.signedAt) : "") + "</dd></div>" : "") +
+        (st.k === "wait" && !esOpen() ? '<div class="es-later"><dt>서명</dt><dd>' + esc(esFromTxt()) + "부터 강사센터에 들어오면 계약서 창이 떠요 (개인정보 처리방침 개정 시행일)</dd></div>" : "") + "</dl>" +
       (e.no ? '<div class="a-row-actions">' + btn(icon("file", "sm") + "계약서류 · PDF", "es-docs", "a-btn-primary a-btn-sm", ' data-id="' + esc(iid) + '"') + "</div>" : "") + "</section>";
   }
   /** 강사센터 서류 줄 오른쪽: 전자 서명한 서류는 ‘계약서류’ 버튼 · 아니면 올리기 */
@@ -8078,7 +8089,7 @@
     if (!ES_PLAN[plan]) { err.textContent = "계약 방식(A · B)을 골라 주세요."; return; }
     if (!course) { err.textContent = "대상 강의 이름을 적어 주세요."; return; }
     if (!esignRequest(iid, plan, course, f.elements.namedItem("rate").checked)) { err.textContent = "강사 계정을 찾지 못했어요."; return; }
-    commit(insName(iid) + " 강사님께 전자 계약(" + ES_PLAN[plan].name + ")을 보냈어요.");
+    commit(insName(iid) + " 강사님께 전자 계약(" + ES_PLAN[plan].name + ")을 보냈어요." + (esOpen() ? "" : " " + esFromTxt() + "부터 강사님 화면에 계약서 창이 떠요."));
   });
   document.addEventListener("click", (ev) => {
     if (!isActive()) return;
