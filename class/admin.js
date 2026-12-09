@@ -230,9 +230,9 @@
             "</div>" +
             '<form id="a-login-form" class="a-form" novalidate>' +
               '<div class="a-field"><label for="al-id">' + (coachTab ? "코치 이름" : ins ? "강사 이름" : "아이디") + '</label><div class="a-input-icon">' + icon("user", "sm") + '<input class="a-input" id="al-id" name="uid" autocomplete="' + (ins ? "name" : "username") + '" placeholder="' + (coachTab ? "예: 김하나" : ins ? "예: 문원오" : partnerTab ? "예: partner" : "관리자 · 패밀리 · 온드미디어 아이디") + '"></div></div>' +
-              '<div class="a-field"><label for="al-pw">' + (ins ? "전화번호 뒷자리" : "비밀번호") + '</label><div class="a-input-icon">' + icon("lock", "sm") + '<input class="a-input" id="al-pw" name="pw" type="password"' + (ins ? ' inputmode="numeric" maxlength="4" placeholder="숫자 4자리"' : partnerTab ? ' inputmode="numeric" maxlength="8" autocomplete="current-password" placeholder="숫자 비밀번호"' : ' autocomplete="current-password" placeholder="비밀번호"') + '>' +
+              '<div class="a-field"><label for="al-pw">' + (coachTab ? "전화번호 뒷자리" : "비밀번호") + '</label><div class="a-input-icon">' + icon("lock", "sm") + '<input class="a-input" id="al-pw" name="pw" type="password"' + (coachTab ? ' inputmode="numeric" maxlength="4" placeholder="숫자 4자리"' : ins ? ' maxlength="40" autocomplete="current-password" placeholder="휴대폰 번호 뒷자리 4자리"' : partnerTab ? ' inputmode="numeric" maxlength="8" autocomplete="current-password" placeholder="숫자 비밀번호"' : ' autocomplete="current-password" placeholder="비밀번호"') + '>' +
                 '<button type="button" class="a-eye" data-action="toggle-pw" aria-label="보기">' + icon("eye", "sm") + "</button></div>" +
-                '<small class="a-field-note">' + (ins ? "휴대폰 번호 뒷자리 4자리" : partnerTab ? "" : "") + "</small></div>" +
+                '<small class="a-field-note">' + (coachTab ? "휴대폰 번호 뒷자리 4자리" : ins ? "강사센터에서 비밀번호를 바꿨다면 바꾼 비밀번호로 로그인해요" : "") + "</small></div>" +
               '<p class="a-error" id="al-error" role="alert"></p>' +
               '<button class="a-btn a-btn-primary a-btn-lg a-btn-block" type="submit">로그인</button>' +
               '<p class="a-login-help">' + (coachTab ? "강사센터 ‘코치 관리’에 등록된 정보로 로그인해 주세요" : ins ? "마스터에서 등록한 강사 정보로 로그인해 주세요" : partnerTab ? "" : "") + "</p>" +
@@ -297,7 +297,7 @@
     "paused-staff": "사용이 중지된 운영자 계정이에요. 최고 관리자에게 문의해 주세요.",
     "paused-partner": "사용이 중지된 패밀리 계정이에요. 두잉고 담당자에게 문의해 주세요.",
     "paused-media": "사용이 중지된 온드미디어 계정이에요. 두고클래스 담당자에게 문의해 주세요.",
-    input: "이름과 전화번호 뒷자리 4자리를 확인해 주세요."
+    input: "이름과 비밀번호(처음엔 전화번호 뒷자리 4자리)를 확인해 주세요."
   };
   /* 공개 체험 계정으로 바로 로그인 (2026-11-14 · 스토어 패밀리 탭 ‘체험 계정으로 둘러보기’ · 대표님 요청)
    *  owned = 온드미디어 · partner = 영업 패밀리 — familydemo.js 가 만드는 체험 계정(비밀번호 = 아이디 · 소개서 · 패밀리 탭에 공개)만 · 다른 값은 무시
@@ -325,7 +325,7 @@
     DB.remote.login({ action: "admin", tab: loginTab, id, pw, iid: iid || undefined }).then((r) => {
       if (r.choose && Array.isArray(r.courses) && r.courses.length) { coachPick = { id, pw, tab: loginTab, name: r.name || "", courses: r.courses }; coachPickModal(r.courses, "", coachPick.name); return; }
       if (r.error) {
-        err.textContent = LOGIN_ERR[r.error] || (loginTab === "master" ? "아이디 또는 비밀번호가 맞지 않아요." : loginTab === "partner" ? "등록된 패밀리 정보와 일치하지 않아요. 아이디와 비밀번호를 확인해 주세요." : loginTab === "coach" ? "등록된 코치 정보와 일치하지 않아요. 이름과 뒷자리를 확인해 주세요." : "등록된 강사 정보와 일치하지 않아요. 이름과 뒷자리를 확인해 주세요. (코치는 ‘코치’ 탭)");
+        err.textContent = LOGIN_ERR[r.error] || (loginTab === "master" ? "아이디 또는 비밀번호가 맞지 않아요." : loginTab === "partner" ? "등록된 패밀리 정보와 일치하지 않아요. 아이디와 비밀번호를 확인해 주세요." : loginTab === "coach" ? "등록된 코치 정보와 일치하지 않아요. 이름과 뒷자리를 확인해 주세요." : "등록된 강사 정보와 일치하지 않아요. 이름과 비밀번호를 확인해 주세요. 비밀번호를 바꿨다면 바꾼 비밀번호로 · 잊었으면 운영팀에 알려 주세요. (코치는 ‘코치’ 탭)");
         return;
       }
       return DB.remote.refresh().then(() => {
@@ -547,8 +547,10 @@
               if (!href) return "";
               return '<a class="a-bell' + (n ? " on" : "") + '" href="' + href + '" title="' + esc(tip) + '" aria-label="알림: ' + esc(tip) + '"' + (master && n ? ' data-action="bell-go"' : "") + ">" + icon("bell", "sm") + (n ? "<b>" + (n > 99 ? "99+" : n) + "</b>" : "") + "</a>";
             })() +
-            (() => { const u = partner ? [PM.name, "영업 패밀리", "handshake", "pt"] : media ? [mdName(MDM), "온드미디어 · RS " + mdRate(MDM) + "%", "monitorPlay", "pt"] : S.role === "master" ? (staffMe() ? [staffMe().name, staffRoleName(staffMe()) + " · 운영자", "shieldCheck", "ms st"] : ["ADMIN", master ? "마스터 관리자" : "마스터 · 대신 보기", "shieldCheck", "ms"]) : isCoach() ? [((ME_COACH() || {}).name || "코치"), "코치", "checks", "co"] : [ins.name, "강사", "user", "in"];
-              return '<span class="a-user a-user-' + u[3] + ' a-hide-sm"><span class="a-user-av">' + icon(u[2], "sm") + '</span><span class="a-user-t"><b>' + esc(u[0]) + (u[3] === "ms" ? "" : " 님") + "</b><small>" + esc(u[1]) + '</small></span><i class="a-user-dot" aria-hidden="true"></i></span>'; })() +
+            (() => { const u = partner ? [PM.name, "영업 패밀리", "handshake", "pt"] : media ? [mdName(MDM), "온드미디어 · RS " + mdRate(MDM) + "%", "monitorPlay", "pt"] : S.role === "master" ? (staffMe() ? [staffMe().name, staffRoleName(staffMe()) + " · 운영자", "shieldCheck", "ms st"] : ["ADMIN", master ? "마스터 관리자" : "마스터 · 대신 보기", "shieldCheck", "ms"]) : isCoach() ? [((ME_COACH() || {}).name || "코치"), "코치", "checks", "co"] : [ins.name, "강사 · 비밀번호 바꾸기", "user", "in"];
+              // 강사 본인은 이름 칸을 누르면 ‘비밀번호 바꾸기’ (2026-12-09 · 마스터 대신 보기 · 코치는 그대로 글자만)
+              const pw = myPwCan(), tg = pw ? 'button type="button" data-action="my-pw" title="비밀번호 바꾸기"' : "span";
+              return "<" + tg + ' class="a-user a-user-' + u[3] + (pw ? " a-user-btn" : "") + ' a-hide-sm"><span class="a-user-av">' + icon(u[2], "sm") + '</span><span class="a-user-t"><b>' + esc(u[0]) + (u[3] === "ms" ? "" : " 님") + "</b><small>" + esc(u[1]) + '</small></span><i class="a-user-dot" aria-hidden="true"></i></' + (pw ? "button" : "span") + ">"; })() +
             btn(icon("logout", "sm") + '<span class="a-hide-sm">로그아웃</span>', "logout", "a-btn-outline a-btn-sm a-logout") +
           "</div>" +
         "</header>" +
@@ -560,7 +562,7 @@
             }).join("") + "</div>").join("") +
             (media ? '<div class="a-side-card"><b>RS ' + mdRate(MDM) + "% · 매월 10일 지급</b><p>내 홍보 링크로 VOD가 팔리면 판매가 × " + (100 - mdR().pg) + "% × " + mdRate(MDM) + "%가 쌓여요.</p>" + '<a class="a-btn a-btn-primary a-btn-sm a-btn-block" href="#/center/media/links">' + icon("link", "sm") + "내 홍보 링크</a></div>" : "") +
             (partner ? '<div class="a-side-card"><b>RS ' + (PM.rs !== null && PM.rs !== undefined && PM.rs !== "" ? PM.rs : affDefRs()) + '% · 매월 ' + AFF().affSettings.payDay + '일 지급</b><p>소개한 강사님이 기수 이용료를 입금하면 수익이 확정돼요.</p></div>' : master || media ? "" : '<div class="a-side-card"><b>수강생 화면과 똑같은 메뉴</b><p>‘수강생 화면 콘텐츠’에서 고친 내용이 수강생 화면에 바로 반영돼요.</p>' + btn(icon("eye", "sm") + "수강생 화면", "preview", "a-btn-primary a-btn-sm a-btn-block") + "</div>") +
-            '<div class="a-side-foot">' + (S && S.role !== "master" ? '<a class="a-side-kk" href="' + esc(DB.opsKakao().chat) + '" target="_blank" rel="noopener" data-kk-ops>' + icon("headset", "xs") + "운영팀 상담 (카카오톡)</a>" : "") + '<a href="#/login" data-action="to-student">' + icon("arrowLeft", "xs") + "수강생 로그인 화면</a>" + window.poweredBy("color") + "</div>" +
+            '<div class="a-side-foot">' + (S && S.role !== "master" ? '<a class="a-side-kk" href="' + esc(DB.opsKakao().chat) + '" target="_blank" rel="noopener" data-kk-ops>' + icon("headset", "xs") + "운영팀 상담 (카카오톡)</a>" : "") + (myPwCan() ? '<button type="button" class="a-side-pw" data-action="my-pw">' + icon("lock", "xs") + "비밀번호 바꾸기</button>" : "") + '<a href="#/login" data-action="to-student">' + icon("arrowLeft", "xs") + "수강생 로그인 화면</a>" + window.poweredBy("color") + "</div>" +
           "</aside>" +
           '<div class="a-scrim" data-action="toggle-nav"></div>' +
           (master || partner || media ? "" : (() => { /* 휴대폰 아래 탭: 전체(메뉴) 왼쪽 · 가운데 동그란 홈(대시보드) · 2026-11-06 */ const vt = TRK() === "vod", o = (vt ? [["#/center", "grid", "대시보드"], ["#/center/vod-students", "users", "VOD 수강생"], ["#/center/vod", "monitorPlay", "판매"], ["#/center/coaching", "message", "코칭"]] : [["#/center", "grid", "대시보드"], ["#/center/students", "users", "수강생"], ["#/center/reviews", "checks", "과제 검수"], ["#/center/questions", "message", "1:1"]]).filter((x) => { const k = x[0].replace(/^#\/center\/?/, ""); return !k || can(k); }).filter((x) => x[0] !== "#/center"), half = Math.floor(o.length / 2), tab = (x) => '<a class="bw-tab" href="' + x[0] + '">' + icon(x[1]) + "<span>" + x[2] + "</span></a>"; return '<nav class="bw-tabbar bw-tabbar-a ' + (vt ? "bw-tr-vod" : "bw-tr-live") + '" aria-label="빠른 메뉴"><button type="button" class="bw-tab" data-action="toggle-nav">' + icon("menu") + "<span>전체</span></button>" + o.slice(0, half).map(tab).join("") + '<a class="bw-tab bw-tab-home" href="#/center"><i class="bw-tab-hc">' + icon("home") + "</i><span>홈</span></a>" + o.slice(half).map(tab).join("") + (o.length % 2 ? "" : '<span class="bw-tab-sp" aria-hidden="true"></span>') + "</nav>"; })()) +
@@ -2723,7 +2725,8 @@
     const o = DB.tracksOf(acc), vodOnly = o.vod && !o.live, liveOnly = o.live && !o.vod;
     return "[두잉고] " + acc.displayName + " 강사님, 강사센터 계정이 만들어졌어요.\n" +
       "· 강사센터: " + location.origin + "/center/login\n" +
-      "· 로그인: ‘강사’ 탭 → 아이디 " + acc.name + " · 비밀번호 전화번호 뒷자리 4자리\n" +
+      "· 로그인: ‘강사’ 탭 → 아이디 " + acc.name + " · 비밀번호 " + (acc.hasPw ? "강사님이 바꾼 비밀번호" : "전화번호 뒷자리 4자리") + "\n" +
+      "· 비밀번호는 강사센터 오른쪽 위 이름(휴대폰은 왼쪽 메뉴 아래) ‘비밀번호 바꾸기’에서 원하는 것으로 바꿀 수 있어요\n" +
       "· 열린 메뉴: " + (vodOnly ? "DOOGO CLASS(VOD) — 클래스 · 판매 · 정산 · VOD 수강생 강의실" : liveOnly ? "두잉고(LIVE) — 기수 · 수강생 · 과제" : "두잉고(LIVE) · DOOGO CLASS(VOD)") +
       (vodOnly ? "\n두잉고(LIVE) 탭은 잠겨 있어요. 필요하면 자물쇠를 눌러 입점 신청해 주세요." : liveOnly ? "\nDOOGO CLASS(VOD) 탭은 잠겨 있어요. 필요하면 자물쇠를 눌러 입점 신청해 주세요." : "") +
       // 전자 계약 (2026-12): 서명할 계약서가 있으면 — 첫 로그인 때 계약서 창이 떠요
@@ -2735,7 +2738,7 @@
     openModal(again ? "강사센터 로그인 안내" : vodOnly ? "VOD 강사 계정을 만들었어요" : "강사 플랫폼을 만들었어요",
       '<div class="a-trk-lead ok">' + icon("check", "sm") + "<div><b>" + esc(acc.displayName) + " 강사님이 지금 바로 로그인할 수 있어요</b><p>강사센터 로그인 → ‘강사’ 탭에서 아래 아이디 · 비밀번호를 넣으면 " +
         (vodOnly ? "<b>DOOGO CLASS(VOD) 탭</b>이 열리고 두잉고(LIVE) 탭은 자물쇠예요." : o.live && !o.vod ? "<b>두잉고(LIVE) 탭</b>이 열리고 DOOGO CLASS(VOD) 탭은 자물쇠예요." : "두잉고(LIVE) · DOOGO CLASS(VOD) 탭이 모두 열려요.") + (acc.status === "active" ? "" : " 지금은 ‘멈춤’이라 로그인이 막혀 있어요.") + "</p></div></div>" +
-      '<dl class="a-inq-info a-inq-acc-dl"><div><dt>아이디 (강사 이름)</dt><dd><b>' + esc(acc.name) + "</b></dd></div><div><dt>비밀번호</dt><dd>전화번호 뒷자리 <b>" + esc(acc.phone4) + "</b></dd></div>" +
+      '<dl class="a-inq-info a-inq-acc-dl"><div><dt>아이디 (강사 이름)</dt><dd><b>' + esc(acc.name) + "</b></dd></div><div><dt>비밀번호</dt><dd>" + insPwDd(acc) + "</dd></div>" +
         (linked ? "<div><dt>연결한 두고클래스 강의</dt><dd>" + linked + "개 — 강사센터 DOOGO CLASS 탭에 보여요</dd></div>" : "") +
         (esignPending(acc.esign) ? "<div><dt>전자 계약</dt><dd>" + esc(ES_PLAN[acc.esign.plan].name + " · " + ES_PLAN[acc.esign.plan].ratio) + " — 강사님이 처음 로그인하면 계약서 창이 떠요</dd></div>" : "") + "</dl>" +
       '<div class="a-field"><label for="ins-guide-ta">강사님께 보낼 안내 <small>(카카오톡 · 문자로 보내 주세요)</small></label><textarea class="a-input" id="ins-guide-ta" rows="6" readonly>' + esc(insGuideText(acc)) + "</textarea></div>",
@@ -2758,7 +2761,7 @@
     const tp = (k, label) => pill(label + (o[k] ? " 열림" : " 잠김"), o[k] ? "ok" : "mute");
     return '<div class="a-inq-acc"><div class="a-inq-acc-h">' + icon("shieldCheck", "sm") + "<div><b>강사센터 계정이 열려 있어요</b><small>" + esc(acc.createdAt || "") + " 만듦" + (x.openedAt ? " · " + fmtStamp(x.openedAt) + " 이 지원서로 등록" : "") + "</small></div>" +
         '<span class="a-inq-acc-pills">' + (acc.status === "active" ? pill("사용 중", "ok") : pill("멈춤 · 로그인 안 됨", "warn")) + tp("vod", "DOOGO CLASS") + tp("live", "두잉고") + "</span></div>" +
-      '<dl class="a-inq-info"><div><dt>아이디 (강사 이름)</dt><dd><b>' + esc(acc.name) + "</b></dd></div><div><dt>비밀번호</dt><dd>전화번호 뒷자리 <b>" + esc(acc.phone4) + "</b></dd></div>" +
+      '<dl class="a-inq-info"><div><dt>아이디 (강사 이름)</dt><dd><b>' + esc(acc.name) + "</b></dd></div><div><dt>비밀번호</dt><dd>" + insPwDd(acc) + "</dd></div>" +
         "<div><dt>보이는 이름</dt><dd>" + esc(acc.displayName) + "</dd></div><div><dt>" + (o.vod ? "DOOGO CLASS 클래스" : "LIVE 기수") + "</dt><dd>" + (o.vod ? (mine.length ? mine.length + "개 연결됨" : "아직 없어요") : (cos.length ? cos.length + "개" : "아직 없어요")) + "</dd></div></dl>" +
       (ext.length ? '<p class="a-inq-acc-ext' + (hit.length ? " hit" : "") + '">' + icon("link", "xs") + "<span>" + (hit.length ? "두고클래스에 ‘" + esc(hit.map((g) => g.name).join(", ")) + "’ 이름으로 올린 클래스 " + hit.reduce((a, g) => a + g.ps.length, 0) + "개가 아직 이 계정과 연결돼 있지 않아요. 연결하면 강사님 강사센터 DOOGO CLASS 탭에서 판매 · 정산 · 수강생 강의실을 볼 수 있어요." : "두고클래스에 두잉고 계정 없이 올린 클래스가 있어요. 이 강사님 것이면 연결해 주세요.") + "</span></p>" : "") +
       '<div class="a-row-actions">' + (ext.length ? btn(icon("link", "sm") + "두고클래스 연결", "inq-link", hit.length ? "a-btn-primary a-btn-sm" : "a-btn-outline a-btn-sm", id) : "") +
@@ -3572,7 +3575,7 @@
         list.map((x) => {
           const c = DB.content(x.id), cos = DB.cohortsOf(x.id), cur = DB.currentCohort(x.id);
           const ss = DB.studentsOf(x.id), paid = DB.bills(x.id).filter((b) => !b.canceledAt && b.paidAt);
-          return "<tr><td><b>" + esc(x.displayName) + '</b><small class="a-memo">' + fmtMD(x.createdAt || todayStr()) + " 개설</small></td><td>" + esc(x.name) + ' <span class="a-muted num">/ ' + (staffCan("master/instructors") ? '<button type="button" class="a-pw-peek" data-action="pw-peek" data-pw="' + esc(x.phone4) + '" title="눌러서 보기">••••</button>' : "••••") + "</span></td><td>" + esc(c ? c.brand.courseTitle : "-") + "</td>" +
+          return "<tr><td><b>" + esc(x.displayName) + '</b><small class="a-memo">' + fmtMD(x.createdAt || todayStr()) + " 개설</small></td><td>" + esc(x.name) + ' <span class="a-muted num">/ ' + insPwCell(x) + "</span></td><td>" + esc(c ? c.brand.courseTitle : "-") + "</td>" +
             "<td>" + (() => { const o = DB.tracksOf(x), rq = x.trackReq || {}; return '<span class="a-ins-trk">' + (o.live ? pill("두잉고 LIVE", "trk-dg") : '<span class="a-pill mute">' + icon("lock", "xs") + "두잉고" + (rq.live ? " · 신청 중" : "") + "</span>") + (o.vod ? pill("DOOGO CLASS", "trk-dc") : '<span class="a-pill mute">' + icon("lock", "xs") + "DOOGO CLASS" + (rq.vod ? " · 신청 중" : "") + "</span>") + "</span>"; })() + "</td>" +
             "<td>" + cos.length + "개" + (cur ? ' <small class="a-memo">' + esc(cur.name) + " " + DB.STATUS_LABEL[DB.cohortStatus(cur)] + "</small>" : "") + '</td><td class="num">' + ss.filter((s) => s.status === "approved").length + "명" + (ss.filter((s) => s.status === "pending").length ? ' <small class="a-memo">대기 ' + ss.filter((s) => s.status === "pending").length + "</small>" : "") + "</td>" +
             '<td class="num">' + (!staffCan("master/billing") ? '<span class="a-muted">-</span>' : paid.length ? won(sumMoney(paid, "supply")) + ' <small class="a-memo">' + paid.length + "개 기수</small>" : '<span class="a-muted">-</span>') + "</td>" +
@@ -3607,7 +3610,8 @@
       '<form id="ins-form" class="a-form" data-id="' + (isNew ? "" : x.id) + '" data-inq="' + esc(pre.inq || "") + '" novalidate>' +
         (isNew ? '<p class="a-hint">' + icon("layers", "xs") + "<span>LIVE 두잉고(기수 · 주차 · 과제) 강사 플랫폼을 만들어요. 1기 이용료는 1인 수강료 × 1명분이에요. DOOGO CLASS(VOD) 탭은 잠긴 채로 시작하고, 강사님이 자물쇠를 눌러 신청하면 ‘강사 입점 문의’로 들어와요. VOD 강사는 ‘VOD 강사 등록’으로 따로 만들어요.</span></p>" : "") +
         '<div class="a-form-row"><div class="a-field"><label for="if-name">강사 이름 <small>(강사센터 로그인)</small></label><input class="a-input" id="if-name" name="name" value="' + esc(x.name) + '"></div>' +
-        '<div class="a-field"><label for="if-phone">전화번호 뒷자리 <small>(비밀번호)</small></label><input class="a-input" id="if-phone" name="phone4" inputmode="numeric" maxlength="4" value="' + esc(x.phone4) + '"></div></div>' +
+        '<div class="a-field"><label for="if-phone">전화번호 뒷자리 <small>(처음 비밀번호)</small></label><input class="a-input" id="if-phone" name="phone4" inputmode="numeric" maxlength="4" value="' + esc(x.phone4) + '"></div></div>' +
+        (!isNew && x.hasPw ? insPwResetHtml(x) : "") +
         '<div class="a-field"><label for="if-display">수강생에게 보이는 이름</label><input class="a-input" id="if-display" name="displayName" value="' + esc(x.displayName) + '" placeholder="예: 갓농부"><small class="a-muted">수강생 로그인 화면의 강사 선택 목록에 보여요.</small></div>' +
         (isNew ? '<div class="a-field"><label for="if-course">강의 이름</label><input class="a-input" id="if-course" name="courseTitle" value="' + esc(pre.course && pre.course.length <= 60 ? pre.course : "") + '" placeholder="예: 갓농부와 함께하는 스마트스토어 실전 클래스"></div>' +
           '<div class="a-field"><span class="a-label">처음 내용</span><div class="a-radio-cards">' +
@@ -6681,7 +6685,7 @@
   const insDocMissing = (iid) => (isCoach() ? 0 : docMissing(CONTRACTS()[iid]));
   function pageInsContract() {
     const iid = IID(), c = CONTRACTS()[iid], s = contractState(c);
-    return head("계약 · 서류", "두잉고와 맺은 이용 계약 기간과 제출 서류를 확인해요. 빠진 서류는 여기서 바로 올려 주세요.") + esInsCardHtml(iid) +
+    return head("계약 · 서류", "두잉고와 맺은 이용 계약 기간과 제출 서류를 확인해요. 빠진 서류는 여기서 바로 올려 주세요.") + esInsCardHtml(iid) + myPwCardHtml() +
       '<section class="a-card"><div class="a-card-head"><h2>이용 계약</h2>' + pill(s[0], s[1]) + "</div>" + (c && c.start ? '<dl class="vda-mem-dl"><div><dt>계약 기간</dt><dd>' + esc(c.start) + " ~ " + esc(c.end || "판매 종료까지") + "</dd></div><div><dt>이용료</dt><dd>" + esc(c.feeNote || "-") + "</dd></div><div><dt>담당</dt><dd>" + esc(c.contact || "두잉고 운영팀") + "</dd></div>" + (c.memo ? "<div><dt>메모</dt><dd>" + esc(c.memo) + "</dd></div>" : "") + "</dl>" : emptyBox("file", "아직 계약 정보가 없어요. 두잉고 운영팀이 곧 등록해 드려요.")) + "</section>" +
       '<section class="a-card"><div class="a-card-head"><h2>제출 서류</h2><span class="a-muted">' + (DOCS.length - docMissing(c)) + " / " + DOCS.length + '</span></div><ul class="vda-help-l">' + DOCS.map((x) => { const f = c && c.docs && c.docs[x[0]]; return "<li>" + (f ? pill(f.esign ? "전자 서명" : "제출 완료", "ok") : pill("미제출", "warn")) + "<b>" + esc(x[1]) + "</b><small>" + (f ? esc((f.name || "") + " · " + (f.at || "")) : "PDF · JPG · PNG · 10MB 이하") + "</small>" + ctInsDocTail(x[0], f) + "</li>"; }).join("") + '</ul><p class="a-muted p-small">' + icon("lock", "xs") + " 올린 서류는 두잉고 운영팀(마스터)만 볼 수 있어요. 계약 기간이 끝나기 30일 전에 갱신 안내를 드려요.</p></section>";
   }
@@ -8070,10 +8074,96 @@
     : '<label class="a-btn a-btn-ghost a-btn-sm">' + icon("upload", "sm") + (f ? "다시 올리기" : "올리기") + '<input type="file" class="sr-only" accept="application/pdf,image/*" data-ct-up="' + k + '"></label>');
   /** 계약 기간 글 — 전자 계약(두고클래스 강의 계약서)은 끝나는 날이 없어요 (판매를 끝낼 때까지) */
   const ctPeriod = (c) => fmtFull(c.start) + " ~ " + (c.end ? fmtFull(c.end) : "판매 종료까지");
+
+  /* ---------- 강사 로그인 비밀번호 바꾸기 (2026-12-09 · 대표님 요청) ----------
+   *  처음 강사 계정: 아이디 = 강사 이름 · 비밀번호 = 휴대폰 번호 뒷자리 4자리 (마스터가 등록할 때 정해요)
+   *  강사 본인만 — 오른쪽 위 이름 칸 · 왼쪽 메뉴 아래 · 계약 · 서류의 ‘로그인 정보’ → ‘비밀번호 바꾸기’
+   *  지금 비밀번호 + 새 비밀번호(띄어쓰기 없이 6~40자) 두 번 → POST /api/auth { action: "insPw", op: "set" } (api/_lib/inspw.js — 확인 · 저장은 서버만 · 암호화한 값으로)
+   *  바꾼 뒤에는 새 비밀번호로만 로그인돼요 (뒷자리로는 안 돼요) · 잊으면 마스터가 강사 수정 창에서 ‘처음 비밀번호로 되돌리기’
+   *  코치 · 마스터 대신 보기에는 없어요 · 서버 없는 체험 모드에서는 바꿀 수 없어요 */
+  const myPwCan = () => !!S && S.role === "instructor";
+  const pwAtTxt = (at) => (at ? fmtFull(DB.date.toStr(new Date(Number(at)))) : "");
+  /** 마스터 화면의 강사 비밀번호 안내 — 강사님이 바꿨으면 바꾼 날만 (바꾼 비밀번호는 마스터도 몰라요) */
+  const insPwDd = (acc) => (acc && acc.hasPw ? "강사님이 바꾼 비밀번호" + (acc.pwAt ? ' <small class="a-muted">(' + esc(pwAtTxt(acc.pwAt)) + " 바꿈)</small>" : "") : "전화번호 뒷자리 <b>" + esc((acc && acc.phone4) || "") + "</b>");
+  /** 마스터 강사 목록 ‘강사 로그인’의 비밀번호 칸 — 바꿨으면 ‘직접 바꿈’ · 아니면 눌러서 보는 뒷자리 */
+  const insPwCell = (x) => (x && x.hasPw ? '<span class="a-pill mute" title="강사님이 ' + esc(pwAtTxt(x.pwAt)) + '에 직접 바꾼 비밀번호로 로그인해요. 수정 창에서 처음 비밀번호(전화번호 뒷자리)로 되돌릴 수 있어요.">' + icon("lock", "xs") + "직접 바꿈</span>"
+    : staffCan("master/instructors") ? '<button type="button" class="a-pw-peek" data-action="pw-peek" data-pw="' + esc((x && x.phone4) || "") + '" title="눌러서 보기">••••</button>' : "••••");
+  /** 마스터 강사 수정 창: 강사님이 바꾼 비밀번호 안내 + 처음 비밀번호로 되돌리기 */
+  const insPwResetHtml = (x) => '<div class="a-hint a-ins-pw">' + icon("lock", "xs") + "<span>강사님이 <b>" + esc(pwAtTxt(x.pwAt) || "이전") + "</b>에 비밀번호를 직접 바꿨어요. 지금은 그 비밀번호로만 로그인돼요 (전화번호 뒷자리로는 안 돼요). 잊었다고 하시면 되돌려 주세요.</span>" +
+    btn(icon("refresh", "sm") + "처음 비밀번호로 되돌리기", "ins-pw-reset", "a-btn-outline a-btn-sm", ' data-id="' + esc(x.id) + '"') + "</div>";
+  /** 강사 계약 · 서류 ‘로그인 정보’ 칸 (강사 본인) */
+  function myPwCardHtml() {
+    const ins = myPwCan() ? INS() : null;
+    if (!ins) return "";
+    return '<section class="a-card a-mypw"><div class="a-card-head"><h2>로그인 정보</h2>' + (ins.hasPw ? pill("바꾼 비밀번호 사용 중", "ok") : pill("처음 비밀번호 사용 중", "mute")) + "</div>" +
+      '<dl class="vda-mem-dl"><div><dt>아이디</dt><dd>' + esc(ins.name) + "</dd></div><div><dt>비밀번호</dt><dd>" + (ins.hasPw ? "직접 바꾼 비밀번호" + (ins.pwAt ? " · " + esc(pwAtTxt(ins.pwAt)) + " 바꿈" : "") : "휴대폰 번호 뒷자리 4자리") + "</dd></div></dl>" +
+      '<div class="a-row-actions">' + btn(icon("lock", "sm") + "비밀번호 바꾸기", "my-pw", "a-btn-primary a-btn-sm") + "</div></section>";
+  }
+  function myPwModal() {
+    if (!myPwCan()) return;
+    if (!DB.remote.on) { toast("체험 모드에서는 비밀번호를 바꿀 수 없어요. 정식 강사센터에서 바꿔 주세요.", "warn"); return; }
+    const ins = INS() || {};
+    openModal("비밀번호 바꾸기",
+      '<form id="mypw-form" class="a-form" novalidate>' +
+        '<p class="a-hint">' + icon("lock", "xs") + "<span>아이디(<b>" + esc(ins.name || "") + "</b>)는 그대로예요. 바꾼 뒤에는 <b>새 비밀번호로만</b> 로그인돼요" + (ins.hasPw ? "." : " (휴대폰 번호 뒷자리로는 더 이상 안 돼요).") + "</span></p>" +
+        '<div class="a-field"><label for="mp-cur">지금 비밀번호</label><input class="a-input" id="mp-cur" name="cur" type="password" autocomplete="current-password" maxlength="40" placeholder="' + (ins.hasPw ? "지금 쓰는 비밀번호" : "휴대폰 번호 뒷자리 4자리") + '"></div>' +
+        '<div class="a-field"><label for="mp-next">새 비밀번호</label><input class="a-input" id="mp-next" name="next" type="password" autocomplete="new-password" maxlength="40" placeholder="띄어쓰기 없이 6~40자"><small class="a-field-note">영문 · 숫자 · 기호를 섞으면 더 안전해요</small></div>' +
+        '<div class="a-field"><label for="mp-next2">새 비밀번호 확인</label><input class="a-input" id="mp-next2" name="next2" type="password" autocomplete="new-password" maxlength="40" placeholder="한 번 더 적어 주세요"></div>' +
+        '<p class="a-error" id="mp-error" role="alert"></p>' +
+        '<p class="a-muted p-small">비밀번호를 잊으면 두잉고 운영팀에 알려 주세요. 처음 비밀번호(휴대폰 번호 뒷자리 4자리)로 되돌려 드려요.</p>' +
+      "</form>",
+      btn("취소", "modal-close") + '<button class="a-btn a-btn-primary" type="submit" form="mypw-form">' + icon("check", "sm") + "바꾸기</button>");
+  }
+  const MYPW_ERR = {
+    cur: "지금 비밀번호가 맞지 않아요.",
+    weak: "새 비밀번호는 띄어쓰기 없이 6~40자로 정해 주세요.",
+    same: "지금 비밀번호와 다른 비밀번호로 정해 주세요.",
+    locked: "여러 번 틀려서 잠시 막혔어요. 15분 뒤에 다시 해 주세요.",
+    auth: "로그인이 끝났거나 바꿀 수 없는 계정이에요. 다시 로그인해 주세요.",
+    busy: "잠깐 저장이 겹쳤어요. 한 번 더 눌러 주세요."
+  };
+  async function myPwSubmit(f) {
+    const err = document.getElementById("mp-error"), sb = document.querySelector('button[form="mypw-form"]');
+    const cur = f.cur.value.trim(), next = f.next.value.trim(), next2 = f.next2.value.trim();
+    const bad = (m, el) => { err.textContent = m; if (el) el.focus(); };
+    if (!cur) return bad("지금 비밀번호를 적어 주세요.", f.cur);
+    if (next.length < 6 || next.length > 40 || /\s/.test(next)) return bad(MYPW_ERR.weak, f.next);
+    if (next !== next2) return bad("새 비밀번호 두 칸이 서로 달라요.", f.next2);
+    if (next === cur) return bad(MYPW_ERR.same, f.next);
+    err.textContent = ""; if (sb) sb.disabled = true;
+    let j = null;
+    try { j = await DB.remote.call("auth", { action: "insPw", op: "set", cur, next }); }
+    catch (x) { j = { error: "net", message: x && x.readonly ? "지금 서버 점검 중이에요. 잠시 뒤 다시 해 주세요." : "인터넷 연결을 확인하고 다시 해 주세요." }; }
+    if (sb && sb.isConnected) sb.disabled = false;
+    if (!j || !j.ok) {
+      if (j && j.error === "cur") f.cur.value = "";
+      return bad((j && (MYPW_ERR[j.error] || j.message)) || "비밀번호를 바꾸지 못했어요. 다시 해 주세요.", j && j.error === "cur" ? f.cur : null);
+    }
+    closeModal();
+    toast("비밀번호를 바꿨어요. 다음 로그인부터 새 비밀번호로 들어와요.");
+    DB.remote.refresh().then(() => render(), () => {});
+  }
+  /** 마스터: 강사님이 바꾼 비밀번호를 지우고 처음 비밀번호(전화번호 뒷자리)로 — 서버만 (inspw.js reset · 최고 관리자 · 강사 관리 메뉴가 열린 운영자) */
+  function insPwReset(iid) {
+    const x = DB.instructor(iid);
+    if (!x || !S || S.role !== "master") return;
+    if (!DB.remote.on) { toast("서버에 연결된 관리자 화면에서만 되돌릴 수 있어요.", "warn"); return; }
+    confirmModal("처음 비밀번호로 되돌리기", "<b>" + esc(x.displayName || x.name) + "</b> 강사님이 바꾼 비밀번호를 지우고, 다시 <b>전화번호 뒷자리 4자리</b>로 로그인하게 할까요?<br><small class=\"a-muted\">강사님께 ‘전화번호 뒷자리로 로그인한 뒤 비밀번호를 다시 바꿔 주세요’라고 알려 주세요.</small>", "되돌리기", true, async () => {
+      let j = null;
+      try { j = await DB.remote.call("auth", { action: "insPw", op: "reset", iid }); } catch (e) { j = null; }
+      if (!j || !j.ok) { toast(j && j.error === "auth" ? "강사 관리 메뉴가 열린 관리자만 되돌릴 수 있어요." : "되돌리지 못했어요. 다시 해 주세요.", "warn"); return; }
+      closeModal();
+      await DB.remote.refresh().catch(() => {});
+      actLog((x.displayName || x.name) + " 강사 비밀번호를 처음 비밀번호(전화번호 뒷자리)로 되돌림");
+      render();
+      toast((x.displayName || x.name) + " 강사님 비밀번호를 처음 비밀번호(전화번호 뒷자리)로 되돌렸어요.");
+    });
+  }
   document.addEventListener("submit", (ev) => {
     if (!isActive()) return;
     const f = ev.target;
     if (f.id === "es-form") { ev.preventDefault(); esignSubmit(f); return; }
+    if (f.id === "mypw-form") { ev.preventDefault(); myPwSubmit(f); return; }
     if (f.id !== "esr-form") return;
     ev.preventDefault();
     const err = document.getElementById("esr-error"), iid = f.dataset.id, plan = (f.querySelector("input[name=plan]:checked") || {}).value, course = f.elements.namedItem("course").value.trim();
@@ -9343,6 +9433,8 @@
       case "login-tab": loginTab = d.tab; document.body.dataset.master = loginTab === "master" ? "1" : ""; renderLogin(); break;
       case "toggle-pw": { if (document.body.dataset.react) break; const inp = document.getElementById("al-pw"); const show = inp.type === "password"; inp.type = show ? "text" : "password"; a.innerHTML = icon(show ? "eyeOff" : "eye", "sm"); break; }
       case "logout": logout(); break;
+      case "my-pw": myPwModal(); break;
+      case "ins-pw-reset": insPwReset(d.id); break;
       case "coach-go": coachGo(d.iid, a); break;
       case "coach-switch": coachSwitchOpen(); break;
       case "aff-new": affForm(); break;
@@ -9924,7 +10016,7 @@
     if (t.id === "fb-text") { const n = parseFaqText(t.value).length; const el = document.getElementById("fb-count"); if (el) el.textContent = n + "개 인식됨"; }
     if (t.closest && t.closest("#plan-form")) refreshPlanPv();
     if (t.id === "bf-fee" || t.id === "bf-amount") refreshBillCalc();
-    if (t.id === "al-pw" && loginTab === "instructor") t.value = t.value.replace(/\D/g, "").slice(0, 4);
+    // 강사 탭 비밀번호 칸은 숫자만 남기던 것을 없앴어요 (2026-12-09 · 강사센터에서 바꾼 비밀번호는 영문 · 기호도 — 처음 비밀번호는 그대로 휴대폰 뒷자리 4자리)
     if (t.id === "sf-phone" || t.id === "if-phone") t.value = t.value.replace(/\D/g, "").slice(0, 4);
     if (t.id === "al-id" || t.id === "al-pw") { const er = document.getElementById("al-error"); if (er) er.textContent = ""; }
   });
@@ -9969,7 +10061,7 @@
     vodProds, VD_ST, vdMember, VD_OST, vdMask, vdRsTag, vdRbTag, VD_PAY, vdOnline, vdLive, vdYM, vdYMtxt, vdPayDate, vuChip, vdP, SALES_SUB, adTypeName,
     vdKey, vdKeep, vdStmt, vdStState, vdRefundsOf, vdRfAmt, vdRfKind, vdRfSettle, vdRfSum, vdRfCases, vdYMadd, vcMan, vsPayLine, vsPaySchedule, vdProf, vsMarkSeen, vsThisMonth, vsPayCard, vsRateCard, vdChTags, vdAdCell, vdNextTxt, teaItem, annSeenKey,
     // 마스터: 대시보드 · 강사 플랫폼 · 전체 수강생 (운영자 계정이면 맡지 않은 버튼 · 링크를 빼요 — staffStrip)
-    sumMoney, dgSplitBtn, insName, billKpis, masterLevels, staffStrip, SITE_FIELDS, tagCard, serverBackups, snapshot, insOk, insTheme, cohortStudents, dLeft, SLA, slaRows, hoursTxt, ageH, allRequests, reqWhere, ES_PLAN, esignPending, esignState, esignGate, inqDocsHtml, ctEsBtn, ctEsMemo, esInsCardHtml, ctInsDocTail, ctPeriod, vdRecruitNew, vdAlarmOf, vdShipAll, boClaimOn, vdRefReqs, adTypeShort, HM_CUT, RAIL_MODE, BAN_PC, BAN_M, vdCpStat, vdSrv, rkRange, rkAgg, RK_PER, FIN_KIND, vdKeyName, vdRateIns, vdRoas, roasTxt, vdAdLocked, AD_CH, adChName, vdName, vdStmtKeys, vdKindsOf, vdKindChips, vdTaxCell, vdProfPill, vdRuleTxt, vdRateKeys, vdRateNextTxt, pageSlice, finMemoRun, vdFin, vdNetBetween, ymStart, finShort, vdSold, vdPayKey, vdKeep, vdFee, vdFeeRate, VD_PAY_KEYS, vdKindKey, vdLive, vdRefAmt, vdYM, vdRefWait, VD_BANK_MODES, vdBankMode, vdCash, vdCashTodo, vdCashMemo, vdAcctTxt, RF_KIND, rfKindOf, rfPg, BO_ST, BO_TABS, boIn, boTab, boPickable, boWhen, boPayTxt, boCash, boEsc, vdDue, vdDep, vdGrpAmt, vdBankLoad, vdWhen, vdCare, vdExpired, vdPending, vdRqTxt, adTypeName, vdFunMemo, vuChip, vdRoster, crmF, crmAll, crmList, crmSelIds, crmIn, CRM_CHIPS, crmStage, crmChs, crmAv, crmE, crmVia, crmDate, CRM_SRC, crmSrcK, crmAgo, CH3n, CRM, KK_IC, crmStamp, crmTest, CRM_FIELDS, crmFld, crmOpts, crmRuleTxt, CRM_AUTO, crmReach, CRM_CH, crmCfg, crmSendCfg, crmLive, CRM_LINK, VU_TPL, crmConv, crmChipName, CRM_ORDER, mdSeed, mdList, mdStmt, mdOrders, manTxt, mdYtLink, mdSubsTxt, mdRateWhy, mdSum, mdRs, mdPeriod, mdInPeriod, mdBase, mdOf, mdLinkProducts, MD_PERIODS, mdCreator, mdLinkRow, mdRange, mdRangeOrders, MD_RANGES, mdRangeOf, mdOrderTable, mdStState, billTodo, CAL_TYPES, billEvents, paidIn, BILL_KIND, dayOf, BILL_TABS, planEvs, certData, certNoOf, certNoLegacy, CONTRACTS, DOCS, contractState, docMissing, STAFF, masterNavRaw, masterDcNavRaw, affList, affSum, affMonths, inqAff, affNet, affRate, monthKo, TAX, affTaxKey, AFFN, affNoticeList, inqStatus, vidKind, matChip, vuHist, esc, crmProf, crmPh, crmSrc, customPages, inqIsVod, INQ_TODO, msgUnreadM, inqIsPt, markInqSeen, inqLink, inqFormRows, inqDeckTx, inqLogHtml, INQ_STATUS, TRACK_TAB, refUrl, affInsCell, AFF_ST, affRows, affInqs, inqUpdated, findInq, inqTrack, inqRegHtml, inqAcc, inqTodo, inqThread, maskPhone, maskMail, drawAffQr, affKitT, AFF_FAQ, mdPaidOut, mdOst, mdMonths, lpDraft, FREE_TABS, LP_HINT, vdDraft, vdPrevHtml, vdFunPrev, vdDimgs, DM_OPTS, IMG_SPEC, adKind, adWhere, pageTrack, VOD_ONLY_PAGES, trackLockCard,
+    sumMoney, dgSplitBtn, insName, billKpis, masterLevels, staffStrip, SITE_FIELDS, tagCard, serverBackups, snapshot, insOk, insTheme, cohortStudents, dLeft, SLA, slaRows, hoursTxt, ageH, allRequests, reqWhere, ES_PLAN, esignPending, esignState, esignGate, inqDocsHtml, ctEsBtn, ctEsMemo, esInsCardHtml, ctInsDocTail, ctPeriod, myPwCan, myPwCardHtml, insPwCell, insPwDd, vdRecruitNew, vdAlarmOf, vdShipAll, boClaimOn, vdRefReqs, adTypeShort, HM_CUT, RAIL_MODE, BAN_PC, BAN_M, vdCpStat, vdSrv, rkRange, rkAgg, RK_PER, FIN_KIND, vdKeyName, vdRateIns, vdRoas, roasTxt, vdAdLocked, AD_CH, adChName, vdName, vdStmtKeys, vdKindsOf, vdKindChips, vdTaxCell, vdProfPill, vdRuleTxt, vdRateKeys, vdRateNextTxt, pageSlice, finMemoRun, vdFin, vdNetBetween, ymStart, finShort, vdSold, vdPayKey, vdKeep, vdFee, vdFeeRate, VD_PAY_KEYS, vdKindKey, vdLive, vdRefAmt, vdYM, vdRefWait, VD_BANK_MODES, vdBankMode, vdCash, vdCashTodo, vdCashMemo, vdAcctTxt, RF_KIND, rfKindOf, rfPg, BO_ST, BO_TABS, boIn, boTab, boPickable, boWhen, boPayTxt, boCash, boEsc, vdDue, vdDep, vdGrpAmt, vdBankLoad, vdWhen, vdCare, vdExpired, vdPending, vdRqTxt, adTypeName, vdFunMemo, vuChip, vdRoster, crmF, crmAll, crmList, crmSelIds, crmIn, CRM_CHIPS, crmStage, crmChs, crmAv, crmE, crmVia, crmDate, CRM_SRC, crmSrcK, crmAgo, CH3n, CRM, KK_IC, crmStamp, crmTest, CRM_FIELDS, crmFld, crmOpts, crmRuleTxt, CRM_AUTO, crmReach, CRM_CH, crmCfg, crmSendCfg, crmLive, CRM_LINK, VU_TPL, crmConv, crmChipName, CRM_ORDER, mdSeed, mdList, mdStmt, mdOrders, manTxt, mdYtLink, mdSubsTxt, mdRateWhy, mdSum, mdRs, mdPeriod, mdInPeriod, mdBase, mdOf, mdLinkProducts, MD_PERIODS, mdCreator, mdLinkRow, mdRange, mdRangeOrders, MD_RANGES, mdRangeOf, mdOrderTable, mdStState, billTodo, CAL_TYPES, billEvents, paidIn, BILL_KIND, dayOf, BILL_TABS, planEvs, certData, certNoOf, certNoLegacy, CONTRACTS, DOCS, contractState, docMissing, STAFF, masterNavRaw, masterDcNavRaw, affList, affSum, affMonths, inqAff, affNet, affRate, monthKo, TAX, affTaxKey, AFFN, affNoticeList, inqStatus, vidKind, matChip, vuHist, esc, crmProf, crmPh, crmSrc, customPages, inqIsVod, INQ_TODO, msgUnreadM, inqIsPt, markInqSeen, inqLink, inqFormRows, inqDeckTx, inqLogHtml, INQ_STATUS, TRACK_TAB, refUrl, affInsCell, AFF_ST, affRows, affInqs, inqUpdated, findInq, inqTrack, inqRegHtml, inqAcc, inqTodo, inqThread, maskPhone, maskMail, drawAffQr, affKitT, AFF_FAQ, mdPaidOut, mdOst, mdMonths, lpDraft, FREE_TABS, LP_HINT, vdDraft, vdPrevHtml, vdFunPrev, vdDimgs, DM_OPTS, IMG_SPEC, adKind, adWhere, pageTrack, VOD_ONLY_PAGES, trackLockCard,
     /** 아직 React 로 옮기지 않은 화면 · 다른 영역 안내 화면의 본문 (예전 HTML — React 틀 안에 그대로) */
     legacyPage: (p) => { const r = p.r; if (p.area === "partner") return (PPAGES[r.parts[1] || ""] || pagePartnerHome)(r); if (p.area === "media") return (MDPAGES[r.parts[1] || ""] || pageMediaHome)(r);
       const fn = p.master ? (MPAGES[r.parts[1] || ""] || pageMasterHome) : p.offTrack ? trackOffPage : (PAGES[p.k0] || pageDashboard);

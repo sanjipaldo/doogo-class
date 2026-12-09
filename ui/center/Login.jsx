@@ -48,13 +48,14 @@ export default function CenterLogin() {
 /** 로그인 칸 — 탭마다 새로 그려요 (예전처럼 적던 칸 · 번호 보기가 처음으로) */
 function LoginForm({ tab }) {
   const coachTab = tab === "coach", ins = tab === "instructor" || coachTab, partnerTab = tab === "partner", [show, setShow] = useState(false);
-  const pwAttr = ins ? { inputMode: "numeric", maxLength: "4", placeholder: "숫자 4자리" } : partnerTab ? { inputMode: "numeric", maxLength: "8", autoComplete: "current-password", placeholder: "숫자 비밀번호" } : { autoComplete: "current-password", placeholder: "비밀번호" };
+  // 강사 탭은 강사센터에서 바꾼 비밀번호(6~40자)도 받아요 (2026-12-09) · 코치 탭은 그대로 뒷자리 4자리
+  const pwAttr = coachTab ? { inputMode: "numeric", maxLength: "4", placeholder: "숫자 4자리" } : ins ? { maxLength: "40", autoComplete: "current-password", placeholder: "휴대폰 번호 뒷자리 4자리" } : partnerTab ? { inputMode: "numeric", maxLength: "8", autoComplete: "current-password", placeholder: "숫자 비밀번호" } : { autoComplete: "current-password", placeholder: "비밀번호" };
   return (
     <form id="a-login-form" className="a-form" noValidate>
             <div className="a-field"><label htmlFor="al-id">{coachTab ? "코치 이름" : ins ? "강사 이름" : "아이디"}</label><div className="a-input-icon"><Icon n="user" c="sm" /><input className="a-input" id="al-id" name="uid" autoComplete={ins ? "name" : "username"} placeholder={coachTab ? "예: 김하나" : ins ? "예: 문원오" : partnerTab ? "예: partner" : "관리자 · 패밀리 · 온드미디어 아이디"} /></div></div>
-            <div className="a-field"><label htmlFor="al-pw">{ins ? "전화번호 뒷자리" : "비밀번호"}</label><div className="a-input-icon"><Icon n="lock" c="sm" /><input className="a-input" id="al-pw" name="pw" type={show ? "text" : "password"} {...pwAttr} />
+            <div className="a-field"><label htmlFor="al-pw">{coachTab ? "전화번호 뒷자리" : "비밀번호"}</label><div className="a-input-icon"><Icon n="lock" c="sm" /><input className="a-input" id="al-pw" name="pw" type={show ? "text" : "password"} {...pwAttr} />
               <button type="button" className="a-eye" data-action="toggle-pw" aria-label="보기" onClick={() => setShow((v) => !v)}><Icon n={show ? "eyeOff" : "eye"} c="sm" /></button></div>
-              <small className="a-field-note">{ins ? "휴대폰 번호 뒷자리 4자리" : ""}</small></div>
+              <small className="a-field-note">{coachTab ? "휴대폰 번호 뒷자리 4자리" : ins ? "강사센터에서 비밀번호를 바꿨다면 바꾼 비밀번호로 로그인해요" : ""}</small></div>
             <p className="a-error" id="al-error" role="alert" />
             <button className="a-btn a-btn-primary a-btn-lg a-btn-block" type="submit">로그인</button>
             <p className="a-login-help">{coachTab ? "강사센터 ‘코치 관리’에 등록된 정보로 로그인해 주세요" : ins ? "마스터에서 등록한 강사 정보로 로그인해 주세요" : ""}</p>

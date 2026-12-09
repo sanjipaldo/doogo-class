@@ -3905,3 +3905,14 @@ body[data-ath="nz"] .a-vpbar-t small { color: #9cc3ee; }
   .a-inq-top { grid-template-columns: minmax(0, 1fr); }
   .es-gate .a-modal-actions .a-spacer { display: none; }
 }
+
+/* 강사 비밀번호 바꾸기 (2026-12-09): 강사 본인 이름 칸 = 버튼 · 왼쪽 메뉴 아래 버튼 · 마스터 수정 창 안내 */
+button.a-user { font: inherit; text-align: left; cursor: pointer; }
+button.a-user-btn:hover { border-color: var(--m-hairline); box-shadow: 0 1px 2px rgba(0,0,0,.05), 0 8px 18px -10px rgba(0,0,0,.25); }
+button.a-user-btn:focus-visible { outline: 2px solid #f2304e; outline-offset: 2px; }
+.a-side-foot .a-side-pw { display: inline-flex; align-items: center; gap: 6px; padding: 4px 12px; font: inherit; font-size: 13px; color: var(--m-steel); background: none; border: 0; cursor: pointer; }
+.a-side-foot .a-side-pw:hover { color: var(--m-ink); }
+@media (max-width: 720px) { .a-side-foot .a-side-pw { min-height: 40px; } }
+.a-ins-pw { flex-wrap: wrap; align-items: center; gap: 8px; padding: 10px 12px; border-radius: 10px; background: #fff7ed; color: #9a3412; }
+.a-ins-pw > span { flex: 1 1 260px; }
+.a-mypw .vda-mem-dl { margin-bottom: 12px; }

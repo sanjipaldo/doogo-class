@@ -5337,6 +5337,102 @@ const hookDeposit = (oid, secret) => hook({ createdAt: new Date().toISOString(),
     ok(r.json.list.length === 2 && r.json.list[0].req === req1, "계약서 목록은 최근 것부터", r.json.list.map((x) => x.no));
     useJar({});
   }
+  // ---------- 강사 비밀번호 바꾸기 (2026-12-09 · api/_lib/inspw.js) — 시험 이름 · 번호 · 비밀번호는 모두 가짜 ----------
+  {
+    console.log("강사 비밀번호 바꾸기");
+    const PWm = require(path.join(TMP, "class/api/_lib/inspw.js")), ACp = require(path.join(TMP, "class/api/_lib/access.js")), stp = require(path.join(TMP, "class/api/_lib/store.js"));
+    const H = { "x-forwarded-for": "10.9.8.7" }; // 다른 시험의 IP 실패 횟수와 섞이지 않게
+    const login = (pw, tab, x) => call("auth", { headers: H, body: Object.assign({ action: "admin", tab: tab || "instructor", id: "비번강사", pw }, x || {}) });
+    const setPw = (cur, next) => call("auth", { headers: H, body: { action: "insPw", op: "set", cur, next } });
+    const resetPw = () => call("auth", { headers: H, body: { action: "insPw", op: "reset", iid: "t-pw" } });
+    // 1) 규칙 · 보기 · 쓰기
+    const h0 = PWm.hashOf("abc123!");
+    ok(PWm.pwOk("abc123") && !PWm.pwOk("abc12") && !PWm.pwOk("abc 123") && !PWm.pwOk("a".repeat(41)) && PWm.pwOk("a".repeat(40)) && /^s1\$/.test(h0) && h0.indexOf("abc123!") < 0 && PWm.check("abc123!", h0) && !PWm.check("abc123", h0) && PWm.check("ㅁㅠㅊ123!", h0),
+      "새 비밀번호 규칙: 띄어쓰기 없이 6~40자 · 암호화(scrypt)한 값만 저장 · 한글 자판 상태로 친 글자도 같은 비밀번호로", h0.slice(0, 3));
+    const iv = { id: "t-pw", name: "비번강사", phone4: "2468", status: "active", pwHash: h0, pwAt: 123 }, cp = () => JSON.parse(JSON.stringify(iv));
+    const vM = ACp.view("ins:t-pw", cp(), { admin: { role: "master" } }), vI = ACp.view("ins:t-pw", cp(), { admin: { role: "instructor", iid: "t-pw" } });
+    const vC = ACp.view("ins:t-pw", cp(), { admin: { role: "coach", iid: "t-pw", perms: [] } }), vP = ACp.view("ins:t-pw", cp(), {});
+    ok([vM, vI].every((v) => v && !("pwHash" in v) && v.hasPw === true && v.pwAt === 123) && [vC, vP].every((v) => v && !("pwHash" in v) && !("hasPw" in v) && !("pwAt" in v)),
+      "바꾼 비밀번호(해시)는 누구에게도 안 보내요 — 마스터 · 강사 본인은 ‘바꿨음’(hasPw) · 바꾼 때만, 코치 · 방문자는 그것도 안 받아요", [vM, vC]);
+    const vN = ACp.view("ins:t-pw", { id: "t-pw", name: "x", phone4: "1", status: "active", pwAt: 5 }, { admin: { role: "master" } });
+    ok(!("hasPw" in vN) && !("pwAt" in vN), "바꾼 비밀번호가 없으면 hasPw · pwAt 도 안 보내요", vN);
+    const wM = ACp.writer("ins:t-pw", { admin: { role: "master" } }, false), wI = ACp.writer("ins:t-pw", { admin: { role: "instructor", iid: "t-pw" } }, false);
+    const fM = wM.fix(cp(), { id: "t-pw", name: "비번강사", phone4: "1357", status: "active", displayName: "새이름", hasPw: true, pwAt: 1 });
+    const fI = wI.fix(cp(), Object.assign({}, vI, { pwHash: "s1$bad$bad", pwAt: 999 }));
+    const fN = wM.fix({ id: "t-pw", name: "a", phone4: "1", status: "active" }, { id: "t-pw", name: "a", phone4: "1", status: "active", pwHash: "s1$x$y", pwAt: 1, hasPw: true });
+    ok(fM.pwHash === h0 && fM.pwAt === 123 && !("hasPw" in fM) && fM.phone4 === "1357" && fM.displayName === "새이름" && fI.pwHash === h0 && fI.pwAt === 123 && !("hasPw" in fI) && !("pwHash" in fN) && !("pwAt" in fN) && !("hasPw" in fN),
+      "화면 저장(마스터 · 강사 본인)으로는 비밀번호를 만들거나 바꾸거나 지울 수 없어요 — 서버 값 그대로 (다른 칸은 바뀌어요)", { fN });
+    // 2) 서버: 처음 비밀번호(뒷자리) → 강사가 바꾸기 → 새 비밀번호로만 로그인 → 마스터가 되돌리기
+    await stp.writeDoc("ins:t-pw", { id: "t-pw", name: "비번강사", phone4: "2468", displayName: "비번시험", status: "active", createdAt: 1, tracks: { live: false, vod: true }, coaches: [{ id: "c-pw", name: "비번코치", phone4: "1357", status: "active", track: "vod", perms: ["teatime"] }] }, null);
+    useJar({});
+    r = await login("2468");
+    ok(r.json.ok && r.json.role === "instructor" && r.json.iid === "t-pw", "처음에는 아이디(이름) + 휴대폰 뒷자리 4자리로 강사 로그인", r.json);
+    r = await setPw("1111", "Doogo-pw1");
+    ok(r.json.error === "cur" && !(await stp.getDoc("ins:t-pw")).v.pwHash, "지금 비밀번호가 틀리면 못 바꿔요", r.json);
+    r = await setPw("2468", "short");
+    const rw = await setPw("2468", "two words");
+    ok(r.json.error === "weak" && rw.json.error === "weak", "새 비밀번호가 6자보다 짧거나 띄어쓰기가 있으면 못 바꿔요", [r.json, rw.json]);
+    r = await setPw("2468", "Doogo-pw1");
+    let ip = (await stp.getDoc("ins:t-pw")).v;
+    ok(r.json.ok && r.json.at > 0 && /^s1\$/.test(ip.pwHash) && ip.pwAt === r.json.at && JSON.stringify(ip).indexOf("Doogo-pw1") < 0 && ip.phone4 === "2468",
+      "강사가 비밀번호를 바꾸면 암호화한 값(pwHash) · 바꾼 때(pwAt)만 저장해요 (비밀번호 글자는 어디에도 안 남아요)", { at: r.json.at });
+    r = await setPw("Doogo-pw1", "Doogo-pw1");
+    ok(r.json.error === "same", "지금과 같은 비밀번호로는 못 바꿔요", r.json);
+    let jb = await boot();
+    const me = docOf(jb, "ins:t-pw");
+    ok(me && me.hasPw === true && me.pwAt === ip.pwAt && !("pwHash" in me), "강사센터 화면은 ‘바꾼 비밀번호 사용 중’ · 바꾼 때만 받아요 (해시는 안 받아요)", me && { hasPw: me.hasPw });
+    useJar({});
+    r = await login("2468");
+    const r2 = await login("Doogo-pw1");
+    ok(!r.json.ok && r.json.error === "notfound" && r2.json.ok && r2.json.role === "instructor" && r2.json.iid === "t-pw", "바꾼 뒤에는 새 비밀번호로만 강사 로그인 (휴대폰 뒷자리로는 안 돼요)", [r.json, r2.json]);
+    useJar({});
+    r = await login("1357", "coach", { id: "비번코치" });
+    ok(r.json.ok && r.json.role === "coach" && r.json.cid === "c-pw", "코치 로그인은 그대로 이름 + 뒷자리 4자리", r.json);
+    r = await setPw("1357", "Coach-pw1");
+    ok(r.status === 403 && r.json.error === "auth" && !(await stp.getDoc("ins:t-pw")).v.coaches[0].pwHash, "코치는 비밀번호 바꾸기를 쓸 수 없어요 (강사 본인만)", r.json);
+    useJar({ dc_a: auth.sign({ r: "master" }) });
+    jb = await boot();
+    const mi = docOf(jb, "ins:t-pw");
+    r = await sync([{ k: "ins:t-pw", base: verOf(jb, "ins:t-pw"), put: Object.assign({}, mi, { displayName: "비번시험2", hasPw: false, pwAt: 0 }) }]);
+    ip = (await stp.getDoc("ins:t-pw")).v;
+    ok(mi && mi.hasPw === true && !("pwHash" in mi) && !r.results[0].error && ip.displayName === "비번시험2" && /^s1\$/.test(ip.pwHash) && ip.pwAt > 0 && !("hasPw" in ip),
+      "마스터 화면은 해시 없이 ‘바꿨음’만 받고 · 강사 정보를 저장해도 강사님이 바꾼 비밀번호는 그대로", { mi: mi && mi.hasPw });
+    const mrp = await stp.getDoc("meta"), mvp = mrp.v;
+    mvp.staff = (mvp.staff || []).filter((x) => !/^st-pw/.test(x.id)).concat([{ id: "st-pw1", name: "운영셋", status: "active", perms: ["master/instructors"] }, { id: "st-pw2", name: "운영넷", status: "active", perms: ["master/notices"] }]);
+    ok((await stp.writeDoc("meta", mvp, mrp.ver)) !== false, "시험용 운영자 계정 2개 (강사 관리 메뉴 · 공지 메뉴)");
+    useJar({ dc_a: auth.sign({ r: "master", staffId: "st-pw2" }) });
+    r = await resetPw();
+    useJar({ dc_a: auth.sign({ r: "instructor", iid: "t-pw" }) });
+    const rI = await resetPw();
+    ok(r.status === 403 && rI.status === 403 && !!(await stp.getDoc("ins:t-pw")).v.pwHash, "강사 관리 메뉴가 없는 운영자 · 강사 본인은 ‘처음 비밀번호로 되돌리기’를 못 해요 (잊으면 운영팀에)", [r.json, rI.json]);
+    useJar({ dc_a: auth.sign({ r: "master", staffId: "st-pw1" }) });
+    r = await resetPw();
+    ip = (await stp.getDoc("ins:t-pw")).v;
+    ok(r.json.ok && !("pwHash" in ip) && !("pwAt" in ip) && ip.phone4 === "2468", "강사 관리 메뉴가 열린 운영자(· 최고 관리자)는 처음 비밀번호(휴대폰 뒷자리)로 되돌려요", r.json);
+    useJar({});
+    r = await login("Doogo-pw1");
+    const r4 = await login("2468");
+    ok(!r.json.ok && r4.json.ok && r4.json.iid === "t-pw", "되돌린 뒤에는 다시 휴대폰 뒷자리로 로그인 (바꿨던 비밀번호로는 안 돼요)", [r.json, r4.json]);
+    const rowP = await stp.getDoc("ins:t-pw");
+    await stp.writeDoc("ins:t-pw", Object.assign({}, rowP.v, { status: "paused" }), rowP.ver);
+    r = await setPw("2468", "Doogo-pw2");
+    ok(r.status === 403 && !(await stp.getDoc("ins:t-pw")).v.pwHash, "운영이 멈춘 강사 계정은 비밀번호를 바꿀 수 없어요", r.json);
+    const rowA = await stp.getDoc("ins:t-pw");
+    await stp.writeDoc("ins:t-pw", Object.assign({}, rowA.v, { status: "active" }), rowA.ver);
+    for (let i = 0; i < 8; i++) await setPw("0000", "Doogo-pw3");
+    r = await setPw("2468", "Doogo-pw3");
+    ok(r.status === 429 && r.json.error === "locked" && !(await stp.getDoc("ins:t-pw")).v.pwHash, "지금 비밀번호를 8번 틀리면 잠시(15분) 막혀요 — 맞는 비밀번호도", r.json);
+    useJar({});
+    // 3) 화면 (예전 admin.js = React)
+    const adP = fs.readFileSync(path.join(ROOT, "admin.js"), "utf8"), uiP = (f) => fs.readFileSync(path.join(ROOT, "../ui/center/" + f), "utf8");
+    const shP = uiP("Shell.jsx"), lgP = uiP("Login.jsx"), imP = uiP("InsMore.jsx"), msP = uiP("Master.jsx");
+    ok(/case "my-pw": myPwModal\(\); break;/.test(adP) && /case "ins-pw-reset": insPwReset\(d\.id\); break;/.test(adP) && /action: "insPw", op: "set", cur, next/.test(adP) && /action: "insPw", op: "reset", iid/.test(adP)
+      && /const myPwCan = \(\) => !!S && S\.role === "instructor";/.test(adP) && /if \(f\.id === "mypw-form"\) \{ ev\.preventDefault\(\); myPwSubmit\(f\); return; \}/.test(adP) && /esInsCardHtml\(iid\) \+ myPwCardHtml\(\) \+/.test(adP) && /\+ insPwCell\(x\) \+/.test(adP) && /x\.hasPw \? insPwResetHtml\(x\)/.test(adP)
+      && /data-action="my-pw"/.test(shP) && /const myPw = A\.myPwCan\(\)/.test(shP) && /className="a-side-pw" data-action="my-pw"/.test(shP) && /A\.myPwCardHtml\(\)/.test(imP) && /x\.hasPw \? <Isl html=\{A\.insPwCell\(x\)\} \/>/.test(msP),
+      "화면: 강사 본인만 ‘비밀번호 바꾸기’(오른쪽 위 이름 · 왼쪽 메뉴 아래 · 계약 · 서류 ‘로그인 정보’) · 마스터 목록 ‘직접 바꿈’ · 수정 창 ‘처음 비밀번호로 되돌리기’ — 예전 화면 = React");
+    ok(/\(coachTab \? ' inputmode="numeric" maxlength="4" placeholder="숫자 4자리"' : ins \? ' maxlength="40" autocomplete="current-password"/.test(adP) && !/t\.id === "al-pw" && loginTab === "instructor"\) t\.value = t\.value\.replace/.test(adP) && /const pwAttr = coachTab \? \{ inputMode: "numeric", maxLength: "4", placeholder: "숫자 4자리" \} : ins \? \{ maxLength: "40", autoComplete: "current-password"/.test(lgP),
+      "로그인 칸: 강사 탭은 바꾼 비밀번호(최대 40자 · 숫자만 남기던 입력 처리 없앰)도 받고 · 코치 탭은 그대로 숫자 4자리 (예전 화면 = React)");
+  }
   console.log("\n결과: " + pass + "개 통과 · " + failN + "개 실패");
   fs.rmSync(TMP, { recursive: true, force: true });
   process.exit(failN ? 1 : 0);

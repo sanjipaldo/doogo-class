@@ -18,6 +18,7 @@ const VA = require("./vodaccess");
 const MD = require("./media");
 const COACH = require("../../coach-perms");
 const DATES = require("../../shared/dates"); // 정규교육 다시보기 볼 수 있는 마지막 날(until) — 한국 날짜
+const PW = require("./inspw"); // 강사가 바꾼 강사센터 비밀번호(해시) — 누구에게도 안 보내고 화면 저장으로는 못 바꿔요 (2026-12-09)
 
 const clone = (o) => (o == null ? o : JSON.parse(JSON.stringify(o)));
 const mask = (n) => { n = String(n || ""); return n ? n.slice(0, 1) + "OO" : "익명"; };
@@ -119,10 +120,11 @@ function publicContent(c) {
 /** 방문자 · 수강생이 보는 강사 계정: 뒷자리(비밀번호) · 코치 · 연락처 · 정산 정보 · 입점 신청 표시는 빼요
  *  강사센터 로그인 이름(name)도 빼고 그 자리에 수강생에게 보이는 이름(displayName)을 넣어요 — 화면은 원래 displayName 을 써요
  *  (예전에는 로그인 이름이 공개돼 비밀이 숫자 4자리뿐이었어요 · Next.js 전환 4단계 · 2026-11) */
-function publicIns(v) { const o = clone(v); ["phone4", "coaches", "contact", "vodSettle", "trackReq", "esign"].forEach((k) => delete o[k]); o.name = String((v && v.displayName) || ""); return o; }
+function publicIns(v) { const o = clone(v); ["phone4", "coaches", "contact", "vodSettle", "trackReq", "esign", "pwHash", "pwAt", "hasPw"].forEach((k) => delete o[k]); o.name = String((v && v.displayName) || ""); return o; }
 /** 코치가 보는 강사 계정: 뒷자리(비밀번호)는 빼고, 정산 받을 정보(계좌 · 사업자번호 · 이메일)는 정산 유형만 남겨요 — 계좌 등록은 강사님만 */
 function coachIns(v) {
   const o = clone(v); delete o.phone4; delete o.contact; delete o.esign; // 전자 계약(계약 방식 · 서명 기록)은 강사 본인 · 마스터만
+  delete o.pwHash; delete o.pwAt; delete o.hasPw; // 강사가 바꾼 비밀번호 — 코치에게는 바꿨는지도 안 보내요
   o.coaches = (o.coaches || []).map((c) => { const x = Object.assign({}, c); delete x.phone4; return x; });
   if (o.vodSettle && typeof o.vodSettle === "object") { const s = o.vodSettle; o.vodSettle = {}; ["type", "typeBy", "typeAt"].forEach((k) => { if (s[k] !== undefined) o.vodSettle[k] = s[k]; }); }
   return o;
@@ -146,7 +148,8 @@ function view(k, v, ids) {
   if (!K) return undefined;
   if (K.vod) return VA.view(K, v, ids);
   // 마스터도 온드미디어 비밀번호 해시는 받지 않아요 (‘설정됨’만)
-  if (isMaster(ids)) return K.type === "meta" ? MD.masterMeta(v) : v;
+  // 강사가 바꾼 비밀번호도 해시는 빼고 ‘바꿨음’(hasPw · pwAt)만 (inspw.js)
+  if (isMaster(ids)) return K.type === "meta" ? MD.masterMeta(v) : K.type === "ins" ? PW.view(v) : v;
   // 강사 입점 문의: 마스터만 · 파트너는 자기가 추천한 문의만 (운영 메모 · 처리 기록은 빼고)
   if (K.type === "inq") { if (!(ids.partner && v && v.affId === ids.partner.pid)) return undefined; const o = clone(v); delete o.memo; delete o.log; return o; }
   // 이용료 신청은 그 강사 본인만 (마스터 메모는 빼고) · 파트너는 연결된 강사 것만 수익 계산용으로 (연락처는 빼고)
@@ -182,7 +185,7 @@ function view(k, v, ids) {
       return o;
     }
     case "ins":
-      if (instructorOf(ids, K.iid)) return v;
+      if (instructorOf(ids, K.iid)) return PW.view(v);
       if (coachOf(ids, K.iid)) return coachIns(v);
       return publicIns(v);
     case "content": return adminOf(ids, K.iid) ? v : studentOf(ids, K.iid) ? studentContent(v) : publicContent(v);
@@ -221,7 +224,8 @@ function writer(k, ids, creating) {
   if (K.vod) return VA.writer(K, ids, creating);
   const same = (o, n) => n;
   // 마스터가 meta 를 저장할 때 온드미디어 새 비밀번호는 해시로 바꾸고, 화면이 모르는 해시는 서버 값을 지켜요
-  if (isMaster(ids)) return { fix: K.type === "meta" ? (o, n) => keepEsignDocs(o, MD.fixMaster(o, n)) : K.type === "ins" ? keepEsign : same };
+  // 강사 계정: 서명 기록 · 강사가 바꾼 비밀번호(pwHash · pwAt)는 서버 값 그대로 — 되돌리기는 /api/auth insPw reset 으로만
+  if (isMaster(ids)) return { fix: K.type === "meta" ? (o, n) => keepEsignDocs(o, MD.fixMaster(o, n)) : K.type === "ins" ? (o, n) => PW.keep(o, keepEsign(o, n)) : same };
   switch (K.type) {
     case "meta":
       // 강사: 자기 VOD 클래스 커리큘럼 · 자기 제출 서류만 (나머지는 서버 값 그대로)
@@ -238,7 +242,7 @@ function writer(k, ids, creating) {
       return null;
     case "ins":
       if (creating) return null;
-      if (instructorOf(ids, K.iid)) return { fix: (o, n) => (n == null ? clone(o) : keepSettleType(o, keepServerKeys(o, Object.assign(n, { id: K.iid, status: o.status, createdAt: o.createdAt }), isMaster(ids) ? [] : INS_MASTER))) };
+      if (instructorOf(ids, K.iid)) return { fix: (o, n) => (n == null ? clone(o) : PW.keep(o, keepSettleType(o, keepServerKeys(o, Object.assign(n, { id: K.iid, status: o.status, createdAt: o.createdAt }), isMaster(ids) ? [] : INS_MASTER)))) };
       // 코치: 메뉴 구성만 — LIVE 메뉴(menu) · VOD 강의실 메뉴(menuVod · menuVodBy)를 담당에 맞게
       if (coachWrites(ids, K.iid, "ins")) return { fix: (o, n) => COACH.fixIns(o, n, ids.admin.perms || []) };
       return null;

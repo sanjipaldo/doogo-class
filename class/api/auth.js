@@ -4,8 +4,9 @@
  *        코치가 여러 강사님 강의를 맡고 있으면(같은 이름 + 뒷자리) 로그인 대신 { choose, courses } 를 돌려주고, iid 를 골라 다시 보내면 그 강의로 들어가요
  *  { action: "coachSwitch", iid? }                  로그인한 코치가 맡은 다른 강의로 옮기기 (iid 없으면 맡은 강의 목록)
  *  { action: "logout", which: "student"|"admin"|"all" }   all = 이 브라우저의 로그인 모두 (수강생 · 강사센터 · DOOGO CLASS 회원 · 2026-11-06)
+ *  { action: "insPw", op: "set"|"reset", … }       강사센터 비밀번호 바꾸기 (강사 본인) · 처음 비밀번호로 되돌리기 (마스터) — _lib/inspw.js (2026-12-09)
  *  체험(테스트) 수강생 계정(demo: true)은 로그인 · 로그아웃할 때마다 진도 기록을 처음으로 (2026-11-09 · _lib/demoreset.js)
- * 비밀번호(전화번호 뒷자리)는 서버에서만 확인하고, 15분에 여러 번 틀리면 잠시 막는다. */
+ * 비밀번호(전화번호 뒷자리 · 강사가 바꾼 비밀번호)는 서버에서만 확인하고, 15분에 여러 번 틀리면 잠시 막는다. */
 "use strict";
 const crypto = require("crypto");
 const { send, body, handler, ip } = require("./_lib/http");
@@ -16,6 +17,7 @@ const FD = require("./_lib/familydemo");
 const COACH = require("../coach-perms");
 const DEMO = require("./_lib/demoreset");
 const DATES = require("../shared/dates");
+const PW = require("./_lib/inspw");
 
 const IP_LIMIT = 40, NAME_LIMIT = 8;
 // 하루 기준 잠금 (Next.js 전환 4단계 · 2026-11): 같은 이름(아이디)으로 24시간 안에 30번 틀리면 그 24시간이 끝날 때까지 막아요.
@@ -137,11 +139,13 @@ async function adminLogin(req, res, b) {
     return send(res, 200, { ok: true, role: "master" });
   }
   const name = norm(id);
-  if (!name || !/^\d{4}$/.test(pw)) return send(res, 400, { error: "input" });
+  // 비밀번호: 전화번호 뒷자리 4자리 · 강사가 강사센터에서 바꾼 비밀번호(6~40자 · 2026-12-09 _lib/inspw.js) — 코치는 늘 뒷자리 4자리
+  if (!name || !pw || pw.length > 40 || /\s/.test(pw)) return send(res, 400, { error: "input" });
   const nameKey = "adm:" + name;
   { const lk = await limited(req, nameKey); if (lk) return send(res, 429, { error: lk }); }
   const all = (await store.listDocs({ prefixes: ["ins:%"] })).map((r) => r.v);
-  const ins = all.find((x) => norm(x.name) === name && x.phone4 === pw);
+  // 바꾼 비밀번호가 있는 강사는 그 비밀번호로만 (전화번호 뒷자리로는 안 들어가요) — 같은 이름인 강사만 확인해요
+  const ins = all.find((x) => x && norm(x.name) === name && PW.match(x, pw));
   const hits = coachHits(all, name, pw), live = hits.filter((h) => h.c.status === "active");
   const okIns = async () => {
     if (ins.status !== "active") return send(res, 200, { error: "paused-platform" });
@@ -214,6 +218,8 @@ module.exports = handler(["POST"], async (req, res) => {
   if (b.action === "coachSwitch") return coachSwitch(req, res, b);
   // 전자 계약 (2026-12): 강사 첫 로그인 계약서 서명 · 서명한 계약서 보기 · 원천징수용 주민번호 열람(최고 관리자) — _lib/esign.js
   if (b.action === "esign") return require("./_lib/esign").run(req, res, b);
+  // 강사센터 비밀번호 바꾸기 (2026-12-09): 강사 본인 · 마스터는 처음 비밀번호(전화번호 뒷자리)로 되돌리기만 — _lib/inspw.js
+  if (b.action === "insPw") return PW.run(req, res, b);
   if (b.action === "logout") {
     const w = b.which === "admin" ? ["admin"] : b.which === "student" ? ["student"] : ["student", "admin"];
     // 체험(테스트) 계정은 나갈 때(자동 로그아웃 포함)도 처음 상태로 — 쿠키를 지우기 전에 누구인지 봐요

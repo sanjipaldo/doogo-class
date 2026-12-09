@@ -11,6 +11,8 @@ export function InsContract() {
     <Head title="계약 · 서류" sub="두잉고와 맺은 이용 계약 기간과 제출 서류를 확인해요. 빠진 서류는 여기서 바로 올려 주세요." />
     {/* 전자 계약 칸 (2026-12): 계약 방식 · 서명한 계약서 · 계약서류 · PDF — 예전 화면과 같은 조각 */}
     <Isl html={A.esInsCardHtml(iid)} />
+    {/* 로그인 정보 (2026-12-09): 아이디 · 비밀번호(처음 · 바꾼 날) · ‘비밀번호 바꾸기’ — 강사 본인만 */}
+    <Isl html={A.myPwCardHtml()} />
     <section className="a-card"><div className="a-card-head"><h2>이용 계약</h2><Pill cls={s[1]}>{s[0]}</Pill></div>
       {c && c.start ? <dl className="vda-mem-dl"><div><dt>계약 기간</dt><dd>{c.start + " ~ " + (c.end || "판매 종료까지")}</dd></div><div><dt>이용료</dt><dd>{c.feeNote || "-"}</dd></div><div><dt>담당</dt><dd>{c.contact || "두잉고 운영팀"}</dd></div>{c.memo ? <div><dt>메모</dt><dd>{c.memo}</dd></div> : null}</dl>
         : <Empty ic="file">아직 계약 정보가 없어요. 두잉고 운영팀이 곧 등록해 드려요.</Empty>}</section>
