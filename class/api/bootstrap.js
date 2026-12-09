@@ -7,7 +7,6 @@ const auth = require("./_lib/auth");
 const access = require("./_lib/access");
 const init = require("./_lib/init");
 const DEMO = require("./_lib/demoorders");
-const ESIGN = require("./_lib/esign");
 
 /* 공개 숫자 (2026-11-24 · /vod/about ‘회원 N명’): 회원 문서는 비공개라 화면이 셀 수 없어요 → 탈퇴 · 이용 중지 · 체험 계정을 뺀 회원 수만 숫자로
  *  처음 불러오기 때만 · 서버 인스턴스마다 10분 기억 (회원이 많아져도 요청마다 세지 않게) */
@@ -41,8 +40,7 @@ module.exports = handler(["GET"], async (req, res) => {
   });
   // ver: 지금 배포된 판(커밋 앞 8자리) — 열어 둔 화면이 예전 판이면 ‘새 버전’ 안내 (db.js poll · 2026-11-15)
   const pub = since == null ? await pubStats(now) : undefined;
-  // esignFrom: 전자 계약 서명 받기 시작일 (개인정보처리방침 3차 개정 시행일 · _lib/esign.js from) — 그 전에는 화면이 강사님 계약서 창을 띄우지 않아요 (admin.js esOpen)
-  send(res, 200, { mode: "server", now, epoch, ver: String(process.env.VERCEL_GIT_COMMIT_SHA || "").slice(0, 8), me: auth.publicMe(ids), pub, esignFrom: ESIGN.from(), docs });
+  send(res, 200, { mode: "server", now, epoch, ver: String(process.env.VERCEL_GIT_COMMIT_SHA || "").slice(0, 8), me: auth.publicMe(ids), pub, docs });
 });
 // 시험용: 10분 기억을 비워요 (scripts/vod-test.js)
 module.exports.pubReset = () => { pubCache = { at: 0, v: null }; };

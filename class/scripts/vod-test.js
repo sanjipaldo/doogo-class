@@ -5192,13 +5192,11 @@ const hookDeposit = (oid, secret) => hook({ createdAt: new Date().toISOString(),
     ok(ie.esign.plan === "B" && ie.esign.req === req0 && !ie.esign.signedAt && !ie.esign.no, "강사는 계약 요청 · 서명 기록을 화면 저장으로 바꿀 수 없어요 (서명은 서명 API 로만)", ie.esign);
     const sig = "data:image/png;base64," + Buffer.concat([Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]), crypto.randomBytes(400)]).toString("base64");
     const sb = (x) => call("auth", { body: Object.assign({ action: "esign", op: "sign", req: req0, name: "가짜강사", phone: "010-0000-0000", rrn: RRN, addr: "가짜시 가짜로 1 (시험)", sig, agree: true }, x || {}) });
-    // 서명 받기 시작일(= 개인정보처리방침 3차 개정 시행일) 전에는 받지 않아요 — 시작일은 bootstrap(esignFrom)으로 화면에도 알려요 (계약서 창은 그날부터 · admin.js esOpen)
-    const r3From = (fs.readFileSync(path.join(ROOT, "legal.js"), "utf8").match(/R3_FROM = "(\d{4}-\d{2}-\d{2})"/) || [])[1];
-    process.env.DC_ESIGN_FROM = "2999-01-01";
-    const ny = await sb(), nyBox = await ste.getDoc("esign:t-es"), nyIns = (await ste.getDoc("ins:t-es")).v;
-    process.env.DC_ESIGN_FROM = "2000-01-01"; // 아래 시험은 서명 받는 날로 (끝나면 지워요)
-    ok(!!r3From && GF.ESIGN_FROM === r3From && je.esignFrom === GF.ESIGN_FROM && ES.from() === "2000-01-01" && ny.status === 409 && ny.json.error === "notyet" && ny.json.from === "2999-01-01" && /2999년 1월 1일부터/.test(ny.json.message) && !(nyBox && nyBox.v && (nyBox.v.list || []).length) && !nyIns.esign.signedAt && ES.pending(nyIns.esign),
-      "서명 받기 시작일(contract-forms.js ESIGN_FROM = 처리방침 3차 개정 시행일 " + r3From + ") 전에는 서명을 받지 않아요 (409 notyet · 아무것도 저장 안 함) · 시작일은 bootstrap esignFrom 으로 화면에 알려요", { from: GF.ESIGN_FROM, r3From, boot: je.esignFrom, ny: ny.json });
+    // 서명 시작일 없음 (2026-12-09 · 예전엔 처리방침 시행일 12-15 부터): 마스터가 보낸 때(req)부터 바로 받아요 — 정해 둔 날짜 · bootstrap esignFrom · 409 notyet 모두 없어요
+    //   (아래 빈칸 · 모양 검사 뒤 같은 날 같은 요청에 그대로 서명돼요)
+    const esSrc = fs.readFileSync(path.join(ROOT, "api/_lib/esign.js"), "utf8");
+    ok(!("ESIGN_FROM" in GF) && typeof ES.from === "undefined" && !("esignFrom" in je) && !/notyet|DC_ESIGN_FROM/.test(esSrc) && !/esignFrom/.test(fs.readFileSync(path.join(ROOT, "api/bootstrap.js"), "utf8")),
+      "서명 시작일 없음: contract-forms.js ESIGN_FROM · esign.js from · bootstrap esignFrom · 409 notyet 를 없앴어요 — 마스터가 보낸 날 바로 서명 (아래에서 같은 날 서명)", { forms: "ESIGN_FROM" in GF, boot: "esignFrom" in je });
     r = await sb({ rrn: "9013011234567" });
     ok(r.status === 400 && /주민/.test(r.json.message), "주민등록번호 모양이 틀리면 받지 않아요", r.json);
     r = await sb({ agree: false });
@@ -5281,7 +5279,6 @@ const hookDeposit = (oid, secret) => hook({ createdAt: new Date().toISOString(),
       "새 요청에 다시 서명 → 계약서 2건 보관 (A 방식 글로)", { n: box2.list.length });
     r = await call("auth", { body: { action: "esign", op: "get" } });
     ok(r.json.list.length === 2 && r.json.list[0].req === req1, "계약서 목록은 최근 것부터", r.json.list.map((x) => x.no));
-    delete process.env.DC_ESIGN_FROM;
     useJar({});
   }
   console.log("\n결과: " + pass + "개 통과 · " + failN + "개 실패");

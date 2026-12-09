@@ -10,8 +10,6 @@ const FL = require("./_flows");
 
 module.exports = {
   title: "강사 입점 → 강사센터 계정 (VOD · LIVE · 자물쇠)",
-  // 전자 계약 서명 받기 시작일(운영 = 개인정보처리방침 3차 개정 시행일)을 지난 날로 — 이 시험은 오늘 서명까지 해 봐요 (시작일 전 모습은 2-4 에서 화면 날짜만 바꿔 봐요)
-  env: { DC_ESIGN_FROM: "2026-01-01" },
   async run({ base, info, browser, run, L }) {
     const sfx = String(Date.now() % 1000).padStart(3, "0");
     const vod = { name: "이투이" + sfx, nick: "이투셀러" + sfx, phone: "010-2468-1357", pin: "1357" }, live = { name: "삼사오" + sfx, phone: "010-1357-2468", pin: "2468" };
@@ -237,31 +235,22 @@ module.exports = {
     await run.check(/^전자 계약 보내기/.test(esr.title) && esr.plans === "A,B" && esr.rate && !!c1 && c1.req && c1.reqTxt === "방식 바꾸기" && /전자 계약 서명 대기 · A/.test(c1.memo) && !!es1 && es1.plan === "A" && es1.course === soloCourse && es1.req && !es1.signed && es1.rate === 50 && es1.rPlan === "A",
       "보내기 창(A · B · 정산 비율도 바꾸기 기본 체크) → A 로 보내면 그 줄은 ‘전자 계약 서명 대기 · A’ + ‘방식 바꾸기’ · 정산 비율 A(VOD 50%) (서버에 저장 · 강사님 첫 로그인 때 계약서 창)", { esr, c1, es1 }, page);
 
-    // 2-4) 서명 받기 시작일(개인정보 처리방침 3차 개정 시행일) 전 — 서버가 알려 준 날(bootstrap esignFrom) 전이면 강사님께 계약서 창이 안 떠요
-    //      이 시험 서버는 시작일이 지난 날(DC_ESIGN_FROM)이라, 화면이 받는 날짜만 2999-01-01 로 바꿔 봐요 (서버 거절은 vod-test)
-    const LATE = /\/api\/bootstrap(\?|$)/;
-    const late = async (route) => { const resp = await route.fetch(); const j = await resp.json().catch(() => null); if (!j) return route.fulfill({ response: resp }); j.esignFrom = "2999-01-01"; return route.fulfill({ response: resp, json: j }); };
-    await page.route(LATE, late);
-    await L.open(page, base, "/center/master/contracts");
+    // 2-4) 서명 시작일 없음 (2026-12-09 · 예전엔 개인정보 처리방침 시행일 12-15 부터): 마스터가 보낸 날 바로 서명 —
+    //      마스터 표 · 보내기 창에 ‘…부터’ 안내 없음 · 서버도 시작일을 알려 주지 않아요(bootstrap esignFrom 없음) → 강사님이 들어오면 바로 계약서 창
+    const bootJ = await page.evaluate(() => fetch("/api/bootstrap", { credentials: "same-origin" }).then((r) => r.json()).catch(() => null));
     const lc2 = await ctRow(solo.nick);
     await page.click('.ct-table [data-action="es-req"][data-id="' + c0.id + '"]');
     await page.waitForSelector("#esr-form");
-    const later = (await L.text(page, "#esr-form .es-later")) || "";
+    const later = await page.evaluate(() => { const f = document.querySelector("#esr-form"); return { el: !!(f && f.querySelector(".es-later")), txt: /\d+월 \d+일부터|시행일/.test(f ? f.innerText : "") }; });
     await page.click('#modal-root [data-action="modal-close"]').catch(() => {});
     await FL.adminLogin(page, base, "instructor", solo.name, solo.pin);
     await L.open(page, base, "/center");
-    await page.waitForTimeout(1500);
-    const lg1 = !!(await page.$("#modal-root .es-gate"));
-    await L.open(page, base, "/center/contract");
-    await page.waitForTimeout(500);
-    const lsc = await page.evaluate(() => { const c = document.querySelector(".es-ins"); return { card: c ? c.innerText.replace(/\s+/g, " ") : "", gate: !!document.querySelector("#modal-root .es-gate") }; });
-    await run.check(!!lc2 && /전자 계약 서명 대기 · A · 1월 1일부터/.test(lc2.memo) && /1월 1일부터/.test(later) && !lg1 && !lsc.gate && /서명 기다리는 중/.test(lsc.card) && /1월 1일부터 강사센터에 들어오면 계약서 창이 떠요/.test(lsc.card),
-      "서명 받기 시작일(처리방침 시행일) 전: 마스터 표 ‘서명 대기 · A · 시작일부터’ · 보내기 창 안내 · 강사님이 들어와도 계약서 창 없이 강사센터를 그대로 써요 · 계약 · 서류에 시작일 안내", { c2: lc2, later, lg1, lsc: Object.assign({}, lsc, { card: lsc.card.slice(0, 200) }) }, page);
-    await page.unroute(LATE, late);
-    await L.open(page, base, "/center");
     await page.waitForSelector("#modal-root .es-gate", { timeout: 10000 }).catch(() => {});
     const lg2 = await gate();
-    await run.check(!!lg2 && /A · 런칭 패키지 110만원/.test(lg2.text) && /강사 5 : 회사 5/.test(lg2.text) && lg2.logout && !lg2.close, "시작일이 되면(이 시험 서버의 시작일은 지난 날) 같은 강사님께 계약서 창이 떠요 (A 방식 · 닫기 없이 로그아웃만)", lg2 && { text: lg2.text.slice(0, 120), logout: lg2.logout }, page);
+    await run.check(!!bootJ && !("esignFrom" in bootJ) && !!lc2 && /전자 계약 서명 대기 · A/.test(lc2.memo) && !/부터/.test(lc2.memo) && !later.el && !later.txt &&
+      !!lg2 && /A · 런칭 패키지 110만원/.test(lg2.text) && /강사 5 : 회사 5/.test(lg2.text) && lg2.logout && !lg2.close,
+      "서명 시작일 없음: 마스터 표 ‘서명 대기 · A’(…부터 없음) · 보내기 창에 시작일 안내 없음 · 서버도 시작일을 안 알려 줘요 → 보낸 날 강사님이 들어오면 바로 계약서 창 (A 방식 · 닫기 없이 로그아웃만)",
+      { boot: bootJ ? Object.keys(bootJ).join(",") : null, c2: lc2, later, lg2: lg2 && { text: lg2.text.slice(0, 120), logout: lg2.logout } }, page);
     await page.click('#modal-root .es-gate [data-action="logout"]').catch(() => {});
     await page.waitForTimeout(600);
 
