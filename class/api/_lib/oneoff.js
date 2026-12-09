@@ -2351,6 +2351,25 @@ function ludensVod(get, keys) {
   return { writes, result };
 }
 
+/* ---------- 루덴스 사진 고화질 (대표님 요청 2026-12-09 · 두 번째) ----------
+ * 사진 파일: 대표님이 준 정장 전신 사진 두 장을 고화질로 키우고 배경을 지워 다른 강사와 같은 4:5 틀로 만들었어요
+ *  · assets/home/ludens-profile.webp (브랜드 사진 · 썸네일 · 상세 상단 · 강사 소개 · 공유 사진) — 같은 파일 이름에 새 사진이라 데이터는 그대로
+ *  · assets/home/ludens-teach.webp (강사진 · 두잉고 소개 카드 — 머리 높이 · 얼굴 크기를 다른 강사 카드와 맞춤) — 이 작업이 v16 teachPhoto 를 바꿔요
+ * v16 의 teachPhoto 가 처음 넣은 값(ludens-profile.webp)일 때만 바꿔요 — 마스터가 다른 사진을 올렸거나 지웠으면 그대로
+ * 화면은 두잉고 강사도 클래스 teachPhoto 가 브랜드 사진보다 먼저예요 (vod.js teachPh · 2026-12-09)
+ * 예전 화면(배포 중 잠깐 남은 예전 서버)은 브랜드 사진이 먼저라 새 파일이 없어도 사진이 깨지지 않아요 · 다음 배포 때는 할 일 없음 */
+function ludensTeachPhoto(get) {
+  const LD = require("./ludens"), meta = get("meta"), ID = LD.LUDENS_CLASS.id, OLD = LD.LUDENS.photo, NEW = LD.LUDENS.teach;
+  if (!isObj(meta) || !isObj(meta.vod) || !Array.isArray(meta.vod.products)) return { writes: {}, result: { skipped: "두고클래스 데이터 없음" } };
+  const p = meta.vod.products.find((x) => isObj(x) && x.id === ID);
+  if (!p) return { writes: {}, result: { skipped: ID + " 클래스 없음 (그대로)" } };
+  if (p.teachPhoto === NEW) return { writes: {}, result: { skipped: "이미 새 강사진 사진 (그대로)" } };
+  if (p.teachPhoto !== OLD) return { writes: {}, result: { skipped: "강사진 사진을 마스터가 바꿨거나 지웠어요 (그대로)" } };
+  const v = clone(meta.vod), i = meta.vod.products.indexOf(p);
+  v.products[i] = Object.assign({}, v.products[i], { teachPhoto: NEW });
+  return { writes: { meta: Object.assign({}, meta, { vod: v }) }, result: { teach: ID + " 강사진 · 두잉고 카드 사진 → " + NEW.replace(/^.*\//, "") } };
+}
+
 const OPS = [
   { id: "2026-10-08-docs-guide-6", note: "문대표 서류 준비 가이드를 6단계로", run: docsGuideSix },
   { id: "2026-10-08-motivation-videos", note: "문대표 동기부여 채널에 유튜브 영상 6개", run: motivationVideos },
@@ -2430,6 +2449,7 @@ const OPS = [
   { id: "2026-12-09-plan-rate-all", note: "전자 계약 방식(A · B) 정산 비율은 모든 상품 종류에: 계약 방식으로 정한 강사(plan A · B)의 전자책 · 종이책 · LIVE 비율을 계약 비율로(B 30 · A 50) — 지금 비율은 기록으로(오늘 전 주문은 그때 비율) · 마스터가 손으로 고친 비율(plan 없음)은 그대로", run: planRateAll },
   { id: "2026-12-09-lc-plan-b", note: "라이브 커머스 강사(클래스 v15) 정산 비율 B 방식: VOD · 전자책 · 종이책 · LIVE · 코칭 · TEA TIME 모두 강사 30% · 광고비 50%(지금 비율은 기록으로) + 입점 지원서가 두잉고 ‘강사 입점 문의’에 하나 있으면 ‘두고 파트너스 지원’으로 옮기기(이름은 크리에이터 칸에서 · 결과엔 가려서)", run: lcPlanB },
   { id: "2026-12-09-ludens-class", note: "새 강사 루덴스(보이는 이름으로 찾은 DOOGO CLASS 강사 계정) · 새 클래스 v16 ‘나혼자 AI 직원 30명 쓰는 시스템 구축, 자동화 성과 시스템!!’(오픈 예정 · 가격은 마스터가 정해요 · VOD 12회 · AI · 콘텐츠) · 강사진 갓농부 자리(갓농부 바로 앞) · 강사 브랜드 사진 · 분야(비어 있을 때만) · 결제 가격표 — 사용 중인 계정이 딱 하나일 때만", run: ludensVod },
+  { id: "2026-12-09-ludens-photo", note: "루덴스 사진 고화질: 강사진 · 두잉고 소개 카드 사진을 다른 강사와 키를 맞춘 새 사진(ludens-teach.webp)으로 — v16 강사진 사진이 처음 값일 때만 (썸네일 · 상세 · 강사 소개 · 공유 사진은 같은 파일 이름에 새 사진이라 데이터 그대로)", run: ludensTeachPhoto },
 ];
 
-module.exports = { OPS, ludensVod, planRateAll, PLAN_RATE, lcPlanB, LC_PLAN_B, moonCard, MOON_CARD, vbankBookOnly, vbankFix, livePhotos, LIVE_PH, liveSoon, moonLinks, MOON_LINKS, liveCommerce, farmerEbookOff, heroArt3d, HERO_ART_BY, farmer2eok, FARM_RE, bestShiba, bualBlog, BUAL_KEYS, shibaCopy, SSAM_COPY, shibaSsam, SHIBA_RE, sellerToShiba, SHIBA, moonDesignChannel, MOON_DESIGN_CH, moonPtInqClear, progRestore, progDiag, progDiag2, storePopOn, storeHomeOrder, STORE_PINS, choiHomeOff, choiStoreOff, choiStoreOn,moonSeniorCats, moonSeniorDropBb, SENIOR_CATS, launchOrdersClean, TEST_NOS, moonLibItems, moonLibFiles, LIB_FILES, pgFee75, partnersTabLinks, familyDemo, bookCoupon, moon3W5Online, MOON3_W5, moonBookFinal, BOOK_OLD_TXT, moonW2Title3, demoResetNow, moonW2Benchmark, W2B_DESC, W2B_FILE, moonAciPartners, MOON_ACI_CH, MOON_PARTNERS_1109, menuOrder, menuSeq, moon3CurMain, v2Teaser, V2_TEASER, liveLectures, MOON3_LEC, moonCalV2, moonCohortDates, launchTestClean, demoPartnerClear, demoInqClear, moonCoachesLive, plans612, demoStaffStop, mediaDoogomd, mediaDoogomdChannel, storeChoiToYuna, fullProgress, docsGuideSix, motivationVideos, moonDemoAccounts, moonProfile, billingVatIncluded, menuNamesV15, logicToBualnam, foodQuickLinkDesc, farmerToGodFarmer, vodDemoMember, hanaSecondCourse, moonBook, storeBank, STORE_BANK, launchReset, moon4th, moonApplyLink, MOON_APPLY, moonFree1117, MOON_FREE, moonFreeMission, MOON_MISSION };
+module.exports = { OPS, ludensVod, ludensTeachPhoto, planRateAll, PLAN_RATE, lcPlanB, LC_PLAN_B, moonCard, MOON_CARD, vbankBookOnly, vbankFix, livePhotos, LIVE_PH, liveSoon, moonLinks, MOON_LINKS, liveCommerce, farmerEbookOff, heroArt3d, HERO_ART_BY, farmer2eok, FARM_RE, bestShiba, bualBlog, BUAL_KEYS, shibaCopy, SSAM_COPY, shibaSsam, SHIBA_RE, sellerToShiba, SHIBA, moonDesignChannel, MOON_DESIGN_CH, moonPtInqClear, progRestore, progDiag, progDiag2, storePopOn, storeHomeOrder, STORE_PINS, choiHomeOff, choiStoreOff, choiStoreOn,moonSeniorCats, moonSeniorDropBb, SENIOR_CATS, launchOrdersClean, TEST_NOS, moonLibItems, moonLibFiles, LIB_FILES, pgFee75, partnersTabLinks, familyDemo, bookCoupon, moon3W5Online, MOON3_W5, moonBookFinal, BOOK_OLD_TXT, moonW2Title3, demoResetNow, moonW2Benchmark, W2B_DESC, W2B_FILE, moonAciPartners, MOON_ACI_CH, MOON_PARTNERS_1109, menuOrder, menuSeq, moon3CurMain, v2Teaser, V2_TEASER, liveLectures, MOON3_LEC, moonCalV2, moonCohortDates, launchTestClean, demoPartnerClear, demoInqClear, moonCoachesLive, plans612, demoStaffStop, mediaDoogomd, mediaDoogomdChannel, storeChoiToYuna, fullProgress, docsGuideSix, motivationVideos, moonDemoAccounts, moonProfile, billingVatIncluded, menuNamesV15, logicToBualnam, foodQuickLinkDesc, farmerToGodFarmer, vodDemoMember, hanaSecondCourse, moonBook, storeBank, STORE_BANK, launchReset, moon4th, moonApplyLink, MOON_APPLY, moonFree1117, MOON_FREE, moonFreeMission, MOON_MISSION };

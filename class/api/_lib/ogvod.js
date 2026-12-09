@@ -8,7 +8,8 @@
 const crypto = require("crypto");
 const { pricer } = require("./vodprice");
 
-const OG_V = "1"; // 그림 모양(nextlib/og-vod.js)을 바꾸면 올려요 — 모든 클래스 공유 사진 주소가 새로 바뀌어요
+const OG_V = "2"; // 그림 모양(nextlib/og-vod.js)을 바꾸면 올려요 — 모든 클래스 공유 사진 주소가 새로 바뀌어요
+// 2: 2026-12-09 루덴스 사진(assets/home/ludens-profile.webp)을 같은 파일 이름으로 고화질 새 사진으로 바꿔서 — 예전 공유 사진이 캐시에 남지 않게
 const ACC = ["#d4f53c", "#19e3a1", "#ff2d87", "#ff9f1a", "#3fb6ff", "#ff3b3b"]; // 화면 vod.js ACC 와 같아요
 // 화면 vod.js CATS 와 같은 이름 (마스터가 분야를 바꿨으면 meta.vod.cats 이름을 먼저 써요)
 const CATS = { biz: "부업 · 창업", commerce: "쇼핑몰 · 커머스", marketing: "마케팅 · 브랜딩", ai: "AI · 콘텐츠", money: "재테크", career: "커리어 · 자기계발" };

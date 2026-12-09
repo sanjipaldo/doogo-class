@@ -8,6 +8,7 @@
  *    (vod.js tbdOf · ogvod.js) · 마스터가 가격 · 수강권을 정하고 판매 중으로 바꾸면 priceTbd 는 저절로 의미가 없어져요
  *  · 효과를 숫자로 약속하지 않아요 — 화면과 회사는 강의용 가상 예시 (지원서 ‘꼭 넣어야 할 내용’) · 제목의 ‘AI 직원 30명’은 대표님이 정한 제목 그대로
  *  · 썸네일: 카드 그림(색 · 큰 글씨 · 강사 사진 assets/home/ludens-profile.webp 오른쪽)이 저절로 만들어져요 · 공유 사진(/og/vod)도 같은 사진
+ *    강사진 · 두잉고 소개 카드만 assets/home/ludens-teach.webp (다른 강사 카드와 머리 높이 · 얼굴 크기를 맞춘 사진 · teachPhoto)
  * 쓰는 곳: api/_lib/oneoff.js ludensVod (운영 데이터 한 번 · 2026-12-09-ludens-class) · scripts/vod-test.js */
 "use strict";
 
@@ -38,11 +39,14 @@ const CURRICULUM = [
   ] }
 ];
 
-const LUDENS = { id: "v16", name: "루덴스", photo: "assets/home/ludens-profile.webp", tagline: "AI 마스터", field: "AI 업무자동화" };
+// 사진 (2026-12-09 두 번째 · 대표님이 준 정장 전신 사진 두 장을 고화질로 키우고 배경을 지워 다른 강사와 같은 4:5 틀로)
+//  · photo: 브랜드 사진 = 썸네일 · 상세 상단 · 강사 소개 · 공유 사진 (1200 × 1500) — 처음 사진과 같은 파일 이름이라 운영 데이터는 그대로
+//  · teach: 강사진 · 두잉고 소개 카드 (800 × 1000 · 머리 위 · 얼굴 크기를 다른 강사 카드와 맞춤) — vod.js teachPh 가 클래스 teachPhoto 를 먼저 써요
+const LUDENS = { id: "v16", name: "루덴스", photo: "assets/home/ludens-profile.webp", teach: "assets/home/ludens-teach.webp", tagline: "AI 마스터", field: "AI 업무자동화" };
 
 const LUDENS_CLASS = {
   id: LUDENS.id, status: "soon", type: "vod", // 2026-12-09 대표님 요청: 영상 · 가격을 정하기 전이라 ‘오픈 예정’ (스토어 · 강사진에 보이고 결제는 안 돼요)
-  cat: "ai", iid: "", creator: LUDENS.name, creatorPhoto: LUDENS.photo, teachPhoto: LUDENS.photo,
+  cat: "ai", iid: "", creator: LUDENS.name, creatorPhoto: LUDENS.photo, teachPhoto: LUDENS.teach,
   title: "나혼자 AI 직원 30명 쓰는 시스템 구축, 자동화 성과 시스템!!",
   sub: "사장님 일, AI에게 맡기는 법 — 메일 · 회의록 · 엑셀 · 고객응대 · 문서, 코딩 없이 오늘부터",
   thumbText: "나혼자 AI 직원 30명\n쓰는 시스템",

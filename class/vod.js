@@ -877,8 +877,10 @@
   const extPh = (name) => EXT_PH[String(name || "").trim()] || "";
   const phOf = (p) => (p ? insPhoto(p.iid) || (p.creatorPhoto === "none" ? "" : p.creatorPhoto || extPh(p.creator)) : "");
   /** 강사진 · 두잉고 카드용 프로필 사진 (2026-12-03 대표님 요청): 클래스 칸 teachPhoto 가 있으면 그 사진, 없으면 위 강사 사진(썸네일 · 상세와 같은 사진)
-   *  — 두잉고 강사(브랜드 사진이 있는 강사)는 늘 브랜드 사진 · 썸네일 · 상세 · 공유 그림은 그대로 phOf(creatorPhoto) */
-  const teachPh = (p) => (p ? insPhoto(p.iid) || (p.teachPhoto && p.teachPhoto !== "none" ? p.teachPhoto : phOf(p)) : "");
+   *  — 2026-12-09: 두잉고 강사(브랜드 사진이 있는 강사)도 클래스에 강사진 사진(teachPhoto)을 따로 넣었으면 그 사진이 먼저예요
+   *    (예: 루덴스 — 강사진 카드는 다른 강사와 키를 맞춘 사진 · 썸네일 · 상세 · 강사 소개는 브랜드 사진) · 없으면 예전처럼 브랜드 사진
+   *  · STORE_AS 강사는 늘 스토어 사진 · 썸네일 · 상세 · 공유 그림은 그대로 phOf(브랜드 사진 → creatorPhoto) */
+  const teachPh = (p) => (p ? (storeAs(p.iid) ? insPhoto(p.iid) : p.teachPhoto && p.teachPhoto !== "none" ? p.teachPhoto : phOf(p)) : "");
   /* 강사 스토어 노출 (마스터 › VOD 클래스 관리 › 강사 노출): 끈 강사의 클래스 · 배너 · 강사진 카드는 스토어에서 빠지고 새로 살 수 없어요.
    * 클래스는 지우지 않고 판매 상태도 그대로라 다시 켜면 돌아와요. 이미 산 회원은 내 강의실에서 그대로 들어요 */
   const insOff = () => (Array.isArray(V().insOff) ? V().insOff : []);

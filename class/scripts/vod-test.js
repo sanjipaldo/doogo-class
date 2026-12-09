@@ -5062,11 +5062,11 @@ const hookDeposit = (oid, secret) => hook({ createdAt: new Date().toISOString(),
         "라이브 커머스 강사 사진(2026-12-03-live-photos): 썸네일 · 상세 live-hero(처음 사진일 때만) · 강사진 · 두잉고 카드 live-teach(새 칸) · 두잉고 카드 순서 문대표 바로 오른쪽(저장 순서 없으면 [문대표, 강사] · 문대표가 없으면 맨 앞) · 두 번째는 할 일 없음 · 마스터가 사진을 바꾼 클래스는 안 건드림 · 오픈 예정 작업 바로 뒤 · 사진 파일", { a: a.result, b: b.result, own: own.result });
       const rd = (f) => fs.readFileSync(path.join(ROOT, f), "utf8");
       const vs3 = rd("vod" + ".js"), hm3 = rd("home.js"), ad3 = rd("admin.js"), ve3 = rd("../ui/center/VdEditor.jsx"), ms3 = rd("../ui/center/MasterStore.jsx");
-      ok(/const teachPh = \(p\) => \(p \? insPhoto\(p\.iid\) \|\| \(p\.teachPhoto && p\.teachPhoto !== "none" \? p\.teachPhoto : phOf\(p\)\) : ""\);/.test(vs3) && /if \(!t\.ph\) t\.ph = teachPh\(p\);/.test(vs3) && /tkey, phOf, teachPh, insOff/.test(vs3) &&
+      ok(/const teachPh = \(p\) => \(p \? \(storeAs\(p\.iid\) \? insPhoto\(p\.iid\) : p\.teachPhoto && p\.teachPhoto !== "none" \? p\.teachPhoto : phOf\(p\)\) : ""\);/.test(vs3) && /if \(!t\.ph\) t\.ph = teachPh\(p\);/.test(vs3) && /tkey, phOf, teachPh, insOff/.test(vs3) &&
         /photo: X\.teachPh \? X\.teachPh\(p\) : X\.phOf/.test(hm3) && /X\.teachPh \? X\.teachPh\(e\.p\) : X\.phOf/.test(ad3) && /if \(!t\.ph\) t\.ph = X\.teachPh \? X\.teachPh\(p\) : X\.phOf\(p\); \}\);/.test(ad3) && /if \(!t\.ph\) t\.ph = X\.teachPh \? X\.teachPh\(p\) : X\.phOf\(p\); \}\);/.test(ms3) &&
         /data-vda-img="teachPhoto"/.test(ad3) && /if \(k === "creatorPhoto" \|\| k === "teachPhoto"\) \{/.test(ad3) && /ui\.vdDraft\[k\] = DB\.remote/.test(ad3) && /case "vda-tph-del": if \(ui\.vdDraft\) \{ delete ui\.vdDraft\.teachPhoto;/.test(ad3) &&
         /data-vda-img="teachPhoto" \/>/.test(ve3) && /<Btn action="vda-tph-del"/.test(ve3),
-        "강사진 · 두잉고 카드 사진(teachPh): 클래스 칸 teachPhoto → 없으면 강사 사진 · 두잉고 강사는 브랜드 사진 · 강사진(예전 = React teacherList) · 두잉고 소개 카드 · 마스터 강사 목록 · 두잉고 카드 순서 줄 · 마스터 클래스 편집 ‘강사진 · 두잉고 카드 사진’ 올리기 · 지우기(예전 = React) · 썸네일 · 상세는 그대로 creatorPhoto");
+        "강사진 · 두잉고 카드 사진(teachPh): 클래스 칸 teachPhoto → 없으면 강사 사진(두잉고 강사는 브랜드 사진 · 2026-12-09 부터 두잉고 강사도 teachPhoto 가 먼저 · 스토어 전용 이름 강사는 늘 스토어 사진) · 강사진(예전 = React teacherList) · 두잉고 소개 카드 · 마스터 강사 목록 · 두잉고 카드 순서 줄 · 마스터 클래스 편집 ‘강사진 · 두잉고 카드 사진’ 올리기 · 지우기(예전 = React) · 썸네일 · 상세는 그대로 creatorPhoto");
     }
     // 12-4) 가상계좌는 전자책 · 종이책만 (2026-12-03) — 저장된 결제수단 설정 고치기 (다른 수단은 그대로)
     {
@@ -5181,7 +5181,7 @@ const hookDeposit = (oid, secret) => hook({ createdAt: new Date().toISOString(),
       const lessons16 = p16 ? p16.curriculum.reduce((acc, c) => acc.concat(c.lessons), []) : [];
       const row16 = a.writes.vcat && a.writes.vcat.products.find((x) => x.id === "v16"), X16 = VPL.pricer(a.writes.vcat || { products: [] }), pv16 = X16.product("v16");
       ok(!!p16 && p16.iid === "i-ld" && p16.status === "soon" && p16.type === "vod" && p16.cat === "ai" && p16.title === T16 && p16.creator === "루덴스" && p16.tagline === "AI 마스터" && p16.field === "AI 업무자동화" &&
-        p16.creatorPhoto === "assets/home/ludens-profile.webp" && p16.teachPhoto === "assets/home/ludens-profile.webp" && p16.priceTbd === true && p16.price === 0 && !p16.plans && p16.accessDays == null && p16.badges.join() === "NEW" &&
+        p16.creatorPhoto === "assets/home/ludens-profile.webp" && p16.teachPhoto === "assets/home/ludens-teach.webp" && p16.priceTbd === true && p16.price === 0 && !p16.plans && p16.accessDays == null && p16.badges.join() === "NEW" &&
         p16.curriculum.length === 5 && lessons16.length === 12 && lessons16.every((l) => !/^\d+강/.test(l.title) && l.min === 0 && !l.video && !l.preview) && lessons16[0].title.indexOf("AI를 ‘우리 가게") === 0 && p16.curriculum[0].title === "시작하기" && lessons16[11].title.indexOf("직원이 생기면") === 0 && p16.createdAt > 0 &&
         /\(VOD 12회\)/.test(p16.intro) && /화면과 회사는 강의용 가상 예시예요\. 효과를 숫자로 약속하지 않아요\./.test(p16.intro) && p16.faq.some((f) => /효과를 숫자로 약속하지 않아요/.test(f[1])) && p16.faq.some((f) => /‘직원이 생기면’/.test(f[1])) &&
         p16.creatorBio.indexOf("\n") < 0 && p16.sub.indexOf("사장님 일, AI에게 맡기는 법") === 0 &&
@@ -5242,11 +5242,38 @@ const hookDeposit = (oid, secret) => hook({ createdAt: new Date().toISOString(),
         cx(pv("i-ld"), { id: "i-ld", tracks: { live: false, vod: true } }) === false && cx(pv("moon"), { id: "moon", homeOff: true }) === false &&
         cx(pv("choi"), { id: "choi" }) === false && cx({}, { id: "moon" }) === false && cx(pv("moon"), null) === false,
         "상세 ‘두잉고 기수 강의’ 링크(vod.js crossIns · 예전 화면 · React 같이): 두잉고 LIVE 기수를 여는 강사만 — VOD 만 하는 강사(LIVE 칸 잠김 · 예: 루덴스)는 안 보여요 · 칸이 없는 예전 강사는 그대로 보이고 · 홈 OFF · 스토어 전용 이름 강사는 예전처럼 빠져요");
-      // 저장소에 강사 개인정보가 없어요 (연락처 · 이메일 · 링크) · 프로필 사진 파일
+      // 루덴스 사진 고화질 (2026-12-09 두 번째): 강사진 · 두잉고 카드 = 다른 강사와 키를 맞춘 새 사진(teachPhoto ludens-teach.webp)
+      //  · 썸네일 · 상세 상단 · 강사 소개 · 공유 사진 = 같은 파일 이름(ludens-profile.webp)에 새 사진이라 데이터 그대로 — 일회성 작업은 v16 teachPhoto 한 칸만
+      const OLDP = "assets/home/ludens-profile.webp", NEWT = "assets/home/ludens-teach.webp";
+      const ph0 = (o, more) => ({ meta: { vod: { products: [{ id: "v14", iid: "i-shiba", teachPhoto: "assets/home/x.webp" }, Object.assign({ id: "v16", iid: "i-ld", title: T16, teachPhoto: OLDP, creatorPhoto: OLDP }, o || {})].concat(more || []), homeRails: [{ k: "teach", picks: ["moon", "i-ld"] }], insOff: ["moon"] }, other: 1 } });
+      const pd0 = ph0(), t1 = OL.ludensTeachPhoto(gL(pd0)), m1 = t1.writes.meta, q16 = m1 && m1.vod.products.find((x) => x.id === "v16");
+      const t2 = OL.ludensTeachPhoto(gL(Object.assign({}, pd0, t1.writes)));
+      const t3 = OL.ludensTeachPhoto(gL(ph0({ teachPhoto: "https://files.example/up.png" }))), t4 = OL.ludensTeachPhoto(gL(ph0({ teachPhoto: undefined })));
+      const t5 = OL.ludensTeachPhoto(gL({ meta: { vod: { products: [{ id: "v14", teachPhoto: OLDP }] } } })), t6 = OL.ludensTeachPhoto(gL({}));
+      const t7 = OL.ludensTeachPhoto(gL(d1)); // 새로 만든 데이터: 루덴스 클래스 작업이 처음부터 새 강사진 사진을 넣어요
+      const iPh = ops.indexOf("2026-12-09-ludens-photo");
+      ok(!!q16 && q16.teachPhoto === NEWT && q16.creatorPhoto === OLDP && q16.title === T16 && q16.iid === "i-ld" && m1.vod.products.length === 2 && m1.vod.products[0].teachPhoto === "assets/home/x.webp" &&
+        JSON.stringify(m1.vod.homeRails) === JSON.stringify(pd0.meta.vod.homeRails) && m1.vod.insOff.join() === "moon" && m1.other === 1 && pd0.meta.vod.products[1].teachPhoto === OLDP && Object.keys(t1.writes).join() === "meta" && /ludens-teach\.webp/.test(t1.result.teach) &&
+        !Object.keys(t2.writes).length && /이미 새 강사진 사진/.test(t2.result.skipped) &&
+        !Object.keys(t3.writes).length && /마스터가 바꿨거나 지웠어요/.test(t3.result.skipped) && !Object.keys(t4.writes).length && /마스터가 바꿨거나 지웠어요/.test(t4.result.skipped) &&
+        !Object.keys(t5.writes).length && /v16 클래스 없음/.test(t5.result.skipped) && !Object.keys(t6.writes).length && t6.result.skipped === "두고클래스 데이터 없음" &&
+        !Object.keys(t7.writes).length && /이미 새 강사진 사진/.test(t7.result.skipped) && [t1, t2, t3, t4, t5, t6, t7].every((r) => !r.retry) &&
+        iPh === iLd + 1 && OL.OPS[iPh].run === OL.ludensTeachPhoto && !OL.OPS[iPh].when && LD.LUDENS.photo === OLDP && LD.LUDENS.teach === NEWT,
+        "루덴스 사진(2026-12-09-ludens-photo): v16 강사진 · 두잉고 카드 사진(teachPhoto)이 처음 값(ludens-profile.webp)일 때만 키를 맞춘 새 사진(ludens-teach.webp)으로 — 썸네일 · 상세 사진(creatorPhoto) · 다른 클래스 · 강사진 순서는 그대로 · 마스터가 바꿨거나 지웠으면 · v16 이 없으면 그대로 · 두 번째(또는 새로 만든 데이터)는 할 일 없음 · 루덴스 클래스 작업 바로 뒤", { t1: t1.result, t3: t3.result });
+      const tpSrc = (vsL.match(/const teachPh = \(p\) => [^\n]*;/) || [""])[0];
+      const tpBox = { storeAs: (iid) => (iid === "choi" ? { photo: "store.webp" } : null), insPhoto: (iid) => ({ choi: "store.webp", "i-ld": "brand.webp" })[iid] || "", phOf: (p) => (p.iid === "i-ld" ? "brand.webp" : p.creatorPhoto === "none" ? "" : p.creatorPhoto || "") };
+      require("vm").runInNewContext(tpSrc + "; this.tp = teachPh;", tpBox);
+      const tp = tpBox.tp;
+      ok(!!tpSrc && typeof tp === "function" && tp({ iid: "i-ld", teachPhoto: NEWT }) === NEWT && tp({ iid: "i-ld" }) === "brand.webp" && tp({ iid: "i-ld", teachPhoto: "none" }) === "brand.webp" && tp({ iid: "i-ld", teachPhoto: "" }) === "brand.webp" &&
+        tp({ iid: "choi", teachPhoto: "x.webp" }) === "store.webp" && tp({ iid: "", creator: "가나", teachPhoto: "t.webp", creatorPhoto: "c.webp" }) === "t.webp" && tp({ iid: "", creatorPhoto: "c.webp" }) === "c.webp" && tp(null) === "",
+        "강사진 · 두잉고 카드 사진(vod.js teachPh): 클래스에 강사진 사진을 따로 넣었으면 두잉고 강사(브랜드 사진 있음)도 그 사진이 먼저(루덴스) · 없거나 ‘none’ · 빈 값이면 예전처럼 브랜드 사진 · 스토어 전용 이름 강사는 늘 스토어 사진 · 계정 없는 강사는 강사진 사진 → 강사 사진");
+      // 저장소에 강사 개인정보가 없어요 (연락처 · 이메일 · 링크) · 사진 파일 (4:5 · 배경 없는 webp)
       const ldSrc = fs.readFileSync(path.join(ROOT, "api/_lib/ludens.js"), "utf8");
-      ok(!/@|https?:\/\/|linkedin|www\./i.test(ldSrc) && !/01[016789][-\s.]?\d{3,4}[-\s.]?\d{4}/.test(ldSrc) && !/\+82/.test(ldSrc) && fs.statSync(path.join(ROOT, "assets/home/ludens-profile.webp")).size > 20000 &&
-        LD.LUDENS.name === "루덴스" && LD.ludensClass("x").iid === "x" && LD.ludensClass("y").curriculum !== LD.LUDENS_CLASS.curriculum,
-        "루덴스 클래스 파일(api/_lib/ludens.js): 연락처 · 이메일 · 링크 없음 (강사 실명 · 연락처는 저장소에 적지 않아요) · 프로필 사진(배경 지운 화이트보드 사진) 있음 · 클래스 한 벌은 깊은 복사");
+      const wdim = (f) => { const b = fs.readFileSync(path.join(ROOT, f)); return b.toString("ascii", 12, 16) === "VP8X" && (b[20] & 16) ? (1 + b.readUIntLE(24, 3)) + "x" + (1 + b.readUIntLE(27, 3)) : ""; };
+      ok(!/@|https?:\/\/|linkedin|www\./i.test(ldSrc) && !/01[016789][-\s.]?\d{3,4}[-\s.]?\d{4}/.test(ldSrc) && !/\+82/.test(ldSrc) && fs.statSync(path.join(ROOT, OLDP)).size > 60000 && fs.statSync(path.join(ROOT, NEWT)).size > 40000 &&
+        wdim(OLDP) === "1200x1500" && wdim(NEWT) === "800x1000" &&
+        LD.LUDENS.name === "루덴스" && LD.ludensClass("x").iid === "x" && LD.ludensClass("y").curriculum !== LD.LUDENS_CLASS.curriculum && LD.LUDENS_CLASS.teachPhoto === NEWT && LD.LUDENS_CLASS.creatorPhoto === OLDP,
+        "루덴스 클래스 파일(api/_lib/ludens.js): 연락처 · 이메일 · 링크 없음 (강사 실명 · 연락처는 저장소에 적지 않아요) · 사진 두 장(배경 없는 4:5 — 브랜드 · 썸네일 · 상세 1200 × 1500 · 강사진 카드 800 × 1000) · 클래스 한 벌은 깊은 복사");
     }
     // 13) 제휴 혜택 ‘링크모음’ 탭 (2026-12-02) — 네이버 · 구글 같은 일반 사이트로 강의 중 빠르게 이동
     {
