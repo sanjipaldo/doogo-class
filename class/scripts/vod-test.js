@@ -5085,6 +5085,30 @@ const hookDeposit = (oid, secret) => hook({ createdAt: new Date().toISOString(),
         OV.OPS.some((o) => o.id === "2026-12-03-vbank-book-only" && o.run === OV.vbankBookOnly && !o.when),
         "가상계좌는 전자책 · 종이책만(2026-12-03-vbank-book-only): 저장된 결제수단 설정(스토어 데이터 · 결제 가격표 둘 다)에서 VOD · LIVE · 오프라인 가상계좌 끄기 · 전자책 · 종이책 켜기 · 다른 수단 · 다른 설정은 그대로 · 두 번째는 할 일 없음 · 설정이 없으면 안 건드림(기본값이 이미 같음)", { a: a.result, b: b.result });
     }
+    // 12-5) 문대표 강사진 카드 문구 (2026-12-09) — 윗줄(클래스 한 줄 소개) ‘두고홀딩스 총괄 대표이사’ · 아랫줄(클래스 칸 field) ‘브랜딩 · 해외 건기식’
+    {
+      const OM = require(path.join(ROOT, "api/_lib/oneoff.js")), MC = OM.MOON_CARD, BKm = require(path.join(ROOT, "api/_lib/books.js")).MOON_BOOK;
+      const vsM = fs.readFileSync(path.join(ROOT, "vod.js"), "utf8"), gm = (m) => (k) => (k === "meta" ? m : null);
+      const ps0 = [
+        { id: "vmwungroh", iid: "moon", type: "book", status: "hidden", tagline: MC.from },
+        { id: "v1", iid: "moon", type: "vod", status: "on", tagline: "뉴질랜드 건기식 브랜드 대표" },
+        { id: "v9x", iid: "moon", type: "vod", status: "on", tagline: "대표님이 고친 한 줄", field: "대표님이 쓴 분야" },
+        { id: "v14", iid: "imw", creator: "시바쌤", status: "on", tagline: "중국 구매대행 셀러 · 마진 40% 이상 소싱" },
+        { id: "b1", iid: "moon", type: "book", status: "on", showOff: true, cat: "biz", tagline: MC.from }
+      ];
+      const m0 = { vod: { products: ps0, insOff: ["moon"], v24: 1 }, other: 1 };
+      const a = OM.moonCard(gm(m0)), m1 = a.writes.meta, P1 = (id) => m1.vod.products.find((x) => x.id === id);
+      const b = OM.moonCard(gm(m1)), none = OM.moonCard(gm(null)), empty = OM.moonCard(gm({ vod: { products: [] } }));
+      const ord = OM.OPS.map((o) => o.id), iV = ord.indexOf("2026-12-03-vbank-book-only"), iM = ord.indexOf("2026-12-09-moon-card");
+      ok(!!m1 && P1("b1").tagline === "두고홀딩스 총괄 대표이사" && P1("b1").field === "브랜딩 · 해외 건기식" && P1("vmwungroh").tagline === MC.tagline && P1("vmwungroh").field === MC.field &&
+        P1("v1").tagline === "뉴질랜드 건기식 브랜드 대표" && P1("v1").field === MC.field && P1("v9x").tagline === "대표님이 고친 한 줄" && P1("v9x").field === "대표님이 쓴 분야" &&
+        P1("v14").tagline === "중국 구매대행 셀러 · 마진 40% 이상 소싱" && P1("v14").field === undefined && m1.other === 1 && m1.vod.v24 === 1 && JSON.stringify(m1.vod.insOff) === '["moon"]' &&
+        ps0[4].tagline === MC.from && ps0[4].field === undefined && a.result.tagline === "vmwungroh, b1" &&
+        !Object.keys(b.writes).length && b.result.skipped === "바꿀 것 없음" && !Object.keys(none.writes).length && none.result.skipped === "두고클래스 데이터 없음" && !Object.keys(empty.writes).length &&
+        iM === iV + 1 && OM.OPS[iM].run === OM.moonCard && !OM.OPS[iM].when &&
+        BKm.tagline === MC.tagline && BKm.field === MC.field && BKm.publisher === "청춘미디어" && /"tagline": "두고홀딩스 총괄 대표이사", "field": "브랜딩 · 해외 건기식"/.test(vsM) && vsM.indexOf(MC.from) < 0,
+        "문대표 강사진 카드(2026-12-09-moon-card): 한 줄 소개 ‘두고홀딩스 대표 · 청춘미디어’ → ‘두고홀딩스 총괄 대표이사’(예전 글일 때만 — 종이책 · 숨긴 결제 시험 책) · 비어 있는 문대표 상품 field ‘브랜딩 · 해외 건기식’ · 다른 클래스 한 줄(뉴질랜드 건기식 브랜드 대표) · 대표님이 고친 글 · 다른 강사 · 다른 칸 그대로 · 두 번째는 할 일 없음 · 처음 데이터(화면 vod.js = 서버 books.js)도 같은 글 · 출판사 칸 그대로", { a: a.result, b: b.result });
+    }
     // 13) 제휴 혜택 ‘링크모음’ 탭 (2026-12-02) — 네이버 · 구글 같은 일반 사이트로 강의 중 빠르게 이동
     {
       const vm13 = require("vm"), sb13 = { console, Date, Math, JSON, Intl, localStorage: { getItem: () => null, setItem: () => {}, removeItem: () => {}, key: () => null, length: 0 } };

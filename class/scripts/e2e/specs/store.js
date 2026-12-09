@@ -232,6 +232,36 @@ module.exports = {
         "마스터(React 화면): 같은 순서 칸 · ‘맨 앞’ → 두잉고 소개 맨 앞 · ‘기본 순서로’ → 저장 지움 · 예전 규칙(VOD 카드 시바쌤 맨 뒤)", { card2: dg.card2, card3: dg.card3, after3: dg.after3, card4: dg.card4, after4: dg.after4, saved4: dg.saved4 }, ma);
       await ma.context().close();
     }
+    // 8-5) 문대표 강사진 카드 문구 (2026-12-09 · 대표님 요청 · 일회성 작업 2026-12-09-moon-card — 시험 DB 도 배포처럼 돌아요):
+    //      윗줄(클래스 한 줄 소개) ‘두고홀딩스 총괄 대표이사’ · 아랫줄(클래스 칸 field) ‘브랜딩 · 해외 건기식’ — 운영처럼 문대표 강의는 숨기고(insOff) 종이책(showOff)만 보일 때
+    //      첫 화면 강사진 줄 · 강사진 메뉴 · 강사 페이지 (예전 화면 = React) — 운영과 같게 받은 첫 화면 데이터의 숨김 목록에 moon 만 더해요
+    {
+      const pg = await L.newPage(browser), o = {};
+      run.watch(pg, "문대표 강사진 카드");
+      await pg.route(/\/api\/bootstrap(\?|$)/, async (route) => {
+        const res = await route.fetch(), j = await res.json().catch(() => null), m = j && Array.isArray(j.docs) ? j.docs.find((d) => Array.isArray(d) && d[0] === "meta") : null;
+        if (m && m[1] && m[1].vod) { const off = Array.isArray(m[1].vod.insOff) ? m[1].vod.insOff : []; if (off.indexOf("moon") < 0) m[1].vod.insOff = off.concat(["moon"]); }
+        await route.fulfill({ response: res, json: j || {} });
+      });
+      const card = (sel) => pg.evaluate((s) => {
+        const e = Array.from(document.querySelectorAll(s)).find((x) => ((x.querySelector(".vd-tc-main > b") || {}).textContent || "").trim() === "문대표");
+        const tx = (q) => ((e && e.querySelector(q)) || {}).textContent || "";
+        return e ? { tag: tx(".vd-tc-main > small").trim(), cat: tx(".vd-tc-cat").trim(), n: tx(".vd-tc-n").trim() } : null;
+      }, sel);
+      for (const mode of ["off", "all"]) {
+        await L.reactCookie(pg, base, mode);
+        await L.open(pg, base, "/vod"); await pg.waitForTimeout(900);
+        const home = await card("#vd-r-teach .vd-tc");
+        await L.open(pg, base, "/vod/teachers"); await pg.waitForTimeout(700);
+        const page = await card(".vd-tc");
+        await L.open(pg, base, "/vod/teachers/moon"); await pg.waitForTimeout(700);
+        const tp = await pg.evaluate(() => ((document.querySelector(".vd-tp-tag") || {}).textContent || "").trim());
+        o[mode] = { home, page, tp };
+      }
+      const good = (x) => !!x && [x.home, x.page].every((c) => !!c && c.tag === "두고홀딩스 총괄 대표이사" && c.cat === "브랜딩 · 해외 건기식" && c.n === "클래스 1") && x.tp === "두고홀딩스 총괄 대표이사";
+      await run.check(good(o.off) && good(o.all), "문대표 강사진 카드: 윗줄 ‘두고홀딩스 총괄 대표이사’ · 아랫줄 ‘브랜딩 · 해외 건기식’ (운영처럼 종이책만 보일 때 · 첫 화면 강사진 줄 · 강사진 메뉴 · 강사 페이지 · 예전 화면 = React)", o, pg);
+      await pg.context().close();
+    }
     // 9) 스토어 팝업 (2026-11-24 · 와디즈 메인 팝업처럼 · 일회성 작업 2026-11-24-store-pop-on 이 켜요):
     //    첫 화면에 ‘정식 런칭 12월 중순 · 토스페이먼츠 PG 심사 중’ 팝업 → 닫기(X)는 이번 방문 동안 · ‘오늘 그만 보기’는 오늘 하루 · Esc 로도 닫혀요 ·
     //    로그인 화면엔 안 떠요 · 마스터 › VOD 전시 › ‘스토어 팝업’ 스위치를 끄면 안 떠요 (예전 화면 = React)
