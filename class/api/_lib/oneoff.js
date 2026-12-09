@@ -2286,6 +2286,71 @@ function lcPlanB(get, keys) {
   return { writes, result };
 }
 
+/* ---------- 새 강사 루덴스 · VOD 클래스 v16 ‘나혼자 AI 직원 30명 쓰는 시스템 구축, 자동화 성과 시스템!!’ (대표님 요청 2026-12-09) ----------
+ * 강사 계정: 마스터가 ‘VOD 강사 등록’으로 만든 DOOGO CLASS 계정 — 보이는 이름 · 로그인 이름 ‘루덴스’로 찾아요 (실명 · 연락처는 저장소에 없어요)
+ *   보이는 이름을 실명으로 바꿔 둬도: 활동명(또는 이름) ‘루덴스’인 두고 파트너스 지원서에서 만든 계정(지원서 iid)이면 같이 찾아요
+ *   사용 중인 계정이 딱 하나일 때만 · 없거나 둘 이상이면 결과에만 적고 그대로 (운영에는 2026-12-09 만든 계정이 있어요 — 배포 결과에서 확인)
+ *   다음 배포 때 다시 돌게(retry) 하지 않아요 — 배포마다 도는 작업이 남지 않게 (scripts/vod-test.js ‘다음 배포 때는 다시 돌지 않아요’)
+ * 1) 스토어 데이터: 클래스 v16 추가 (api/_lib/ludens.js · 오픈 예정 · 가격은 아직 없음 → 마스터가 정해요)
+ *    같은 id 가 이미 있거나 · 이 계정에 같은 제목 클래스가 이미 있으면 그대로 (마스터 · 강사가 고친 글을 덮지 않아요)
+ * 2) 강사진 순서(마스터 › 홈 꾸미기 강사진 · homeRails teach.picks): 갓농부 자리에 루덴스 — 갓농부 바로 앞(갓농부는 한 칸 뒤로) · 갓농부가 없으면 맨 뒤
+ *    순서 저장이 없으면 그대로 (자동 순서) · 두잉고 소개 강사 카드 순서(dgOrder)는 그대로 — 저장 순서에 없는 강사라 맨 뒤에 붙어요
+ * 3) 강사 브랜드(content:계정.brand): 사진 · 분야가 비어 있을 때만 (두잉고 · 강사센터 카드 사진)
+ * 4) 결제 가격표(vcat): v16 줄 (오픈 예정 → 결제 막힘 · 마스터가 가격을 정해 저장하면 가격표도 같이 바뀌어요)
+ * 강사 스토어 숨김 목록(insOff)에 이 계정이 있으면 빼요 (강사진에 보여 달라는 요청) */
+function ludensVod(get, keys) {
+  const LD = require("./ludens"), want = nameKey(LD.LUDENS.name), found = [];
+  const add = (id) => { if (id && found.indexOf(id) < 0) found.push(id); };
+  keys("ins:").forEach((k) => {
+    const x = get(k);
+    if (isObj(x) && x.status === "active" && (nameKey(x.displayName) === want || nameKey(x.name) === want)) add(String(x.id || k.slice(4)));
+  });
+  // 보이는 이름을 실명으로 바꿔 둔 계정도: 두고 파트너스 지원서(활동명 · 이름 ‘루덴스’)에서 만든 계정(지원서 iid · 마스터 ‘VOD 강사로 등록’)이면 찾아요
+  keys("inq:").forEach((k) => {
+    const q = get(k), F = isObj(q) && isObj(q.form) ? q.form : {};
+    if (!isObj(q) || !q.iid || (nameKey(F.nick) !== want && nameKey(q.name) !== want)) return;
+    const x = get("ins:" + q.iid);
+    if (isObj(x) && x.status === "active") add(String(x.id || q.iid));
+  });
+  if (!found.length) return { writes: {}, result: { skipped: "보이는 이름(또는 지원서 활동명)이 루덴스인 사용 중 강사 계정을 못 찾았어요 (그대로)" } };
+  if (found.length > 1) return { writes: {}, result: { skipped: "보이는 이름이 루덴스인 사용 중 계정이 " + found.length + "개라 그대로 (확인 필요): " + found.join(", ") } };
+  const iid = found[0], meta = get("meta");
+  if (!isObj(meta) || !isObj(meta.vod) || !Array.isArray(meta.vod.products)) return { writes: {}, result: { skipped: "두고클래스 데이터 없음" } };
+  const v = clone(meta.vod), result = { iid }, writes = {}, ID = LD.LUDENS_CLASS.id, T = LD.LUDENS_CLASS.title;
+  let n = 0, p = v.products.find((x) => isObj(x) && x.id === ID);
+  const twin = v.products.find((x) => isObj(x) && x.iid === iid && x.title === T);
+  if (p) result.product = p.title === T && p.iid === iid ? "이미 있음 (그대로)" : ID + " 자리를 다른 클래스가 써요 (그대로)";
+  else if (twin) result.product = "이 계정에 같은 제목 클래스가 이미 있어요 (" + twin.id + " · 그대로)";
+  else { p = LD.ludensClass(iid); v.products.push(p); n++; result.product = "추가 · " + p.curriculum.reduce((a, c) => a + c.lessons.length, 0) + "강 · 오픈 예정 · 가격은 마스터가 정해요"; }
+  const mine = p && p.title === T && p.iid === iid;
+  if (mine) {
+    const saved = Array.isArray(v.homeRails) ? v.homeRails.filter((r) => isObj(r) && r.k) : [];
+    const t = saved.find((r) => r.k === "teach"), old = t && Array.isArray(t.picks) ? t.picks.filter((x) => typeof x === "string" && x) : [];
+    if (!old.length) result.teach = "강사진 순서 저장 없음 — 자동 순서 (그대로)";
+    else {
+      const pk = old.filter((x) => x !== iid), fi = pk.indexOf("farmer");
+      if (fi >= 0) pk.splice(fi, 0, iid); else pk.push(iid);
+      if (JSON.stringify(pk) !== JSON.stringify(t.picks)) { t.picks = pk; v.homeRails = saved; n++; result.teach = pk.join(" → "); } else result.teach = "이미 이 순서 (그대로)";
+    }
+    if (Array.isArray(v.insOff) && v.insOff.indexOf(iid) >= 0) { v.insOff = v.insOff.filter((x) => x !== iid); n++; result.insOff = "숨김 목록에서 뺌"; }
+  }
+  if (n) writes.meta = Object.assign({}, meta, { vod: v });
+  const ck = "content:" + iid, c = get(ck);
+  if (mine && isObj(c)) {
+    const b = isObj(c.brand) ? Object.assign({}, c.brand) : {}, did = [];
+    if (!String(b.photo || "").trim()) { b.photo = LD.LUDENS.photo; did.push("사진"); }
+    if (!String(b.field || "").trim()) { b.field = LD.LUDENS.field; did.push("분야"); }
+    if (did.length) { writes[ck] = Object.assign({}, c, { brand: b }); result.brand = did.join(" · ") + " 넣음"; } else result.brand = "이미 있음 (그대로)";
+  } else result.brand = isObj(c) ? "그대로" : "강사 콘텐츠 없음";
+  const cat = get("vcat"), P_KEYS = ["id", "title", "type", "status", "price", "sale", "saleEnd", "plans", "accessDays", "eventAt", "eventMin", "seats", "next", "ebPrice", "ebDays", "coach", "tea", "dg", "iid", "share", "shipFee", "stock"];
+  if (mine && isObj(cat) && Array.isArray(cat.products) && !cat.products.some((x) => isObj(x) && x.id === ID)) {
+    const row = {}; P_KEYS.forEach((k) => { if (p[k] !== undefined) row[k] = clone(p[k]); }); row.dg = true; // 사용 중인 VOD 강사 계정 클래스 — 마스터 저장 때와 같게 (vod.js dgOpen)
+    writes.vcat = Object.assign({}, cat, { products: cat.products.concat([row]) }); result.vcat = "결제 가격표에 추가 (오픈 예정 · 결제 막힘)";
+  } else result.vcat = !isObj(cat) ? "가격표 없음" : mine ? "이미 있음 (그대로)" : "그대로";
+  if (!Object.keys(writes).length) return { writes: {}, result: Object.assign({ skipped: "바꿀 것 없음" }, result) };
+  return { writes, result };
+}
+
 const OPS = [
   { id: "2026-10-08-docs-guide-6", note: "문대표 서류 준비 가이드를 6단계로", run: docsGuideSix },
   { id: "2026-10-08-motivation-videos", note: "문대표 동기부여 채널에 유튜브 영상 6개", run: motivationVideos },
@@ -2364,6 +2429,7 @@ const OPS = [
   { id: "2026-12-09-moon-card", note: "문대표 강사진 카드: 윗줄(클래스 한 줄 소개) ‘두고홀딩스 대표 · 청춘미디어’ → ‘두고홀딩스 총괄 대표이사’(예전 글 그대로일 때만 — 지금은 종이책) · 아랫줄 분야 이름 ‘부업 · 창업’ → 클래스 칸 field ‘브랜딩 · 해외 건기식’(비어 있는 문대표 상품 모두) · 다른 클래스 한 줄 소개 · 마스터가 고친 글은 그대로", run: moonCard },
   { id: "2026-12-09-plan-rate-all", note: "전자 계약 방식(A · B) 정산 비율은 모든 상품 종류에: 계약 방식으로 정한 강사(plan A · B)의 전자책 · 종이책 · LIVE 비율을 계약 비율로(B 30 · A 50) — 지금 비율은 기록으로(오늘 전 주문은 그때 비율) · 마스터가 손으로 고친 비율(plan 없음)은 그대로", run: planRateAll },
   { id: "2026-12-09-lc-plan-b", note: "라이브 커머스 강사(클래스 v15) 정산 비율 B 방식: VOD · 전자책 · 종이책 · LIVE · 코칭 · TEA TIME 모두 강사 30% · 광고비 50%(지금 비율은 기록으로) + 입점 지원서가 두잉고 ‘강사 입점 문의’에 하나 있으면 ‘두고 파트너스 지원’으로 옮기기(이름은 크리에이터 칸에서 · 결과엔 가려서)", run: lcPlanB },
+  { id: "2026-12-09-ludens-class", note: "새 강사 루덴스(보이는 이름으로 찾은 DOOGO CLASS 강사 계정) · 새 클래스 v16 ‘나혼자 AI 직원 30명 쓰는 시스템 구축, 자동화 성과 시스템!!’(오픈 예정 · 가격은 마스터가 정해요 · VOD 12회 · AI · 콘텐츠) · 강사진 갓농부 자리(갓농부 바로 앞) · 강사 브랜드 사진 · 분야(비어 있을 때만) · 결제 가격표 — 사용 중인 계정이 딱 하나일 때만", run: ludensVod },
 ];
 
-module.exports = { OPS, planRateAll, PLAN_RATE, lcPlanB, LC_PLAN_B, moonCard, MOON_CARD, vbankBookOnly, vbankFix, livePhotos, LIVE_PH, liveSoon, moonLinks, MOON_LINKS, liveCommerce, farmerEbookOff, heroArt3d, HERO_ART_BY, farmer2eok, FARM_RE, bestShiba, bualBlog, BUAL_KEYS, shibaCopy, SSAM_COPY, shibaSsam, SHIBA_RE, sellerToShiba, SHIBA, moonDesignChannel, MOON_DESIGN_CH, moonPtInqClear, progRestore, progDiag, progDiag2, storePopOn, storeHomeOrder, STORE_PINS, choiHomeOff, choiStoreOff, choiStoreOn,moonSeniorCats, moonSeniorDropBb, SENIOR_CATS, launchOrdersClean, TEST_NOS, moonLibItems, moonLibFiles, LIB_FILES, pgFee75, partnersTabLinks, familyDemo, bookCoupon, moon3W5Online, MOON3_W5, moonBookFinal, BOOK_OLD_TXT, moonW2Title3, demoResetNow, moonW2Benchmark, W2B_DESC, W2B_FILE, moonAciPartners, MOON_ACI_CH, MOON_PARTNERS_1109, menuOrder, menuSeq, moon3CurMain, v2Teaser, V2_TEASER, liveLectures, MOON3_LEC, moonCalV2, moonCohortDates, launchTestClean, demoPartnerClear, demoInqClear, moonCoachesLive, plans612, demoStaffStop, mediaDoogomd, mediaDoogomdChannel, storeChoiToYuna, fullProgress, docsGuideSix, motivationVideos, moonDemoAccounts, moonProfile, billingVatIncluded, menuNamesV15, logicToBualnam, foodQuickLinkDesc, farmerToGodFarmer, vodDemoMember, hanaSecondCourse, moonBook, storeBank, STORE_BANK, launchReset, moon4th, moonApplyLink, MOON_APPLY, moonFree1117, MOON_FREE, moonFreeMission, MOON_MISSION };
+module.exports = { OPS, ludensVod, planRateAll, PLAN_RATE, lcPlanB, LC_PLAN_B, moonCard, MOON_CARD, vbankBookOnly, vbankFix, livePhotos, LIVE_PH, liveSoon, moonLinks, MOON_LINKS, liveCommerce, farmerEbookOff, heroArt3d, HERO_ART_BY, farmer2eok, FARM_RE, bestShiba, bualBlog, BUAL_KEYS, shibaCopy, SSAM_COPY, shibaSsam, SHIBA_RE, sellerToShiba, SHIBA, moonDesignChannel, MOON_DESIGN_CH, moonPtInqClear, progRestore, progDiag, progDiag2, storePopOn, storeHomeOrder, STORE_PINS, choiHomeOff, choiStoreOff, choiStoreOn,moonSeniorCats, moonSeniorDropBb, SENIOR_CATS, launchOrdersClean, TEST_NOS, moonLibItems, moonLibFiles, LIB_FILES, pgFee75, partnersTabLinks, familyDemo, bookCoupon, moon3W5Online, MOON3_W5, moonBookFinal, BOOK_OLD_TXT, moonW2Title3, demoResetNow, moonW2Benchmark, W2B_DESC, W2B_FILE, moonAciPartners, MOON_ACI_CH, MOON_PARTNERS_1109, menuOrder, menuSeq, moon3CurMain, v2Teaser, V2_TEASER, liveLectures, MOON3_LEC, moonCalV2, moonCohortDates, launchTestClean, demoPartnerClear, demoInqClear, moonCoachesLive, plans612, demoStaffStop, mediaDoogomd, mediaDoogomdChannel, storeChoiToYuna, fullProgress, docsGuideSix, motivationVideos, moonDemoAccounts, moonProfile, billingVatIncluded, menuNamesV15, logicToBualnam, foodQuickLinkDesc, farmerToGodFarmer, vodDemoMember, hanaSecondCourse, moonBook, storeBank, STORE_BANK, launchReset, moon4th, moonApplyLink, MOON_APPLY, moonFree1117, MOON_FREE, moonFreeMission, MOON_MISSION };

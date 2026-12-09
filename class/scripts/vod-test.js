@@ -4194,7 +4194,8 @@ const hookDeposit = (oid, secret) => hook({ createdAt: new Date().toISOString(),
     ok((lp78.match(/const off = !!\(ins && ins\.homeOff\)/g) || []).length === 2 && /if \(!L \|\| \(\(!L\.published \|\| off\) && !canSee\)\) \{/.test(lp78) && /if \(!F \|\| \(\(!F\.published \|\| off\) && !canSee\)\) \{/.test(lp78) &&
       /\(off \? '<div class="lp-draft lp-off">'/.test(lp78) && /\(off \? '<div class="fc-draft fc-off">'/.test(lp78) && /const L = !x\.homeOff && DB\.landingOf\(x\.id\)/.test(lp78) &&
       /if \(storeAs\(x\.id\) \|\| x\.homeOff \|\| V\(\)\.products\.some/.test(vd78) && /if \(storeAs\(x\.id\) \|\| x\.homeOff\) return null;/.test(vd78) &&
-      /\(ins && p\.iid && !storeAs\(p\.iid\) && !ins\.homeOff \? '<a class="vd-cross"/.test(vd78) && /\{ins && p\.iid && !X\.storeAs\(p\.iid\) && !ins\.homeOff \? <a className="vd-cross"/.test(pp78) &&
+      /function crossIns\(p, ins\) \{ const D = window\.DB; return !!\(ins && p && p\.iid && !storeAs\(p\.iid\) && !ins\.homeOff && /.test(vd78) &&
+      /\(crossIns\(p, ins\) \? '<a class="vd-cross"/.test(vd78) && /\{X\.crossIns\(p, ins\) \? <a className="vd-cross"/.test(pp78) &&
       /\(DB\.landingOf\(ins\.id\) \|\| \{\}\)\.published && !ins\.homeOff \? '<a class="login-intro"/.test(ap78) && /\(DB\.landingOf\(ins\.id\) \|\| \{\}\)\.published && !ins\.homeOff \? <a className="login-intro"/.test(lg78),
       "화면: OFF 강사의 소개 · 무료강의는 방문자에게 ‘준비 중인 페이지예요’(마스터 · 그 강사는 OFF 안내 띠와 함께 그대로) · 강의 둘러보기 목록 · 스토어의 두잉고 무료 LIVE · 기수 강의 카드 · 상세 ‘두잉고 기수 강의’ 링크 · 로그인 ‘강사 소개 보기’에서 빠져요 (예전 화면 = React)");
   }
@@ -5164,6 +5165,88 @@ const hookDeposit = (oid, secret) => hook({ createdAt: new Date().toISOString(),
         !!gR && all30(gR["i-lc"]) && !gR["ext:" + NM6] && g.result.key === "i-lc" && !!g.writes["inq:a"] &&
         nop.result.skipped === "라이브 커머스 클래스 없음" && !Object.keys(nop.writes).length,
         "라이브 커머스 강사 B 방식(2026-12-09-lc-plan-b): 강사 키(계정 없으면 ext:크리에이터)를 모두 30 · 광고비 50 · plan B(지금 비율은 기록으로) · 다른 강사 그대로 · 두잉고 입점 문의에 있는 같은 이름(성 + 이름 · 활동명) 지원서 하나를 두고 파트너스 지원으로(상태 · 메모 · 연락처 그대로) · 둘 이상 · 계정 만든 문의 · 이름이 너무 다르면 그대로 · 계정이 있으면 계정 키와 계정 이름으로 · 결과엔 이름 가림 · 두 번째는 할 일 없음", { c: c.result, d: d.result, e: e.result, g: g.result });
+    }
+    // 12-7) 새 강사 루덴스 · VOD 클래스 v16 (2026-12-09) — 보이는 이름으로 찾은 계정에 넣기 · 강사진 갓농부 자리 · 가격 미정(priceTbd)은 ‘오픈 때 공개’
+    {
+      const OL = require(path.join(ROOT, "api/_lib/oneoff.js")), LD = require(path.join(ROOT, "api/_lib/ludens.js")), VPL = require(path.join(ROOT, "api/_lib/vodprice.js")), OGL = require(path.join(ROOT, "api/_lib/ogvod.js"));
+      const T16 = "나혼자 AI 직원 30명 쓰는 시스템 구축, 자동화 성과 시스템!!";
+      const insA = { id: "i-ld", name: "루덴스", displayName: "루덴스", status: "active", tracks: { live: false, vod: true } };
+      const brand0 = { name: "루덴스", instructor: "루덴스", tagline: "그대로", theme: "x" };
+      const pk0 = ["moon", "ext:시험", "choi", "farmer", "i-shiba", "logic"];
+      const lm = (o) => Object.assign({ vod: { products: [{ id: "v14", iid: "i-shiba", status: "on", title: "x" }], homeRails: [{ k: "new", on: true, mode: "pin", picks: ["v15", "v4"] }, { k: "teach", on: true, picks: pk0.slice() }], insOff: ["moon", "i-ld"] } }, o || {});
+      const docs = (m, extra) => Object.assign({ meta: m, vcat: { products: [{ id: "v14", status: "on" }], settings: {} }, "ins:i-ld": insA, "content:i-ld": { brand: Object.assign({}, brand0), weeks: [] } }, extra || {});
+      const gL = (d) => (k) => (d[k] === undefined ? null : d[k]), kL = (d) => (pre) => Object.keys(d).filter((k) => k.indexOf(pre) === 0);
+      const d0 = docs(lm()), a = OL.ludensVod(gL(d0), kL(d0)), am = a.writes.meta, p16 = am && am.vod.products.find((x) => x.id === "v16");
+      const d1 = Object.assign({}, d0, a.writes), b = OL.ludensVod(gL(d1), kL(d1));
+      const lessons16 = p16 ? p16.curriculum.reduce((acc, c) => acc.concat(c.lessons), []) : [];
+      const row16 = a.writes.vcat && a.writes.vcat.products.find((x) => x.id === "v16"), X16 = VPL.pricer(a.writes.vcat || { products: [] }), pv16 = X16.product("v16");
+      ok(!!p16 && p16.iid === "i-ld" && p16.status === "soon" && p16.type === "vod" && p16.cat === "ai" && p16.title === T16 && p16.creator === "루덴스" && p16.tagline === "AI 마스터" && p16.field === "AI 업무자동화" &&
+        p16.creatorPhoto === "assets/home/ludens-profile.webp" && p16.teachPhoto === "assets/home/ludens-profile.webp" && p16.priceTbd === true && p16.price === 0 && !p16.plans && p16.accessDays == null && p16.badges.join() === "NEW" &&
+        p16.curriculum.length === 5 && lessons16.length === 12 && lessons16.every((l) => !/^\d+강/.test(l.title) && l.min === 0 && !l.video && !l.preview) && lessons16[0].title.indexOf("AI를 ‘우리 가게") === 0 && p16.curriculum[0].title === "시작하기" && lessons16[11].title.indexOf("직원이 생기면") === 0 && p16.createdAt > 0 &&
+        /\(VOD 12회\)/.test(p16.intro) && /화면과 회사는 강의용 가상 예시예요\. 효과를 숫자로 약속하지 않아요\./.test(p16.intro) && p16.faq.some((f) => /효과를 숫자로 약속하지 않아요/.test(f[1])) && p16.faq.some((f) => /‘직원이 생기면’/.test(f[1])) &&
+        p16.creatorBio.indexOf("\n") < 0 && p16.sub.indexOf("사장님 일, AI에게 맡기는 법") === 0 &&
+        JSON.stringify(am.vod.homeRails.find((r) => r.k === "teach").picks) === JSON.stringify(["moon", "ext:시험", "choi", "i-ld", "farmer", "i-shiba", "logic"]) && JSON.stringify(am.vod.homeRails.find((r) => r.k === "new").picks) === JSON.stringify(["v15", "v4"]) &&
+        am.vod.insOff.join() === "moon" && am.vod.products.find((x) => x.id === "v14").status === "on" &&
+        a.writes["content:i-ld"].brand.photo === "assets/home/ludens-profile.webp" && a.writes["content:i-ld"].brand.field === "AI 업무자동화" && a.writes["content:i-ld"].brand.tagline === "그대로" && a.writes["content:i-ld"].weeks.length === 0 && !d0["content:i-ld"].brand.photo &&
+        !!row16 && row16.status === "soon" && row16.price === 0 && row16.dg === true && row16.iid === "i-ld" && !!pv16 && pv16.status === "soon" && X16.plansOf(pv16).length === 0 && !a.writes["ins:i-ld"] && !a.retry &&
+        !Object.keys(b.writes).length && b.result.skipped === "바꿀 것 없음" && /이미 있음/.test(b.result.product) && /이미 이 순서/.test(b.result.teach),
+        "루덴스 클래스(2026-12-09-ludens-class): 보이는 이름 ‘루덴스’ 사용 중 계정에 v16(오픈 예정 · 가격 미정 priceTbd · AI · 콘텐츠 · NEW · 12강 — 수업 제목에 ‘0강 · ’ 번호 없음(스토어가 1-1. 번호) · 영상은 나중에 · 숫자 약속 없음) · 강사진 갓농부 바로 앞(갓농부 한 칸 뒤로) · 새로 올라온 순서 그대로 · 숨김 목록에서 뺌 · 브랜드 사진 · 분야(빈 칸만) · 결제 가격표 soon · 두 번째는 할 일 없음", { a: a.result, b: b.result });
+      const none = OL.ludensVod(gL(docs(lm(), { "ins:i-ld": null })), kL(docs(lm(), { "ins:i-ld": null })));
+      const dP = docs(lm(), { "ins:i-ld": Object.assign({}, insA, { status: "paused" }) }), paused = OL.ludensVod(gL(dP), kL(dP));
+      const dT = docs(lm(), { "ins:i-ld2": Object.assign({}, insA, { id: "i-ld2", displayName: " 루덴스 " }) }), two = OL.ludensVod(gL(dT), kL(dT));
+      const dU = docs(lm({ vod: { products: [{ id: "v16", iid: "i-other", title: "다른 클래스" }], homeRails: [{ k: "teach", picks: pk0.slice() }] } })), used = OL.ludensVod(gL(dU), kL(dU));
+      const dW = docs(lm({ vod: { products: [{ id: "v99", iid: "i-ld", title: T16, status: "draft" }], homeRails: [{ k: "teach", picks: pk0.slice() }] } })), twin = OL.ludensVod(gL(dW), kL(dW));
+      const dN = docs(lm({ vod: { products: [] } })), norail = OL.ludensVod(gL(dN), kL(dN));
+      const dF = docs(lm({ vod: { products: [], homeRails: [{ k: "teach", on: true, picks: ["moon", "choi"] }] } }), { "content:i-ld": { brand: { photo: "x.webp", field: "직접 쓴 분야" } } }), nofarm = OL.ludensVod(gL(dF), kL(dF));
+      const ops = OL.OPS.map((o) => o.id), iB = ops.indexOf("2026-12-09-lc-plan-b"), iLd = ops.indexOf("2026-12-09-ludens-class");
+      ok(!none.retry && !Object.keys(none.writes).length && /못 찾았어요/.test(none.result.skipped) && !paused.retry && !Object.keys(paused.writes).length && /못 찾았어요/.test(paused.result.skipped) &&
+        !two.retry && !Object.keys(two.writes).length && /2개라 그대로/.test(two.result.skipped) &&
+        !used.writes.meta && !used.writes.vcat && !used.writes["content:i-ld"] && /다른 클래스가 써요/.test(used.result.product) &&
+        !twin.writes.meta && !twin.writes.vcat && /같은 제목 클래스가 이미 있어요 \(v99/.test(twin.result.product) &&
+        !!norail.writes.meta && norail.writes.meta.vod.products.length === 1 && !norail.writes.meta.vod.homeRails && /자동 순서/.test(norail.result.teach) &&
+        JSON.stringify(nofarm.writes.meta.vod.homeRails[0].picks) === JSON.stringify(["moon", "choi", "i-ld"]) && !nofarm.writes["content:i-ld"] && /이미 있음/.test(nofarm.result.brand) &&
+        iLd === iB + 1 && OL.OPS[iLd].run === OL.ludensVod && !OL.OPS[iLd].when,
+        "루덴스 클래스: 계정이 없거나 멈춤이면 결과에만 적고 그대로(배포마다 다시 도는 작업으로 남기지 않음) · 같은 이름 계정이 둘이면 그대로(확인 필요) · v16 자리를 다른 클래스가 쓰거나 같은 제목 클래스가 있으면 안 건드림 · 강사진 순서 저장이 없으면 자동 순서 그대로 · 갓농부가 없으면 맨 뒤 · 이미 있는 사진 · 분야는 그대로 · 작업 순서 lc-plan-b 다음", { none: none.result, two: two.result, used: used.result, twin: twin.result, norail: norail.result, nofarm: nofarm.result });
+      // 보이는 이름을 실명으로 바꿔 둔 계정: 두고 파트너스 지원서(활동명 ‘루덴스’ · 마스터 ‘VOD 강사로 등록’ → 지원서 iid)로 찾기 (이름은 가짜)
+      const insR = Object.assign({}, insA, { name: "가나다", displayName: "가나다" }), inqR = (o) => Object.assign({ name: "가나다", form: { nick: "루덴스" }, status: "done", iid: "i-ld" }, o || {});
+      const dQ = docs(lm(), { "ins:i-ld": insR, "inq:q1": inqR() }), viaInq = OL.ludensVod(gL(dQ), kL(dQ));
+      const dQn = docs(lm(), { "ins:i-ld": insR, "inq:q1": inqR({ status: "new", iid: undefined }) }), inqNoIid = OL.ludensVod(gL(dQn), kL(dQn));
+      const dQp = docs(lm(), { "ins:i-ld": Object.assign({}, insR, { status: "paused" }), "inq:q1": inqR() }), inqPaused = OL.ludensVod(gL(dQp), kL(dQp));
+      const dQs = docs(lm(), { "inq:q1": inqR() }), inqSame = OL.ludensVod(gL(dQs), kL(dQs));
+      const dQx = docs(lm(), { "ins:i-x": Object.assign({}, insR, { id: "i-x" }), "inq:q1": inqR({ iid: "i-x" }) }), inqOther = OL.ludensVod(gL(dQx), kL(dQx));
+      const dQm = docs(lm(), { "ins:i-ld": insR, "inq:q1": inqR({ form: { nick: "다른 활동명" }, name: "루덴스" }) }), inqByName = OL.ludensVod(gL(dQm), kL(dQm));
+      ok(!!viaInq.writes.meta && viaInq.writes.meta.vod.products.some((x) => x.id === "v16" && x.iid === "i-ld" && x.creator === "루덴스") && viaInq.result.iid === "i-ld" && !!viaInq.writes["content:i-ld"] && !viaInq.writes["ins:i-ld"] && !viaInq.writes["inq:q1"] &&
+        !Object.keys(inqNoIid.writes).length && /못 찾았어요/.test(inqNoIid.result.skipped) && !inqNoIid.retry && !Object.keys(inqPaused.writes).length && /못 찾았어요/.test(inqPaused.result.skipped) &&
+        inqSame.result.iid === "i-ld" && !!inqSame.writes.meta && !Object.keys(inqOther.writes).length && /2개라 그대로/.test(inqOther.result.skipped) && !inqOther.retry && inqByName.result.iid === "i-ld",
+        "루덴스 클래스: 보이는 이름을 실명으로 바꿔 둔 계정도 두고 파트너스 지원서(활동명 · 이름 ‘루덴스’)의 iid 로 찾아요 · 지원서에 계정이 없거나(iid 없음) 계정이 멈춤이면 그대로 · 같은 계정이면 하나로 · 다른 계정이 또 있으면 둘이라 그대로 · 강사 계정 · 지원서 문서는 안 바꿔요", { viaInq: viaInq.result, inqOther: inqOther.result });
+      // 가격 미정 표시 (vod.js tbdOf — 예전 화면 · React 같이) · 공유 사진(ogvod) — ‘무료’ · ‘평생 소장’ 대신 ‘오픈 때 공개’
+      const vsL = fs.readFileSync(path.join(ROOT, "vod.js"), "utf8");
+      const og16 = OGL.view({ products: [p16] }, p16), ogFree = OGL.view({ products: [Object.assign({}, p16, { priceTbd: false })] }, Object.assign({}, p16, { priceTbd: false }));
+      const ogOn = OGL.view({ products: [Object.assign({}, p16, { status: "on" })] }, Object.assign({}, p16, { status: "on" }));
+      ok(/const tbdOf = \(p\) => !!\(p && p\.priceTbd && p\.status === "soon" && typeOf\(p\) === "vod" && !\(priceOf\(p\) > 0\)\);/.test(vsL) &&
+        /isEvent\(p\) \? \(p\.replayDays \? "다시보기 " \+ p\.replayDays \+ "일" : "1회 진행"\) : tbdOf\(p\) \? "수강권 오픈 때 공개" : plansOf\(p\)\.length \?/.test(vsL) &&
+        /p\.status === "soon" && p\.openAt \? fmtOpen\(p\.openAt\) : plansOf\(p\)\.length \|\| tbdOf\(p\) \? "" : accessTxt\(p\);/.test(vsL) &&
+        /const isLifetime = \(p\) => typeOf\(p\) === "vod" && !plansOf\(p\)\.length && !\(p && p\.accessDays\) && !tbdOf\(p\);/.test(vsL) &&
+        /const periodTxt = \(p\) => \(tbdOf\(p\) \? "오픈 때 수강권과 함께 공개해요" : plansOf\(p\)\.length \?/.test(vsL) &&
+        /lab: "오픈 예정가", main: pr \? won\(pr\) : tbdOf\(p\) \? "오픈 때 공개" : "무료"/.test(vsL) &&
+        /const refundKey = \(p\) => \(priceOf\(p\) === 0 && !tbdOf\(p\) \? "free" :/.test(vsL) &&
+        og16.lbs === "" && og16.lb === "오픈 예정" && og16.photo === "assets/home/ludens-profile.webp" && og16.tag === "AI 마스터" && ogFree.lbs === "평생 소장" && ogOn.lbs === "평생 소장",
+        "가격 미정(priceTbd · 오픈 예정 · 가격 0 · VOD만): 상세 가격 자리 ‘오픈 때 공개’(무료 아님) · 수강 기간 ‘수강권 오픈 때 공개’ · 이용 안내 ‘오픈 때 수강권과 함께 공개’ · 평생 소장 아님 · 환불 규정 · 구매 카드 안내는 유료 VOD 규정(‘무료 강의’ 아님) · 썸네일 아래 글 비움 · 공유 사진도 같게 — 판매 중이 되거나 priceTbd 가 없으면 예전 그대로", { og16: og16.lbs, ogFree: ogFree.lbs });
+      // 상세 ‘두잉고 기수 강의’ 링크: 두잉고 LIVE 기수를 여는 강사만 — VOD 만 하는 강사(루덴스처럼 LIVE 칸이 잠긴 계정)는 안 보여요 (vod.js crossIns · 예전 화면 · React 같이)
+      const cxSrc = (vsL.match(/function crossIns\(p, ins\) \{[^\n]*\}/) || [""])[0];
+      const cxBox = { window: { DB: { tracksOf: (x) => { const t = x && x.tracks; return { live: !t || t.live !== false, vod: !t || t.vod !== false }; } } }, storeAs: (iid) => (iid === "choi" ? {} : null) };
+      require("vm").runInNewContext(cxSrc + "; this.cx = crossIns;", cxBox);
+      const cx = cxBox.cx, pv = (iid) => ({ iid });
+      ok(!!cxSrc && typeof cx === "function" &&
+        cx(pv("moon"), { id: "moon" }) === true && cx(pv("moon"), { id: "moon", tracks: { live: true, vod: true } }) === true &&
+        cx(pv("i-ld"), { id: "i-ld", tracks: { live: false, vod: true } }) === false && cx(pv("moon"), { id: "moon", homeOff: true }) === false &&
+        cx(pv("choi"), { id: "choi" }) === false && cx({}, { id: "moon" }) === false && cx(pv("moon"), null) === false,
+        "상세 ‘두잉고 기수 강의’ 링크(vod.js crossIns · 예전 화면 · React 같이): 두잉고 LIVE 기수를 여는 강사만 — VOD 만 하는 강사(LIVE 칸 잠김 · 예: 루덴스)는 안 보여요 · 칸이 없는 예전 강사는 그대로 보이고 · 홈 OFF · 스토어 전용 이름 강사는 예전처럼 빠져요");
+      // 저장소에 강사 개인정보가 없어요 (연락처 · 이메일 · 링크) · 프로필 사진 파일
+      const ldSrc = fs.readFileSync(path.join(ROOT, "api/_lib/ludens.js"), "utf8");
+      ok(!/@|https?:\/\/|linkedin|www\./i.test(ldSrc) && !/01[016789][-\s.]?\d{3,4}[-\s.]?\d{4}/.test(ldSrc) && !/\+82/.test(ldSrc) && fs.statSync(path.join(ROOT, "assets/home/ludens-profile.webp")).size > 20000 &&
+        LD.LUDENS.name === "루덴스" && LD.ludensClass("x").iid === "x" && LD.ludensClass("y").curriculum !== LD.LUDENS_CLASS.curriculum,
+        "루덴스 클래스 파일(api/_lib/ludens.js): 연락처 · 이메일 · 링크 없음 (강사 실명 · 연락처는 저장소에 적지 않아요) · 프로필 사진(배경 지운 화이트보드 사진) 있음 · 클래스 한 벌은 깊은 복사");
     }
     // 13) 제휴 혜택 ‘링크모음’ 탭 (2026-12-02) — 네이버 · 구글 같은 일반 사이트로 강의 중 빠르게 이동
     {

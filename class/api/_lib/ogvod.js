@@ -47,6 +47,7 @@ function view(vod, p, brandPhoto, now) {
   if (X.isEvent(p)) lbs = fmtEvent(p.eventAt);
   else if (t === "ebook") lbs = (Number(p.pages) || 0) + "쪽 · " + (str(p.format) || "PDF");
   else if (t === "book") { const f = X.shipOf(p); lbs = f ? "배송비 " + won(f) : "무료배송"; }
+  else if (p.priceTbd && p.status === "soon" && free) lbs = ""; // 가격 · 수강권을 아직 정하지 않은 오픈 예정 VOD — ‘평생 소장’이 아니에요 (vod.js tbdOf 와 같게)
   else { let ps = []; try { ps = X.plansOf(p); } catch (e) { ps = []; } lbs = ps.length ? ps.map((x) => x.label).join(" · ") + " 수강권" : p.accessDays ? monthsTxt(Number(p.accessDays)) + " 시청" : "평생 소장"; }
   const cats = Array.isArray(vod.cats) ? vod.cats : [], cat = cats.find((x) => x && x.key === p.cat);
   const creator = str(p.creator);

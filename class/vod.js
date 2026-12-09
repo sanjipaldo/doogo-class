@@ -865,6 +865,9 @@
   /** 스토어에서 쓰는 강사 브랜드 정보 (STORE_AS 강사는 두잉고 정보 대신 빈 값 + 스토어 분야) */
   const insBrand = (iid) => { const a = storeAs(iid); if (a) return { instructor: a.name, field: a.field, photo: a.photo }; return ((DB.content && iid ? DB.content(iid) : null) || {}).brand || {}; };
   const insLanding = (iid) => (storeAs(iid) ? null : DB.landingOf && iid ? DB.landingOf(iid) : null);
+  /** 상세 ‘두잉고 기수 강의’ 링크 (예전 화면 · React 같이): 두잉고 LIVE 기수를 여는 강사만 보여요 — VOD 만 하는 강사(강사 계정 LIVE 칸이 잠김)는 기수 강의가 없어요 (2026-12-09)
+   *  STORE_AS 강사 · 강사 홈 OFF 강사는 예전처럼 빼요 · 칸이 없는 예전 강사는 LIVE 열림 (DB.tracksOf) */
+  function crossIns(p, ins) { const D = window.DB; return !!(ins && p && p.iid && !storeAs(p.iid) && !ins.homeOff && (!D || !D.tracksOf || D.tracksOf(ins).live)); }
   const insPhoto = (iid) => insBrand(iid).photo || "";
   /** 강사 키: 두잉고 강사는 iid, 두잉고 계정이 없는 강사(예: 셀러훈)는 "ext:이름" — 강사진 · 스토어 노출 스위치가 이 키를 써요 */
   const tkey = (p) => (p ? p.iid || (p.creator ? "ext:" + p.creator : "") : "");
@@ -954,7 +957,10 @@
   /** 강의 판매 비율: 강의별 계약 → 강사 · 종류별 비율 → 기본(강사 50%) */
   const shareOf = (p) => { if (p.share != null && p.share !== "") return Number(p.share); return rateAt(tkey(p), rateKeyOfP(p), 0); };
   const monthsTxt = (d) => (d % 365 === 0 ? (d / 365 * 12) + "개월" : d % 30 === 0 ? (d / 30) + "개월" : d + "일");
-  const accessTxt = (p) => (typeOf(p) === "ebook" ? "평생 소장" : isBook(p) ? "택배 배송 · " + shipFeeTxt(p) : isEvent(p) ? (p.replayDays ? "다시보기 " + p.replayDays + "일" : "1회 진행") : plansOf(p).length ? plansOf(p).map((x) => x.label).join(" · ") + " 수강권" : p.accessDays ? monthsTxt(p.accessDays) + " 시청" : "평생 소장");
+  /** 가격 · 수강권을 아직 정하지 않은 오픈 예정 VOD (클래스 칸 priceTbd · 2026-12-09 루덴스 v16): 가격 자리 · 수강 기간을 ‘오픈 때 공개’로 (‘무료’ · ‘평생 소장’이 아니에요)
+   *  마스터가 가격을 넣거나 판매 중으로 바꾸면 저절로 꺼져요 */
+  const tbdOf = (p) => !!(p && p.priceTbd && p.status === "soon" && typeOf(p) === "vod" && !(priceOf(p) > 0));
+  const accessTxt = (p) => (typeOf(p) === "ebook" ? "평생 소장" : isBook(p) ? "택배 배송 · " + shipFeeTxt(p) : isEvent(p) ? (p.replayDays ? "다시보기 " + p.replayDays + "일" : "1회 진행") : tbdOf(p) ? "수강권 오픈 때 공개" : plansOf(p).length ? plansOf(p).map((x) => x.label).join(" · ") + " 수강권" : p.accessDays ? monthsTxt(p.accessDays) + " 시청" : "평생 소장");
   const accOf = (p) => (p.color && p.color[1]) || ACC[0];
   const pledgesOf = (pid) => V().pledges.filter((x) => x.pid === pid && !x.hidden).sort((a, b) => b.at - a.at);
   const isNewP = (p) => now() - (p.createdAt || 0) < 21 * 864e5;
@@ -1571,7 +1577,7 @@
         '<span class="vd-of-stamp" aria-hidden="true">SEAT<br>LIMITED</span></span>';
     }
     const lb = p.label || (p.status === "soon" ? "오픈 예정" : priceOf(p) === 0 ? "무료특강" : "VOD클래스");
-    const lbs = p.labelSub != null ? p.labelSub : p.status === "soon" && p.openAt ? fmtOpen(p.openAt) : plansOf(p).length ? "" : accessTxt(p);
+    const lbs = p.labelSub != null ? p.labelSub : p.status === "soon" && p.openAt ? fmtOpen(p.openAt) : plansOf(p).length || tbdOf(p) ? "" : accessTxt(p);
     return '<span class="vd-art vd-art-gen ' + (cls || "") + '"' + sty + '>' +
       '<i class="vd-art-sw" aria-hidden="true"></i>' + artPh(p, "vd-art-ph") +
       '<span class="vd-art-lb' + (lbs ? "" : " solo") + '"><b>' + esc(lb) + "</b>" + esc(lbs || "") + "</span>" +
@@ -1581,7 +1587,7 @@
       '<i class="vd-art-go" aria-hidden="true">' + icon("arrowUpRight", "xs") + "</i></span>";
   }
 
-  window.VOD = { popCheck, popCfg, POP_DEF, DG_POP_DEF,storeAs, STORE_AS, BANKS, bankName, acctFields, acctRead, extPh, phOf, RATE_KEYS, rateAt, rateDef, rateKeyOf, rateKeyOfP, keyOfOrder, shareVal, TAX_MODES, taxMode, PG_FEE_DEF, payKeyOf, pgRate, pgFeeOf, settleFeePct, settleFeeOf, insBase, RS_DEF, rsRules, rsRateOf, rsCode, rsProduct, rsOf, rsUrl, rsFor, buyersOf, vodOrdersOf, vodAccess, findBuyer, enterDg, dgOpen, dgCard, pctDone, prog, last4, V, save, CATS, TYPE, cats, catOf, typeOf, isEvent, products, product, priceOf, pctOf, monthOf, lessons, totalMin, durTxt, reviewsOf, ratingOf, paidOrders, soldOf, seatsLeft, shareOf, accessTxt, metaOf, fmtEvent, thumbArt, insPhoto, owns, bankInfo, seed, nickOf, likeCount, pledgesOf, couponOf, couponTxt, couponCond, demoCp, shareBody, shareKakao, shareCopy, ACC, TOPICS };
+  window.VOD = { popCheck, popCfg, POP_DEF, DG_POP_DEF,storeAs, STORE_AS, crossIns, BANKS, bankName, acctFields, acctRead, extPh, phOf, RATE_KEYS, rateAt, rateDef, rateKeyOf, rateKeyOfP, keyOfOrder, shareVal, TAX_MODES, taxMode, PG_FEE_DEF, payKeyOf, pgRate, pgFeeOf, settleFeePct, settleFeeOf, insBase, RS_DEF, rsRules, rsRateOf, rsCode, rsProduct, rsOf, rsUrl, rsFor, buyersOf, vodOrdersOf, vodAccess, findBuyer, enterDg, dgOpen, dgCard, pctDone, prog, last4, V, save, CATS, TYPE, cats, catOf, typeOf, isEvent, products, product, priceOf, pctOf, monthOf, lessons, totalMin, durTxt, reviewsOf, ratingOf, paidOrders, soldOf, seatsLeft, shareOf, accessTxt, metaOf, fmtEvent, thumbArt, insPhoto, owns, bankInfo, seed, nickOf, likeCount, pledgesOf, couponOf, couponTxt, couponCond, demoCp, shareBody, shareKakao, shareCopy, ACC, TOPICS };
 
   /* ================= 두잉고 강의 묶음 (전체 클래스) ================= */
   // 무료강의 = 무료 VOD + 두잉고 강사 무료 LIVE(#/free) · 프리미엄강의 = LIVE · 오프라인 상품 + 두잉고 기수 강의(#/p) · VOD강의 = 유료 VOD · 전자책
@@ -2284,8 +2290,8 @@
   }
   /** 환불 계산 기준이 되는 ‘정상 수강기간’: 기간제는 그 기간, 평생 소장은 최초 30일 (31일차부터는 무료 수강기간 · 패스트캠퍼스와 같은 방식) */
   const normalDays = (p, o) => (o && o.days ? Number(o.days) : p && p.accessDays ? Number(p.accessDays) : Number((p && p.refundDays) || V().settings.normalDays) || 30);
-  const isLifetime = (p) => typeOf(p) === "vod" && !plansOf(p).length && !(p && p.accessDays);
-  const periodTxt = (p) => (plansOf(p).length ? "결제할 때 고른 수강권 기간 (" + plansOf(p).map((x) => x.label + " " + x.d + "일").join(" · ") + ") · 결제일부터 시작" + (rebuySet().on ? " · 끝나면 재수강 " + rebuySet().pct + "% 할인으로 진도 그대로 다시 수강" : "") : isLifetime(p) ? "평생 소장 · 정상 수강기간 최초 " + normalDays(p) + "일, " + (normalDays(p) + 1) + "일차부터 무료 수강기간 (기간 제한 없음)" : "결제일로부터 " + monthsTxt(normalDays(p)) + " (" + normalDays(p) + "일)");
+  const isLifetime = (p) => typeOf(p) === "vod" && !plansOf(p).length && !(p && p.accessDays) && !tbdOf(p);
+  const periodTxt = (p) => (tbdOf(p) ? "오픈 때 수강권과 함께 공개해요" : plansOf(p).length ?"결제할 때 고른 수강권 기간 (" + plansOf(p).map((x) => x.label + " " + x.d + "일").join(" · ") + ") · 결제일부터 시작" + (rebuySet().on ? " · 끝나면 재수강 " + rebuySet().pct + "% 할인으로 진도 그대로 다시 수강" : "") : isLifetime(p) ? "평생 소장 · 정상 수강기간 최초 " + normalDays(p) + "일, " + (normalDays(p) + 1) + "일차부터 무료 수강기간 (기간 제한 없음)" : "결제일로부터 " + monthsTxt(normalDays(p)) + " (" + normalDays(p) + "일)");
   /** 콘텐츠 이용 안내 (패스트캠퍼스 강의 페이지 하단 고지와 같은 항목) */
   function useNotes(p) {
     const t = typeOf(p), ev = isEvent(p);
@@ -2303,7 +2309,7 @@
       .concat(coachOf(p) ? ["강사에게 직접 묻는 1:1 질문은 1:1 코칭권(" + coachOf(p).n + "회 · " + coachOf(p).days + "일 · " + won(coachOf(p).price) + ")으로 해요. 수강 중인 회원만 살 수 있고, 두잉고 강의실 ‘1:1 코칭 질문’에서 쓰면 1회씩 차감돼요. 그 밖의 궁금증은 자주 묻는 질문 · AI 조교로 도와드려요."] : [])
       .concat(teaOf(p) ? ["강사님과 TEA TIME(" + teaOf(p).min + "분 · " + won(teaOf(p).price) + ")은 수강 중인 회원만 신청할 수 있어요. 희망 날짜를 남기면 강사님이 일정을 확정하고, 확정 전에는 언제든 전액 환불돼요."] : []);
   }
-  const refundKey = (p) => (priceOf(p) === 0 ? "free" : isEvent(p) ? "event" : typeOf(p) === "ebook" ? "ebook" : isBook(p) ? "book" : "vod");
+  const refundKey = (p) => (priceOf(p) === 0 && !tbdOf(p) ? "free" :isEvent(p) ? "event" : typeOf(p) === "ebook" ? "ebook" : isBook(p) ? "book" : "vod");
   const refundTable = (p) => '<table class="vd-rf"><thead><tr><th>신청 시점</th><th>환불 금액</th></tr></thead><tbody>' + refundTbl()[refundKey(p)].map((r) => "<tr><td>" + r[0] + "</td><td>" + r[1] + "</td></tr>").join("") + "</tbody></table>";
   const refundHtml = () => '<div class="vd-rf-all">' + [["VOD 강의 (수강권 · 재수강)", "vod"], ["1:1 코칭권", "coach"], ["강사님과 TEA TIME", "tea"], ["전자책", "ebook"], ["종이책 (택배 배송)", "book"], ["LIVE · 오프라인 강의", "event"]].map((x) => "<h4>" + x[0] + '</h4><table class="vd-rf"><tbody>' + refundTbl()[x[1]].map((r) => "<tr><td>" + r[0] + "</td><td>" + r[1] + "</td></tr>").join("") + "</tbody></table>").join("") + '<p class="vd-muted">VOD ‘정상 수강기간’은 결제할 때 고른 수강권 기간(6개월 180일 · 12개월 365일)이에요. 환불 금액은 정가가 아닌 실제 결제 금액 기준이고, 결제에 쓴 쿠폰은 다시 돌려드리지 않아요. 환불 문의: 마이페이지 › 주문 · 결제 내역 또는 고객센터 1:1 문의.</p></div>';
   /* 약관 및 정책 — 이용약관 /terms · 개인정보처리방침 /privacy · 환불정책 /refund (PG 심사 · 공유용으로 탭마다 따로 주소)
@@ -2473,7 +2479,7 @@
           (ev ? '<div class="vd-evbox" data-rv><h3>' + icon("calendar", "sm") + (t === "live" ? "LIVE 강의 안내" : "오프라인 강의 안내") + "</h3><dl>" + infoRows(p).map((r) => "<div><dt>" + r[0] + "</dt><dd>" + esc(r[1]) + "</dd></div>").join("") + "<div><dt>" + (t === "live" ? "입장" : "준비물") + "</dt><dd>" + (t === "live" ? (p.via === "zoom" ? "신청하면 마이페이지에 Zoom 입장 링크가 열려요. 시작 10분 전부터 들어올 수 있어요." : "신청하면 마이페이지 › LIVE · 오프라인에 카카오톡 오픈채팅방 입장 버튼이 열려요. 강의 날 오픈채팅방에 유튜브 라이브 링크를 올려 드려요.") : "노트북 · 충전기 · 신분증 (자세한 주소는 신청 후 문자로 보내 드려요)") + "</dd></div></dl></div>" : "") +
           (p.intro ? '<div class="vd-pd-body" data-rv>' + esc(p.intro).split(/\n\n+/).map((x) => "<p>" + x.replace(/\n/g, "<br>") + "</p>").join("") + "</div>" : ""))) + (dm === "text-img" ? dimg : "") +
           ((p.gifts || []).length ? '<div class="vd-gift" data-rv>' + icon("download", "sm") + "<div><b>수강 선물</b><span>" + p.gifts.map((g) => esc(g.title) + (g.pages ? " (" + g.pages + "쪽)" : "")).join(" · ") + "</span></div></div>" : "") +
-          (ins && p.iid && !storeAs(p.iid) && !ins.homeOff ? '<a class="vd-cross" href="#/p/' + esc(p.iid) + '" data-rv><span><small>프리미엄강의 · 한정인원 모집 중</small><b>' + esc(p.creator) + "님과 함께하는 두잉고 기수 강의</b><em>매주 과제 · 피드백 · 라이브 Q&A로 끝까지 함께해요</em></span>" + icon("arrowRight", "sm") + "</a>" : "") + "</section>" +
+          (crossIns(p, ins) ? '<a class="vd-cross" href="#/p/' + esc(p.iid) + '" data-rv><span><small>프리미엄강의 · 한정인원 모집 중</small><b>' + esc(p.creator) + "님과 함께하는 두잉고 기수 강의</b><em>매주 과제 · 피드백 · 라이브 Q&A로 끝까지 함께해요</em></span>" + icon("arrowRight", "sm") + "</a>" : "") + "</section>" +
         (noCur ? "" : sec("curri", curName, (pvs.length ? '<div class="vd-pvs-h"><b>' + icon("play", "xs") + "무료 미리보기 " + pvs.length + "개</b><small>강의 " + lz.length + "개 중 " + pvs.length + "개를 결제 전에 먼저 볼 수 있어요</small></div>" +
           '<div class="vd-pvs" data-rv-kids>' + pvs.map((l) => '<button type="button" class="vd-pv-card" data-v="pv-open" data-p="' + esc(p.id) + '" data-l="' + esc(l.id) + '">' + pvThumb(p, l) + "<b>" + esc(l.title) + "</b><span>" + esc(l.desc || (chapOf(p, l).ch || {}).title || "") + "</span></button>").join("") + "</div>" : "") + '<p class="vd-curri-sum">' + (t === "ebook" || bk ? (p.curriculum || []).length + "장 · 총 " + (Number(p.pages) || 0) + "쪽" : ev ? "총 " + durTxt(Number(p.eventMin) || totalMin(p)) + " 진행" : "파트 " + (p.curriculum || []).length + "개 · 클립 " + lz.length + "개" + durSuf(totalMin(p), "총 ")) + "</p>" +
           (p.curriculum || []).map((ch, ci) => { const fc = freshCnt(ch.lessons || []); return '<details class="vd-ch' + (fc.n || fc.u ? " has-fresh" : "") + '"' + (ci === 0 || fc.n || fc.u ? " open" : "") + '><summary><b class="vd-ch-no">' + (t === "ebook" ? "" : "Part " + (ci + 1) + ".") + "</b><span>" + esc(ch.title) + (fc.n || fc.u ? '<i class="vd-ch-fresh">' + (fc.n ? "NEW " + fc.n : "") + (fc.n && fc.u ? " · " : "") + (fc.u ? "UPDATE " + fc.u : "") + "</i>" : "") + "</span><small>" + (t === "ebook" || bk ? (ch.lessons || []).reduce((a, l) => a + (Number(l.min) || 0), 0) + "쪽" : (ch.lessons || []).length + "개" + durSuf(Math.round((ch.lessons || []).reduce((a, l) => a + lSec(l), 0) / 60))) + "</small>" + icon("chevDown", "sm") + "</summary><ul>" +
@@ -2815,7 +2821,7 @@
   function headPrice(p) {
     const m = me(), own = m && owns(m.id, p.id), pr = priceOf(p), pct = pctOf(p), mo = monthOf(p);
     if (own) return null;
-    if (p.status === "soon") return { lab: "오픈 예정가", main: pr ? won(pr) : "무료", note: p.openAt ? fmtOpen(p.openAt) + " · 알림 신청하면 오픈 할인을 알려 드려요" : "" };
+    if (p.status === "soon") return { lab: "오픈 예정가", main: pr ? won(pr) : tbdOf(p) ? "오픈 때 공개" : "무료", note:p.openAt ? fmtOpen(p.openAt) + " · 알림 신청하면 오픈 할인을 알려 드려요" : "" };
     if (pr === 0) return { main: "무료", free: true };
     const ps = p.status === "on" ? plansFor(p, m && m.id) : [];
     if (ps.length) {
