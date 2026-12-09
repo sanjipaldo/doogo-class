@@ -1547,8 +1547,68 @@
   const artPh = (p, cls) => { const ph = phOf(p); return ph ? '<img class="' + cls + '" src="' + esc(ph) + '" alt="" loading="lazy">' : '<i class="vd-art-ini">' + esc((p.creator || "D").slice(0, 1)) + "</i>"; };
   const EN_DOW = ["SUN", "MON", "TUE", "WED", "THU", "FRI", "SAT"];
   const evParts = (v) => { const d = new Date(v); return isNaN(d) ? null : { md: (d.getMonth() + 1) + "." + String(d.getDate()).padStart(2, "0"), dow: EN_DOW[d.getDay()], hm: String(d.getHours()).padStart(2, "0") + ":" + String(d.getMinutes()).padStart(2, "0") }; };
+  /* ---------- 썸네일 테마 그림 (2026-12-09 · 대표님 요청 · 사이클 해커스 썸네일처럼 강의 내용에 맞는 그림) ----------
+   *  짙은 테마 바탕 + 대각선 밝은 띠 + 강사 사진 둘레 3D 그림(사진 뒤 · 오른쪽 위 · 앞 · 흐린 그림) + 날짜 알약 + 강조 띠 + 큰 제목(강조색)
+   *  + 작은 안내 문구(개인의 성과는 …) + 신청 알약 + 사진 아래 강사 이름 — 글자는 모두 HTML (그림 파일에 글자를 넣지 않아요)
+   *  · 마스터 › 클래스 세팅 › 3. 썸네일 › ‘썸네일 그림’(p.thArt): 비우면 강의 제목 · 썸네일 큰 제목 · 강조 띠 낱말로 자동 → 낱말이 없으면 카테고리로 · ‘none’ 은 예전처럼 색만
+   *  · VOD · LIVE · 온/오프라인 강의 카드 썸네일 + 상세 맨 위 배너 (전자책 · 종이책 · 직접 올린 썸네일 사진은 그대로) · 크리스마스 그림은 넣지 않아요
+   *  · 그림은 모두 새로 만든 3D (assets/vod/hero3d — 첫 화면 배너 3D 꾸밈과 같이 써요) · c = [바탕, 밝은 띠, 제목 강조색, 신청 알약] */
+  const TM_ART = {
+    health: { label: "건강식품 · 건기식 (영양제 병 · 잎 · 캡슐)", c: ["#0c3b2b", "#1f7d57", "#ffe15c", "#fff2ad"], items: [["back", "bottle"], ["a", "leaf"], ["front", "capsules"], ["blur", "capsules"]] },
+    farm: { label: "농산물 · 산지직송 (귤 상자 · 귤 · 귤 조각)", c: ["#3c1a05", "#a54d0e", "#ffc23d", "#ffe4b8"], items: [["back", "tangerine-box"], ["a", "tangerine"], ["front", "tangerine-peel"], ["blur", "tangerine"]] },
+    goods: { label: "AI 굿즈 · 캐릭터 (스티커 · 붓 · 키링)", c: ["#2a0c3d", "#7a2ea6", "#ff8ce0", "#ffd9f4"], items: [["back", "stickers"], ["a", "brush"], ["front", "keyring"], ["blur", "keyring"]] },
+    blog: { label: "블로그 · 마케팅 (노트북 · 그래프 · 금화)", c: ["#05303b", "#0e737c", "#4ff2c6", "#cbfaea"], items: [["back", "laptop"], ["a", "chart"], ["front", "coins"], ["blur", "coins"]] },
+    parcel: { label: "구매대행 · 위탁판매 (택배 상자 · 금화 · 장바구니)", c: ["#3b0c0c", "#b0261b", "#ffd84d", "#ffe9a6"], items: [["back", "parcel"], ["a", "coins"], ["front", "cart"], ["blur", "coins"]] },
+    trade: { label: "무역 · 해외 판매 (지구본 · 택배 상자 · 컨테이너)", c: ["#06284a", "#0d6fbd", "#ffe15c", "#d2ecff"], items: [["back", "globe"], ["a", "parcel"], ["front", "container"], ["blur", "coins"]] },
+    live: { label: "라이브 커머스 · SNS (폰 링라이트 · 하트 · 쇼핑백)", c: ["#36081f", "#a8124f", "#ff6fa5", "#ffd5e5"], items: [["back", "phone"], ["a", "heart"], ["front", "bag"], ["blur", "heart"]] },
+    office: { label: "AI 업무자동화 (스프레드시트 · 메일 · 체크리스트)", c: ["#0a1233", "#2747b8", "#7cc0ff", "#dbe9ff"], items: [["back", "sheet"], ["a", "mail"], ["front", "doc"], ["blur", "mail"]] }
+  };
+  // 자동: 위에서부터 먼저 맞는 낱말 (강사 한 줄 소개는 보지 않아요 — 예: 건기식 대표의 무역 강의는 무역) → 없으면 카테고리
+  const TM_AUTO = [["live", /라이브\s*커머스|라방|틱톡|쇼핑\s*라이브|라이브\s*방송/], ["office", /업무\s*자동화|자동화|회의록|엑셀|스프레드시트|메일|문서/], ["goods", /굿즈|스티커|키링|캐릭터|그림/],
+    ["health", /건기식|건강|영양제|비타민|헬스/], ["farm", /귤|농산물|산지|농부|과일|제철|농장/], ["blog", /블로그|애드센스|상위\s*노출|체험단|글쓰기/], ["parcel", /구매\s*대행|직구|소싱|위탁|택배|스마트\s*스토어/], ["trade", /무역|수출|수입|해외\s*판매|아마존/]];
+  const TM_CAT = { commerce: "parcel", marketing: "blog", ai: "office", biz: "trade" };
+  function tmAuto(p) { const s = [p.title, p.thumbText, p.hook].join(" "), hit = TM_AUTO.find((x) => x[1].test(s)); return hit ? hit[0] : TM_CAT[p.cat] || ""; }
+  function tmKey(p) {
+    if (!p || p.thumb) return "";
+    const t = typeOf(p), a = String(p.thArt || "");
+    if (t === "ebook" || t === "book" || a === "none") return "";
+    return TM_ART[a] ? a : tmAuto(p);
+  }
+  const tmSty = (T) => "--bg:" + T.c[0] + ";--sw:" + T.c[1] + ";--hl:" + T.c[2] + ";--acc:" + T.c[2] + ";--cta:" + T.c[3];
+  const tmImgs = (T, ks) => T.items.filter((x) => ks.indexOf(x[0]) >= 0).map((x) => '<img class="vd-tm-p vd-tm-' + x[0] + '" src="assets/vod/hero3d/' + x[1] + '.webp" alt="" loading="lazy" decoding="async" draggable="false">').join("");
+  // 날짜 알약: 12.14(월) 저녁 7시 30분 (사이클 해커스처럼 · 18시부터 저녁)
+  const tmWhen = (v) => { const d = new Date(v); if (isNaN(d)) return ""; const h = d.getHours(), m = d.getMinutes(); return (d.getMonth() + 1) + "." + String(d.getDate()).padStart(2, "0") + "(" + DOWK[d.getDay()] + ") " + (h < 12 ? "오전 " : h < 18 ? "오후 " : "저녁 ") + ((h % 12) || 12) + "시" + (m ? " " + m + "분" : ""); };
+  function tmPill(p) {
+    const t = typeOf(p);
+    if (p.status === "soon") return esc(p.openAt ? fmtOpen(p.openAt) : "오픈 예정");
+    if (t === "live") return '<i class="vd-tm-on" aria-hidden="true"></i>LIVE ' + esc(tmWhen(p.eventAt));
+    if (t === "offline") return esc(["OFFLINE", tmWhen(p.eventAt), placeShort(p.place)].filter(Boolean).join(" · "));
+    const free = !(Number(priceOf(p)) > 0), lb = p.label || (free ? "무료특강" : "VOD클래스");
+    const lbs = p.labelSub != null ? p.labelSub : plansOf(p).length || tbdOf(p) ? "" : accessTxt(p);
+    return esc(lb + " · " + (lbs || "지금 바로 수강"));
+  }
+  function tmCta(p) {
+    const t = typeOf(p), free = !(Number(priceOf(p)) > 0), ev = t === "live" || t === "offline";
+    if (p.status === "soon") return "오픈 알림 신청하기";
+    if (ev && seatsLeft(p) === 0) return "신청 마감";
+    if (ev && new Date(p.eventAt).getTime() < now()) return "강의 자세히 보기";
+    return t === "live" ? (free ? "0원 특강 신청하기" : "LIVE 신청하기") : t === "offline" ? "현장 강의 신청하기" : free ? "무료로 수강하기" : "수강 신청하기";
+  }
+  const TM_NOTE = "개인의 성과는 노력에 따라 달라질 수 있어요.";
+  function tmArt(p, k, cls) {
+    const T = TM_ART[k], lines = artLines(p);
+    return '<span class="vd-art vd-art-tm vd-tm-' + k + " " + (cls || "") + '" style="' + tmSty(T) + '">' +
+      '<i class="vd-tm-sw" aria-hidden="true"></i>' + tmImgs(T, ["blur", "back", "a"]) + artPh(p, "vd-tm-ph") + tmImgs(T, ["front"]) +
+      '<span class="vd-tm-tx"><span class="vd-tm-dt">' + tmPill(p) + "</span>" +
+        (p.hook ? '<span class="vd-tm-hk">' + esc(p.hook) + "</span>" : "") +
+        '<b class="vd-tm-t' + artSize(lines) + '">' + artTitle(lines) + "</b>" +
+        '<small class="vd-tm-ds">' + TM_NOTE + "</small>" +
+        '<span class="vd-tm-go">' + esc(tmCta(p)) + icon("chevRight", "xs") + "</span></span>" +
+      (p.creator ? '<small class="vd-tm-nm">' + esc(p.creator) + "</small>" : "") + "</span>";
+  }
   function thumbArt(p, cls) {
     if (p.thumb) return '<span class="vd-art ' + (cls || "") + '"><img class="vd-art-img" ' + imgAttr(p.thumb, "src") + ' alt="" loading="lazy"></span>';
+    const tk = tmKey(p); if (tk) return tmArt(p, tk, cls);
     const c = p.color || ["#1c1c1e", ACC[0]], acc = c[1] || ACC[0], t = typeOf(p), lines = artLines(p), sty = ' style="--bg:' + esc(c[0] || "#1c1c1e") + ";--acc:" + esc(acc) + '"';
     if (t === "book" && !p.label) {
       const pages = Number(p.pages) || 0;
@@ -2035,36 +2095,100 @@
         '<div data-tpg-none' + (hits ? " hidden" : "") + ">" + emptyBox("search", "찾는 강사님이 없어요", "이름이나 분야를 다시 확인해 보세요.", '<button type="button" class="vd-btn vd-btn-line" data-v="tpg-reset">강사진 전체 보기</button>') + "</div>"
         : emptyBox("users", "강사진을 준비하고 있어요", "곧 새로운 강사님이 찾아와요.", "")) + "</div>", "");
   }
-  // 강사 페이지에 쓰는 값 (예전 화면 · React 화면 같이 씀) — 없는 강사면 null
+  /* 강사 페이지 (2026-12-09 · 대표님 요청 — 사이클 해커스 강사 페이지처럼)
+   *  ‘강사 프로필’ → 흰 사진 카드 → 강사 카드(이름 · #분야 태그 · 링크 공유 · 강사 소개 · 강사 경력 · 클래스 · 출연 영상 · 수강생 인터뷰 수)
+   *  → 지금 진행 중인 강의 → 지금 판매 중인 전자책(종이책) → 곧 열리는 강의 → 강사 출연 영상 → 수강생 인터뷰 (비면 그 칸은 없어요)
+   *  강사마다 마스터 › 두고클래스 › ‘강사 소개’(admin.js vod-teach)에서 고쳐요: V().tprof[강사 키(tkey)] =
+   *    { photo, tags: ["브랜딩", …], lead: 한 줄 소개, intro: 강사 소개 글, career: ["…"], videos: [{ url, title }], interviews: [{ url, name, tag, quote, head }] }
+   *  비운 칸은 지금 정보로 채워요: 사진 = 강사진 사진 · 태그 = 강사 분야(클래스 field) → 분야 이름 · 한 줄 소개 = 클래스 한 줄 소개(tagline) · 강사 소개 = 강사 소개 글(creatorBio) · 경력 = 두잉고 소개 페이지 경력
+   *  수강생 이름은 저장할 때도 · 보여 줄 때도 가운데를 가려요 (정*영) — tprof 는 공개 데이터(meta.vod)라서 */
+  const TP_MAX = { tags: 6, career: 12, videos: 30, interviews: 40 };
+  const TP_SHOW = { vid: 6, int: 6 }; // 처음 보이는 수 — 나머지는 ‘더 보기’
+  const tprofOf = (k) => { const m = V().tprof, x = m && typeof m === "object" ? m[k] : null; return x && typeof x === "object" ? x : {}; };
+  const tpLines = (a) => (Array.isArray(a) ? a : String(a || "").split("\n")).map((x) => String(x == null ? "" : typeof x === "object" ? x.text || x.title || "" : x).trim()).filter(Boolean);
+  const tpTags = (s) => String(s || "").split(/\s*[·,|/#]\s*/).map((x) => x.trim()).filter(Boolean);
+  /** 수강생 이름 가리기 — 정민영 → 정*영 · 정영 → 정* · 이미 * 가 있으면 그대로 */
+  const maskName = (s) => { s = String(s || "").trim(); if (!s || s.indexOf("*") >= 0) return s; const a = Array.from(s); return a.length < 3 ? a[0] + "*" : a[0] + "*".repeat(a.length - 2) + a[a.length - 1]; };
+  /** 영상 주소 → 유튜브 · 비메오(눌러서 그 자리 재생) · 그 밖의 링크(새 창) */
+  function tpVid(x) {
+    const u = String((x && x.url) || "").trim(), yid = u ? DB.youtubeId(u) : "", vm = u && !yid ? DB.vimeoSrc(u) : "", ext = u && !yid && !vm ? DB.extUrl(u) : "";
+    return { url: u, yid, ext, th: yid ? DB.ytThumb(yid, "hqdefault") : "", src: yid ? "https://www.youtube-nocookie.com/embed/" + yid + "?autoplay=1&rel=0&playsinline=1" : vm ? vm + "&autoplay=1" : "" };
+  }
+  const TP_SRC = /^https:\/\/(www\.youtube-nocookie\.com\/embed\/|player\.vimeo\.com\/video\/)/;
+  const tShareUrl = (iid) => location.origin + "/vod/teachers/" + encodeURIComponent((storeAs(iid) || {}).slug || iid);
+  /** 강사 소개 칸을 비웠을 때 쓰는 기본값 (강사 페이지 · 마스터 ‘강사 소개’ 편집 칸 안내 글 같이 씀)
+   *  지금 판매 중이 아닌 강사도 그 강사 클래스로 채워요 (마스터가 미리 세팅) — t 는 강사진 줄(teacherList)의 값 */
+  function tpDef(k, t) {
+    t = t || teacherList().find((x) => x.iid === k) || null;
+    const ps = t ? t.ps : V().products.filter((p) => tkey(p) === k), b = insBrand(k), lp = insLanding(k);
+    const cats = t ? t.cats : ps.map(catLb).filter((x, n, a) => a.indexOf(x) === n);
+    const fd = tpTags((t && t.field) || (ps.find((p) => p.field) || {}).field || b.field);
+    return { ph: (t && t.ph) || (ps[0] ? teachPh(ps[0]) : "") || insPhoto(k), tags: (fd.length ? fd : cats).slice(0, TP_MAX.tags),
+      lead: (t && t.tag) || (ps.find((p) => p.tagline) || {}).tagline || b.field || "", bio: (ps.find((p) => p.creatorBio) || {}).creatorBio || "",
+      career: lp && lp.about && Array.isArray(lp.about.career) ? tpLines(lp.about.career).slice(0, 5) : [] };
+  }
+  // 강사 페이지에 쓰는 값 (예전 화면 · React 화면 ui/store/TeachersPage.jsx 같이 씀) — 없는 강사면 null
   function teacherView(iid) {
     iid = tFromSlug(iid);
     const list = teacherList(), i = list.findIndex((x) => x.iid === iid), t = list[i];
     if (!t) return null;
-    const b = insBrand(iid), ph = t.ph || insPhoto(iid), sns = snsOf(iid), lp = insLanding(iid);
-    const career = lp && lp.about && Array.isArray(lp.about.career) ? lp.about.career.slice(0, 5).map((x) => (typeof x === "string" ? x : x.text || x.title || "")).filter(Boolean) : [];
-    const rv = t.ps.reduce((a, p) => { const r = ratingOf(p.id); return { n: a.n + r.n, s: a.s + r.avg * r.n }; }, { n: 0, s: 0 });
-    const bio = (t.ps.find((p) => p.creatorBio) || {}).creatorBio || (t.name + "님은 직접 해서 번 경험을 DOOGO CLASS 강의로 나누고 있어요. 강의를 누르면 커리큘럼 · 미리보기 · 수강 후기를 볼 수 있어요.");
-    const G = [["vod", "VOD 강의", (p) => p.status === "on" && typeOf(p) === "vod"], ["ebook", "전자책 · 종이책", (p) => p.status === "on" && (typeOf(p) === "ebook" || isBook(p))], ["event", "LIVE · 오프라인", (p) => p.status === "on" && isEvent(p)], ["soon", "오픈 예정", (p) => p.status === "soon"]];
-    const groups = G.map((g) => [g, t.ps.filter(g[2]).sort((a, c) => soldOf(c) - soldOf(a))]).filter((x) => x[1].length);
-    const others = list.filter((x) => x !== t);
-    return { iid, i, t, b, ph, sns, career, rv, bio, groups, others, c: ACC[(i + 1) % ACC.length] };
+    const b = insBrand(iid), pf = tprofOf(iid), d = tpDef(iid, t);
+    const bio0 = d.bio || (t.name + "님은 직접 해서 번 경험을 DOOGO CLASS 강의로 나누고 있어요. 강의를 누르면 커리큘럼 · 미리보기 · 수강 후기를 볼 수 있어요.");
+    const own = tpLines(pf.tags).map((x) => x.replace(/^#+/, "").trim()).filter(Boolean);
+    const tags = (own.length ? own : d.tags).slice(0, TP_MAX.tags);
+    const career = tpLines(pf.career).length ? tpLines(pf.career).slice(0, TP_MAX.career) : d.career;
+    const vids = (Array.isArray(pf.videos) ? pf.videos : []).slice(0, TP_MAX.videos).map((x) => Object.assign(tpVid(x), { title: String((x && x.title) || "").trim() })).filter((x) => x.src || x.ext);
+    const ints = (Array.isArray(pf.interviews) ? pf.interviews : []).slice(0, TP_MAX.interviews).map((x) => Object.assign(tpVid(x), { name: maskName(x && x.name), tag: String((x && x.tag) || "").replace(/^#+/, "").trim(), quote: String((x && x.quote) || "").trim(), head: String((x && x.head) || "").trim() })).filter((x) => x.quote || x.head || x.src);
+    const on = (p) => p.status === "on", rd = (p) => typeOf(p) === "ebook" || isBook(p), by = (a) => a.sort((x, y) => soldOf(y) - soldOf(x));
+    const eb = t.ps.some((p) => on(p) && typeOf(p) === "ebook"), bk = t.ps.some((p) => on(p) && isBook(p));
+    const secs = [["cls", "지금 진행 중인 강의", by(t.ps.filter((p) => on(p) && !rd(p)))], ["book", "지금 판매 중인 " + (eb && bk ? "전자책 · 종이책" : bk ? "종이책" : "전자책"), by(t.ps.filter((p) => on(p) && rd(p)))], ["soon", "곧 열리는 강의", by(t.ps.filter((p) => p.status === "soon"))]].filter((x) => x[2].length);
+    // 강사 카드 아래 숫자 (누르면 그 칸으로) — 0 은 빼요
+    const stats = [[(secs[0] || [])[0] || "cls", "클래스", t.ps.length], ["vid", "출연 영상", vids.length], ["int", "수강생 인터뷰", ints.length]].filter((x) => x[2] > 0);
+    return { iid, i, t, b, ph: String(pf.photo || "") || d.ph, sns: snsOf(iid), tags, lead: String(pf.lead || "").trim() || d.lead, bio: String(pf.intro || "").trim() || bio0, career, vids, ints, secs, stats, url: tShareUrl(iid), c: ACC[(i + 1) % ACC.length] };
   }
+  /** 강사 페이지 링크 공유 — 휴대폰은 기기 공유 창 · PC 는 주소 복사 (예전 화면 · React 같이) */
+  function tpShare(u, name) {
+    const touch = (() => { try { return matchMedia("(pointer: coarse)").matches; } catch (e) { return false; } })();
+    if (touch && navigator.share) { navigator.share({ title: (name ? name + " 강사 | " : "") + "DOOGO CLASS", url: u }).catch(() => {}); return; }
+    shareCopyText(u, "강사 페이지 링크를 복사했어요.");
+  }
+  // 영상 칸: 유튜브 · 비메오는 누르면 그 자리에서 재생(tpPlay) · 그 밖의 링크는 새 창 (출연 영상 · 수강생 인터뷰 같이)
+  const tpTh = (x, label) => (x.src ? '<button type="button" class="vd-tpv-th" data-v="tp-play" data-src="' + esc(x.src) + '" aria-label="' + esc(label) + ' 영상 보기">'
+    : '<a class="vd-tpv-th" href="' + esc(x.ext) + '" target="_blank" rel="noopener" aria-label="' + esc(label) + ' 영상 보기 (새 창)">') +
+    (x.th ? '<img src="' + esc(x.th) + '" alt="" loading="lazy">' : "") + '<i class="vd-tpv-play" aria-hidden="true">' + icon(x.src ? "play" : "arrowUpRight", "sm") + "</i>" + (x.src ? "</button>" : "</a>");
+  const tpVidHtml = (x, k) => '<div class="vd-tpv"' + (k >= TP_SHOW.vid ? " data-tp-more hidden" : "") + ">" + tpTh(x, x.title || "강사 출연") + (x.title ? '<p class="vd-tpv-t">' + esc(x.title) + "</p>" : "") + "</div>";
+  const tpIntHtml = (x, k) => '<article class="vd-tpi' + (x.src || x.ext ? "" : " no-v") + '"' + (k >= TP_SHOW.int ? " data-tp-more hidden" : "") + ">" + (x.src || x.ext ? tpTh(x, (x.name ? x.name + " 수강생" : "수강생") + " 인터뷰") : "") +
+    (x.name || x.tag || x.quote ? '<div class="vd-tpi-b"><p class="vd-tpi-who">' + (x.name ? "<b>" + esc(x.name) + " 수강생</b>" : "<b>수강생</b>") + (x.tag ? "<span>#" + esc(x.tag) + "</span>" : "") + "</p>" + (x.quote ? '<p class="vd-tpi-q">' + esc(x.quote) + "</p>" : "") + "</div>" : "") +
+    (x.head ? '<p class="vd-tpi-h">' + esc(x.head) + "</p>" : "") + "</article>";
+  const tpSec = (k, title, n, body, more, note) => '<section class="vd-tp-sec" id="tp-' + k + '"><div class="vd-tp-sh"><h2>' + esc(title) + "</h2><span>" + n + "</span></div>" + body + (more ? '<button type="button" class="vd-tp-more" data-v="tp-more">더 보기</button>' : "") + (note ? '<p class="vd-tp-note">' + note + "</p>" : "") + "</section>";
+  const TP_NOTE = "수강생 개인의 경험이에요. 결과는 개인의 노력과 상황에 따라 달라질 수 있어요.";
   function pageTeacher(iid) {
     const tv = teacherView(iid);
     if (!tv) return shell("teachers", '<div class="vd-wrap vd-tpg">' + emptyBox("users", "찾는 강사님이 없어요", "지금 DOOGO CLASS에서 강의하는 강사님을 확인해 보세요.", '<a class="vd-btn vd-btn-p" href="#/vod/teachers">강사진 보기</a>') + "</div>", "");
-    const { i, t, b, ph, sns, career, rv, bio, groups, others } = tv;
-    return shell("teachers", '<div class="vd-tp">' +
-      '<section class="vd-tp-hero" style="--c:' + ACC[(i + 1) % ACC.length] + '"><div class="vd-wrap vd-tp-in"><nav class="vd-tp-bc" aria-label="위치"><a href="#/vod/teachers">강사진</a>' + icon("chevRight", "xs") + "<span>" + esc(t.name) + "</span></nav>" +
-        '<div class="vd-tp-ph" data-rv><i class="vd-tp-bg" aria-hidden="true"></i>' + (ph ? '<img src="' + esc(ph) + '" alt="' + esc(t.name) + ' 강사">' : "<em>" + esc((t.name || "D").slice(0, 1)) + "</em>") + "</div>" +
-        '<div class="vd-tp-info"><small class="vd-tp-k" data-rv="fade">DOOGO CLASS 강사</small><h1 data-eg>' + esc(t.name) + "</h1>" + (t.tag || b.field ? '<p class="vd-tp-tag" data-rv>' + esc(t.tag || b.field) + "</p>" : "") +
-          '<ul class="vd-tp-cats" data-rv>' + t.cats.map((c) => "<li>" + esc(c) + "</li>").join("") + "</ul>" +
-          '<dl class="vd-tp-st" data-rv-kids><div><dt>클래스</dt><dd><i data-count="' + t.ps.length + '">' + t.ps.length + "</i>개</dd></div><div><dt>누적 수강생</dt><dd><i data-count=\"" + t.sold + '">' + t.sold.toLocaleString() + "</i>명+</dd></div>" + (rv.n ? "<div><dt>수강 후기</dt><dd>★ " + (rv.s / rv.n).toFixed(1) + "<small> (" + rv.n + ")</small></dd></div>" : "") + "</dl>" +
-          '<p class="vd-tp-bio" data-rv>' + esc(bio) + "</p>" +
-          (career.length ? '<ul class="vd-tp-car" data-rv>' + career.map((x) => "<li>" + esc(x) + "</li>").join("") + "</ul>" : "") +
-          (sns.length ? '<div class="vd-tp-sns">' + sns.map((x) => '<a href="' + esc(x[0]) + '" target="_blank" rel="noopener">' + icon(x[1], "xs") + x[2] + "</a>").join("") + "</div>" : "") + "</div></div></section>" +
-      '<div class="vd-wrap vd-tp-body">' + groups.map(([g, ps]) => '<section class="vd-gsec"><div class="vd-gsec-h"><span class="vd-tag vd-tag-' + (g[0] === "ebook" ? "blue" : g[0] === "soon" ? "orange" : g[0] === "event" ? "pink" : "red") + '">' + g[1] + "</span><h2>" + esc(t.name) + " 강사의 " + g[1] + '</h2><span class="vd-gsec-n">' + ps.length + '개</span></div><div class="vd-grid">' + ps.map((p) => card(p)).join("") + "</div></section>").join("") +
-        (others.length ? '<section class="vd-gsec vd-tp-more"><div class="vd-gsec-h"><h2>다른 강사님도 만나 보세요</h2><a class="vd-more" href="#/vod/teachers">강사진 전체보기' + icon("chevRight", "xs") + '</a></div><div class="vd-teach-g" data-rv-kids>' + others.slice(0, 4).map(tcCard).join("") + "</div></section>" : "") +
+    const { t, ph, sns, tags, lead, bio, career, vids, ints, secs, stats } = tv;
+    return shell("teachers", '<div class="vd-tp" style="--c:' + tv.c + '"><div class="vd-wrap vd-tp-in"><nav class="vd-tp-bc" aria-label="위치"><a href="#/vod/teachers">강사진</a>' + icon("chevRight", "xs") + "<span>" + esc(t.name) + "</span></nav>" +
+      '<p class="vd-tp-hd">강사 프로필</p><div class="vd-tp-top">' +
+        '<div class="vd-tp-ph" data-rv>' + (ph ? "<img " + imgAttr(ph, "src") + ' alt="' + esc(t.name) + ' 강사">' : "<em>" + esc((t.name || "D").slice(0, 1)) + "</em>") + "</div>" +
+        '<div class="vd-tp-card" data-rv><div class="vd-tp-info"><h1 data-eg>' + esc(t.name) + "</h1>" +
+          '<div class="vd-tp-tags">' + tags.map((x) => "<span>#" + esc(x) + "</span>").join("") +
+            '<button type="button" class="vd-tp-ib" data-v="tp-share" data-u="' + esc(tv.url) + '" data-n="' + esc(t.name) + '" aria-label="강사 페이지 링크 공유" title="링크 공유">' + icon("share", "sm") + "</button>" +
+            sns.map((x) => '<a class="vd-tp-ib" href="' + esc(x[0]) + '" target="_blank" rel="noopener" aria-label="' + esc(t.name) + " " + x[2] + '" title="' + x[2] + '">' + icon(x[1], "sm") + "</a>").join("") + "</div>" +
+          '<h2 class="vd-tp-h">강사 소개</h2>' + (lead ? '<p class="vd-tp-tag">' + esc(lead) + "</p>" : "") + (bio ? '<p class="vd-tp-bio">' + esc(bio) + "</p>" : "") +
+          (career.length ? '<h2 class="vd-tp-h">강사 경력</h2><ul class="vd-tp-car">' + career.map((x) => "<li>" + esc(x) + "</li>").join("") + "</ul>" : "") +
+          (stats.length ? '<div class="vd-tp-st">' + stats.map((x) => '<button type="button" data-v="tp-go" data-to="' + x[0] + '"><b>' + x[2] + "</b><small>" + x[1] + "</small></button>").join("") + "</div>" : "") +
+        "</div></div></div></div>" +
+      '<div class="vd-wrap vd-tp-body">' +
+        secs.map((s) => tpSec(s[0], s[1], s[2].length, '<div class="vd-grid">' + s[2].map((p) => card(p)).join("") + "</div>")).join("") +
+        (vids.length ? tpSec("vid", "강사 출연 영상", vids.length, '<div class="vd-tpv-g">' + vids.map(tpVidHtml).join("") + "</div>", vids.length > TP_SHOW.vid) : "") +
+        (ints.length ? tpSec("int", "수강생 인터뷰", ints.length, '<div class="vd-tpi-g">' + ints.map(tpIntHtml).join("") + "</div>", ints.length > TP_SHOW.int, TP_NOTE) : "") +
       "</div></div>", "");
+  }
+  /** 영상 칸을 누르면 그 자리에서 재생 (유튜브 nocookie · 비메오 재생기 주소만) — React 화면은 같은 모양을 상태로 그려요 */
+  function tpPlay(b) {
+    const src = b && b.dataset.src; if (!src || !TP_SRC.test(src)) return;
+    const s = document.createElement("span"), f = document.createElement("iframe");
+    s.className = "vd-tpv-th is-on"; f.src = src; f.title = b.getAttribute("aria-label") || "영상"; f.allow = "autoplay; encrypted-media; picture-in-picture; fullscreen"; f.allowFullscreen = true; f.referrerPolicy = "strict-origin-when-cross-origin";
+    s.appendChild(f); b.replaceWith(s);
   }
 
   /* ---------- 전체 클래스 (무료 · VOD · 전자책 · 프리미엄) ---------- */
@@ -2700,6 +2824,18 @@
    * 맨 위 가로로 넓은 대표 배너 → 아래 왼쪽: 분류 · 제목 · 설명 · 강의 정보 박스 / 오른쪽: 가격 · 수강신청 카드 */
   function bannerArt(p) {
     if (p.banner) return '<span class="vd-bn vd-bn-img"><img src="' + esc(p.banner) + '" alt=""></span>';
+    // 썸네일 테마 그림 (2026-12-09 · 카드와 같은 테마 · 신청 알약 대신 오른쪽 가격 카드가 있어서 알약은 없어요)
+    const tk = tmKey(p);
+    if (tk) {
+      const T = TM_ART[tk], ph = phOf(p);
+      return '<span class="vd-bn vd-bn-tm vd-tm-' + tk + '" style="' + tmSty(T) + '"><i class="vd-tm-sw" aria-hidden="true"></i>' + tmImgs(T, ["blur", "back", "a"]) +
+        '<span class="vd-bn-txt"><span class="vd-tm-dt">' + tmPill(p) + "</span>" +
+          (p.hook ? '<span class="vd-bn-hk">' + esc(p.hook) + "</span>" : "") +
+          '<b class="vd-bn-t">' + artTitle(artLines(p)) + "</b>" +
+          '<small class="vd-tm-ds">' + TM_NOTE + "</small>" +
+          '<small class="vd-bn-c">' + esc(p.tagline || catLb(p)) + (p.creator ? " <em>" + esc(p.creator) + "</em>" : "") + "</small></span>" +
+        '<span class="vd-bn-ph">' + (ph ? '<img src="' + esc(ph) + '" alt="">' : "") + "</span>" + tmImgs(T, ["front"]) + "</span>";
+    }
     const c = p.color || ["#1c1c1e", ACC[0]], t = typeOf(p), lines = artLines(p);
     const lb = p.label || (p.status === "soon" ? "오픈 예정" : priceOf(p) === 0 ? "무료특강" : t === "ebook" ? "전자책" : t === "book" ? "종이책" : t === "live" ? "LIVE 클래스" : t === "offline" ? "오프라인 클래스" : "VOD클래스");
     const lbs = isEvent(p) ? fmtEvent(p.eventAt) : t === "ebook" ? (Number(p.pages) || 0) + "쪽 · " + (p.format || "PDF") : t === "book" ? shipFeeTxt(p) : accessTxt(p);
@@ -4519,6 +4655,11 @@
     if (v === "pt-sec") { e.preventDefault(); ptGo(Number(t.dataset.n) || 1); return; }
     if (v === "tpg-cat") { tpgC = t.dataset.tpgCat || ""; tpgApply(); return; }
     if (v === "tpg-clear" || v === "tpg-reset") { tpgQ = ""; if (v === "tpg-reset") tpgC = ""; const q = document.querySelector("[data-tpg-q]"); if (q) { q.value = ""; if (v === "tpg-clear") q.focus(); } tpgApply(); return; }
+    // 강사 페이지: 링크 공유 · 영상 재생 · 더 보기 · 숫자 → 그 칸으로 (React TeachersPage.jsx 도 같은 모양)
+    if (v === "tp-share") { tpShare(t.dataset.u || location.href, t.dataset.n || ""); return; }
+    if (v === "tp-play") { e.preventDefault(); tpPlay(t); return; }
+    if (v === "tp-more") { const s = t.closest(".vd-tp-sec"); if (s) s.querySelectorAll("[data-tp-more]").forEach((x) => { x.hidden = false; x.removeAttribute("data-tp-more"); }); t.remove(); return; }
+    if (v === "tp-go") { const s = document.getElementById("tp-" + (t.dataset.to || "")); if (s) s.scrollIntoView({ behavior: "smooth", block: "start" }); return; }
     if (v === "dg") { e.preventDefault(); enterDg(t.dataset.p, "", t.dataset.to); return; }
     if (v === "mat") { e.preventDefault(); { const rp = route().path; if (rp[0] === "learn" && m) markMat(m.id, rp[1]); } matOpen({ url: t.dataset.u, name: t.dataset.n }, "dl").then((ok) => { if (!ok) toast("파일을 찾을 수 없어요. 강사님께 알려 주세요.", "warn"); }); return; }
     if (v === "dev-del") { const m = me(); if (!m || !Array.isArray(m.devices)) return; if (t.dataset.arm !== "1") { t.dataset.arm = "1"; t.textContent = "한 번 더 누르면 해제"; return; } m.devices = m.devices.filter((x) => x.id !== t.dataset.id); save(); render(); toast("기기를 해제했어요."); return; }
@@ -5017,7 +5158,7 @@
     // VOD 강의실 · 전자책 · 입장 안내 (4-4)
     logStudy, eventTime, cdTxt, vimeoSrc,
     // 스토어 공개 화면
-    legalBody, teachersView, teacherView, tcView, tqNorm, aboutView, AB_SLIDES, AB_LEARN, partnersView, familyView, pfTabOf, PF_FAMILY, PT_DECK_TX, ptDoneMailTx,
+    legalBody, teachersView, teacherView, tcView, tqNorm, tprofOf, tpDef, tpLines, maskName, tpVid, tpShare, TP_SHOW, TP_NOTE, TP_SRC, TP_MAX,aboutView, AB_SLIDES, AB_LEARN, partnersView, familyView, pfTabOf, PF_FAMILY, PT_DECK_TX, ptDoneMailTx,
     // 스토어 홈: 배너 몇 번째 · 자동 넘김 멈춤 · 분야 탭 (다시 그려도 · 다른 화면에 다녀와도 남아요 — 예전 화면과 같은 값) · 학습 시스템 그림 · 카테고리 아이콘
     homeUi: (o) => { if (o && o.slide !== undefined) ui.slide = o.slide; if (o && o.paused !== undefined) ui.paused = o.paused; if (o && o.hcat !== undefined) ui.hcat = o.hcat; return { slide: ui.slide || 0, paused: !!ui.paused, hcat: ui.hcat || "" }; },
     SYS, tileBiz,
@@ -5027,7 +5168,7 @@
     syncFreeLive,
     // 클래스 상세
     productView, buyView, planView, fbarView, ownView, cpView, cpGet, plUp, plDel, doReview, doPledge, tHref, pselSet: (id, o) => { PSEL[id] = o; },
-    bannerArt, pvThumb, crdStats, flNote, badgesOf, ctaOf, freshBand, freshCnt, freshOf, freshTag, detailImgsHtml, accOf, previewsOf, chapOf, useNotes, infoRows, refundTable, refundKey, rfSet, periodTxt, normalDays, isLifetime, dlCoupons, hasCp, couponOff, couponCond, durTxt, durSuf, HERO_MS, HERO_ART, heroArtOf, totalMin, TYPE, icx, priceHtml, insShown, nickOf, cdTxt, saleEndOf, rebuySet, plansOf, coachOf, teaOf, extendOf, canExtend, accessEnd, daysLeft, pctDone, TEA_ST, TEA_MODE,
+    bannerArt, pvThumb, crdStats, flNote, badgesOf, ctaOf, freshBand, freshCnt, freshOf, freshTag, detailImgsHtml, accOf, previewsOf, chapOf, useNotes, infoRows, refundTable, refundKey, rfSet, periodTxt, normalDays, isLifetime, dlCoupons, hasCp, couponOff, couponCond, durTxt, durSuf, HERO_MS, HERO_ART, heroArtOf, TM_ART, tmKey, tmAuto, tmWhen, tmCta, TM_NOTE, totalMin, TYPE, icx, priceHtml, insShown, nickOf, cdTxt, saleEndOf, rebuySet, plansOf, coachOf, teaOf, extendOf, canExtend, accessEnd, daysLeft, pctDone, TEA_ST, TEA_MODE,
     // 두고 파트너스 지원서
     ptIssues, ptSubmit, ptDraft, ptSaveDraft, ptSecNow, ptSetSec: (n) => ss.set(PT_SEC, String(n)), PT_SECS, PT_EXP, PT_READY, PT_WHEN, PT_FROM, PT_CTIME, PT_REACH, PT_FILM, PT_PRICE, ptKinds, PT_MS,
     // 소개 화면: 슬라이드 몇 번째 · 흐르는 줄 멈춤 (다른 화면에 다녀와도 남아요 — 예전 화면과 같은 값)

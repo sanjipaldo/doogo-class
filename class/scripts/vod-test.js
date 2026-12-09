@@ -5368,8 +5368,8 @@ const hookDeposit = (oid, secret) => hook({ createdAt: new Date().toISOString(),
         /return '<div class="vd-pdt-banner vd-th-' \+ typeOf\(p\) \+ '">' \+ bannerArt\(p\) \+ "<\/div>";/.test(vs) && /<div className=\{"vd-pdt-banner vd-th-" \+ X\.typeOf\(p\)\}><RawOne html=\{X\.bannerArt\(p\)\} \/><\/div>/.test(pp) &&
         /'<span class="vd-art vd-art-gen ' \+ \(cls \|\| ""\) \+ '"' \+ sty \+ '>'/.test(vs) &&
         /^\.vd-tc-bg \{ position: absolute; left: 12%; right: 12%; bottom: -18%; aspect-ratio: 1; border-radius: 50%; background: var\(--c\);/m.test(css) && /^\.vd-tc-ph::before \{[^}]*background: #f4f5f7; \}/m.test(css) &&
-        /^\.vd-tp-bg \{ position: absolute; left: 8%; right: 8%; bottom: -14%; aspect-ratio: 1; border-radius: 50%; background: var\(--c\); \}/m.test(css) && /<i className="vd-tc-bg" aria-hidden="true" \/>/.test(tpg),
-        "루덴스 배너 · 카드는 다른 강사와 같은 모양(거의 검정 바탕 + 강조색 빛 · 색만 파랑) — 두 번째의 AI 코딩 꾸밈(fx · 점 격자 · 코드 줄 · 3D 로봇 · has-fx) 코드와 그림 파일은 없어요 · 강사진 카드 · 강사 페이지는 DC 심볼 대신 원래 강사마다 다른 색 도형(--c)으로 되돌림 (예전 화면 = React)");
+        /^\.vd-tp-h \{[^}]*color: var\(--c\); \}/m.test(css) && /<i className="vd-tc-bg" aria-hidden="true" \/>/.test(tpg),
+        "루덴스 배너 · 카드는 다른 강사와 같은 모양(거의 검정 바탕 + 강조색 빛 · 색만 파랑) — 두 번째의 AI 코딩 꾸밈(fx · 점 격자 · 코드 줄 · 3D 로봇 · has-fx) 코드와 그림 파일은 없어요 · 강사진 카드는 DC 심볼 대신 원래 강사마다 다른 색 도형(--c) · 강사 페이지 제목도 강사 색(--c · 2026-12-09 사이클 해커스 모양) (예전 화면 = React)");
     }
     // 13) 제휴 혜택 ‘링크모음’ 탭 (2026-12-02) — 네이버 · 구글 같은 일반 사이트로 강의 중 빠르게 이동
     {
@@ -5638,6 +5638,75 @@ const hookDeposit = (oid, secret) => hook({ createdAt: new Date().toISOString(),
       "화면: 강사 본인만 ‘비밀번호 바꾸기’(오른쪽 위 이름 · 왼쪽 메뉴 아래 · 계약 · 서류 ‘로그인 정보’) · 마스터 목록 ‘직접 바꿈’ · 수정 창 ‘처음 비밀번호로 되돌리기’ — 예전 화면 = React");
     ok(/\(coachTab \? ' inputmode="numeric" maxlength="4" placeholder="숫자 4자리"' : ins \? ' maxlength="40" autocomplete="current-password"/.test(adP) && !/t\.id === "al-pw" && loginTab === "instructor"\) t\.value = t\.value\.replace/.test(adP) && /const pwAttr = coachTab \? \{ inputMode: "numeric", maxLength: "4", placeholder: "숫자 4자리" \} : ins \? \{ maxLength: "40", autoComplete: "current-password"/.test(lgP),
       "로그인 칸: 강사 탭은 바꾼 비밀번호(최대 40자 · 숫자만 남기던 입력 처리 없앰)도 받고 · 코치 탭은 그대로 숫자 4자리 (예전 화면 = React)");
+  }
+  // ---------- 썸네일 테마 그림 · 강사 페이지 · 마스터 ‘강사 소개’ (2026-12-09 · 대표님 요청 — 사이클 해커스처럼) — 시험 이름은 모두 가짜 ----------
+  {
+    console.log("썸네일 테마 그림 · 강사 페이지 · 강사 소개");
+    const vs = fs.readFileSync(path.join(ROOT, "vod.js"), "utf8"), css = fs.readFileSync(path.join(ROOT, "vod.css"), "utf8"), ad = fs.readFileSync(path.join(ROOT, "admin.js"), "utf8");
+    const ve = fs.readFileSync(path.join(ROOT, "../ui/center/VdEditor.jsx"), "utf8"), tpg = fs.readFileSync(path.join(ROOT, "../ui/store/TeachersPage.jsx"), "utf8");
+    // 1) 테마 고르기 · 날짜 알약 · 신청 알약 — vod.js 의 TM_ART ~ tmCta 부분만 떼어 돌려요 (쓰는 도우미는 가짜)
+    const a0 = vs.indexOf("  const TM_ART = {"), a1 = vs.indexOf("  const TM_NOTE = "), t0 = vs.indexOf("  function thumbArt(p, cls) {");
+    const tmBox = { DOWK: ["일", "월", "화", "수", "목", "금", "토"], typeOf: (p) => p.type || "vod", esc: (s) => String(s == null ? "" : s).replace(/[&<>"]/g, (c) => "&#" + c.charCodeAt(0) + ";"),
+      fmtOpen: (v) => "OPEN " + v, placeShort: (s) => String(s || "").split(" ").slice(0, 2).join(" "), priceOf: (p) => (p.sale != null ? p.sale : p.price), plansOf: () => [], tbdOf: () => false, accessTxt: () => "평생 소장",
+      seatsLeft: (p) => (p.seats === "" || p.seats == null ? null : p.seats), now: () => new Date(2026, 11, 9, 12).getTime(), icon: (n) => "<svg data-i=\"" + n + "\"></svg>" };
+    require("vm").runInNewContext(vs.slice(a0, a1) + "; this.r = { TM_ART, tmAuto, tmKey, tmWhen, tmPill, tmCta, tmImgs, tmSty };", tmBox);
+    const R = tmBox.r || {}, K = (o) => R.tmKey(o), keys = Object.keys(R.TM_ART || {});
+    ok(a0 > 0 && a1 > a0 && t0 > a1 && keys.join() === "health,farm,goods,blog,parcel,trade,live,office" &&
+      keys.every((k) => { const T = R.TM_ART[k]; return !!T.label && T.c.length === 4 && T.c.every((c) => /^#[0-9a-f]{6}$/.test(c)) && T.items.map((x) => x[0]).join() === "back,a,front,blur" && T.items.every((x) => fs.existsSync(path.join(ROOT, "assets/vod/hero3d/" + x[1] + ".webp"))); }) &&
+      R.tmSty(R.TM_ART.health) === "--bg:#0c3b2b;--sw:#1f7d57;--hl:#ffe15c;--acc:#ffe15c;--cta:#fff2ad" && (R.tmImgs(R.TM_ART.farm, ["front"]).match(/<img /g) || []).length === 1 && /src="assets\/vod\/hero3d\/tangerine-peel\.webp" alt="" loading="lazy"/.test(R.tmImgs(R.TM_ART.farm, ["front"])),
+      "테마 8가지(건기식 · 농산물 · 굿즈 · 블로그 · 구매대행 · 무역 · 라이브 커머스 · AI 업무자동화) — 색 4개(바탕 · 밝은 띠 · 제목 강조색 · 신청 알약) · 3D 그림 4개(사진 뒤 · 오른쪽 위 · 앞 · 흐린 그림) · 그림 파일이 다 있어요 (assets/vod/hero3d)", keys);
+    ok(K({ title: "건기식 브랜드 0원 런칭", cat: "biz" }) === "health" && K({ title: "귤 하나로 월매출 2억" }) === "farm" && K({ title: "AI 그림으로 굿즈 만들기" }) === "goods" && K({ title: "블로그 수익화 입문" }) === "blog" &&
+      K({ title: "중국 구매대행 첫 판매까지" }) === "parcel" && K({ type: "offline", title: "1인 무역 오프라인 워크숍", tagline: "뉴질랜드 건기식 브랜드 대표" }) === "trade" && K({ title: "생초보도 가능한 라이브 커머스 수익화" }) === "live" &&
+      K({ title: "AI에게 묻지 말고 일을 맡기세요 — 메일·회의록·엑셀·문서" }) === "office" && K({ title: "라이브 커머스로 건기식 팔기" }) === "live" && K({ title: "첫 강의", thumbText: "블로그\n상위노출" }) === "blog" && K({ title: "첫 강의", hook: "직구 소싱" }) === "parcel" &&
+      K({ title: "첫 강의", cat: "marketing" }) === "blog" && K({ title: "첫 강의", cat: "commerce" }) === "parcel" && K({ title: "첫 강의", cat: "ai" }) === "office" && K({ title: "첫 강의", cat: "biz" }) === "trade" && K({ title: "첫 강의", cat: "zz" }) === "" &&
+      K({ title: "블로그", thArt: "farm" }) === "farm" && K({ title: "블로그", thArt: "zzz" }) === "blog" && K({ title: "블로그", thArt: "none" }) === "" && K({ title: "건기식", thumb: "assets/x.jpg" }) === "" &&
+      K({ type: "ebook", title: "건기식" }) === "" && K({ type: "book", title: "건기식", thArt: "health" }) === "" && K({ type: "live", title: "건기식" }) === "health" && K(null) === "",
+      "테마 고르기: 강의 제목 · 썸네일 큰 제목 · 강조 띠 낱말(위에서부터 먼저 맞는 것 · 강사 한 줄 소개는 안 봐요) → 없으면 카테고리 → 마스터가 고른 그림(p.thArt) 먼저 · ‘none’ 은 예전처럼 색만 · 직접 올린 썸네일 사진 · 전자책 · 종이책은 그대로");
+    const W = R.tmWhen, P = R.tmPill, C = R.tmCta, ev = "2026-12-14T19:30";
+    ok(W(new Date(2026, 11, 14, 19, 30)) === "12.14(월) 저녁 7시 30분" && W(new Date(2026, 10, 22, 14, 0)) === "11.22(일) 오후 2시" && W(new Date(2026, 0, 5, 9, 5)) === "1.05(월) 오전 9시 5분" &&
+      W(new Date(2026, 11, 14, 12, 0)) === "12.14(월) 오후 12시" && W(new Date(2026, 11, 14, 0, 0)) === "12.14(월) 오전 12시" && W(ev) === "12.14(월) 저녁 7시 30분" && W("") === "" && W("nope") === "" &&
+      P({ status: "soon", openAt: "12.20" }) === "OPEN 12.20" && P({ status: "soon" }) === "오픈 예정" && P({ status: "soon", openAt: "<b>" }) === "OPEN &#60;b&#62;" &&
+      P({ type: "live", eventAt: ev }) === '<i class="vd-tm-on" aria-hidden="true"></i>LIVE 12.14(월) 저녁 7시 30분' && P({ type: "offline", eventAt: "2026-11-22T14:00", place: "서울 강남구 테헤란로 1" }) === "OFFLINE · 11.22(일) 오후 2시 · 서울 강남구" &&
+      P({ price: 99000 }) === "VOD클래스 · 평생 소장" && P({ price: 0 }) === "무료특강 · 평생 소장" && P({ price: 1, label: "얼리버드", labelSub: "" }) === "얼리버드 · 지금 바로 수강" &&
+      C({ status: "soon", type: "live", eventAt: ev }) === "오픈 알림 신청하기" && C({ type: "live", price: 0, eventAt: ev }) === "0원 특강 신청하기" && C({ type: "live", price: 30000, eventAt: ev }) === "LIVE 신청하기" &&
+      C({ type: "offline", price: 50000, eventAt: ev }) === "현장 강의 신청하기" && C({ type: "offline", price: 50000, eventAt: ev, seats: 0 }) === "신청 마감" && C({ type: "live", price: 0, eventAt: "2026-12-01T19:30" }) === "강의 자세히 보기" &&
+      C({ price: 0 }) === "무료로 수강하기" && C({ price: 99000 }) === "수강 신청하기" && C({ price: 99000, sale: 0 }) === "무료로 수강하기",
+      "날짜 알약(12.14(월) 저녁 7시 30분 · 오전 · 오후 · 저녁 18시부터 · 오픈 예정 · LIVE 빨간 점 · OFFLINE 장소 앞 두 낱말 · VOD 수강 기간) · 신청 알약(오픈 알림 · 0원 특강 · LIVE · 현장 강의 · 신청 마감 · 끝난 강의는 자세히 보기 · 무료 · 수강 신청) · 글자는 모두 escape");
+    // 2) 카드 썸네일 · 상세 배너에 그리기 · 크리스마스 그림 없음 · 작은 썸네일 · BEST 띠 · 움직임 줄이기
+    ok(/if \(p\.thumb\) return [^\n]*\n\s*const tk = tmKey\(p\); if \(tk\) return tmArt\(p, tk, cls\);/.test(vs) && /if \(p\.banner\) return [^\n]*\n[^\n]*\n\s*const tk = tmKey\(p\);\n\s*if \(tk\) \{\n\s*const T = TM_ART\[tk\], ph = phOf\(p\);/.test(vs) &&
+      / TM_ART, tmKey, tmAuto, tmWhen, tmCta, TM_NOTE,/.test(vs) && /const TM_NOTE = "개인의 성과는 노력에 따라 달라질 수 있어요\.";/.test(vs) && (vs.match(/'<small class="vd-tm-ds">' \+ TM_NOTE \+ "<\/small>"/g) || []).length === 2 &&
+      !/xmas|xm-|트리 그림|산타/.test(vs.slice(a0, t0)) && !/700|월 ?\d+억|보장/.test(vs.slice(a0, t0)) &&
+      /^\.vd-art-tm, \.vd-bn-tm \{ background: radial-gradient\(/m.test(css) && /^\.vd-tm-ph \{ position: absolute; right: 2%; bottom: 0; z-index: 2; height: 95%;/m.test(css) && /^\.has-ov \.vd-tm-tx \{ top: 20%;/m.test(css) &&
+      /@container \(max-width: 240px\) \{\n\s*\.vd-tm-dt, \.vd-tm-hk, \.vd-tm-ds, \.vd-tm-go, \.vd-tm-nm, \.vd-tm-blur \{ display: none; \}/.test(css) && /@media \(prefers-reduced-motion: reduce\) \{ \.vd-tm-on \{ animation: none; \} \.vd-tm-p \{ transition: none; \} \}/.test(css) &&
+      !/\.dc-xmas \.vd-ovs|\.dc-xmas \.vd-pdt-banner::after|\.dc-xmas \.vd-bn-lb/.test(css) && !/vd-th-/.test(css.slice(css.indexOf(".vd-art-tm, .vd-bn-tm {"))),
+      "카드 썸네일 · 상세 맨 위 배너: 테마가 있으면 사이클 해커스 모양(짙은 바탕 + 대각선 띠 + 3D 그림 + 날짜 알약 + 큰 제목 + 작은 안내 문구 + 신청 알약 + 강사 사진 · 이름) · 직접 올린 사진(thumb · banner)이 먼저 · 크리스마스 그림(BEST 산타 모자 · 배너 트리 · 배지 모자)은 썸네일에서 뺐어요 · 작은 썸네일은 큰 제목만 · 성과 약속 문구 없음");
+    // 3) 마스터 › 클래스 세팅 › 3. 썸네일 › ‘썸네일 그림’ (예전 화면 = React)
+    ok(/const vdTmSel = \(d\) => \{ const T = VX\(\)\.TM_ART \|\| \{\}, a = d\.thArt \|\| "";/.test(ad) && /<select class="a-input" id="vda-thArt" name="thArt"><option value=""' \+ \(a \? "" : " selected"\) \+ ">" \+ esc\(vdTmAuto\(d\)\) \+ "<\/option>"/.test(ad) &&
+      /'<option value="none"' \+ \(a === "none" \? " selected" : ""\) \+ ">그림 없이 색만 \(예전 모양\)<\/option><\/select>/.test(ad) && /\n\s*vdTmSel\(d\) \+\n\s*'<div class="a-form-row">' \+ f\("c1", "바탕색"/.test(ad) &&
+      /thumbText: f\.thumbText \? f\.thumbText\.value\.replace\(\/\\r\/g, ""\)\.trim\(\) : d\.thumbText, thArt: f\.thArt \? v\("thArt"\) : d\.thArt \|\| "", who:/.test(ad) &&
+      /vdSync\(f\); const ta0 = f\.querySelector\('#vda-thArt option\[value=""\]'\); if \(ta0\) ta0\.textContent = vdTmAuto\(ui\.vdDraft\);/.test(ad) && / vdThumb, vdTmAuto, TM_HELP, vbName,/.test(ad) &&
+      /function ThArt\(\{ d \}\)/.test(ve) && /<select className="a-input" id="vda-thArt" name="thArt" defaultValue=\{d\.thArt \|\| ""\}><option value="">\{A\.vdTmAuto\(d\)\}<\/option>/.test(ve) && /<option value="none">그림 없이 색만 \(예전 모양\)<\/option>/.test(ve) &&
+      /\/>\n\s*<ThArt d=\{d\} \/>\n\s*<Row><Fd n="c1"/.test(ve) && (ad.match(/사이클 해커스처럼\)\. 스토어 카드 · 상세 맨 위 · 내 강의실에 모두 16:9로 보여요\./g) || []).length === 1 && /사이클 해커스처럼\)\. 스토어 카드 · 상세 맨 위 · 내 강의실에 모두 16:9로 보여요\."/.test(ve),
+      "마스터 클래스 세팅 3. 썸네일: ‘썸네일 그림’ 칸(자동 · 지금 맞는 그림 이름 · 8가지 · 그림 없이 색만) → 고르면 썸네일 미리보기가 바로 바뀌고 저장 · 제목을 바꾸면 ‘자동’ 칸 글자도 바뀌어요 (예전 화면 = React)");
+    // 4) 강사 페이지 값 — 수강생 이름 가리기 · 줄 나누기 · 재생 주소 (vod.js 의 maskName · tpLines · TP_SRC)
+    const mk0 = vs.match(/  const maskName = \(s\) => [^\n]*\n/), tl0 = vs.match(/  const tpLines = \(a\) => [^\n]*\n/), ts0 = vs.match(/  const TP_SRC = [^\n]*\n/), tpBox = {};
+    require("vm").runInNewContext((mk0 || [""])[0] + (tl0 || [""])[0] + (ts0 || [""])[0] + "this.r = { maskName, tpLines, TP_SRC };", tpBox);
+    const mn = (tpBox.r || {}).maskName, tl = (tpBox.r || {}).tpLines, TS = (tpBox.r || {}).TP_SRC;
+    ok(!!mn && mn("정가나") === "정*나" && mn("정가") === "정*" && mn("남궁가나다") === "남***다" && mn("정*나") === "정*나" && mn(" ") === "" && mn("") === "" &&
+      tl("가\n\n 나 ") .join("|") === "가|나" && tl(["가", { text: "나" }, { title: "다" }, null, " "]).join("|") === "가|나|다" &&
+      TS.test("https://www.youtube-nocookie.com/embed/abcdefghijk?autoplay=1") && TS.test("https://player.vimeo.com/video/1?h=x") && !TS.test("https://evil.com/embed/x") && !TS.test("javascript:alert(1)"),
+      "강사 페이지: 수강생 이름은 가운데를 가려요(정*나 · 두 글자는 정*) · 줄 나누기(빈 줄 빼고) · 그 자리에서 재생은 유튜브 nocookie · 비메오 재생기 주소만");
+    ok(/const secs = \[\["cls", "지금 진행 중인 강의", /.test(vs) && /\["book", "지금 판매 중인 " \+ \(eb && bk \? "전자책 · 종이책" : bk \? "종이책" : "전자책"\)/.test(vs) && /\["soon", "곧 열리는 강의", /.test(vs) &&
+      /const stats = \[\[\(secs\[0\] \|\| \[\]\)\[0\] \|\| "cls", "클래스", t\.ps\.length\], \["vid", "출연 영상", vids\.length\], \["int", "수강생 인터뷰", ints\.length\]\]\.filter\(\(x\) => x\[2\] > 0\);/.test(vs) && /name: maskName\(x && x\.name\)/.test(vs) &&
+      /<p class="vd-tp-hd">강사 프로필<\/p>/.test(vs) && /<h2 class="vd-tp-h">강사 소개<\/h2>/.test(vs) && /<h2 class="vd-tp-h">강사 경력<\/h2>/.test(vs) && /data-v="tp-share"/.test(vs) && /tpSec\("vid", "강사 출연 영상"/.test(vs) && /tpSec\("int", "수강생 인터뷰"/.test(vs) &&
+      /const TP_NOTE = "수강생 개인의 경험이에요\. 결과는 개인의 노력과 상황에 따라 달라질 수 있어요\.";/.test(vs) && /function tpPlay\(b\) \{\n\s*const src = b && b\.dataset\.src; if \(!src \|\| !TP_SRC\.test\(src\)\) return;/.test(vs) &&
+      /X\.teacherView\(/.test(tpg) && /강사 프로필/.test(tpg) && /X\.tpShare\(/.test(tpg) && /X\.TP_NOTE/.test(tpg),
+      "강사 페이지(사이클 해커스처럼): 강사 프로필 → 사진 카드 → 이름 · #분야 · 링크 공유 · 강사 소개 · 강사 경력 · 숫자(클래스 · 출연 영상 · 수강생 인터뷰) → 지금 진행 중인 강의 → 지금 판매 중인 전자책 → 곧 열리는 강의 → 강사 출연 영상 → 수강생 인터뷰(더 보기 · 안내 문구) (예전 화면 = React)");
+    // 5) 마스터 › 두고클래스 › 강사 소개 — 저장 규칙 (admin.js tpeClean)
+    ok(/\["master\/vod-teach", "강사 소개", "user"\]/.test(ad) && /"vod-teach": pageMasterVodTeach/.test(ad) && /function saveVodTeach\(f\) \{\n\s*if \(staffDeny\("master\/vod-teach"\)\) return;/.test(ad) &&
+      /name: X\.maskName\(cut\(x\.name, TPE_MAX\.name\)\)/.test(ad) && /if \(Object\.keys\(o\)\.length\) v\.tprof\[d\.k\] = o; else delete v\.tprof\[d\.k\];/.test(ad) && /class="tpe-face/.test(ad) && /data-tpe-photo hidden/.test(ad) &&
+      !/phone|email|전화번호를 넣|이메일을 넣/.test((ad.match(/function tpeClean\(d\) \{[\s\S]*?\n  \}/) || [""])[0]),
+      "마스터 두고클래스 › ‘강사 소개’: 강사 얼굴 목록에서 골라 편집 · 사진 올리기 · 비운 칸은 기본값 · 수강생 이름은 저장할 때 가려요 · 다 비우면 기본값으로 (운영자는 메뉴 권한 있어야)");
   }
   console.log("\n결과: " + pass + "개 통과 · " + failN + "개 실패");
   fs.rmSync(TMP, { recursive: true, force: true });

@@ -483,7 +483,7 @@
     ["시스템", [["master/staff", "운영자 · 활동 기록", "shieldCheck"], ["master/data", "데이터 관리", "database"]]]
   ];
   /* 마스터 관리 영역: 두잉고(강사 플랫폼 · 기수 운영) / DOOGO CLASS(VOD 스토어 · 회원 · 주문) — 왼쪽 위 탭으로 오가요 */
-  const DC_ROUTES = ["dc", "vod", "vod-ins", "vod-classes", "vod-members", "vod-display", "vod-inquiries", "vod-recruit", "vod-crm", "vod-seg", "vod-msg", "vod-crm-rp", "vod-refund", "vod-ship", "vod-sales", "vod-rank", "vod-ads", "vod-settle", "vod-rates", "vod-home", "vod-media", "vod-media-rs", "vod-media-pay"];
+  const DC_ROUTES = ["dc", "vod", "vod-ins", "vod-teach", "vod-classes", "vod-members", "vod-display", "vod-inquiries", "vod-recruit", "vod-crm", "vod-seg", "vod-msg", "vod-crm-rp", "vod-refund", "vod-ship", "vod-sales", "vod-rank", "vod-ads", "vod-settle", "vod-rates", "vod-home", "vod-media", "vod-media-rs", "vod-media-pay"];
   const MT = () => (ui.mtab === "dc" ? "dc" : "dg");
   const vdIqOpen = () => (VD().inquiries || []).filter((x) => !x.answer).length;
   const vdRecruitNew = () => DB.inquiries().filter((x) => inqIsVod(x) && (x.status || "new") === "new").length;
@@ -493,7 +493,7 @@
     ["회원 · CRM", [["master/vod-crm", "회원 DB", "users"], ["master/vod-seg", "세그먼트", "target"], ["master/vod-msg", "메시지 · 자동화", "send"], ["master/vod-crm-rp", "회원 분석", "activity"]]],
     ["클래스 · 전시", [["master/vod-classes", "VOD 클래스 관리", "monitorPlay"], ["master/vod-home", "홈 꾸미기", "home"], ["master/vod-display", "전시 · 쿠폰 · 설정", "layers"]]],
     ["온드미디어 RS", [["master/vod-media", "온드미디어 계정", "monitorPlay"], ["master/vod-media-rs", "채널 성과 · 홍보 링크", "link"], ["master/vod-media-pay", "RS 정산", "calculator", mdTodo() || ""]]],
-    ["강사 · 크리에이터", [["master/vod-ins", "강사 관리", "users"], ["master/vod-recruit", "두고 파트너스 지원", "handshake", vdRecruitNew() || ""]]]
+    ["강사 · 크리에이터", [["master/vod-ins", "강사 관리", "users"], ["master/vod-teach", "강사 소개", "user"], ["master/vod-recruit", "두고 파트너스 지원", "handshake", vdRecruitNew() || ""]]]
   ];
   const masterNav = () => { const g = staffNav(MT() === "dc" ? masterDcNavRaw() : masterNavRaw()); return staffMe() ? g.map((x) => [x[0], x[1].filter((it) => it[0] !== "master/staff")]).filter((x) => x[1].length) : g; };
   function masterSwitch() {
@@ -3820,6 +3820,14 @@
   }
   const vdRqTxt = (o) => (o.refundReq && typeof o.refundReq === "object" ? "회원 환불 요청 · " + o.refundReq.why + (o.refundReq.text ? " · " + o.refundReq.text : "") : "강사 취소 · 환불 필요");
   const vdThumb = (p, cls) => '<span class="vda-th ' + (cls || "") + '">' + VX().thumbArt(p) + "</span>";
+  /* 썸네일 그림 (2026-12-09 · 사이클 해커스처럼 강의 내용에 맞는 3D 그림 · p.thArt) — 비우면 강의 제목 · 썸네일 큰 제목 · 강조 띠 낱말로 자동,
+   *  고르면 그 그림, ‘none’ 은 예전처럼 색만 · 클래스 세팅 3번 칸 (React VdEditor 도 vdTmAuto 를 같이 써요) */
+  const vdTmAuto = (d) => { const X = VX(), T = X.TM_ART || {}, k = X.tmAuto ? X.tmAuto(d || {}) : ""; return "자동 · 강의 내용에 맞게 " + (T[k] ? "(지금: " + T[k].label.replace(/\s*\(.*$/, "") + ")" : "(맞는 그림이 없으면 색만)"); };
+  const TM_HELP = "사진을 올리지 않은 VOD · LIVE · 온/오프라인 강의의 카드 썸네일과 상세 맨 위에 그려요 (전자책 · 종이책은 표지 모양 그대로). 아래 바탕색 · 포인트 색은 ‘색만’과 전자책에 써요.";
+  const vdTmSel = (d) => { const T = VX().TM_ART || {}, a = d.thArt || "";
+    return '<div class="a-field"><label for="vda-thArt">썸네일 그림 <small>(강의 내용에 맞는 3D 그림)</small></label><select class="a-input" id="vda-thArt" name="thArt"><option value=""' + (a ? "" : " selected") + ">" + esc(vdTmAuto(d)) + "</option>" +
+      Object.keys(T).map((k) => '<option value="' + k + '"' + (a === k ? " selected" : "") + ">" + esc(T[k].label) + "</option>").join("") +
+      '<option value="none"' + (a === "none" ? " selected" : "") + ">그림 없이 색만 (예전 모양)</option></select><small class=\"a-muted\">" + TM_HELP + "</small></div>"; };
   const vdInsOpts = (sel) => '<option value="">외부 크리에이터 (강사 플랫폼 없음)</option>' + DB.data.instructors.filter((x) => x.status !== "removed" || x.id === sel).map((x) => '<option value="' + esc(x.id) + '"' + (x.id === sel ? " selected" : "") + ">" + esc(vdName(x.id) !== x.displayName ? vdName(x.id) + " · 두잉고 " + x.displayName : x.displayName) + " (" + esc(x.name) + ")" + (DB.tracksOf(x).vod ? "" : " · DOOGO CLASS 잠김") + "</option>").join(""); // DOOGO CLASS 이름이 따로 있으면 함께 (유나 · 두잉고 초이) · 잠긴 강사는 강사센터에서 판매가 안 보여요
   const vdStoreBtn = (href, label) => '<button type="button" class="a-btn a-btn-ghost" data-action="store-split" data-href="' + esc(href || "#/vod") + '">' + icon("layers", "sm") + (label || "스토어 미리보기") + "</button>";
 
@@ -4585,6 +4593,177 @@
         gone.map((x) => "<li><b>" + esc(x.displayName) + '</b><small class="a-memo">' + esc(x.name) + (x.removedAt ? " · " + fmtFull(DB.date.toStr(new Date(x.removedAt))) + " 삭제" : "") + " · 클래스 " + VD().products.filter((p) => p.iid === x.id).length + "개</small>" + btn(icon("refresh", "sm") + "되살리기", "vins-restore", "a-btn-ghost a-btn-sm", ' data-id="' + esc(x.id) + '"') + "</li>").join("") + "</ul></section>" : "") +
       '<p class="a-muted p-small">' + icon("alert", "xs") + " 정산 비율은 ‘정산 비율 · 가격’, 클래스는 ‘VOD 클래스 관리’, 지급은 ‘강사 정산’에서도 같은 내용을 고쳐요. 두잉고(LIVE) 기수 · 수강생은 두잉고 탭 › 강사 플랫폼 관리에서 관리해요.</p>";
   }
+  /* ---------- DOOGO CLASS › 강사 소개 (마스터 · 2026-12-09 · 대표님 요청) ----------
+   *  스토어 강사 페이지(#/vod/teachers/<강사> · 사이클 해커스 강사 페이지처럼)에 나오는 내용을 강사별로 세팅해요
+   *  위 얼굴 목록에서 강사를 고르면 → 사진 · #분야 태그 · 한 줄 소개 · 강사 소개 · 강사 경력 · 출연 영상 · 수강생 인터뷰를 고쳐요
+   *  저장: V().tprof[강사 키] — 공개 데이터(스토어가 읽어요 · vod.js teacherView) · 비운 칸은 지금 정보로 채워요(vod.js tpDef)
+   *  수강생 이름은 저장할 때 가운데를 가려요 (정민영 → 정*영) · 전화번호 · 이메일 같은 개인정보는 넣지 않아요 */
+  const TPE_MAX = { tag: 20, lead: 80, intro: 2000, line: 120, url: 500, vtitle: 80, name: 20, itag: 20, quote: 300, head: 120 };
+  function tpeList() {
+    const X = VX(), tl = X.teacherList();
+    return vdInsRows().map((r) => { const i = tl.findIndex((t) => t.iid === r.k), t = tl[i], sa = X.storeAs(r.k); return { k: r.k, name: (t && t.name) || (sa && sa.name) || r.name, i, ins: r.ins, off: r.off, n: r.ps.length }; })
+      .sort((a, b) => (a.i < 0) - (b.i < 0) || a.i - b.i || String(a.name).localeCompare(String(b.name)));
+  }
+  const tpePhoto = (k) => String(VX().tprofOf(k).photo || "") || VX().tpDef(k).ph || "";
+  /** 직접 세팅한 칸 수 (사진 · 태그 · 한 줄 소개 · 강사 소개 · 경력 · 출연 영상 · 수강생 인터뷰) */
+  const tpeSetN = (k) => { const p = VX().tprofOf(k), L = VX().tpLines; return [p.photo, L(p.tags).length, p.lead, p.intro, L(p.career).length, (p.videos || []).length, (p.interviews || []).length].filter(Boolean).length; };
+  function tpeFromSaved(k) {
+    const X = VX(), p = X.tprofOf(k), s = (v) => String(v == null ? "" : v);
+    return { k, photo: s(p.photo), tags: X.tpLines(p.tags).join(", "), lead: s(p.lead), intro: s(p.intro), career: X.tpLines(p.career).join("\n"),
+      videos: (Array.isArray(p.videos) ? p.videos : []).map((x) => ({ url: s(x && x.url), title: s(x && x.title) })),
+      interviews: (Array.isArray(p.interviews) ? p.interviews : []).map((x) => ({ url: s(x && x.url), name: s(x && x.name), tag: s(x && x.tag), quote: s(x && x.quote), head: s(x && x.head) })) };
+  }
+  const tpeDraftOf = (k) => { if (!ui.tpeDraft || ui.tpeDraft.k !== k) ui.tpeDraft = tpeFromSaved(k); return ui.tpeDraft; };
+  /** 편집 칸 → ui.tpeDraft (줄 추가 · 순서 바꾸기 · 사진 올리기 전에 지금 쓴 내용을 담아 둬요) */
+  function tpeSync(f) {
+    const d = ui.tpeDraft; if (!f || !d || f.dataset.k !== d.k) return;
+    ["tags", "lead", "intro", "career"].forEach((n) => { if (f.elements[n]) d[n] = f.elements[n].value; });
+    const val = (r, n) => { const el = r.querySelector('[name="' + n + '"]'); return el ? el.value.trim() : ""; };
+    d.videos = Array.from(f.querySelectorAll("[data-tpe-vid]")).map((r) => ({ url: val(r, "vurl"), title: val(r, "vtitle") }));
+    d.interviews = Array.from(f.querySelectorAll("[data-tpe-int]")).map((r) => ({ url: val(r, "iurl"), name: val(r, "iname"), tag: val(r, "itag"), quote: val(r, "iquote"), head: val(r, "ihead") }));
+  }
+  /** 저장할 값 — 빈 칸 · 빈 줄은 빼고, 길이를 자르고, 수강생 이름은 가려요 (아무것도 없으면 빈 객체 = 전부 기본값) */
+  function tpeClean(d) {
+    const X = VX(), cut = (s, n) => String(s == null ? "" : s).trim().slice(0, n), o = {};
+    const drop = (r) => { Object.keys(r).forEach((k) => { if (!r[k]) delete r[k]; }); return r; };
+    const tags = String(d.tags || "").split(/\s*[,·|/#\n]\s*/).map((x) => cut(x, TPE_MAX.tag)).filter((x, i, a) => x && a.indexOf(x) === i).slice(0, X.TP_MAX.tags);
+    const career = X.tpLines(d.career).map((x) => cut(x.replace(/^[-·•∙]\s*/, ""), TPE_MAX.line)).filter(Boolean).slice(0, X.TP_MAX.career);
+    const videos = (d.videos || []).filter((x) => x.url || x.title).slice(0, X.TP_MAX.videos).map((x) => drop({ url: cut(x.url, TPE_MAX.url), title: cut(x.title, TPE_MAX.vtitle) }));
+    const ints = (d.interviews || []).filter((x) => x.url || x.name || x.tag || x.quote || x.head).slice(0, X.TP_MAX.interviews)
+      .map((x) => drop({ url: cut(x.url, TPE_MAX.url), name: X.maskName(cut(x.name, TPE_MAX.name)), tag: cut(String(x.tag || "").replace(/^#+/, ""), TPE_MAX.itag), quote: cut(x.quote, TPE_MAX.quote), head: cut(x.head, TPE_MAX.head) }));
+    if (d.photo) o.photo = String(d.photo);
+    if (tags.length) o.tags = tags;
+    if (cut(d.lead, TPE_MAX.lead)) o.lead = cut(d.lead, TPE_MAX.lead);
+    if (cut(d.intro, TPE_MAX.intro)) o.intro = cut(d.intro, TPE_MAX.intro);
+    if (career.length) o.career = career;
+    if (videos.length) o.videos = videos;
+    if (ints.length) o.interviews = ints;
+    return o;
+  }
+  const tpeDirty = () => { const d = ui.tpeDraft; return !!d && JSON.stringify(tpeClean(d)) !== JSON.stringify(tpeClean(tpeFromSaved(d.k))); };
+  /** 영상 주소 확인 — 유튜브 · 비메오(그 자리 재생) · https 링크(새 창) */
+  const tpeVidOk = (u) => { const x = VX().tpVid({ url: u }); return !!(x.src || x.ext); };
+  function pageMasterVodTeach(r) {
+    const X = VX(), list = tpeList();
+    const want = r && r.parts && r.parts[2] ? decodeURIComponent(r.parts[2]) : ""; // #/center/master/vod-teach/<강사 키> 로 바로 열기
+    if (want && list.some((r) => r.k === want)) ui.tpeSel = want;
+    if (!ui.tpeSel || !list.some((r) => r.k === ui.tpeSel)) ui.tpeSel = list.length ? list[0].k : "";
+    const live = list.filter((r) => r.i >= 0).length, setN = list.filter((r) => tpeSetN(r.k) > 0).length;
+    const face = (r) => { const ph = tpePhoto(r.k), n = tpeSetN(r.k), on = r.k === ui.tpeSel;
+      return '<button type="button" class="tpe-face' + (on ? " on" : "") + (r.i < 0 ? " is-wait" : "") + '" data-action="tpe-sel" data-k="' + esc(r.k) + '" aria-pressed="' + on + '">' +
+        '<span class="tpe-face-ph">' + (ph ? '<img src="' + esc(ph) + '" alt="" loading="lazy">' : "<em>" + esc(String(r.name || "?").slice(0, 1)) + "</em>") + "</span>" +
+        "<b>" + esc(r.name) + "</b><small>" + (r.i >= 0 ? "강사 페이지 공개 중" : r.off ? "스토어 숨김" : "판매 중인 강의 없음") + "</small>" +
+        '<span class="tpe-face-n' + (n ? " is-set" : "") + '">' + (n ? "직접 세팅 " + n + "칸" : "기본값") + "</span></button>"; };
+    return head("강사 소개", "스토어 강사 페이지에 나오는 사진 · #분야 태그 · 강사 소개 · 강사 경력 · 출연 영상 · 수강생 인터뷰를 강사별로 세팅해요. 강사 얼굴을 눌러 고르고, 비운 칸은 지금 정보(강사진 사진 · 클래스 한 줄 소개 · 강사 소개 글)로 채워져요.",
+      '<a class="a-btn a-btn-outline" href="#/center/master/vod-ins">' + icon("users", "sm") + "강사 관리</a>") +
+      '<div class="a-kpis">' + kpi("강사", list.length + "명", "강사 페이지 공개 " + live + "명", "#/center/master/vod-teach") + kpi("직접 세팅한 강사", setN + "명", "나머지는 기본값으로 보여요", "#/center/master/vod-teach", setN ? "ok" : "") + "</div>" +
+      (list.length ? '<section class="a-card tpe-pick"><div class="a-card-head"><h2>강사 고르기</h2><span class="a-muted">얼굴을 누르면 아래에서 바로 고쳐요</span></div><div class="tpe-faces">' + list.map(face).join("") + "</div></section>" + tpeEditor(list.find((r) => r.k === ui.tpeSel))
+        : '<section class="a-card">' + emptyBox("users", "아직 DOOGO CLASS 강사가 없어요. 강사 관리에서 먼저 등록해 주세요.") + "</section>");
+  }
+  function tpeEditor(r) {
+    if (!r) return "";
+    const X = VX(), d = tpeDraftOf(r.k), df = X.tpDef(r.k), ph = d.photo || df.ph, k = esc(r.k);
+    const row2 = (a, b) => '<div class="a-form-row">' + a + b + "</div>";
+    const mv = (kind, i, n) => '<span class="tpe-row-act">' + btn(icon("arrowUp", "sm"), "tpe-" + kind + "-up", "a-btn-ghost a-btn-sm", ' data-i="' + i + '" aria-label="위로"' + (i ? "" : " disabled")) + btn(icon("arrowDown", "sm"), "tpe-" + kind + "-down", "a-btn-ghost a-btn-sm", ' data-i="' + i + '" aria-label="아래로"' + (i < n - 1 ? "" : " disabled")) + btn(icon("trash", "sm"), "tpe-" + kind + "-del", "a-btn-ghost a-btn-sm danger", ' data-i="' + i + '" aria-label="지우기"') + "</span>";
+    const thumb = (u) => { const x = u ? X.tpVid({ url: u }) : null; return '<span class="tpe-th">' + (x && x.th ? '<img src="' + esc(x.th) + '" alt="" loading="lazy">' : icon(x && (x.src || x.ext) ? "play" : "monitorPlay", "sm")) + "</span>"; };
+    const vRow = (v, i, a) => '<div class="tpe-row" data-tpe-vid><div class="tpe-row-h"><b>출연 영상 ' + (i + 1) + "</b>" + mv("vid", i, a.length) + "</div>" + '<div class="tpe-row-b">' + thumb(v.url) + '<div class="tpe-row-f">' +
+      row2('<div class="a-field"><label>영상 주소 <small>유튜브 · 비메오 · 링크</small></label><input class="a-input" name="vurl" maxlength="' + TPE_MAX.url + '" value="' + esc(v.url) + '" placeholder="https://youtu.be/…"></div>', '<div class="a-field"><label>영상 제목</label><input class="a-input" name="vtitle" maxlength="' + TPE_MAX.vtitle + '" value="' + esc(v.title) + '" placeholder="예: 3개월 만에 매출 만든 브랜딩 이야기"></div>') + "</div></div></div>";
+    const iRow = (v, i, a) => '<div class="tpe-row" data-tpe-int><div class="tpe-row-h"><b>수강생 인터뷰 ' + (i + 1) + "</b>" + mv("int", i, a.length) + "</div>" + '<div class="tpe-row-b">' + thumb(v.url) + '<div class="tpe-row-f">' +
+      row2('<div class="a-field"><label>수강생 이름 <small>저장하면 가운데를 가려요 (정*영)</small></label><input class="a-input" name="iname" maxlength="' + TPE_MAX.name + '" value="' + esc(v.name) + '" placeholder="예: 정민영"></div>', '<div class="a-field"><label>태그 <small>(# 빼고)</small></label><input class="a-input" name="itag" maxlength="' + TPE_MAX.itag + '" value="' + esc(v.tag) + '" placeholder="예: 직장인"></div>') +
+      '<div class="a-field"><label>한 줄 후기</label><textarea class="a-input" name="iquote" rows="2" maxlength="' + TPE_MAX.quote + '" placeholder="예: 강의대로 따라 했더니 첫 판매가 나왔어요">' + esc(v.quote) + "</textarea></div>" +
+      row2('<div class="a-field"><label>제목 <small>(아래 굵은 글씨 · 선택)</small></label><input class="a-input" name="ihead" maxlength="' + TPE_MAX.head + '" value="' + esc(v.head) + '" placeholder="예: 퇴근 후 2시간으로 시작한 스마트스토어"></div>', '<div class="a-field"><label>인터뷰 영상 주소 <small>(선택)</small></label><input class="a-input" name="iurl" maxlength="' + TPE_MAX.url + '" value="' + esc(v.url) + '" placeholder="https://youtu.be/…"></div>') + "</div></div></div>";
+    const stp = r.i >= 0 ? pill("강사 페이지 공개 중", "ok") : pill(r.off ? "스토어 숨김" : "판매 중인 강의가 열리면 보여요", "mute");
+    return '<section class="a-card tpe-ed"><form id="tpe-form" class="a-form tpe-form" data-k="' + k + '" novalidate>' +
+      '<div class="tpe-ed-top"><div class="tpe-ph"><span class="tpe-ph-img">' + (ph ? '<img src="' + esc(ph) + '" alt="">' : "<em>" + esc(String(r.name || "?").slice(0, 1)) + "</em>") + "</span>" +
+        '<label class="a-btn a-btn-outline a-btn-sm tpe-ph-up">' + icon("upload", "sm") + '사진 올리기<input type="file" accept="image/jpeg,image/png,image/webp" data-tpe-photo hidden></label>' +
+        (d.photo ? btn(icon("refresh", "sm") + "기본 사진으로", "tpe-photo-reset", "a-btn-ghost a-btn-sm") : '<small class="a-muted">' + (df.ph ? "지금은 강사진 사진이에요" : "사진 없음") + "</small>") + "</div>" +
+        '<div class="tpe-ed-who"><h2>' + esc(r.name) + " 강사</h2><div class=\"tpe-ed-st\">" + stp + (r.ins ? "" : pill("두잉고 계정 없는 크리에이터", "warn")) + "</div>" +
+          '<p class="a-muted">사진은 흰 카드 안에 들어가요 — 배경을 뺀 PNG(누끼) 상반신이 가장 잘 어울려요. 가로 900px 안으로 줄여서 올려요.</p>' +
+          '<div class="tpe-ed-go">' + (r.i >= 0 ? vdStoreBtn(X.tHref(r.k), "강사 페이지 미리보기") : "") + "</div></div></div>" +
+      '<h3 class="tpe-h">강사 카드</h3>' +
+      '<div class="a-field"><label for="tpe-tags">#분야 태그 <small>쉼표로 나눠요 · 최대 ' + X.TP_MAX.tags + '개 · 비우면 강사 분야</small></label><input class="a-input" id="tpe-tags" name="tags" maxlength="160" value="' + esc(d.tags) + '" placeholder="' + esc(df.tags.join(", ") || "예: 브랜딩, 해외 건기식") + '"></div>' +
+      '<div class="a-field"><label for="tpe-lead">한 줄 소개 <small>강사 소개 제목 아래 굵은 줄 · 비우면 클래스 한 줄 소개</small></label><input class="a-input" id="tpe-lead" name="lead" maxlength="' + TPE_MAX.lead + '" value="' + esc(d.lead) + '" placeholder="' + esc(df.lead || "예: 두고홀딩스 총괄 대표이사") + '"></div>' +
+      '<div class="a-field"><label for="tpe-intro">강사 소개 <small>비우면 클래스의 강사 소개 글</small></label><textarea class="a-input" id="tpe-intro" name="intro" rows="6" maxlength="' + TPE_MAX.intro + '" placeholder="' + esc(df.bio || "강사님이 어떤 경험으로 무엇을 가르치는지 써 주세요.") + '">' + esc(d.intro) + "</textarea></div>" +
+      '<div class="a-field"><label for="tpe-career">강사 경력 <small>한 줄에 하나씩 · 최대 ' + X.TP_MAX.career + '줄 · 비우면 두잉고 소개 페이지 경력</small></label><textarea class="a-input" id="tpe-career" name="career" rows="6" placeholder="' + esc(df.career.join("\n") || "예: (현) ○○ 대표\n(전) ○○ 마케팅 팀장") + '">' + esc(d.career) + "</textarea></div>" +
+      '<h3 class="tpe-h">강사 출연 영상 <small>' + d.videos.length + "/" + X.TP_MAX.videos + '</small></h3><div class="tpe-rows">' + (d.videos.length ? d.videos.map(vRow).join("") : '<p class="a-muted tpe-none">아직 없어요 — 강사님이 나온 유튜브 · 방송 영상을 넣으면 강사 페이지에 ‘강사 출연 영상’ 칸이 생겨요.</p>') + "</div>" +
+      (d.videos.length < X.TP_MAX.videos ? btn(icon("plus", "sm") + "출연 영상 추가", "tpe-vid-add", "a-btn-outline a-btn-sm") : "") +
+      '<h3 class="tpe-h">수강생 인터뷰 <small>' + d.interviews.length + "/" + X.TP_MAX.interviews + '</small></h3><div class="tpe-rows">' + (d.interviews.length ? d.interviews.map(iRow).join("") : '<p class="a-muted tpe-none">아직 없어요 — 수강생 후기 · 인터뷰 영상을 넣으면 ‘수강생 인터뷰’ 칸이 생겨요. 처음 ' + X.TP_SHOW.int + "개가 보이고 나머지는 ‘더 보기’예요.</p>") + "</div>" +
+      (d.interviews.length < X.TP_MAX.interviews ? btn(icon("plus", "sm") + "수강생 인터뷰 추가", "tpe-int-add", "a-btn-outline a-btn-sm") : "") +
+      '<p class="a-hint">' + icon("alert", "xs") + "<span>수강생 인터뷰는 본인 동의를 받은 내용만 넣어 주세요. 이름은 저장할 때 가운데를 가리고, 강사 페이지에 ‘수강생 개인의 경험 · 결과는 다를 수 있어요’ 안내가 함께 나와요. 수익 · 성과 숫자는 사실인 것만 써 주세요.</span></p>" +
+      '<p class="a-error" id="tpe-error"></p>' +
+      '<div class="tpe-ed-foot">' + (tpeSetN(r.k) ? btn(icon("refresh", "sm") + "전부 기본값으로", "tpe-reset", "a-btn-ghost a-btn-sm danger") : "") + '<span class="a-spacer"></span>' + '<button class="a-btn a-btn-primary" type="submit">' + icon("check", "sm") + "저장</button></div>" +
+      "</form></section>";
+  }
+  function saveVodTeach(f) {
+    if (staffDeny("master/vod-teach")) return;
+    const err = document.getElementById("tpe-error"), d = ui.tpeDraft; if (!d || f.dataset.k !== d.k) return;
+    tpeSync(f); err.textContent = "";
+    const bad = (m) => { err.textContent = m; err.scrollIntoView({ block: "center", behavior: "smooth" }); };
+    for (let i = 0; i < d.videos.length; i++) { const v = d.videos[i]; if (!v.url && !v.title) continue; if (!v.url) return bad("출연 영상 " + (i + 1) + "의 영상 주소를 넣어 주세요."); if (!tpeVidOk(v.url)) return bad("출연 영상 " + (i + 1) + "의 주소를 확인해 주세요 — 유튜브 · 비메오 주소나 https:// 로 시작하는 링크예요."); }
+    for (let i = 0; i < d.interviews.length; i++) { const v = d.interviews[i]; if (!(v.url || v.name || v.tag || v.quote || v.head)) continue; if (v.url && !tpeVidOk(v.url)) return bad("수강생 인터뷰 " + (i + 1) + "의 영상 주소를 확인해 주세요."); if (!v.quote && !v.head && !v.url) return bad("수강생 인터뷰 " + (i + 1) + "에 한 줄 후기나 제목, 영상 주소 중 하나는 넣어 주세요."); }
+    const v = VD(), o = tpeClean(d), nm = (tpeList().find((r) => r.k === d.k) || {}).name || d.k;
+    v.tprof = v.tprof && typeof v.tprof === "object" && !Array.isArray(v.tprof) ? v.tprof : {};
+    if (Object.keys(o).length) v.tprof[d.k] = o; else delete v.tprof[d.k];
+    ui.tpeDraft = null;
+    commit(nm + " 강사 소개를 저장했어요.");
+  }
+  /** 강사 사진 올리기 — 강사 편집과 같게 가로 900px 안으로 · 배경 없는 PNG 는 PNG 그대로 · 정식 서버는 파일 저장소 주소 */
+  async function tpePhotoUp(input) {
+    const file = input.files && input.files[0], f = document.getElementById("tpe-form"); input.value = "";
+    if (!file || !ui.tpeDraft) return;
+    if (staffDeny("master/vod-teach")) return;
+    if (!/^image\//.test(file.type)) { toast("이미지 파일만 올릴 수 있어요.", "warn"); return; }
+    if (file.size > VX().MAT_MAX) { toast("20MB 이하 이미지만 올릴 수 있어요.", "warn"); return; }
+    tpeSync(f);
+    try {
+      const png = file.type === "image/png", bmp = await new Promise((ok, no) => { const im = new Image(); im.onload = () => ok(im); im.onerror = no; im.src = URL.createObjectURL(file); });
+      const sc = Math.min(1, 900 / bmp.width), cv = document.createElement("canvas"); cv.width = Math.round(bmp.width * sc); cv.height = Math.round(bmp.height * sc); cv.getContext("2d").drawImage(bmp, 0, 0, cv.width, cv.height);
+      const blob = await new Promise((ok) => cv.toBlob(ok, png ? "image/png" : "image/jpeg", 0.86));
+      const url = DB.remote && DB.remote.on ? (await VX().matPut(new File([blob], png ? "teacher.png" : "teacher.jpg", { type: blob.type }))).url : cv.toDataURL(png ? "image/png" : "image/jpeg", 0.86);
+      if (!ui.tpeDraft) return;
+      ui.tpeDraft.photo = url;
+      render(); toast("강사 사진을 올렸어요. 저장해 주세요.");
+    } catch (e) { toast("사진을 못 올렸어요. JPG · PNG로 올려 주세요.", "warn"); }
+  }
+  document.addEventListener("click", (e) => {
+    if (!isActive()) return;
+    const a = e.target.closest("[data-action^='tpe-']"); if (!a || a.disabled) return;
+    const d = a.dataset, f = document.getElementById("tpe-form"), i = Number(d.i);
+    if (d.action === "tpe-sel") {
+      if (d.k === ui.tpeSel) return;
+      tpeSync(f);
+      const go = () => { ui.tpeDraft = null; ui.tpeSel = d.k; render(); const ed = document.querySelector(".tpe-ed"); if (ed && innerWidth < 900) ed.scrollIntoView({ block: "start", behavior: "smooth" }); };
+      if (tpeDirty()) confirmModal("저장하지 않은 내용", "고친 내용을 아직 저장하지 않았어요. 저장하지 않고 다른 강사로 넘어갈까요?", "넘어가기", true, go); else go();
+      return;
+    }
+    if (staffDeny("master/vod-teach")) return;
+    if (!ui.tpeDraft || !f) return;
+    tpeSync(f);
+    const D = ui.tpeDraft, sw = (arr, j) => { if (j < 0 || j >= arr.length || i < 0 || i >= arr.length) return; const t = arr[i]; arr[i] = arr[j]; arr[j] = t; };
+    switch (d.action) {
+      case "tpe-vid-add": if (D.videos.length < VX().TP_MAX.videos) D.videos.push({ url: "", title: "" }); break;
+      case "tpe-vid-del": D.videos.splice(i, 1); break;
+      case "tpe-vid-up": sw(D.videos, i - 1); break;
+      case "tpe-vid-down": sw(D.videos, i + 1); break;
+      case "tpe-int-add": if (D.interviews.length < VX().TP_MAX.interviews) D.interviews.push({ url: "", name: "", tag: "", quote: "", head: "" }); break;
+      case "tpe-int-del": D.interviews.splice(i, 1); break;
+      case "tpe-int-up": sw(D.interviews, i - 1); break;
+      case "tpe-int-down": sw(D.interviews, i + 1); break;
+      case "tpe-photo-reset": D.photo = ""; toast("기본 사진(강사진 사진)으로 돌렸어요. 저장해 주세요."); break;
+      case "tpe-reset": {
+        const k = D.k, nm = (tpeList().find((r) => r.k === k) || {}).name || k;
+        confirmModal("전부 기본값으로", "<b>" + esc(nm) + "</b> 강사 소개에 직접 넣은 사진 · 태그 · 소개 · 경력 · 출연 영상 · 수강생 인터뷰를 모두 지우고 기본값(지금 정보)으로 보여 줄까요?", "기본값으로", true, () => {
+          const v = VD(); if (v.tprof && typeof v.tprof === "object") delete v.tprof[k];
+          ui.tpeDraft = null; commit(nm + " 강사 소개를 기본값으로 되돌렸어요.");
+        });
+        return;
+      }
+      default: return;
+    }
+    render();
+    if (/-add$/.test(d.action)) { const rows = document.querySelectorAll(d.action === "tpe-vid-add" ? "[data-tpe-vid]" : "[data-tpe-int]"), last = rows[rows.length - 1]; if (last) { last.scrollIntoView({ block: "center" }); const inp = last.querySelector("input"); if (inp) inp.focus(); } }
+  });
+  document.addEventListener("change", (e) => { if (isActive() && e.target.matches("[data-tpe-photo]")) tpePhotoUp(e.target); });
   /** DOOGO CLASS 강사 계정 · 정보 수정 — 로그인(이름 · 전화번호 뒷자리) · 보이는 이름 · 연락처 · 상태 · 정산 유형 */
   function vinsEditForm(id) {
     const x = DB.instructor(id); if (!x) return;
@@ -4775,15 +4954,16 @@
             vdFunnelFields(d, f) +
             '<div class="vda-tf vda-tf-offline">' + f("place", "장소", d.place, ' maxlength="120" placeholder="서울 강남구 테헤란로 … (자세한 주소는 신청 후 안내)"') + "</div></div>" +
           '<div class="a-form-row">' + f("share", "강사 정산 비율 (%)", d.share == null ? "" : d.share, ' type="number" min="0" max="100" inputmode="numeric" placeholder="비우면 강사별 비율 (' + (d.iid ? VX().rateOf(d.iid).vod : VD().settings.share) + '%)"', "이 강의만 따로 정할 때 · 비우면 강사별 확정 비율") + f("base", "기존 수강생 수 (표시용)", d.base || "", ' type="number" min="0" inputmode="numeric" placeholder="0"', "다른 곳에서 판매한 인원을 더해 보여 줄 때") + "</div>") +
-        sec(3, "썸네일", "사진을 올리면 그 사진으로, 없으면 어두운 바탕 + 강조 띠 + 큰 제목(마지막 줄 포인트 색) + 강사 사진으로 자동으로 만들어요. 스토어 카드 · 상세 맨 위 · 내 강의실에 모두 16:9로 보여요.",
+        sec(3, "썸네일", "사진을 올리면 그 사진으로, 없으면 강의 내용에 맞는 3D 그림 + 날짜 알약 + 큰 제목(마지막 줄 강조색) + 신청 알약 + 강사 사진으로 자동으로 만들어요 (사이클 해커스처럼). 스토어 카드 · 상세 맨 위 · 내 강의실에 모두 16:9로 보여요.",
           '<div class="vda-thumb-row"><div class="vda-thumb-prev" id="vda-thumb-prev">' + vdThumb(d, "lg") + '</div><div class="vda-thumb-f">' +
             '<div class="a-field"><label for="vda-thumb-file">썸네일 사진 올리기</label><input class="a-input" id="vda-thumb-file" type="file" accept="image/jpeg,image/png,image/webp" data-vda-img="thumb">' + (d.thumb ? btn(icon("trash", "sm") + "사진 지우고 자동 썸네일 쓰기", "vda-img-del", "a-btn-ghost a-btn-sm", ' data-k="thumb"') : "") + "</div>" +
             specBox("권장 " + IMG_SPEC.thumb.w + " × " + IMG_SPEC.thumb.h + "px (16:9)", "JPG · PNG · WebP · 20MB 이하 · 다른 크기로 올려도 가운데를 기준으로 16:9로 잘라 " + IMG_SPEC.thumb.w + " × " + IMG_SPEC.thumb.h + "px로 자동으로 맞추고 압축해요. 글자 · 얼굴은 가장자리에서 10% 안쪽에 두세요. 최소 " + IMG_SPEC.thumb.min.join(" × ") + "px",
               d.thumb && d.thumbMeta ? '<em class="vda-spec-r' + (d.thumbMeta.small ? " warn" : "") + '">' + icon(d.thumbMeta.small ? "alert" : "check", "xs") + " 원본 " + esc(d.thumbMeta.src) + " → " + d.thumbMeta.w + " × " + d.thumbMeta.h + "px · " + (d.thumbMeta.size >= 1024 ? (d.thumbMeta.size / 1024).toFixed(1) + "MB" : d.thumbMeta.size + "KB") + (d.thumbMeta.small ? " · 원본이 작아 흐려 보일 수 있어요" : "") + "</em>" : "") +
+            vdTmSel(d) +
             '<div class="a-form-row">' + f("c1", "바탕색", (d.color || [])[0] || "#1c1c1e", ' type="color"') + f("c2", "포인트 색", (d.color || [])[1] || "#ff3b3b", ' type="color"') + "</div>" +
             '<div class="vda-accs" role="group" aria-label="포인트 색 고르기">' + VX().ACC.map((c) => '<button type="button" class="vda-acc" style="--c:' + c + '" data-action="vda-acc" data-c="' + c + '" aria-label="포인트 색 ' + c + '"></button>').join("") + "</div>" +
             '<div class="a-form-row">' + f("hook", "강조 띠 문구", d.hook, ' maxlength="20" placeholder="예) 재고 0원 · 사업자 없이 시작"') + f("tagline", "강사 한 줄 소개", d.tagline, ' maxlength="24" placeholder="예) 뉴질랜드 건기식 브랜드 대표"') + "</div>" +
-            ta("thumbText", "썸네일 큰 제목 <small>(두 줄 · 둘째 줄은 포인트 색)</small>", d.thumbText, 2, "", "예) 건기식 브랜드\n0원 런칭") +
+            ta("thumbText", "썸네일 큰 제목 <small>(두 줄 · 둘째 줄은 강조색 · ‘색만’이면 포인트 색)</small>", d.thumbText, 2, "", "예) 건기식 브랜드\n0원 런칭") +
             f("teaser", "상세 맨 위 영상 <small>(유튜브 · 비메오 · mp4 주소 · 비우면 이 썸네일)</small>", d.teaser || "", ' maxlength="300" inputmode="url" placeholder="https://www.youtube.com/watch?v=…"', "넣으면 상세 맨 위에 이 영상이 소리 끈 채로 저절로 반복 재생돼요 (탈잉처럼 · PC는 왼쪽 위 · 휴대폰은 맨 위). 주소에 시작 시각(&amp;t=1558s)이 있으면 그때부터 재생해요.") +
             '<label class="a-check"><input type="checkbox" name="teaserOff"' + (d.teaserOff ? " checked" : "") + '><span>상세 맨 위 영상 잠깐 끄기 <small class="a-muted">주소는 두고 썸네일만 보여요</small></span></label>' +
           "</div></div>") +
@@ -4859,7 +5039,7 @@
     const v = (k) => (f[k] ? f[k].value.trim() : ""), num = (k) => (v(k) === "" ? null : Math.max(0, Math.round(Number(v(k)) || 0)));
     Object.assign(d, { title: v("title"), sub: v("sub"), cat: v("cat"), catLabel: f.catLabel ? v("catLabel") : d.catLabel || "", level: v("level"), iid: v("iid"), creator: v("creator"), status: (f.querySelector("input[name=status]:checked") || {}).value || "hidden",
       badges: Array.from(f.querySelectorAll("input[name=badge]:checked")).map((x) => x.value), price: num("price") == null ? 0 : num("price"), sale: num("sale"), saleEnd: v("saleEnd"), accessDays: num("accessDays") || null, share: v("share") === "" ? null : Math.min(100, num("share")), base: num("base") || 0,
-      color: [v("c1") || "#1c1c1e", v("c2") || "#ff3b3b"], openAt: v("openAt"), hook: v("hook"), tagline: v("tagline"), teaser: f.teaser ? v("teaser") : d.teaser || "", teaserOff: f.teaserOff ? !!f.teaserOff.checked : !!d.teaserOff, headline: f.headline ? f.headline.value.replace(/\r/g, "").trim() : d.headline, thumbText: f.thumbText ? f.thumbText.value.replace(/\r/g, "").trim() : d.thumbText, who: vdLines(v("who")), comment: f.comment ? f.comment.value.replace(/\r/g, "").trim() : d.comment, updNote: f.updNote ? v("updNote") : d.updNote, learn: vdLines(v("learn")), pains: vdLines(v("pains")), pitch: f.pitch ? f.pitch.value.replace(/\r/g, "").trim() : d.pitch, tags: f.tags ? v("tags").split(/[,，]/).map((x) => x.trim().replace(/^#/, "")).filter(Boolean).slice(0, 6) : d.tags, before: vdLines(v("before")), after: vdLines(v("after")), intro: f.intro ? f.intro.value.replace(/\r/g, "").trim() : d.intro, creatorBio: v("creatorBio"),
+      color: [v("c1") || "#1c1c1e", v("c2") || "#ff3b3b"], openAt: v("openAt"), hook: v("hook"), tagline: v("tagline"), teaser: f.teaser ? v("teaser") : d.teaser || "", teaserOff: f.teaserOff ? !!f.teaserOff.checked : !!d.teaserOff, headline: f.headline ? f.headline.value.replace(/\r/g, "").trim() : d.headline, thumbText: f.thumbText ? f.thumbText.value.replace(/\r/g, "").trim() : d.thumbText, thArt: f.thArt ? v("thArt") : d.thArt || "", who: vdLines(v("who")), comment: f.comment ? f.comment.value.replace(/\r/g, "").trim() : d.comment, updNote: f.updNote ? v("updNote") : d.updNote, learn: vdLines(v("learn")), pains: vdLines(v("pains")), pitch: f.pitch ? f.pitch.value.replace(/\r/g, "").trim() : d.pitch, tags: f.tags ? v("tags").split(/[,，]/).map((x) => x.trim().replace(/^#/, "")).filter(Boolean).slice(0, 6) : d.tags, before: vdLines(v("before")), after: vdLines(v("after")), intro: f.intro ? f.intro.value.replace(/\r/g, "").trim() : d.intro, creatorBio: v("creatorBio"),
       type: (f.querySelector("input[name=type]:checked") || {}).value || "vod", pages: num("pages") || "", format: v("format") || "PDF", file: v("file"), eventAt: v("eventAt"), eventMin: num("eventMin") || 120, seats: num("seats") || "", place: v("place"), link: v("link"), via: v("via") || "youtube", ytLive: v("ytLive"), replayUrl: v("replayUrl"), kakao: v("kakao"), replayDays: num("replayDays") || "", updatedAt: v("updatedAt") });
     if (d.type === "book") Object.assign(d, { author: v("author"), publisher: v("publisher"), pages: num("bpages") || "", size: v("bsize"), pubDate: v("bpubDate"), isbn: v("bisbn"), shipFee: num("shipFee") || 0, stock: v("stock") === "" ? "" : num("stock"), showOff: f.showOff ? !!f.showOff.checked : !!d.showOff });
     { const kind = d.type, where = (f.querySelector("input[name=where]:checked") || {}).value || "offline";
@@ -6671,7 +6851,7 @@
     const f = t.closest && t.closest("#vda-form");
     if (f && t.name === "type") f.dataset.type = t.value;
     if (f && t.name === "where") f.dataset.where = t.value;
-    if (f && ui.vdDraft) { clearTimeout(vdT); vdT = setTimeout(() => { vdSync(f); const pv = document.getElementById("vda-prev"), th = document.getElementById("vda-thumb-prev"); if (pv) { pv.innerHTML = vdPrevHtml(ui.vdDraft); VX().hydrate(pv); } if (th) { th.innerHTML = vdThumb(Object.assign({}, ui.vdDraft, { creator: ui.vdDraft.creator || (ui.vdDraft.iid ? insName(ui.vdDraft.iid) : "") }), "lg"); VX().hydrate(th); } const fp = document.getElementById("vda-fun-prev"); if (fp) fp.innerHTML = vdFunPrev(ui.vdDraft); }, 200); }
+    if (f && ui.vdDraft) { clearTimeout(vdT); vdT = setTimeout(() => { vdSync(f); const ta0 = f.querySelector('#vda-thArt option[value=""]'); if (ta0) ta0.textContent = vdTmAuto(ui.vdDraft); const pv = document.getElementById("vda-prev"), th = document.getElementById("vda-thumb-prev"); if (pv) { pv.innerHTML = vdPrevHtml(ui.vdDraft); VX().hydrate(pv); } if (th) { th.innerHTML = vdThumb(Object.assign({}, ui.vdDraft, { creator: ui.vdDraft.creator || (ui.vdDraft.iid ? insName(ui.vdDraft.iid) : "") }), "lg"); VX().hydrate(th); } const fp = document.getElementById("vda-fun-prev"); if (fp) fp.innerHTML = vdFunPrev(ui.vdDraft); }, 200); }
   });
 
   /* ---------- 두잉고 운영팀 공지 · 계약 · 서류 (강사센터) ---------- */
@@ -7498,7 +7678,7 @@
   });
   Object.assign(MPAGES, { "vod-home": pageVodHome, "vod-ship": pageVodShip, "vod-refund": pageVodRefund, "vod-sales": pageVodSales, "vod-rank": pageVodRank, "vod-ads": pageVodAds, "vod-settle": pageVodSettle, "vod-rates": pageVodRates });
   Object.assign(MPAGES, { "vod-crm": pageCrm, "vod-seg": pageCrmSeg, "vod-msg": pageCrmMsg, "vod-crm-rp": pageCrmReport });
-  Object.assign(MPAGES, { "vod-ins": pageMasterVodIns, vod: pageMasterVod, "vod-classes": pageMasterVodClasses, "vod-members": pageMasterVodMembers, "vod-display": pageMasterVodDisplay, dc: pageMasterDc, "vod-inquiries": pageMasterVodInquiries, "vod-recruit": (r) => pageMasterPartners(r, "vod") });
+  Object.assign(MPAGES, { "vod-ins": pageMasterVodIns, "vod-teach": pageMasterVodTeach, vod: pageMasterVod, "vod-classes": pageMasterVodClasses, "vod-members": pageMasterVodMembers, "vod-display": pageMasterVodDisplay, dc: pageMasterDc, "vod-inquiries": pageMasterVodInquiries, "vod-recruit": (r) => pageMasterPartners(r, "vod") });
   Object.assign(PAGES, { "ops-notices": pageOpsNotices, contract: pageInsContract });
   Object.assign(PAGES, { vod: pageInsVod, "vod-refunds": pageInsVodRefunds, "vod-live": pageInsVodLive, "vod-settle": pageInsVodSettle, "vod-cal": pageInsVodCal, "vod-students": pageVodStudents, vodlink: pageVodLink, vodlessons: pageVodLessons, coaching: pageCoaching, teatime: pageTeaTime });
   /* ================= 마스터: 학사 · 운영 메뉴 =================
@@ -7558,7 +7738,7 @@
   const staffMe = () => (S && S.role === "master" && S.staffId ? staffOf(S.staffId) : null);
   const staffRoleName = (st) => (STAFF_ROLES[st.role] || STAFF_ROLES.custom).label;
   // 새로 생긴 DOOGO CLASS 메뉴는 원래 맡던 메뉴 권한을 따라가요 (대시보드 ← 주문 · 매출, 1:1 문의 ← 회원 · 후기, 두고 파트너스 지원 ← 입점 문의)
-  const STAFF_ALIAS = { "master/vod-home": "master/vod-display", "master/vod-sales": "master/vod", "master/vod-rank": "master/vod", "master/vod-ads": "master/vod", "master/vod-settle": "master/vod", "master/vod-rates": "master/vod", "master/plan": "master/calendar", "master/dc": "master/vod", "master/vod-inquiries": "master/vod-members", "master/vod-recruit": "master/partners", "master/vod-ins": "master/instructors", "master/vod-crm": "master/vod-members", "master/vod-seg": "master/vod-members", "master/vod-msg": "master/vod-members", "master/vod-crm-rp": "master/vod-members", "master/vod-refund": "master/vod", "master/vod-ship": "master/vod", "master/vod-media": "master/vod", "master/vod-media-rs": "master/vod", "master/vod-media-pay": "master/vod" };
+  const STAFF_ALIAS = { "master/vod-home": "master/vod-display", "master/vod-sales": "master/vod", "master/vod-rank": "master/vod", "master/vod-ads": "master/vod", "master/vod-settle": "master/vod", "master/vod-rates": "master/vod", "master/plan": "master/calendar", "master/dc": "master/vod", "master/vod-inquiries": "master/vod-members", "master/vod-recruit": "master/partners", "master/vod-ins": "master/instructors", "master/vod-teach": "master/vod-display", "master/vod-crm": "master/vod-members", "master/vod-seg": "master/vod-members", "master/vod-msg": "master/vod-members", "master/vod-crm-rp": "master/vod-members", "master/vod-refund": "master/vod", "master/vod-ship": "master/vod", "master/vod-media": "master/vod", "master/vod-media-rs": "master/vod", "master/vod-media-pay": "master/vod" };
   const staffCan = (key) => { const st = staffMe(); if (!st || key === "master") return true; if (key === "master/data") return false; const pm = st.perms || []; return pm.indexOf(key) >= 0 || (!!STAFF_ALIAS[key] && pm.indexOf(STAFF_ALIAS[key]) >= 0); };
   function staffStrip(root) {
     if (!staffMe() || !root) return;
@@ -9912,7 +10092,7 @@
       render(); toast("입금 계좌 · 부가세 설정을 저장했어요.");
       return;
     }
-    const forms = { "vda-shipbulk-form": saveShipBulk, "bo-no-form": saveBoNo, "fin-fee-form": saveFinFee, "vda-form": saveVodClass, "vu-form": saveVodUpd, "vda-ban-form": saveVodBanner, "vda-pop-form": saveVodPop, "vda-dgpop-form": saveDgPop,"q-edit-form": saveQEdit, "vda-tile-form": saveVodTiles, "vda-rails-form": saveVodRails, "vda-cat-form": saveVodCats, "vda-topic-form": saveVodTopics, "vda-set-form": saveVodSettings, "vda-paym-form": saveVodPayM, "vp-copy-form": saveVpCopy, "vda-rate-form": saveVodRate, "vda-tax-form": saveVodTax, "vda-ad-form": saveVodAd, "vs-prof-form": saveVsProfile, "vda-ref-form": saveVodRefund, "vs-inv-form": saveVsInvoice, "vda-cp-form": saveVodCoupon, "vda-iq-form": saveVodAnswer, "aff-lead-form": saveAffLead, "an-form": saveAffNotice, "sla-form": saveSla, "ct-form": saveContract, "st-form": saveStaff, "aff-form": saveAff, "aff-set-form": saveAffSet, "aff-pw-form": saveAffPw, "aff-bank-form": saveAffBank, "bill-form": saveBillForm, "pay-form": saveBillStep, "inv-form": saveBillStep, "open-form": saveBillStep, "cur-form": saveCur, "a-login-form": doLogin, "student-form": saveStudent, "plan-form": savePlan, "coll-form": saveItem, "brand-form": saveBrand, "ins-form": saveIns, "ext-link-form": saveLinkExt, "vins-form": saveVodIns, "vins-edit-form": saveVinsEdit, "trk-apply-form": saveTrackApply, "menu-item-form": saveMenuItem, "page-form": savePage, "libnote-form": saveLibNote, "libcat-form": saveLibCat, "coach-form": saveCoach };
+    const forms = { "vda-shipbulk-form": saveShipBulk, "bo-no-form": saveBoNo, "fin-fee-form": saveFinFee, "vda-form": saveVodClass, "vu-form": saveVodUpd, "vda-ban-form": saveVodBanner, "vda-pop-form": saveVodPop, "vda-dgpop-form": saveDgPop,"q-edit-form": saveQEdit, "vda-tile-form": saveVodTiles, "vda-rails-form": saveVodRails, "vda-cat-form": saveVodCats, "vda-topic-form": saveVodTopics, "vda-set-form": saveVodSettings, "vda-paym-form": saveVodPayM, "vp-copy-form": saveVpCopy, "vda-rate-form": saveVodRate, "vda-tax-form": saveVodTax, "vda-ad-form": saveVodAd, "vs-prof-form": saveVsProfile, "vda-ref-form": saveVodRefund, "vs-inv-form": saveVsInvoice, "vda-cp-form": saveVodCoupon, "vda-iq-form": saveVodAnswer, "aff-lead-form": saveAffLead, "an-form": saveAffNotice, "sla-form": saveSla, "ct-form": saveContract, "st-form": saveStaff, "aff-form": saveAff, "aff-set-form": saveAffSet, "aff-pw-form": saveAffPw, "aff-bank-form": saveAffBank, "bill-form": saveBillForm, "pay-form": saveBillStep, "inv-form": saveBillStep, "open-form": saveBillStep, "cur-form": saveCur, "a-login-form": doLogin, "student-form": saveStudent, "plan-form": savePlan, "coll-form": saveItem, "brand-form": saveBrand, "ins-form": saveIns, "ext-link-form": saveLinkExt, "vins-form": saveVodIns, "vins-edit-form": saveVinsEdit, "tpe-form": saveVodTeach, "trk-apply-form": saveTrackApply, "menu-item-form": saveMenuItem, "page-form": savePage, "libnote-form": saveLibNote, "libcat-form": saveLibCat, "coach-form": saveCoach };
     if (forms[f.id]) { e.preventDefault(); forms[f.id](f); return; }
     if (f.classList.contains("vda-price")) { e.preventDefault(); saveVodPrice(f); return; }
     if (f.classList.contains("a-q-form")) {
@@ -10054,7 +10234,7 @@
     labelTables, ktInit, vdurFill, notifyBills, notifyPartnerMsgs, notifyPartnerSide,
     // 대시보드
     counts, studentProgressRows, allSubmissions, annFor, billBanner, newCohortBtn, levelBoard, progressTable, weekStrip, libDashCard, resPills, libCatAdmin, accessChip, lvBadge, levelOfStudent, reviewPill, revWho, revWhoName, revBulkBtns, cohortName, VD_APP, coachMenusCard, coachCore, coachMore, homeOf, coachCourse, schedCal,
-    vdShareStrip, vodAddonTodo, vdStoreBtn, vdPopCard, vdPayCard, dgOrderCard, qThreadHtml, Q_PH, Q_PH_CO, vdThumb, vbName, vdPaidIn, vdSum, vdInsAmt, won, VD, VX, mdDow, COHORT_CLS, STU,
+    vdShareStrip, vodAddonTodo, vdStoreBtn, vdPopCard, vdPayCard, dgOrderCard, qThreadHtml, Q_PH, Q_PH_CO, vdThumb, vdTmAuto, TM_HELP, vbName, vdPaidIn, vdSum, vdInsAmt, won, VD, VX, mdDow, COHORT_CLS, STU,
     // 수강생 · 기수 · 과제 검수 · 1:1 요청 · 다음 기수 신청
     classText, planChips, billGuide, billCard,
     // 수강생 화면 콘텐츠 편집 (커리큘럼 · 과제 · 캘린더 · 공지 · FAQ · 가이드 · 체크리스트 · 상담 채널 …)

@@ -22,6 +22,14 @@ const Sec = ({ no, t, sub, children }) => <section className="a-card vda-sec" id
 const Radios = ({ name, opts, cur, cls }) => <div className={"vda-radios" + (cls ? " " + cls : "")}>{opts.map((x) => <label key={x[0]} className="vda-radio"><input type="radio" name={name} value={x[0]} defaultChecked={cur === x[0]} /><span><b>{x[1]}</b><small>{x[2]}</small></span></label>)}</div>;
 const Row = ({ cls, children }) => <div className={"a-form-row" + (cls ? " " + cls : "")}>{children}</div>;
 const Spec = ({ title, body, extra }) => <div className="vda-spec"><Icon n="image" c="sm" /><div><b>{title}</b><small>{body}</small>{extra || null}</div></div>;
+/** 예전 vdTmSel(d) — 썸네일 그림 (2026-12-09 · p.thArt · 비우면 강의 내용에 맞게 자동 · none 은 예전처럼 색만)
+ *  첫 칸 글자(자동 · 지금: …)는 적는 동안 예전 admin.js 가 바꿔요 — 글자 하나짜리 option 이라 React 가 다시 그려도 같은 값 */
+function ThArt({ d }) {
+  const A = ADM(), T = A.VX().TM_ART || {};
+  return <div className="a-field"><label htmlFor="vda-thArt">썸네일 그림 <small>(강의 내용에 맞는 3D 그림)</small></label>
+    <select className="a-input" id="vda-thArt" name="thArt" defaultValue={d.thArt || ""}><option value="">{A.vdTmAuto(d)}</option>{Object.keys(T).map((k) => <option key={k} value={k}>{T[k].label}</option>)}<option value="none">그림 없이 색만 (예전 모양)</option></select>
+    <small className="a-muted">{A.TM_HELP}</small></div>;
+}
 const NUM = { type: "number", inputMode: "numeric" };
 const num = (o) => Object.assign({}, NUM, o);
 const TYPES = [["vod", "VOD 강의", "녹화 영상 · 수강 기간"], ["ebook", "전자책", "PDF 내려받기 · 평생 소장"], ["book", "종이책", "택배 배송 · 수량 · 배송지 · 송장 (전자책 메뉴에 보여요)"], ["flive", "LIVE 무료강의", "0원 · 유튜브 LIVE + 카톡 오픈채팅 · 끝나면 유료 강의로 이어 팔기"], ["onoff", "온/오프라인 강의", "유료 · 현장 강의 또는 Zoom 온라인 · 정원"]];
@@ -148,15 +156,16 @@ export function VdEditor({ r, n }) {
           <div className="vda-tf vda-tf-offline"><Fd n="place" label="장소" val={d.place} at={{ maxLength: 120, placeholder: "서울 강남구 테헤란로 … (자세한 주소는 신청 후 안내)" }} /></div></div>
         <Row><Fd n="share" label="강사 정산 비율 (%)" val={d.share == null ? "" : d.share} at={num({ min: 0, max: 100, placeholder: "비우면 강사별 비율 (" + (d.iid ? X.rateOf(d.iid).vod : V.settings.share) + "%)" })} help="이 강의만 따로 정할 때 · 비우면 강사별 확정 비율" /><Fd n="base" label="기존 수강생 수 (표시용)" val={d.base || ""} at={num({ min: 0, placeholder: "0" })} help="다른 곳에서 판매한 인원을 더해 보여 줄 때" /></Row>
       </Sec>
-      <Sec no={3} t="썸네일" sub="사진을 올리면 그 사진으로, 없으면 어두운 바탕 + 강조 띠 + 큰 제목(마지막 줄 포인트 색) + 강사 사진으로 자동으로 만들어요. 스토어 카드 · 상세 맨 위 · 내 강의실에 모두 16:9로 보여요.">
+      <Sec no={3} t="썸네일" sub="사진을 올리면 그 사진으로, 없으면 강의 내용에 맞는 3D 그림 + 날짜 알약 + 큰 제목(마지막 줄 강조색) + 신청 알약 + 강사 사진으로 자동으로 만들어요 (사이클 해커스처럼). 스토어 카드 · 상세 맨 위 · 내 강의실에 모두 16:9로 보여요.">
         <div className="vda-thumb-row"><Isl html={'<div class="vda-thumb-prev" id="vda-thumb-prev">' + A.vdThumb(d, "lg") + "</div>"} /><div className="vda-thumb-f">
           <div className="a-field"><label htmlFor="vda-thumb-file">썸네일 사진 올리기</label><input className="a-input" id="vda-thumb-file" type="file" accept="image/jpeg,image/png,image/webp" data-vda-img="thumb" />{d.thumb ? <Btn action="vda-img-del" cls="a-btn-ghost a-btn-sm" data-k="thumb"><Icon n="trash" c="sm" />사진 지우고 자동 썸네일 쓰기</Btn> : null}</div>
           <Spec title={"권장 " + S.thumb.w + " × " + S.thumb.h + "px (16:9)"} body={"JPG · PNG · WebP · 20MB 이하 · 다른 크기로 올려도 가운데를 기준으로 16:9로 잘라 " + S.thumb.w + " × " + S.thumb.h + "px로 자동으로 맞추고 압축해요. 글자 · 얼굴은 가장자리에서 10% 안쪽에 두세요. 최소 " + S.thumb.min.join(" × ") + "px"}
             extra={d.thumb && tm ? <em className={"vda-spec-r" + (tm.small ? " warn" : "")}><Icon n={tm.small ? "alert" : "check"} c="xs" />{" 원본 " + tm.src + " → " + tm.w + " × " + tm.h + "px · " + (tm.size >= 1024 ? (tm.size / 1024).toFixed(1) + "MB" : tm.size + "KB") + (tm.small ? " · 원본이 작아 흐려 보일 수 있어요" : "")}</em> : null} />
+          <ThArt d={d} />
           <Row><Fd n="c1" label="바탕색" val={(d.color || [])[0] || "#1c1c1e"} at={{ type: "color" }} /><Fd n="c2" label="포인트 색" val={(d.color || [])[1] || "#ff3b3b"} at={{ type: "color" }} /></Row>
           <div className="vda-accs" role="group" aria-label="포인트 색 고르기">{X.ACC.map((c) => <button key={c} type="button" className="vda-acc" style={{ "--c": c }} data-action="vda-acc" data-c={c} aria-label={"포인트 색 " + c}></button>)}</div>
           <Row><Fd n="hook" label="강조 띠 문구" val={d.hook} at={{ maxLength: 20, placeholder: "예) 재고 0원 · 사업자 없이 시작" }} /><Fd n="tagline" label="강사 한 줄 소개" val={d.tagline} at={{ maxLength: 24, placeholder: "예) 뉴질랜드 건기식 브랜드 대표" }} /></Row>
-          <Ta n="thumbText" label={<>썸네일 큰 제목 <small>(두 줄 · 둘째 줄은 포인트 색)</small></>} val={d.thumbText} rows={2} ph={"예) 건기식 브랜드\n0원 런칭"} />
+          <Ta n="thumbText" label={<>썸네일 큰 제목 <small>(두 줄 · 둘째 줄은 강조색 · ‘색만’이면 포인트 색)</small></>} val={d.thumbText} rows={2} ph={"예) 건기식 브랜드\n0원 런칭"} />
           <Fd n="teaser" label={<>상세 맨 위 영상 <small>(유튜브 · 비메오 · mp4 주소 · 비우면 이 썸네일)</small></>} val={d.teaser || ""} at={{ maxLength: 300, inputMode: "url", placeholder: "https://www.youtube.com/watch?v=…" }} help="넣으면 상세 맨 위에 이 영상이 소리 끈 채로 저절로 반복 재생돼요 (탈잉처럼 · PC는 왼쪽 위 · 휴대폰은 맨 위). 주소에 시작 시각(&t=1558s)이 있으면 그때부터 재생해요." />
           <label className="a-check"><input type="checkbox" name="teaserOff" defaultChecked={!!d.teaserOff} /><span>상세 맨 위 영상 잠깐 끄기 <small className="a-muted">주소는 두고 썸네일만 보여요</small></span></label>
         </div></div>

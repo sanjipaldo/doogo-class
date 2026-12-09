@@ -3663,6 +3663,56 @@ body[data-ath="nz"] .a-vpbar-t small { color: #9cc3ee; }
 .vs-rule-ex { display: flex; gap: 8px; align-items: flex-start; margin: 0; padding: 10px 12px; border-radius: 12px; background: var(--m-success-soft); color: #0f3d33; font-size: 13px; line-height: 1.55; }
 .vs-rule-ex .icon { flex: none; margin-top: 3px; }
 
+/* ---------- DOOGO CLASS › 강사 소개 (마스터 · 2026-12-09) — 위 얼굴 목록에서 고르고 아래에서 강사별 편집 ---------- */
+.tpe-faces { display: grid; grid-template-columns: repeat(auto-fill, minmax(132px, 1fr)); gap: 10px; }
+.tpe-face { display: grid; justify-items: center; align-content: start; gap: 4px; padding: 14px 10px 12px; border: 1.5px solid var(--m-hairline-soft); border-radius: 16px; background: #fff; cursor: pointer; text-align: center; font: inherit; color: inherit; transition: border-color .15s, box-shadow .15s, transform .15s; }
+.tpe-face:hover { border-color: var(--m-hairline); transform: translateY(-1px); }
+.tpe-face.on { border-color: var(--m-primary); box-shadow: 0 0 0 3px rgba(252, 28, 73, .12); }
+.tpe-face:focus-visible { outline: 2px solid var(--m-primary); outline-offset: 2px; }
+.tpe-face.is-wait .tpe-face-ph { filter: grayscale(.6); opacity: .75; }
+.tpe-face-ph { width: 76px; height: 76px; border-radius: 50%; overflow: hidden; display: grid; place-items: center; background: #f1f1f3; }
+.tpe-face-ph img { width: 100%; height: 100%; object-fit: cover; object-position: 50% 12%; }
+.tpe-face-ph em { font-style: normal; font-size: 26px; font-weight: 800; color: #9ca3af; }
+.tpe-face b { font-size: 14.5px; font-weight: 800; color: var(--m-ink-deep); overflow-wrap: anywhere; }
+.tpe-face small { font-size: 11.5px; color: var(--m-slate); }
+.tpe-face-n { margin-top: 2px; padding: 2px 8px; border-radius: 999px; background: var(--m-surface); font-size: 11px; font-weight: 700; color: var(--m-stone); }
+.tpe-face-n.is-set { background: var(--m-success-soft); color: #0f3d33; }
+.tpe-ed-top { display: grid; grid-template-columns: 200px minmax(0, 1fr); gap: 20px; align-items: start; padding-bottom: 18px; border-bottom: 1px solid var(--m-hairline-soft); }
+.tpe-ph { display: grid; justify-items: center; gap: 8px; }
+/* 스토어 강사 페이지 사진 카드와 같은 모양 (흰 카드 · 5:4 · 아래에 붙여 보여요) */
+.tpe-ph-img { position: relative; width: 200px; aspect-ratio: 5 / 4; border-radius: 18px; overflow: hidden; display: grid; place-items: center; background: #fff; border: 1px solid var(--m-hairline-soft); }
+.tpe-ph-img img { position: absolute; left: 50%; bottom: 0; height: 94%; width: auto; max-width: 100%; transform: translateX(-50%); object-fit: contain; object-position: bottom; }
+.tpe-ph-img em { font-style: normal; font-size: 40px; font-weight: 800; color: #9ca3af; }
+.tpe-ph-up { cursor: pointer; }
+.tpe-ph small { font-size: 12px; }
+.tpe-ed-who { display: grid; gap: 8px; align-content: start; min-width: 0; }
+.tpe-ed-who h2 { margin: 0; font-size: 22px; font-weight: 800; color: var(--m-ink-deep); overflow-wrap: anywhere; }
+.tpe-ed-st { display: flex; flex-wrap: wrap; gap: 4px; }
+.tpe-ed-who p { margin: 0; font-size: 13px; line-height: 1.55; }
+.tpe-ed-go { display: flex; flex-wrap: wrap; gap: 8px; }
+.tpe-h { margin: 22px 0 10px; font-size: 16px; font-weight: 800; color: var(--m-ink-deep); }
+.tpe-h small { margin-left: 6px; font-size: 12px; font-weight: 700; color: var(--m-stone); }
+.tpe-rows { display: grid; gap: 10px; margin-bottom: 10px; }
+.tpe-row { padding: 12px 14px; border: 1px solid var(--m-hairline-soft); border-radius: 14px; background: var(--m-surface); }
+.tpe-row-h { display: flex; align-items: center; gap: 8px; margin-bottom: 8px; }
+.tpe-row-h b { font-size: 13.5px; font-weight: 800; }
+.tpe-row-act { margin-left: auto; display: flex; gap: 2px; }
+.tpe-row-b { display: grid; grid-template-columns: 128px minmax(0, 1fr); gap: 12px; align-items: start; }
+.tpe-th { width: 128px; aspect-ratio: 16 / 9; border-radius: 10px; overflow: hidden; display: grid; place-items: center; background: #e5e7eb; color: #9ca3af; }
+.tpe-th img { width: 100%; height: 100%; object-fit: cover; }
+.tpe-row-f { display: grid; min-width: 0; }
+.tpe-none { margin: 0; padding: 12px 14px; border: 1px dashed var(--m-hairline); border-radius: 12px; font-size: 13px; line-height: 1.55; }
+.tpe-ed-foot { position: sticky; bottom: 0; z-index: 2; display: flex; align-items: center; gap: 8px; margin-top: 16px; padding: 12px 0; border-top: 1px solid var(--m-hairline-soft); background: #fff; }
+@media (max-width: 720px) {
+  .tpe-faces { grid-template-columns: repeat(auto-fill, minmax(100px, 1fr)); gap: 8px; }
+  .tpe-face { padding: 12px 6px 10px; }
+  .tpe-face-ph { width: 60px; height: 60px; }
+  .tpe-ed-top { grid-template-columns: minmax(0, 1fr); }
+  .tpe-ph-img { width: min(100%, 260px); }
+  .tpe-row-b { grid-template-columns: minmax(0, 1fr); }
+  .tpe-th { width: 100%; max-width: 260px; }
+}
+
 /* ---------- DOOGO CLASS › 강사 관리 (마스터 · 2026-11-06) — 강사 한 명 = 카드 한 장 ---------- */
 .vi-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 460px), 1fr)); gap: 14px; }
 .vi-card { display: grid; gap: 14px; align-content: start; }

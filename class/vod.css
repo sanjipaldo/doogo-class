@@ -2836,47 +2836,97 @@ body[data-mode="vod"]:has(.vd-player) { background: #0c0c0c; }
 .vd-tpg-g { gap: 36px 24px; }
 @media (max-width: 639px) { .vd-tpg { padding: 28px 0 8px; } .vd-tpg-h > p:last-child { font-size: 14px; } }
 
-/* 강사 페이지 (#/vod/teachers/<강사>) */
-.vd-tp-hero { position: relative; overflow: hidden; background: #17181c; color: #fff; }
-.vd-tp-hero::before { content: ""; position: absolute; right: -12%; top: -40%; width: 64%; aspect-ratio: 1; border-radius: 50%; background: radial-gradient(circle, color-mix(in srgb, var(--c) 32%, transparent), transparent 66%); pointer-events: none; }
-.vd-tp-in { position: relative; display: grid; grid-template-columns: minmax(0, 420px) minmax(0, 1fr); gap: 20px 56px; align-items: end; padding-top: 26px; }
-.vd-tp-bc { grid-column: 1 / -1; display: flex; align-items: center; gap: 6px; font-size: 14px; color: rgba(255, 255, 255, .6); }
+/* 강사 페이지 (#/vod/teachers/<강사>) — 2026-12-09 사이클 해커스 강사 페이지처럼 (vod.js pageTeacher = React TeachersPage.jsx)
+ *  검은 바탕 · ‘강사 프로필’ · 흰 사진 카드 · 어두운 강사 카드(제목은 강사 색 --c) · 아래 칸: 클래스 카드 · 출연 영상 · 수강생 인터뷰
+ *  카드 글씨 색은 변수(--on1 …)를 검은 바탕용으로 바꿔서 원래 카드(card · Card.jsx)를 그대로 써요 */
+.vd-tp-bc { display: flex; align-items: center; gap: 6px; font-size: 14px; color: rgba(255, 255, 255, .6); }
 .vd-tp-bc a:hover { color: #fff; }
 .vd-tp-bc span { font-weight: 700; color: #fff; }
-.vd-tp-ph { position: relative; aspect-ratio: 4 / 4.4; }
-.vd-tp-bg { position: absolute; left: 8%; right: 8%; bottom: -14%; aspect-ratio: 1; border-radius: 50%; background: var(--c); }
-.vd-tp-ph img { position: absolute; left: 50%; bottom: 0; height: 96%; width: auto; max-width: 100%; transform: translateX(-50%); object-fit: contain; object-position: bottom; }
-.vd-tp-ph em { position: absolute; inset: 0; display: grid; place-items: center; font-style: normal; font-size: 120px; font-weight: 900; color: rgba(255, 255, 255, .22); }
-.vd-tp-info { position: relative; z-index: 1; display: grid; align-content: end; gap: 14px; padding-bottom: 48px; }
-.vd-tp-k { font-size: 13px; font-weight: 800; letter-spacing: .12em; color: var(--c); }
-.vd .vd-tp-info h1 { font-size: 52px; line-height: 1.1; font-weight: 800; letter-spacing: -0.05em; color: #fff; }
-.vd-tp-tag { font-size: 19px; font-weight: 700; color: rgba(255, 255, 255, .9); }
-.vd-tp-cats { display: flex; flex-wrap: wrap; gap: 6px; }
-.vd-tp-cats li { padding: 5px 12px; border-radius: 999px; box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .25); font-size: 13px; font-weight: 600; color: rgba(255, 255, 255, .85); }
-.vd-tp-st { display: flex; flex-wrap: wrap; margin: 6px 0 0; }
-.vd-tp-st > div { display: grid; gap: 2px; padding: 0 26px; border-left: 1px solid rgba(255, 255, 255, .18); }
-.vd-tp-st > div:first-child { padding-left: 0; border-left: 0; }
-.vd-tp-st dt { font-size: 13px; color: rgba(255, 255, 255, .6); }
-.vd-tp-st dd { margin: 0; font-size: 26px; font-weight: 800; letter-spacing: -0.03em; }
-.vd-tp-st dd i { font-style: normal; font-variant-numeric: tabular-nums; }
-.vd-tp-st dd small { font-size: 14px; font-weight: 600; color: rgba(255, 255, 255, .6); }
-.vd-tp-bio { max-width: 640px; font-size: 15.5px; line-height: 1.75; color: rgba(255, 255, 255, .78); }
-.vd-tp-car { display: grid; gap: 4px; font-size: 14px; color: rgba(255, 255, 255, .78); }
-.vd-tp-car li::before { content: "· "; font-weight: 900; color: var(--c); }
-.vd-tp-sns { display: flex; flex-wrap: wrap; gap: 8px; }
-.vd-tp-sns a { display: inline-flex; align-items: center; gap: 6px; height: 36px; padding: 0 14px; border-radius: 999px; background: rgba(255, 255, 255, .1); font-size: 13px; font-weight: 700; color: #fff; }
-.vd-tp-sns a:hover { background: rgba(255, 255, 255, .2); }
-.vd-tp-body { padding-bottom: 16px; }
-.vd-tp-more .vd-gsec-h .vd-more { margin-left: auto; }
-.vd.mo .vd-tp-hero [data-eg].is-split.is-in .eg-c { color: #fff; }
+.vd-tp { --on1: #fff; --on2: rgba(255, 255, 255, .74); --on3: rgba(255, 255, 255, .56); --on4: rgba(255, 255, 255, .4); --ln10: rgba(255, 255, 255, .14); --s1: #26272b;
+  background: #0d0e10; color: #fff; padding: 26px 0 64px; }
+.vd-tp-in { display: grid; gap: 12px; }
+.vd-tp-hd { margin: 6px 0 8px; font-size: 32px; font-weight: 800; letter-spacing: -0.04em; color: #fff; }
+.vd-tp-top { display: grid; grid-template-columns: minmax(0, 420px) minmax(0, 1fr); gap: 20px; align-items: start; }
+.vd-tp-ph { position: relative; aspect-ratio: 5 / 4; border-radius: 28px; background: #fff; overflow: hidden; }
+.vd-tp-ph img { position: absolute; left: 50%; bottom: 0; height: 94%; width: auto; max-width: 100%; transform: translateX(-50%); object-fit: contain; object-position: bottom; }
+.vd-tp-ph em { position: absolute; inset: 0; display: grid; place-items: center; font-style: normal; font-size: 110px; font-weight: 900; color: #dcdee3; }
+.vd-tp-card { min-width: 0; padding: 30px 32px 28px; border-radius: 28px; background: #1b1c1f; }
+.vd-tp-info { display: grid; gap: 12px; justify-items: start; min-width: 0; }
+.vd .vd-tp-info h1 { font-size: 38px; line-height: 1.15; font-weight: 800; letter-spacing: -0.04em; color: #fff; }
+.vd.mo .vd-tp [data-eg].is-split.is-in .eg-c { color: #fff; }
+.vd-tp-tags { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.vd-tp-tags > span { padding: 5px 12px; border-radius: 999px; background: #3a3b41; color: #ececee; font-size: 13.5px; font-weight: 700; letter-spacing: -0.02em; }
+.vd-tp-ib { display: inline-grid; place-items: center; width: 34px; height: 34px; padding: 0; border: 0; border-radius: 50%; background: transparent; color: #fff; cursor: pointer; transition: background-color .2s ease; }
+.vd-tp-ib:hover { background: rgba(255, 255, 255, .12); }
+.vd-tp-ib .icon { width: 20px !important; height: 20px !important; }
+.vd-tp-h { margin-top: 16px; font-size: 17px; font-weight: 800; letter-spacing: -0.03em; color: var(--c); }
+.vd-tp-tag { font-size: 16.5px; font-weight: 600; line-height: 1.6; color: #fff; }
+.vd-tp-bio { max-width: 760px; font-size: 15px; line-height: 1.8; color: rgba(255, 255, 255, .72); white-space: pre-line; }
+.vd-tp-car { display: grid; gap: 8px; font-size: 15.5px; line-height: 1.55; color: #fff; }
+.vd-tp-car li { position: relative; padding-left: 16px; }
+.vd-tp-car li::before { content: ""; position: absolute; left: 3px; top: .68em; width: 5px; height: 5px; border-radius: 50%; background: currentColor; }
+.vd-tp-st { display: flex; flex-wrap: wrap; gap: 10px 44px; width: 100%; margin-top: 18px; padding-top: 22px; border-top: 1px solid rgba(255, 255, 255, .12); }
+.vd-tp-st button { display: grid; justify-items: start; gap: 2px; padding: 0; border: 0; background: none; color: inherit; text-align: left; cursor: pointer; }
+.vd-tp-st b { font-size: 30px; font-weight: 800; letter-spacing: -0.03em; line-height: 1.2; font-variant-numeric: tabular-nums; color: #fff; }
+.vd-tp-st small { font-size: 13px; color: rgba(255, 255, 255, .55); transition: color .2s ease; }
+.vd-tp-st button:hover small { color: #fff; }
+.vd-tp-body { display: grid; gap: 64px; padding-top: 64px; }
+.vd-tp-sec { min-width: 0; scroll-margin-top: 140px; }
+.vd-tp-sh { display: flex; align-items: baseline; gap: 10px; margin-bottom: 22px; }
+.vd-tp-sh h2 { font-size: 30px; font-weight: 800; letter-spacing: -0.04em; color: #fff; }
+.vd-tp-sh span { font-size: 16px; font-weight: 700; color: rgba(255, 255, 255, .42); }
+/* 클래스 카드: 검은 바탕용 칩 · 혜택 색 (나머지는 위 변수로) */
+.vd-tp .vd-ctag { border-color: rgba(255, 255, 255, .2); background: transparent; color: rgba(255, 255, 255, .74); }
+.vd-tp .vd-ctag-k { border-color: rgba(255, 255, 255, .75); color: #fff; }
+.vd-tp .vd-ctag-k.vd-ctag-free { border-color: #ff6b86; color: #ff8aa0; }
+.vd-tp .vd-ctag-k.vd-ctag-soon { border-color: #ff9d4d; color: #ffb071; }
+.vd-tp .vd-ctag-k.vd-ctag-live { border-color: #ff6bc0; color: #ff8fcf; }
+.vd-tp .vd-ctag-b { background: rgba(255, 90, 120, .16); color: #ff8aa0; }
+.vd-tp .vd-ctag-b-upd { background: rgba(80, 140, 255, .18); color: #8db5ff; }
+.vd-tp .vd-ctag-b-hot { background: rgba(255, 150, 60, .16); color: #ffb071; }
+.vd-tp .vd-ctag-b-nice { background: rgba(40, 200, 120, .16); color: #6be3a5; }
+.vd-tp .vd-perk-cp { background: rgba(255, 90, 120, .16); color: #ff8aa0; }
+.vd-tp .vd-perk-dg { background: rgba(140, 120, 255, .2); color: #bcaeff; }
+.vd-tp .vd-cprice-soon strong { color: #ffb071; }
+.vd-tp .vd-thumb::after { box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .06); }
+/* 강사 출연 영상 · 수강생 인터뷰 (유튜브 · 비메오는 누르면 그 자리에서 재생) */
+.vd-tpv-g, .vd-tpi-g { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 30px 20px; align-items: start; }
+.vd-tpi-g { gap: 20px; }
+.vd-tpv { display: grid; gap: 12px; align-content: start; min-width: 0; }
+.vd-tpv-th { position: relative; display: block; width: 100%; aspect-ratio: 16 / 9; padding: 0; border: 0; border-radius: 18px; overflow: hidden; background: #222327; color: #fff; cursor: pointer; }
+.vd-tpv-th img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; transition: transform .4s ease; }
+.vd-tpv-th:hover img { transform: scale(1.04); }
+.vd-tpv-th iframe { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; }
+.vd-tpv-th.is-on { cursor: auto; background: #000; }
+.vd-tpv-play { position: absolute; left: 50%; top: 50%; display: grid; place-items: center; width: 60px; height: 60px; margin: -30px 0 0 -30px; border-radius: 50%; background: rgba(0, 0, 0, .46); color: #fff; backdrop-filter: blur(4px); -webkit-backdrop-filter: blur(4px); transition: transform .2s ease, background-color .2s ease; }
+.vd-tpv-th:hover .vd-tpv-play { transform: scale(1.08); background: rgba(0, 0, 0, .62); }
+.vd-tpv-play .icon { width: 24px !important; height: 24px !important; }
+.vd-tpv-t { font-size: 15.5px; font-weight: 600; line-height: 1.5; letter-spacing: -0.02em; color: rgba(255, 255, 255, .9); }
+.vd-tpi { display: grid; gap: 12px; padding-bottom: 14px; border-radius: 24px; background: #1b1c1f; overflow: hidden; }
+.vd-tpi > .vd-tpv-th { border-radius: 0; }
+.vd-tpi.no-v { padding-top: 14px; }
+.vd-tpi-b, .vd-tpi-h { margin: 0 14px; padding: 18px; border-radius: 16px; background: #26272b; }
+.vd-tpi-who { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; font-size: 15.5px; color: #fff; }
+.vd-tpi-who b { font-weight: 800; }
+.vd-tpi-who span { padding: 3px 10px; border-radius: 999px; background: #3a3b41; color: #ececee; font-size: 12.5px; font-weight: 700; }
+.vd-tpi-q { margin-top: 10px; font-size: 14.5px; line-height: 1.6; color: rgba(255, 255, 255, .78); }
+.vd-tpi-h { padding: 22px 18px 26px; font-size: 21px; font-weight: 800; line-height: 1.4; letter-spacing: -0.03em; color: #fff; }
+.vd-tp-more { display: block; margin: 28px auto 0; padding: 10px 28px; border: 0; background: none; color: #fff; font-size: 16px; font-weight: 600; cursor: pointer; }
+.vd-tp-more:hover { color: var(--c); }
+.vd-tp-note { margin-top: 16px; font-size: 12.5px; color: rgba(255, 255, 255, .45); }
+@media (min-width: 861px) and (max-width: 1100px) { .vd-tpv-g, .vd-tpi-g { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 @media (max-width: 860px) {
-  .vd-tp-in { grid-template-columns: minmax(0, 1fr); gap: 14px; padding-top: 16px; }
-  .vd-tp-ph { width: min(300px, 72%); justify-self: center; overflow: hidden; }
-  .vd-tp-info { padding-bottom: 36px; }
-  .vd .vd-tp-info h1 { font-size: 38px; }
-  .vd-tp-tag { font-size: 17px; }
-  .vd-tp-st dd { font-size: 21px; }
-  .vd-tp-st > div { padding: 0 16px; }
+  .vd-tp { padding: 16px 0 44px; }
+  .vd-tp .vd-tp-bc { display: none; }
+  .vd-tp-hd { margin: 0 0 4px; font-size: 28px; }
+  .vd-tp-top { grid-template-columns: minmax(0, 1fr); gap: 16px; }
+  .vd-tp-ph, .vd-tp-card { border-radius: 24px; }
+  .vd-tp-card { padding: 26px 22px 24px; }
+  .vd .vd-tp-info h1 { font-size: 30px; }
+  .vd-tp-st b { font-size: 26px; }
+  .vd-tp-body { gap: 48px; padding-top: 48px; }
+  .vd-tp-sh h2 { font-size: 25px; }
+  .vd-tpv-g, .vd-tpi-g { grid-template-columns: minmax(0, 1fr); gap: 24px; }
 }
 
 /* 전체 클래스 › 분야: 위치 표시 · 꺼진 판매 영역 안내 */
@@ -4901,14 +4951,9 @@ html.vd-pop-open, html.vd-pop-open body { overflow: hidden; }
 .dc-xmas .vd-slide:has(.vd-burst)::after { background-image: url("/assets/vod/xmas/xm-snowman.webp"); height: 42%; }
 .dc-xmas .vd-slide.img::after { background-image: url("/assets/vod/xmas/xm-santa.webp"); height: 42%; }
 
-/* ② 카드: BEST(첫 배지)에 산타 모자 */
-.dc-xmas .vd-ovs > :first-child { position: relative; }
-.dc-xmas .vd-ovs > :first-child::before { content: ""; position: absolute; left: -9px; top: -7px; width: 22px; height: 19px; background: url("/assets/vod/xmas/xm-hat.webp") center / contain no-repeat; transform: rotate(-22deg); pointer-events: none; filter: drop-shadow(0 1px 2px rgba(0, 0, 0, .25)); }
-
-/* ④ 클래스 상세: 배너 오른쪽 아래 트리 · 배너 글 첫 배지 산타 모자 · PC 결제 상자 위쪽 지팡이 사탕 줄무늬 (결제 칸은 스크롤 칸이라 밖으로 삐져나온 그림은 잘려요) */
-.dc-xmas .vd-pdt-banner::after { content: ""; position: absolute; right: 1.2%; bottom: 0; z-index: 4; width: 17%; height: 42%; background: url("/assets/vod/xmas/xm-tree.webp") right bottom / contain no-repeat; pointer-events: none; filter: drop-shadow(0 8px 12px rgba(0, 0, 0, .3)); }
-.dc-xmas .vd-bn-lb { position: relative; }
-.dc-xmas .vd-bn-lb::before { content: ""; position: absolute; left: -.85em; top: -1.15em; width: 1.75em; height: 1.55em; background: url("/assets/vod/xmas/xm-hat.webp") center / contain no-repeat; transform: rotate(-20deg); pointer-events: none; filter: drop-shadow(0 2px 3px rgba(0, 0, 0, .25)); }
+/* ② 카드 썸네일 · ④ 클래스 상세 배너: 크리스마스 그림 없음 (2026-12-09 · 대표님 요청 — 썸네일에는 트리 · 산타 모자를 다 빼요)
+ *  예전: 카드 BEST 배지 산타 모자(.vd-ovs) · 상세 배너 오른쪽 아래 트리(.vd-pdt-banner::after) · 배너 글 첫 배지 산타 모자(.vd-bn-lb) — 썸네일은 강의 내용 그림만 */
+/* ④ PC 결제 상자 위쪽 지팡이 사탕 줄무늬는 그대로 (썸네일이 아니라서 · 결제 칸은 스크롤 칸이라 밖으로 삐져나온 그림은 잘려요) */
 @media (min-width: 1024px) { .dc-xmas .vd-pd8 .vd-pc8 { position: relative; } .dc-xmas .vd-pc8::before { content: ""; position: absolute; left: -1px; right: -1px; top: -1px; height: 8px; border-radius: 16px 16px 0 0; background: repeating-linear-gradient(-45deg, #e5243b 0 9px, #fff 9px 18px); box-shadow: inset 0 -1px 0 rgba(229, 36, 59, .18); pointer-events: none; } }
 
 /* ⑤ 메뉴 화면 머리말: 오른쪽에 3D 그림이 탭 줄 위에 서 있게 */
@@ -5105,3 +5150,68 @@ body:has(.vd-fbar.on) .xm-snowbtn { bottom: 100px; }
 @media print { .xm-calm { display: none !important; } }
 .dc-calm #root *, .dc-calm #root *::before, .dc-calm #root *::after { animation-iteration-count: 1 !important; }
 .dc-calm .vd-chipmq, .dc-calm .vd-gf-mq-t, .dc-calm .ab-mq-track { animation: none !important; }
+
+/* ---------- 썸네일 테마 그림 (2026-12-09 · 대표님 요청 · 사이클 해커스 썸네일처럼 강의 내용에 맞는 그림 — vod.js TM_ART · tmArt · bannerArt) ----------
+ *  짙은 테마 바탕(--bg) + 오른쪽 아래 대각선 밝은 띠(--sw) + 강사 사진 둘레 3D 그림(뒤 · 오른쪽 위 · 앞 · 흐린 그림) + 날짜 테두리 알약
+ *  + 강조 띠 글자 · 큰 제목 둘째 줄(--hl) + 작은 안내 문구 + 파스텔 신청 알약(--cta) + 사진 오른쪽 아래 강사 이름 — 크리스마스 그림 없음 · 예전 화면 = React (같은 HTML · CSS) */
+.vd-art-tm, .vd-bn-tm { background: radial-gradient(70% 95% at 18% 10%, color-mix(in srgb, var(--sw) 26%, var(--bg)) 0%, transparent 72%), var(--bg); color: #fff; font-family: var(--vd-font, "Pretendard Variable", Pretendard, sans-serif); letter-spacing: -0.03em; }
+.vd-tm-sw { position: absolute; z-index: 0; left: 34%; top: 100%; width: 120%; height: 150%; background: linear-gradient(200deg, var(--sw) 0%, color-mix(in srgb, var(--sw) 62%, var(--bg)) 72%); transform: rotate(-40deg); transform-origin: 0 0; pointer-events: none; }
+.vd-tm-sw::before { content: ""; position: absolute; left: 0; right: 0; top: -8%; height: 3.5%; background: color-mix(in srgb, var(--sw) 46%, var(--bg)); }
+.vd-tm-p { position: absolute; display: block; width: auto; max-width: none; pointer-events: none; -webkit-user-select: none; user-select: none; filter: drop-shadow(0 1.4cqw 1.8cqw rgba(0, 0, 0, .38)); transition: transform .6s cubic-bezier(.2, .8, .2, 1); }
+.vd-tm-back { z-index: 1; right: 27%; top: 9%; height: 46%; transform: rotate(-8deg); }
+.vd-tm-a { z-index: 1; right: 1%; top: 6%; height: 26%; transform: rotate(10deg); }
+.vd-tm-front { z-index: 3; right: 33%; bottom: 4%; height: 25%; transform: rotate(-10deg); }
+.vd-tm-blur { z-index: 0; left: -5%; top: 40%; height: 27%; opacity: .42; filter: blur(.6cqw); transform: rotate(20deg); }
+.vd-card:hover .vd-tm-back { transform: rotate(-5deg) translateY(-4%); }
+.vd-card:hover .vd-tm-front { transform: rotate(-6deg) translateY(-6%); }
+.vd-tm-ph { position: absolute; right: 2%; bottom: 0; z-index: 2; height: 95%; width: auto; max-width: 46%; object-fit: contain; object-position: right bottom; filter: drop-shadow(0 1.6cqw 2.4cqw rgba(0, 0, 0, .35)); }
+.vd-art-tm .vd-art-ini { z-index: 2; }
+.vd-tm-tx { position: absolute; z-index: 4; left: 5.5%; top: 8%; bottom: 7%; width: 54%; display: flex; flex-direction: column; align-items: flex-start; gap: 2.1cqw; min-width: 0; }
+.vd-tm-dt { display: inline-flex; align-items: center; gap: 1cqw; max-width: 100%; padding: .6cqw 2.2cqw; border: .3cqw solid rgba(255, 255, 255, .82); border-radius: 999px; font-size: 2.9cqw; font-weight: 600; line-height: 1.35; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.vd-tm-on { flex: none; width: 1.5cqw; aspect-ratio: 1; border-radius: 50%; background: #ff3b3b; box-shadow: 0 0 0 .5cqw rgba(255, 59, 59, .28); animation: vd-tm-blink 1.4s ease-in-out infinite; }
+@keyframes vd-tm-blink { 50% { opacity: .35; } }
+.vd-tm-hk { max-width: 100%; color: var(--hl); font-size: 3cqw; font-weight: 800; line-height: 1.3; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.vd-tm-t { font-size: 7.6cqw; line-height: 1.16; font-weight: 900; letter-spacing: -0.055em; word-break: keep-all; text-shadow: 0 2px 14px rgba(0, 0, 0, .35); }
+.vd-tm-t.md { font-size: 6.5cqw; }
+.vd-tm-t.sm { font-size: 5.5cqw; }
+.vd-tm-t em { font-style: normal; color: var(--hl); }
+.vd-tm-ds { font-size: 2.1cqw; font-weight: 500; line-height: 1.3; color: rgba(255, 255, 255, .64); white-space: nowrap; }
+.vd-tm-ds::before { content: "• "; }
+.vd-tm-go { margin-top: auto; display: inline-flex; align-items: center; gap: .5cqw; max-width: 100%; padding: 1cqw 1.6cqw 1cqw 2.6cqw; border-radius: 999px; background: var(--cta); color: #16181d; font-size: 3cqw; font-weight: 800; line-height: 1.3; white-space: nowrap; box-shadow: 0 1cqw 2.4cqw -1cqw rgba(0, 0, 0, .45); }
+.vd-tm-go .icon { width: 3.2cqw !important; height: 3.2cqw !important; stroke-width: 2.6 !important; }
+.vd-tm-nm { position: absolute; z-index: 4; right: 3.5%; bottom: 5%; max-width: 40%; font-size: 2.4cqw; font-weight: 700; color: rgba(255, 255, 255, .92); text-shadow: 0 1px 6px rgba(0, 0, 0, .6); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+/* 카드 왼쪽 위 순위 · 마감 배지가 있으면 글을 아래로 */
+.has-ov .vd-tm-tx { top: 20%; gap: 1.5cqw; }
+.has-ov .vd-tm-t { font-size: 7cqw; }
+.has-ov .vd-tm-t.md { font-size: 6.1cqw; }
+.has-ov .vd-tm-t.sm { font-size: 5.2cqw; }
+/* 작은 썸네일(마이페이지 · 결제 · 목록)은 큰 제목 · 사진 · 그림만 */
+@container (max-width: 240px) {
+  .vd-tm-dt, .vd-tm-hk, .vd-tm-ds, .vd-tm-go, .vd-tm-nm, .vd-tm-blur { display: none; }
+  .vd-tm-tx, .has-ov .vd-tm-tx { top: 0; bottom: 0; justify-content: center; width: 56%; }
+  .vd-tm-t, .has-ov .vd-tm-t { font-size: 10cqw; text-shadow: none; }
+  .vd-tm-t.md, .has-ov .vd-tm-t.md { font-size: 9cqw; }
+  .vd-tm-t.sm, .has-ov .vd-tm-t.sm { font-size: 8cqw; }
+}
+/* 상세 맨 위 배너 (가로로 넓어요 · 신청 알약 없음 — 오른쪽 가격 카드가 있어요) */
+.vd-bn-tm .vd-tm-sw { left: 44%; transform: rotate(-32deg); }
+.vd-bn-tm .vd-bn-txt { z-index: 4; }
+.vd-bn-tm .vd-bn-ph { z-index: 2; }
+.vd-bn-tm .vd-tm-dt { padding: .32em .95em; border-width: 1.5px; font-size: clamp(12px, 1.45cqw, 18px); }
+.vd-bn-tm .vd-tm-on { width: .55em; box-shadow: 0 0 0 .2em rgba(255, 59, 59, .28); }
+.vd-bn-tm .vd-tm-ds { font-size: clamp(10px, 1cqw, 13px); }
+.vd-bn-tm .vd-tm-back { right: 33%; top: 9%; height: 52%; }
+.vd-bn-tm .vd-tm-a { right: 5%; top: 8%; height: 30%; }
+.vd-bn-tm .vd-tm-front { right: 35%; bottom: 4%; height: 30%; }
+.vd-bn-tm .vd-tm-blur { left: 50%; top: -8%; height: 34%; filter: blur(.4cqw); opacity: .38; }
+.vd-pdt-banner:hover .vd-bn-tm .vd-tm-back { transform: rotate(-5deg) translateY(-3%); }
+@media (max-width: 860px) {
+  .vd-bn-tm .vd-tm-sw { left: 40%; transform: rotate(-38deg); }
+  .vd-bn-tm .vd-tm-dt { font-size: 2.8cqw; }
+  .vd-bn-tm .vd-tm-ds { font-size: 2.2cqw; }
+  .vd-bn-tm .vd-tm-back { right: 30%; top: 8%; height: 40%; }
+  .vd-bn-tm .vd-tm-a { right: 3%; top: 6%; height: 24%; }
+  .vd-bn-tm .vd-tm-front { right: 34%; bottom: 4%; height: 26%; }
+  .vd-bn-tm .vd-tm-blur { display: none; }
+}
+@media (prefers-reduced-motion: reduce) { .vd-tm-on { animation: none; } .vd-tm-p { transition: none; } }
