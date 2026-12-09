@@ -7810,7 +7810,7 @@
 
   /* ---------- 4-1) 전자 계약 (2026-12) ----------
    * VOD 강사로 등록할 때(또는 입점 카드 · ‘전자 계약 보내기’) 마스터가 강사님과 정한 계약 방식을 고르면 ins.esign = { plan, course, req, by }
-   *   A · 런칭 패키지 110만원 (강사 5 : 회사 5) · B · 0원 시작 (강사 3 : 회사 7) — 정산 비율(VOD 강의 · 1:1 코칭권 · TEA TIME · 추가 광고비 강사 몫 50%)도 그 방식으로
+   *   A · 런칭 패키지 110만원 (강사 5 : 회사 5) · B · 0원 시작 (강사 3 : 회사 7) — 정산 비율(VOD 강의 · 전자책 · 종이책 · LIVE · 1:1 코칭권 · TEA TIME 모두 · 추가 광고비 강사 몫 50%)도 그 방식으로
    * → 강사가 강사센터에 들어오면 계약서 창이 떠요 (닫기 없음 · 로그아웃만) — 이름 · 휴대폰 · 주민등록번호 · 주소 · 계약일(자동) · 서명 + ‘읽고 동의합니다’
    * → 서버(api/_lib/esign.js)가 contract-forms.js 글로 계약서를 만들어 서명과 함께 보관하고 · 계약 · 서류의 ‘이용 계약서’ · ‘개인정보 처리 위탁 동의’를 ‘전자 서명’으로 채워요
    * → 입점 카드(연락처 오른쪽) · 강사 계약 · 서류 · 강사센터 계약 · 서류의 ‘계약서류’ 버튼 — 계약서 보기 · PDF 내려받기 (esign.js)
@@ -7835,13 +7835,14 @@
   /** 계약 방식 고르기 (VOD 강사 등록 · 전자 계약 보내기 창) — noNone: ‘전자 계약 안 함’ 없이 */
   const esPlanCards = (sel, noNone) => '<div class="a-radio-cards es-plans">' + ["A", "B"].map((k) => { const P = ES_PLAN[k]; return '<label class="es-plan es-plan-' + k.toLowerCase() + '"><input type="radio" name="plan" value="' + k + '"' + (sel === k ? " checked" : "") + "><span><b>" + esc(P.name) + " <em>" + esc(P.ratio) + "</em></b><small>" + esc(P.sub) + "</small></span></label>"; }).join("") +
     (noNone ? "" : '<label class="es-plan es-plan-none"><input type="radio" name="plan" value="none"' + (sel === "none" ? " checked" : "") + "><span><b>전자 계약 안 함</b><small>종이 계약 · 시험 계정 — 나중에 입점 카드나 강사 계약 · 서류 표의 ‘전자 계약 보내기’로 보낼 수 있어요</small></span></label>") + "</div>";
-  /** 계약 방식 → 정산 비율: VOD 강의 · 1:1 코칭권 · TEA TIME = 계약 비율 · 추가 광고비 강사 몫 50% — 전자책 · 종이책 · LIVE 는 지금 비율 그대로 (예전 확정은 hist 로) */
+  /** 계약 방식 → 정산 비율: VOD 강의 · 전자책 · 종이책 · LIVE · 1:1 코칭권 · TEA TIME 모두 계약 비율(A 50 · B 30) · 추가 광고비 강사 몫 50% (예전 확정은 hist 로)
+   *  2026-12-09 대표님 확인: B 는 VOD 도 전자책도 모두 강사 3 : 두고 7 — 예전엔 전자책 · 종이책 · LIVE 는 원래 비율 그대로였어요 (이미 정한 강사는 api/_lib/oneoff.js planRateAll) */
   function esignApplyRate(iid, plan) {
     const P = ES_PLAN[plan], X = VX(), v = VD();
     if (!P || !X || !X.rateOf) return;
-    const cur = X.rateOf(iid), vals = {};
-    X.RATE_KEYS.forEach((y) => { vals[y[0]] = cur[y[0]]; });
-    vals.vod = vals.coach = vals.tea = vals.addon = P.ins; vals.ad = P.ad;
+    const vals = {};
+    X.RATE_KEYS.forEach((y) => { vals[y[0]] = P.ins; });
+    vals.addon = P.ins; vals.ad = P.ad;
     v.insRates = v.insRates || {};
     const prev = v.insRates[iid] || {}, keep = (e) => { const o = {}; ["vod", "ebook", "book", "live", "coach", "tea", "addon", "ad", "at", "from", "by"].forEach((k) => { if (e[k] != null) o[k] = e[k]; }); return o; };
     // 예전 비율(옮긴 클래스의 외부 키 비율처럼 확정 시각이 없는 것도)은 기록으로 — 오늘 전에 결제한 주문은 그 비율로 정산해요 (vod.js rateAt)
@@ -8028,7 +8029,7 @@
         (st.k === "done" ? '<p class="es-wait">' + icon("alert", "xs") + "<span>이미 서명한 계약서(" + esc(e.no || "") + ")가 있어요. 다시 보내면 강사님이 새 계약서에 한 번 더 서명해요 (예전 계약서는 그대로 보관). 새 강의를 계약할 때 쓰세요.</span></p>" : "") +
         '<div class="a-field"><span class="a-label">계약 방식</span>' + esPlanCards(st.k === "wait" ? e.plan : "", true) + "</div>" +
         '<div class="a-field"><label for="esr-course">대상 강의 <small>(계약서 제2조에 들어가요)</small></label><input class="a-input" id="esr-course" name="course" maxlength="80" value="' + esc(e.course || b.courseTitle || "") + '"></div>' +
-        '<label class="a-check"><input type="checkbox" name="rate"' + (st.k === "done" || manual ? "" : " checked") + '><span>정산 비율도 이 방식으로 바꾸기 <small class="a-muted">(VOD 강의 · 1:1 코칭권 · TEA TIME · 추가 광고비 강사 몫 50%' + (manual ? " · 지금 따로 정한 정산 비율이 있어서 기본으로는 그대로 둬요" : "") + ")</small></span></label>" +
+        '<label class="a-check"><input type="checkbox" name="rate"' + (st.k === "done" || manual ? "" : " checked") + '><span>정산 비율도 이 방식으로 바꾸기 <small class="a-muted">(VOD 강의 · 전자책 · 종이책 · LIVE · 1:1 코칭권 · TEA TIME 모두 · 추가 광고비 강사 몫 50%' + (manual ? " · 지금 따로 정한 정산 비율이 있어서 기본으로는 그대로 둬요" : "") + ")</small></span></label>" +
         '<p class="a-error" id="esr-error"></p></form>',
       btn("취소", "modal-close") + '<button class="a-btn a-btn-primary" type="submit" form="esr-form">' + icon("send", "sm") + "보내기</button>", "md");
   }

@@ -2205,6 +2205,87 @@ function moonCard(get) {
   return { writes: { meta: Object.assign({}, meta, { vod: v }) }, result: { tagline: tag.join(", ") || "그대로", field: fld.join(", ") || "그대로" } };
 }
 
+/* ---------- 전자 계약 방식(A · B) 정산 비율은 모든 상품 종류에 (대표님 확인 2026-12-09) ----------
+ * B(0원 시작)는 강사 3 : 두고 7 — VOD 강의 · 전자책 · 종이책 · LIVE · 1:1 코칭권 · TEA TIME 모두 강사 30% (A 런칭 패키지는 모두 50%) · 추가 광고비 강사 몫 50% 는 그대로
+ * 예전엔 계약 방식을 고르면 VOD 강의 · 코칭 · TEA TIME 만 그 비율이고 전자책 · 종이책 · LIVE 는 원래 비율(보통 기본 50) 그대로였어요 → 이제 admin.js esignApplyRate 가 모든 종류를 바꿔요
+ * 이미 계약 방식으로 정한 강사(insRates[키].plan A · B — 마스터가 비율을 손으로 고치면 plan 이 빠져요)의 전자책 · 종이책 · LIVE 가 계약 비율과 다르면 계약 비율로
+ * 지금 비율은 기록(hist)으로 남아 오늘 전에 결제한 주문은 그때 비율로 정산해요 (vod.js rateAt) */
+const PLAN_RATE = { A: 50, B: 30 };
+const RATE_KEEP = ["vod", "ebook", "book", "live", "coach", "tea", "addon", "ad", "at", "from", "by"];
+const rateHist = (prev) => { const o = {}; RATE_KEEP.forEach((k) => { if (prev[k] != null) o[k] = prev[k]; }); return (Array.isArray(prev.hist) ? prev.hist : []).concat(Object.keys(o).length ? [o] : []).slice(-50); };
+// 한 확정의 그 종류 비율 — vod.js entryRate 와 같은 대체 규칙 (비어 있으면 종이책 → 전자책 → VOD · 코칭 · TEA TIME → addon)
+const pct01 = (x) => (x != null && x !== "" && Number(x) >= 0 && Number(x) <= 100 ? Number(x) : null);
+function effRate(e, k) {
+  let v = pct01(e[k]);
+  if (v == null && k === "book") v = pct01(e.ebook);
+  if (v == null && (k === "ebook" || k === "book" || k === "live")) v = pct01(e.vod);
+  if (v == null && (k === "coach" || k === "tea")) v = pct01(e.addon);
+  return v;
+}
+const maskKey = (k) => (String(k).indexOf("ext:") === 0 ? "계정 없는 크리에이터" : String(k));
+function planRateAll(get) {
+  const meta = get("meta");
+  if (!isObj(meta) || !isObj(meta.vod) || !isObj(meta.vod.insRates)) return { writes: {}, result: { skipped: "정산 비율 기록 없음" } };
+  const R = clone(meta.vod.insRates), now = Date.now(), changed = [];
+  Object.keys(R).forEach((key) => {
+    const r = R[key], ins = isObj(r) ? PLAN_RATE[r.plan] : undefined;
+    if (ins == null) return;
+    const diff = ["ebook", "book", "live"].filter((k) => effRate(r, k) !== ins);
+    if (!diff.length) return;
+    const n = Object.assign({}, r, { at: now, from: now, by: "마스터", hist: rateHist(r) });
+    diff.forEach((k) => { n[k] = ins; });
+    R[key] = n;
+    changed.push(maskKey(key) + " · " + r.plan + " 방식 · " + diff.map((k) => k + " " + effRate(r, k) + " → " + ins).join(" · "));
+  });
+  if (!changed.length) return { writes: {}, result: { skipped: "바꿀 것 없음 (계약 방식 강사의 전자책 · 종이책 · LIVE 가 이미 계약 비율)" } };
+  return { writes: { meta: Object.assign({}, meta, { vod: Object.assign({}, meta.vod, { insRates: R }) }) }, result: { changed } };
+}
+
+/* ---------- 라이브 커머스 강사: B 방식(강사 3 : 두고 7) 정산 비율 · 입점 지원서 위치 (대표님 요청 2026-12-09) ----------
+ * 1) 정산 비율: 클래스 v15 의 강사 키(강사센터 계정이 있으면 계정 id · 없으면 ext:크리에이터 이름)를 VOD · 전자책 · 종이책 · LIVE · 코칭 · TEA TIME 모두 30 · 추가 광고비 강사 몫 50 · plan B
+ *    지금 비율은 기록(hist)으로 · 이미 모두 30 · plan B 면 그대로 — 나중에 마스터가 ‘VOD 강사 등록’(계정 만들기 · B)을 하면 이 비율이 새 계정으로 옮겨지고 B 가 한 번 더 같은 값으로 들어가요
+ * 2) 입점 지원서: 지원서 이름 · 활동명이 크리에이터 이름과 같은(성 + 이름이면 이름 부분이 같은) 지원서를 찾아요 — 이름은 저장소에 적지 않고 클래스의 크리에이터 칸에서 읽어요
+ *    두잉고 ‘강사 입점 문의’(LIVE 지원)에 하나만 있으면 ‘두고 파트너스 지원’(source partners)으로 옮겨요 — 상태 · 메모 · 연락처는 그대로 (이미 계정을 만든 문의 · 강사센터 신청은 그대로)
+ *    이미 두고 파트너스 지원에 있거나 · 못 찾거나 · 둘 이상이면 결과에만 적어요 (이름은 가려서) */
+const LC_PLAN_B = { vod: 30, ebook: 30, book: 30, live: 30, coach: 30, tea: 30, addon: 30, ad: 50 };
+function lcPlanB(get, keys) {
+  const LC = require("./livecls"), meta = get("meta");
+  if (!isObj(meta) || !isObj(meta.vod) || !Array.isArray(meta.vod.products)) return { writes: {}, result: { skipped: "두고클래스 데이터 없음" } };
+  const p = meta.vod.products.find((x) => isObj(x) && x.id === LC.LIVE_CLASS.id && (x.title === LC.LIVE_CLASS.title || LIVE_PH.test(String(x.creatorPhoto || ""))));
+  const nm = p ? String(p.creator || "").trim() : "";
+  if (!p || (!p.iid && !nm)) return { writes: {}, result: { skipped: "라이브 커머스 클래스 없음" } };
+  const key = p.iid || "ext:" + nm, writes = {}, result = { key: maskKey(key) };
+  const R = isObj(meta.vod.insRates) ? meta.vod.insRates : {}, prev = isObj(R[key]) ? R[key] : {};
+  if (prev.plan === "B" && Object.keys(LC_PLAN_B).every((k) => (k === "ad" ? pct01(prev.ad) : effRate(prev, k)) === LC_PLAN_B[k])) result.rate = "이미 B 방식 · 모두 30% (그대로)";
+  else {
+    const now = Date.now(), was = ["vod", "ebook", "coach"].map((k) => k + " " + (effRate(prev, k) == null ? "기본" : effRate(prev, k))).join(" · ");
+    const n = Object.assign({}, prev, LC_PLAN_B, { memo: "B 방식 · 0원 시작 · 강사 3 : 두고 7 (VOD · 전자책 모두 30%)", at: now, from: now, by: "마스터", hist: rateHist(prev), plan: "B" });
+    writes.meta = Object.assign({}, meta, { vod: Object.assign({}, meta.vod, { insRates: Object.assign({}, R, { [key]: n }) }) });
+    result.rate = "B 방식 · VOD · 전자책 · 종이책 · LIVE · 코칭 · TEA TIME 모두 30% · 광고비 50% (예전 " + was + " → 기록으로)";
+  }
+  // 지원서 찾기 — 크리에이터 이름(성 없이 이름만일 수 있어요) · 강사센터 계정이 있으면 그 계정 이름 · 활동명도
+  const ins = p.iid ? get("ins:" + p.iid) : null;
+  const names = [nm, isObj(ins) ? ins.name : "", isObj(ins) ? ins.displayName : ""].map(nameKey).filter((s) => s.length >= 2);
+  const same = (s) => { const k = nameKey(s); return !!k && names.some((n) => k === n || (k.length > n.length && k.length <= n.length + 2 && k.slice(-n.length) === n)); };
+  const mask = (s) => String(s || "?").slice(0, 1) + "OO";
+  const pt = [], dg = [];
+  keys("inq:").forEach((k) => {
+    const q = get(k);
+    if (!isObj(q)) return;
+    const F = isObj(q.form) ? q.form : {};
+    if (!same(q.name) && !same(F.nick)) return;
+    const tag = k.slice(4) + " · " + mask(q.name) + " · " + (q.status || "new") + " · " + kstDay(q.at || 0);
+    (isPtInq(q) ? pt : dg).push([k, q, tag]);
+  });
+  if (pt.length) result.inquiry = "이미 두고 파트너스 지원에 있어요: " + pt.map((x) => x[2]).join(" / ") + (dg.length ? " (두잉고 입점 문의에도 " + dg.length + "건 · 그대로)" : "");
+  else if (!dg.length) result.inquiry = "지원서를 못 찾았어요 — 마스터 › DOOGO CLASS › 강사 관리 › 크리에이터 카드의 ‘VOD 강사 등록 (계정 만들기)’로 등록해요";
+  else if (dg.length > 1) result.inquiry = "두잉고 입점 문의에 같은 이름 지원서가 " + dg.length + "건이라 그대로 (확인 필요): " + dg.map((x) => x[2]).join(" / ");
+  else if (dg[0][1].iid || dg[0][1].addTo) result.inquiry = "두잉고 입점 문의에 있지만 이미 계정을 만든 문의 · 강사센터 신청이라 그대로: " + dg[0][2];
+  else { writes[dg[0][0]] = Object.assign({}, dg[0][1], { source: "partners", movedAt: Date.now() }); result.inquiry = "두잉고 입점 문의 → 두고 파트너스 지원으로 옮김: " + dg[0][2]; }
+  if (!Object.keys(writes).length) return { writes: {}, result: Object.assign({ skipped: "바꿀 것 없음" }, result) };
+  return { writes, result };
+}
+
 const OPS = [
   { id: "2026-10-08-docs-guide-6", note: "문대표 서류 준비 가이드를 6단계로", run: docsGuideSix },
   { id: "2026-10-08-motivation-videos", note: "문대표 동기부여 채널에 유튜브 영상 6개", run: motivationVideos },
@@ -2281,6 +2362,8 @@ const OPS = [
   { id: "2026-12-03-live-photos", note: "라이브 커머스 강사 사진: 썸네일 · 상세 = 컬러로 바꾼 앉은 사진(live-hero.webp) · 강사진 · 두잉고 카드 = 흰 니트 사진(live-teach.webp · 새 칸 teachPhoto) · 두잉고 소개 강사 카드 순서 문대표 바로 오른쪽 — 처음 사진일 때만 · 이미 있으면 그대로", run: livePhotos },
   { id: "2026-12-03-vbank-book-only", note: "가상계좌는 전자책 · 종이책만: 저장된 결제수단 설정에서 VOD · LIVE · 오프라인 가상계좌 끄기 · 전자책 · 종이책 켜기 (다른 수단 설정은 그대로 · 설정이 없으면 코드 기본값이 이미 같음 · 지금은 shared/price.js VBANK_ON 이 고정)", run: vbankBookOnly },
   { id: "2026-12-09-moon-card", note: "문대표 강사진 카드: 윗줄(클래스 한 줄 소개) ‘두고홀딩스 대표 · 청춘미디어’ → ‘두고홀딩스 총괄 대표이사’(예전 글 그대로일 때만 — 지금은 종이책) · 아랫줄 분야 이름 ‘부업 · 창업’ → 클래스 칸 field ‘브랜딩 · 해외 건기식’(비어 있는 문대표 상품 모두) · 다른 클래스 한 줄 소개 · 마스터가 고친 글은 그대로", run: moonCard },
+  { id: "2026-12-09-plan-rate-all", note: "전자 계약 방식(A · B) 정산 비율은 모든 상품 종류에: 계약 방식으로 정한 강사(plan A · B)의 전자책 · 종이책 · LIVE 비율을 계약 비율로(B 30 · A 50) — 지금 비율은 기록으로(오늘 전 주문은 그때 비율) · 마스터가 손으로 고친 비율(plan 없음)은 그대로", run: planRateAll },
+  { id: "2026-12-09-lc-plan-b", note: "라이브 커머스 강사(클래스 v15) 정산 비율 B 방식: VOD · 전자책 · 종이책 · LIVE · 코칭 · TEA TIME 모두 강사 30% · 광고비 50%(지금 비율은 기록으로) + 입점 지원서가 두잉고 ‘강사 입점 문의’에 하나 있으면 ‘두고 파트너스 지원’으로 옮기기(이름은 크리에이터 칸에서 · 결과엔 가려서)", run: lcPlanB },
 ];
 
-module.exports = { OPS, moonCard, MOON_CARD, vbankBookOnly, vbankFix, livePhotos, LIVE_PH, liveSoon, moonLinks, MOON_LINKS, liveCommerce, farmerEbookOff, heroArt3d, HERO_ART_BY, farmer2eok, FARM_RE, bestShiba, bualBlog, BUAL_KEYS, shibaCopy, SSAM_COPY, shibaSsam, SHIBA_RE, sellerToShiba, SHIBA, moonDesignChannel, MOON_DESIGN_CH, moonPtInqClear, progRestore, progDiag, progDiag2, storePopOn, storeHomeOrder, STORE_PINS, choiHomeOff, choiStoreOff, choiStoreOn,moonSeniorCats, moonSeniorDropBb, SENIOR_CATS, launchOrdersClean, TEST_NOS, moonLibItems, moonLibFiles, LIB_FILES, pgFee75, partnersTabLinks, familyDemo, bookCoupon, moon3W5Online, MOON3_W5, moonBookFinal, BOOK_OLD_TXT, moonW2Title3, demoResetNow, moonW2Benchmark, W2B_DESC, W2B_FILE, moonAciPartners, MOON_ACI_CH, MOON_PARTNERS_1109, menuOrder, menuSeq, moon3CurMain, v2Teaser, V2_TEASER, liveLectures, MOON3_LEC, moonCalV2, moonCohortDates, launchTestClean, demoPartnerClear, demoInqClear, moonCoachesLive, plans612, demoStaffStop, mediaDoogomd, mediaDoogomdChannel, storeChoiToYuna, fullProgress, docsGuideSix, motivationVideos, moonDemoAccounts, moonProfile, billingVatIncluded, menuNamesV15, logicToBualnam, foodQuickLinkDesc, farmerToGodFarmer, vodDemoMember, hanaSecondCourse, moonBook, storeBank, STORE_BANK, launchReset, moon4th, moonApplyLink, MOON_APPLY, moonFree1117, MOON_FREE, moonFreeMission, MOON_MISSION };
+module.exports = { OPS, planRateAll, PLAN_RATE, lcPlanB, LC_PLAN_B, moonCard, MOON_CARD, vbankBookOnly, vbankFix, livePhotos, LIVE_PH, liveSoon, moonLinks, MOON_LINKS, liveCommerce, farmerEbookOff, heroArt3d, HERO_ART_BY, farmer2eok, FARM_RE, bestShiba, bualBlog, BUAL_KEYS, shibaCopy, SSAM_COPY, shibaSsam, SHIBA_RE, sellerToShiba, SHIBA, moonDesignChannel, MOON_DESIGN_CH, moonPtInqClear, progRestore, progDiag, progDiag2, storePopOn, storeHomeOrder, STORE_PINS, choiHomeOff, choiStoreOff, choiStoreOn,moonSeniorCats, moonSeniorDropBb, SENIOR_CATS, launchOrdersClean, TEST_NOS, moonLibItems, moonLibFiles, LIB_FILES, pgFee75, partnersTabLinks, familyDemo, bookCoupon, moon3W5Online, MOON3_W5, moonBookFinal, BOOK_OLD_TXT, moonW2Title3, demoResetNow, moonW2Benchmark, W2B_DESC, W2B_FILE, moonAciPartners, MOON_ACI_CH, MOON_PARTNERS_1109, menuOrder, menuSeq, moon3CurMain, v2Teaser, V2_TEASER, liveLectures, MOON3_LEC, moonCalV2, moonCohortDates, launchTestClean, demoPartnerClear, demoInqClear, moonCoachesLive, plans612, demoStaffStop, mediaDoogomd, mediaDoogomdChannel, storeChoiToYuna, fullProgress, docsGuideSix, motivationVideos, moonDemoAccounts, moonProfile, billingVatIncluded, menuNamesV15, logicToBualnam, foodQuickLinkDesc, farmerToGodFarmer, vodDemoMember, hanaSecondCourse, moonBook, storeBank, STORE_BANK, launchReset, moon4th, moonApplyLink, MOON_APPLY, moonFree1117, MOON_FREE, moonFreeMission, MOON_MISSION };

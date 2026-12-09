@@ -83,12 +83,12 @@ module.exports = {
       "입점 카드: 연락처 오른쪽 ‘계약서류’ 칸 — 서명 기다리는 중 (B · 0원 시작)", esb.slice(0, 160), page);
     const mv = await page.evaluate(([pid, nick, vid]) => { const A = window.ADM, v = A.VD(), q = DB.inquiries().find((x) => x.id === vid) || {}, p = v.products.find((x) => x.id === pid) || {}, t = (v.homeRails || []).find((r) => r && r.k === "teach") || {};
       const R = (v.insRates || {})[q.iid] || {}, es = (DB.instructor(q.iid) || {}).esign || {};
-      return { iid: q.iid || "", pIid: p.iid || "", rate: R.vod, coach: R.coach, ad: R.ad, plan: R.plan, hist60: (R.hist || []).some((e) => e && e.vod === 60), past: window.VOD.rateAt(q.iid, "vod", 1), now: window.VOD.rateAt(q.iid, "vod", 0),
+      return { iid: q.iid || "", pIid: p.iid || "", rate: R.vod, ebook: R.ebook, book: R.book, live: R.live, coach: R.coach, ad: R.ad, plan: R.plan, hist60: (R.hist || []).some((e) => e && e.vod === 60), past: window.VOD.rateAt(q.iid, "vod", 1), now: window.VOD.rateAt(q.iid, "vod", 0),
         es: { plan: es.plan, req: Number(es.req) > 0, signed: !!es.signedReq, no: es.no || "" }, extRate: !!(v.insRates || {})["ext:" + nick], pick: (t.picks || []).indexOf(q.iid) >= 0, extPick: (t.picks || []).indexOf("ext:" + nick) >= 0, tracks: (DB.instructor(q.iid) || {}).tracks }; }, [pid, vod.nick, vid]);
     await run.check(mv.iid && mv.pIid === mv.iid && !mv.extRate && mv.pick && !mv.extPick && mv.tracks && mv.tracks.vod === true && mv.tracks.live === false,
       "연결: 클래스 강사가 새 계정으로 · 외부 키로 정한 정산 비율 · 강사진 순서가 새 계정 키로 옮겨짐 · 열린 영역 DOOGO CLASS만", mv, page);
-    await run.check(mv.rate === 30 && mv.coach === 30 && mv.ad === 50 && mv.plan === "B" && mv.hist60 && mv.past === 60 && mv.now === 30 && mv.es.plan === "B" && mv.es.req && !mv.es.signed && !mv.es.no,
-      "전자 계약 B: 정산 비율이 B 방식(VOD · 코칭 30 · 광고비 50)으로 · 외부 키 비율(60)은 기록으로 남아 지난 주문은 60 · 계약 요청(B · 서명 전)", { rate: mv.rate, coach: mv.coach, ad: mv.ad, plan: mv.plan, hist60: mv.hist60, past: mv.past, now: mv.now, es: mv.es }, page);
+    await run.check(mv.rate === 30 && mv.ebook === 30 && mv.book === 30 && mv.live === 30 && mv.coach === 30 && mv.ad === 50 && mv.plan === "B" && mv.hist60 && mv.past === 60 && mv.now === 30 && mv.es.plan === "B" && mv.es.req && !mv.es.signed && !mv.es.no,
+      "전자 계약 B: 정산 비율이 B 방식(VOD · 전자책 · 종이책 · LIVE · 코칭 모두 30 · 광고비 50)으로 · 외부 키 비율(60)은 기록으로 남아 지난 주문은 60 · 계약 요청(B · 서명 전)", { rate: mv.rate, ebook: mv.ebook, book: mv.book, live: mv.live, coach: mv.coach, ad: mv.ad, plan: mv.plan, hist60: mv.hist60, past: mv.past, now: mv.now, es: mv.es }, page);
     await L.flushed(page);
 
     // 계정은 이미 있는데 같은 이름의 외부 클래스가 스토어에 따로 있으면(예: 계정만 먼저 만들고 클래스는 외부 강사로 올린 경우) 계정 칸 ‘스토어 클래스 연결’로 옮겨요

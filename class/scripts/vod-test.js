@@ -5109,6 +5109,62 @@ const hookDeposit = (oid, secret) => hook({ createdAt: new Date().toISOString(),
         BKm.tagline === MC.tagline && BKm.field === MC.field && BKm.publisher === "청춘미디어" && /"tagline": "두고홀딩스 총괄 대표이사", "field": "브랜딩 · 해외 건기식"/.test(vsM) && vsM.indexOf(MC.from) < 0,
         "문대표 강사진 카드(2026-12-09-moon-card): 한 줄 소개 ‘두고홀딩스 대표 · 청춘미디어’ → ‘두고홀딩스 총괄 대표이사’(예전 글일 때만 — 종이책 · 숨긴 결제 시험 책) · 비어 있는 문대표 상품 field ‘브랜딩 · 해외 건기식’ · 다른 클래스 한 줄(뉴질랜드 건기식 브랜드 대표) · 대표님이 고친 글 · 다른 강사 · 다른 칸 그대로 · 두 번째는 할 일 없음 · 처음 데이터(화면 vod.js = 서버 books.js)도 같은 글 · 출판사 칸 그대로", { a: a.result, b: b.result });
     }
+    // 12-6) 전자 계약 방식(A · B) 정산 비율은 모든 상품 종류에 (2026-12-09) — B 는 VOD · 전자책 · 종이책 · LIVE · 코칭 · TEA TIME 모두 30 · A 는 모두 50
+    {
+      const OR = require(path.join(ROOT, "api/_lib/oneoff.js")), gr = (m) => (k) => (k === "meta" ? m : null);
+      const R0 = {
+        i1: { vod: 30, ebook: 50, book: 50, live: 50, coach: 30, tea: 30, addon: 30, ad: 50, plan: "B", memo: "B 방식", at: 1000, from: 1000, by: "마스터", hist: [{ vod: 60, at: 500 }] },
+        i2: { vod: 60, ebook: 70, at: 900 },
+        i3: { vod: 50, ebook: 50, book: 50, live: 50, coach: 50, tea: 50, addon: 50, ad: 50, plan: "A" },
+        i4: { vod: 30, coach: 30, tea: 30, addon: 30, ad: 50, plan: "B" },
+        "ext:시험크리에이터": { vod: 50, ebook: 50, plan: "B" }
+      };
+      const m0 = { vod: { products: [], insRates: R0, v24: 1 }, other: 1 };
+      const a = OR.planRateAll(gr(m0)), R1 = a.writes.meta && a.writes.meta.vod.insRates, b = OR.planRateAll(gr(a.writes.meta));
+      const none = OR.planRateAll(gr({ vod: { products: [] } }));
+      const ad = fs.readFileSync(path.join(ROOT, "admin.js"), "utf8");
+      const ord = OR.OPS.map((o) => o.id), iM = ord.indexOf("2026-12-09-moon-card"), iA = ord.indexOf("2026-12-09-plan-rate-all"), iL = ord.indexOf("2026-12-09-lc-plan-b");
+      ok(!!R1 && R1.i1.ebook === 30 && R1.i1.book === 30 && R1.i1.live === 30 && R1.i1.vod === 30 && R1.i1.plan === "B" && R1.i1.memo === "B 방식" && R1.i1.at > 1000 && R1.i1.from === R1.i1.at &&
+        R1.i1.hist.length === 2 && R1.i1.hist[0].vod === 60 && R1.i1.hist[1].ebook === 50 && R1.i1.hist[1].at === 1000 && R1.i1.hist[1].from === 1000 &&
+        JSON.stringify(R1.i2) === JSON.stringify(R0.i2) && JSON.stringify(R1.i3) === JSON.stringify(R0.i3) && JSON.stringify(R1.i4) === JSON.stringify(R0.i4) &&
+        R1["ext:시험크리에이터"].ebook === 30 && R1["ext:시험크리에이터"].vod === 50 && R0.i1.ebook === 50 && a.writes.meta.other === 1 && a.writes.meta.vod.v24 === 1 &&
+        a.result.changed.length === 2 && JSON.stringify(a.result).indexOf("시험크리에이터") < 0 &&
+        !Object.keys(b.writes).length && /바꿀 것 없음/.test(b.result.skipped) && !Object.keys(none.writes).length &&
+        /X\.RATE_KEYS\.forEach\(\(y\) => \{ vals\[y\[0\]\] = P\.ins; \}\);\s*vals\.addon = P\.ins; vals\.ad = P\.ad;/.test(ad) && !/vals\.vod = vals\.coach/.test(ad) && /VOD 강의 · 전자책 · 종이책 · LIVE · 1:1 코칭권 · TEA TIME 모두 · 추가 광고비 강사 몫 50%/.test(ad) &&
+        iA === iM + 1 && iL === iA + 1 && OR.OPS[iA].run === OR.planRateAll && OR.OPS[iL].run === OR.lcPlanB && !OR.OPS[iA].when && !OR.OPS[iL].when && OR.PLAN_RATE.B === 30 && OR.PLAN_RATE.A === 50,
+        "계약 방식 정산 비율 = 모든 종류(2026-12-09-plan-rate-all): plan B 강사의 전자책 · 종이책 · LIVE 50 → 30(지금 비율은 기록으로 · 앞 기록 그대로) · 손으로 고친 비율(plan 없음) · A(이미 50) · 비어 있어 VOD 를 따르는 칸은 그대로 · 이름 가림 · 두 번째는 할 일 없음 · 마스터 화면 esignApplyRate 도 모든 종류 · 안내 문구", { a: a.result, b: b.result });
+      // 라이브 커머스 강사(v15) B 방식 · 지원서 옮기기 — 이름은 가짜(시험용)
+      const LC6 = require(path.join(ROOT, "api/_lib/livecls.js")), NM6 = "다라";
+      const P6 = { id: "v15", title: LC6.LIVE_CLASS.title, creator: NM6, iid: "", status: "soon", creatorPhoto: "assets/home/live-hero.webp" };
+      const gl = (m, inq, ins) => (k) => (k === "meta" ? m : k.indexOf("inq:") === 0 ? inq[k] || null : k.indexOf("ins:") === 0 ? (ins || {})[k] || null : null);
+      const kl = (inq) => (pre) => Object.keys(inq).filter((k) => k.indexOf(pre) === 0).sort();
+      const inq0 = { "inq:a": { id: "a", name: "홍" + NM6, phone: "010-0000-0000", status: "contact", memo: "메모", at: 1765000000000 }, "inq:b": { id: "b", name: "다른사람", source: "partners", status: "done" } };
+      const lm0 = { vod: { products: [{ id: "v14", creator: "시바쌤" }, P6], insRates: { "ext:시바쌤": { vod: 40 } } } };
+      const c = OR.lcPlanB(gl(lm0, inq0), kl(inq0)), cm = c.writes.meta, cr = cm && cm.vod.insRates["ext:" + NM6], cq = c.writes["inq:a"];
+      const inq1 = Object.assign({}, inq0, { "inq:a": cq });
+      const d = OR.lcPlanB(gl(cm, inq1), kl(inq1));
+      const lm1 = { vod: { products: [P6], insRates: { ["ext:" + NM6]: { vod: 50, ebook: 50, at: 10, from: 10 } } } };
+      const e = OR.lcPlanB(gl(lm1, {}), kl({})), er = e.writes.meta && e.writes.meta.vod.insRates["ext:" + NM6];
+      const two = { "inq:x": { name: NM6, status: "new" }, "inq:y": { name: "김" + NM6, status: "new" } }, f2 = OR.lcPlanB(gl(lm0, two), kl(two));
+      const made = { "inq:z": { name: NM6, status: "done", iid: "i-live" } }, f3 = OR.lcPlanB(gl(lm0, made), kl(made));
+      const nick = { "inq:n": { name: "아무개", form: { nick: NM6 }, status: "new" } }, f4 = OR.lcPlanB(gl(lm0, nick), kl(nick));
+      const far = { "inq:f": { name: "남궁선우" + NM6, status: "new" }, "inq:g": { name: NM6 + "님", status: "new" } }, f5 = OR.lcPlanB(gl(lm0, far), kl(far));
+      const P6i = Object.assign({}, P6, { iid: "i-lc", creator: NM6 }), insL = { "ins:i-lc": { id: "i-lc", name: "홍" + NM6, displayName: NM6 } };
+      const lm2 = { vod: { products: [P6i], insRates: { "i-lc": { vod: 30, ebook: 50, coach: 30, ad: 50, plan: "B" } } } };
+      const g = OR.lcPlanB(gl(lm2, inq0, insL), kl(inq0)), gR = g.writes.meta && g.writes.meta.vod.insRates;
+      const nop = OR.lcPlanB(gl({ vod: { products: [{ id: "v14" }] } }, inq0), kl(inq0));
+      const all30 = (r) => !!r && ["vod", "ebook", "book", "live", "coach", "tea", "addon"].every((k) => r[k] === 30) && r.ad === 50 && r.plan === "B";
+      ok(all30(cr) && cr.hist.length === 0 && cm.vod.insRates["ext:시바쌤"].vod === 40 && !!cq && cq.source === "partners" && cq.status === "contact" && cq.memo === "메모" && cq.phone === "010-0000-0000" && cq.movedAt > 0 && !inq0["inq:a"].source && !c.writes["inq:b"] &&
+        /옮김/.test(c.result.inquiry) && JSON.stringify(c.result).indexOf(NM6) < 0 && c.result.key === "계정 없는 크리에이터" &&
+        !Object.keys(d.writes).length && /이미 B 방식/.test(d.result.rate) && /이미 두고 파트너스 지원에 있어요/.test(d.result.inquiry) &&
+        all30(er) && er.hist.length === 1 && er.hist[0].vod === 50 && er.hist[0].ebook === 50 && er.from > 10 && /못 찾았어요/.test(e.result.inquiry) &&
+        !Object.keys(f2.writes).filter((k) => k.indexOf("inq:") === 0).length && /2건이라 그대로/.test(f2.result.inquiry) &&
+        !f3.writes["inq:z"] && /이미 계정을 만든/.test(f3.result.inquiry) && !!f4.writes["inq:n"] && f4.writes["inq:n"].source === "partners" &&
+        !Object.keys(f5.writes).filter((k) => k.indexOf("inq:") === 0).length && /못 찾았어요/.test(f5.result.inquiry) &&
+        !!gR && all30(gR["i-lc"]) && !gR["ext:" + NM6] && g.result.key === "i-lc" && !!g.writes["inq:a"] &&
+        nop.result.skipped === "라이브 커머스 클래스 없음" && !Object.keys(nop.writes).length,
+        "라이브 커머스 강사 B 방식(2026-12-09-lc-plan-b): 강사 키(계정 없으면 ext:크리에이터)를 모두 30 · 광고비 50 · plan B(지금 비율은 기록으로) · 다른 강사 그대로 · 두잉고 입점 문의에 있는 같은 이름(성 + 이름 · 활동명) 지원서 하나를 두고 파트너스 지원으로(상태 · 메모 · 연락처 그대로) · 둘 이상 · 계정 만든 문의 · 이름이 너무 다르면 그대로 · 계정이 있으면 계정 키와 계정 이름으로 · 결과엔 이름 가림 · 두 번째는 할 일 없음", { c: c.result, d: d.result, e: e.result, g: g.result });
+    }
     // 13) 제휴 혜택 ‘링크모음’ 탭 (2026-12-02) — 네이버 · 구글 같은 일반 사이트로 강의 중 빠르게 이동
     {
       const vm13 = require("vm"), sb13 = { console, Date, Math, JSON, Intl, localStorage: { getItem: () => null, setItem: () => {}, removeItem: () => {}, key: () => null, length: 0 } };
