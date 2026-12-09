@@ -2370,6 +2370,43 @@ function ludensTeachPhoto(get) {
   return { writes: { meta: Object.assign({}, meta, { vod: v }) }, result: { teach: ID + " 강사진 · 두잉고 카드 사진 → " + NEW.replace(/^.*\//, "") } };
 }
 
+/* ---------- 루덴스 클래스: 제목 · 짙은 파랑 · AI 코딩 꾸밈 · 상세 이미지 4장 (대표님 요청 2026-12-10) ----------
+ * v16 칸마다 처음 넣은 값(ludens.js LUDENS_V1)일 때만 새 값(LUDENS_CLASS)으로 — 마스터 · 강사가 고친 칸은 그대로 두고 결과에 적어요
+ *  · 제목 · 카드 큰 글씨(thumbText) · 배지(hook) · 상세 큰 제목(headline) · 색(color 보라 → 짙은 파랑)
+ *  · 꾸밈 fx "ai"(카드 · 상세 배너 코드 배경 + 배너 3D 로봇 · 연말 트리 대신): 비어 있을 때만
+ *  · 상세 이미지 4장 + 보기 방식 ‘이미지만’(detailMode "img"): 마스터가 올린 상세 이미지가 없을 때만 (글 상세 칸은 지우지 않아요)
+ *  · 결제 가격표(vcat) v16 줄 제목: 예전 제목 그대로일 때만 (오픈 예정이라 주문은 없어요)
+ * 그림 파일은 새 이름(assets/vod/fx · assets/vod/ludens)이라 배포 중 잠깐 남은 예전 서버는 새 칸을 모르고 예전 모양 그대로 보여요 */
+function ludensAi(get) {
+  const LD = require("./ludens"), meta = get("meta"), ID = LD.LUDENS_CLASS.id, V1 = LD.LUDENS_V1, N = LD.LUDENS_CLASS;
+  if (!isObj(meta) || !isObj(meta.vod) || !Array.isArray(meta.vod.products)) return { writes: {}, result: { skipped: "두고클래스 데이터 없음" } };
+  const p = meta.vod.products.find((x) => isObj(x) && x.id === ID);
+  if (!p) return { writes: {}, result: { skipped: ID + " 클래스 없음 (그대로)" } };
+  const same = (a, b) => JSON.stringify(a) === JSON.stringify(b), set = {}, kept = [];
+  ["title", "thumbText", "hook", "headline", "color"].forEach((k) => {
+    if (same(p[k], N[k])) return;
+    if (same(p[k], V1[k])) set[k] = clone(N[k]); else kept.push(k);
+  });
+  if (!p.fx) set.fx = N.fx; else if (p.fx !== N.fx) kept.push("fx");
+  const hasImg = (Array.isArray(p.detailImgs) && p.detailImgs.some((x) => isObj(x) && x.url)) || !!p.introImg;
+  if (!hasImg) { set.detailImgs = clone(N.detailImgs); set.detailMode = N.detailMode; } else if (!same(p.detailImgs, N.detailImgs)) kept.push("상세 이미지(마스터가 올린 이미지)");
+  const result = {}, writes = {};
+  if (Object.keys(set).length) {
+    const v = clone(meta.vod), i = meta.vod.products.indexOf(p);
+    v.products[i] = Object.assign({}, v.products[i], set);
+    writes.meta = Object.assign({}, meta, { vod: v });
+    result.changed = Object.keys(set).join(" · ");
+  }
+  if (kept.length) result.kept = "마스터 · 강사가 고친 칸이라 그대로: " + kept.join(" · ");
+  const cat = get("vcat"), row = isObj(cat) && Array.isArray(cat.products) ? cat.products.find((x) => isObj(x) && x.id === ID) : null;
+  if (row && set.title && row.title === V1.title) {
+    writes.vcat = Object.assign({}, cat, { products: cat.products.map((x) => (x === row ? Object.assign({}, x, { title: N.title }) : x)) });
+    result.vcat = "결제 가격표 제목도 새 제목으로";
+  }
+  if (!Object.keys(writes).length) return { writes: {}, result: Object.assign({ skipped: "바꿀 것 없음" }, result) };
+  return { writes, result };
+}
+
 const OPS = [
   { id: "2026-10-08-docs-guide-6", note: "문대표 서류 준비 가이드를 6단계로", run: docsGuideSix },
   { id: "2026-10-08-motivation-videos", note: "문대표 동기부여 채널에 유튜브 영상 6개", run: motivationVideos },
@@ -2450,6 +2487,7 @@ const OPS = [
   { id: "2026-12-09-lc-plan-b", note: "라이브 커머스 강사(클래스 v15) 정산 비율 B 방식: VOD · 전자책 · 종이책 · LIVE · 코칭 · TEA TIME 모두 강사 30% · 광고비 50%(지금 비율은 기록으로) + 입점 지원서가 두잉고 ‘강사 입점 문의’에 하나 있으면 ‘두고 파트너스 지원’으로 옮기기(이름은 크리에이터 칸에서 · 결과엔 가려서)", run: lcPlanB },
   { id: "2026-12-09-ludens-class", note: "새 강사 루덴스(보이는 이름으로 찾은 DOOGO CLASS 강사 계정) · 새 클래스 v16 ‘나혼자 AI 직원 30명 쓰는 시스템 구축, 자동화 성과 시스템!!’(오픈 예정 · 가격은 마스터가 정해요 · VOD 12회 · AI · 콘텐츠) · 강사진 갓농부 자리(갓농부 바로 앞) · 강사 브랜드 사진 · 분야(비어 있을 때만) · 결제 가격표 — 사용 중인 계정이 딱 하나일 때만", run: ludensVod },
   { id: "2026-12-09-ludens-photo", note: "루덴스 사진 고화질: 강사진 · 두잉고 소개 카드 사진을 다른 강사와 키를 맞춘 새 사진(ludens-teach.webp)으로 — v16 강사진 사진이 처음 값일 때만 (썸네일 · 상세 · 강사 소개 · 공유 사진은 같은 파일 이름에 새 사진이라 데이터 그대로)", run: ludensTeachPhoto },
+  { id: "2026-12-10-ludens-ai", note: "루덴스 클래스(v16): 제목 ‘나혼자 AI 직원 30명 쓰는 자동화 성과 시스템! AI 에이전트 자동화’ · 카드 큰 글씨 · 배지 · 상세 큰 제목 · 색 보라 → 짙은 파랑 · AI 코딩 꾸밈(fx ai — 상세 배너 연말 트리 대신 3D 로봇) · 상세 이미지 4장(이미지만 보기) · 결제 가격표 제목 — 처음 넣은 값 그대로인 칸만 · 상세 이미지는 마스터가 올린 것이 없을 때만", run: ludensAi },
 ];
 
-module.exports = { OPS, ludensVod, ludensTeachPhoto, planRateAll, PLAN_RATE, lcPlanB, LC_PLAN_B, moonCard, MOON_CARD, vbankBookOnly, vbankFix, livePhotos, LIVE_PH, liveSoon, moonLinks, MOON_LINKS, liveCommerce, farmerEbookOff, heroArt3d, HERO_ART_BY, farmer2eok, FARM_RE, bestShiba, bualBlog, BUAL_KEYS, shibaCopy, SSAM_COPY, shibaSsam, SHIBA_RE, sellerToShiba, SHIBA, moonDesignChannel, MOON_DESIGN_CH, moonPtInqClear, progRestore, progDiag, progDiag2, storePopOn, storeHomeOrder, STORE_PINS, choiHomeOff, choiStoreOff, choiStoreOn,moonSeniorCats, moonSeniorDropBb, SENIOR_CATS, launchOrdersClean, TEST_NOS, moonLibItems, moonLibFiles, LIB_FILES, pgFee75, partnersTabLinks, familyDemo, bookCoupon, moon3W5Online, MOON3_W5, moonBookFinal, BOOK_OLD_TXT, moonW2Title3, demoResetNow, moonW2Benchmark, W2B_DESC, W2B_FILE, moonAciPartners, MOON_ACI_CH, MOON_PARTNERS_1109, menuOrder, menuSeq, moon3CurMain, v2Teaser, V2_TEASER, liveLectures, MOON3_LEC, moonCalV2, moonCohortDates, launchTestClean, demoPartnerClear, demoInqClear, moonCoachesLive, plans612, demoStaffStop, mediaDoogomd, mediaDoogomdChannel, storeChoiToYuna, fullProgress, docsGuideSix, motivationVideos, moonDemoAccounts, moonProfile, billingVatIncluded, menuNamesV15, logicToBualnam, foodQuickLinkDesc, farmerToGodFarmer, vodDemoMember, hanaSecondCourse, moonBook, storeBank, STORE_BANK, launchReset, moon4th, moonApplyLink, MOON_APPLY, moonFree1117, MOON_FREE, moonFreeMission, MOON_MISSION };
+module.exports = { OPS, ludensVod, ludensTeachPhoto, ludensAi, planRateAll, PLAN_RATE, lcPlanB, LC_PLAN_B, moonCard, MOON_CARD, vbankBookOnly, vbankFix, livePhotos, LIVE_PH, liveSoon, moonLinks, MOON_LINKS, liveCommerce, farmerEbookOff, heroArt3d, HERO_ART_BY, farmer2eok, FARM_RE, bestShiba, bualBlog, BUAL_KEYS, shibaCopy, SSAM_COPY, shibaSsam, SHIBA_RE, sellerToShiba, SHIBA, moonDesignChannel, MOON_DESIGN_CH, moonPtInqClear, progRestore, progDiag, progDiag2, storePopOn, storeHomeOrder, STORE_PINS, choiHomeOff, choiStoreOff, choiStoreOn,moonSeniorCats, moonSeniorDropBb, SENIOR_CATS, launchOrdersClean, TEST_NOS, moonLibItems, moonLibFiles, LIB_FILES, pgFee75, partnersTabLinks, familyDemo, bookCoupon, moon3W5Online, MOON3_W5, moonBookFinal, BOOK_OLD_TXT, moonW2Title3, demoResetNow, moonW2Benchmark, W2B_DESC, W2B_FILE, moonAciPartners, MOON_ACI_CH, MOON_PARTNERS_1109, menuOrder, menuSeq, moon3CurMain, v2Teaser, V2_TEASER, liveLectures, MOON3_LEC, moonCalV2, moonCohortDates, launchTestClean, demoPartnerClear, demoInqClear, moonCoachesLive, plans612, demoStaffStop, mediaDoogomd, mediaDoogomdChannel, storeChoiToYuna, fullProgress, docsGuideSix, motivationVideos, moonDemoAccounts, moonProfile, billingVatIncluded, menuNamesV15, logicToBualnam, foodQuickLinkDesc, farmerToGodFarmer, vodDemoMember, hanaSecondCourse, moonBook, storeBank, STORE_BANK, launchReset, moon4th, moonApplyLink, MOON_APPLY, moonFree1117, MOON_FREE, moonFreeMission, MOON_MISSION };

@@ -1,4 +1,4 @@
-/* 루덴스 VOD 클래스(v16) — ‘나혼자 AI 직원 30명 쓰는 시스템 구축, 자동화 성과 시스템!!’ (대표님 요청 2026-12-09)
+/* 루덴스 VOD 클래스(v16) — ‘나혼자 AI 직원 30명 쓰는 자동화 성과 시스템! AI 에이전트 자동화’ (대표님 요청 2026-12-09 · 제목 · 색 · 상세 2026-12-10)
  *  · 강사: 2026-12-09 입점 등록한 VOD 강사 계정(보이는 이름 ‘루덴스’ · 강사센터 DOOGO CLASS)에 넣는 첫 클래스예요
  *    계정 id 는 일회성 작업이 보이는 이름으로 찾아요 — 강사 실명 · 연락처 · 링크는 저장소에 적지 않아요
  *  · 내용: 입점 지원서(강의명 · 주제 · 특징 · 대상 · VOD 12회 0~11강 커리큘럼 · 자주 묻는 질문 · 혜택 · 강사 이력 · 메시지)로 1차 세팅
@@ -44,19 +44,36 @@ const CURRICULUM = [
 //  · teach: 강사진 · 두잉고 소개 카드 (800 × 1000 · 머리 위 · 얼굴 크기를 다른 강사 카드와 맞춤) — vod.js teachPh 가 클래스 teachPhoto 를 먼저 써요
 const LUDENS = { id: "v16", name: "루덴스", photo: "assets/home/ludens-profile.webp", teach: "assets/home/ludens-teach.webp", tagline: "AI 마스터", field: "AI 업무자동화" };
 
+// 2026-12-10 대표님 요청(두 번째 정리): 제목은 다른 판매처 같은 강의 페이지 느낌으로 — 숫자로 효과를 약속하는 말(‘700%’)은 빼요 (허위 · 과장 광고가 되지 않게)
+//  · 색: 보라 → 짙은 파랑(AI · 코딩 느낌) · 꾸밈 fx "ai": 카드 · 상세 배너에 점 격자 · 코드 줄 · </> 배경 + 상세 배너 오른쪽 아래 3D 로봇(연말 트리 대신 · vod.js fxOf)
+//  · 상세: 이미지 4장(첫 화면 · 고민 · AI 직원 팀 · 커리큘럼과 마무리 — assets/vod/ludens/detail-1~4.webp · 짙은 파랑 · 강의용 가상 예시 안내 포함)만 보여요 (detailMode "img")
+//    글 상세(고민 · 포인트 · 전후 · 추천 · 소개 글)는 데이터에 그대로 남아요 — 마스터 › 클래스 편집에서 ‘이미지 → 기본 상세’로 바꾸면 다시 보여요
+// LUDENS_V1: 2026-12-09 처음 넣은 값 — 일회성 작업(2026-12-10-ludens-ai)이 운영 값이 이 값 그대로일 때만 새 값으로 바꿔요 (마스터 · 강사가 고친 칸은 그대로)
+const LUDENS_V1 = {
+  title: "나혼자 AI 직원 30명 쓰는 시스템 구축, 자동화 성과 시스템!!",
+  thumbText: "나혼자 AI 직원 30명\n쓰는 시스템",
+  hook: "코딩 없이 오늘부터",
+  headline: "나혼자 AI 직원 30명\n쓰는 시스템 구축",
+  color: ["#0d0b1f", "#7c5cff"]
+};
+const D = (n, w, h, name) => ({ url: "assets/vod/ludens/detail-" + n + ".webp", name: "상세 " + n + " · " + name, w, h });
+const LUDENS_DETAIL = [D(1, 1290, 2076, "첫 화면"), D(2, 1290, 2654, "이런 고민"), D(3, 1290, 3417, "AI 직원 팀 · 전과 후"), D(4, 1290, 4331, "커리큘럼 · 혜택 · 추천 · 마무리")];
+
 const LUDENS_CLASS = {
   id: LUDENS.id, status: "soon", type: "vod", // 2026-12-09 대표님 요청: 영상 · 가격을 정하기 전이라 ‘오픈 예정’ (스토어 · 강사진에 보이고 결제는 안 돼요)
   cat: "ai", iid: "", creator: LUDENS.name, creatorPhoto: LUDENS.photo, teachPhoto: LUDENS.teach,
-  title: "나혼자 AI 직원 30명 쓰는 시스템 구축, 자동화 성과 시스템!!",
+  title: "나혼자 AI 직원 30명 쓰는 자동화 성과 시스템! AI 에이전트 자동화",
   sub: "사장님 일, AI에게 맡기는 법 — 메일 · 회의록 · 엑셀 · 고객응대 · 문서, 코딩 없이 오늘부터",
-  thumbText: "나혼자 AI 직원 30명\n쓰는 시스템",
-  hook: "코딩 없이 오늘부터",
+  thumbText: "나혼자 AI 직원 30명\n자동화 성과 시스템", // 휴대폰 상세 배너에서도 두 줄에 들어가게 (‘쓰는’까지 넣으면 세 줄)
+  hook: "AI 에이전트 자동화",
   tagline: LUDENS.tagline,
   field: LUDENS.field, // 강사진 카드 아래 줄 (분야 이름 대신 · vod.js teacherList)
-  headline: "나혼자 AI 직원 30명\n쓰는 시스템 구축",
+  headline: "나혼자 AI 직원 30명 쓰는\n자동화 성과 시스템",
   level: "입문",
   badges: ["NEW"],
-  color: ["#0d0b1f", "#7c5cff"],
+  color: ["#061a40", "#3d8bff"],
+  fx: "ai",
+  detailImgs: LUDENS_DETAIL, detailMode: "img",
   price: 0, sale: null, saleEnd: "", priceTbd: true, // 가격 · 수강권은 마스터가 정해요 (오픈 예정 동안 ‘오픈 때 공개’)
   accessDays: null, share: null, base: 0, likeBase: 0,
   pains: [
@@ -115,4 +132,4 @@ function ludensClass(iid, at) {
   return Object.assign(JSON.parse(JSON.stringify(LUDENS_CLASS)), { iid: String(iid || ""), createdAt: at || Date.now() });
 }
 
-module.exports = { LUDENS, LUDENS_CLASS, CURRICULUM, ludensClass };
+module.exports = { LUDENS, LUDENS_CLASS, LUDENS_V1, LUDENS_DETAIL, CURRICULUM, ludensClass };

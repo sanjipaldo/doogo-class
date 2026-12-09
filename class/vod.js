@@ -1542,6 +1542,10 @@
   const artTitle = (lines) => lines.map((l, i) => (i === lines.length - 1 && lines.length > 1 ? "<em>" + l + "</em>" : l)).join("<br>");
   const artSize = (lines) => { const mx = Math.max.apply(null, lines.map((l) => l.replace(/&[a-z#0-9]+;/g, "x").length)); return mx > 11 ? " sm" : mx > 8 ? " md" : ""; };
   const artPh = (p, cls) => { const ph = phOf(p); return ph ? '<img class="' + cls + '" src="' + esc(ph) + '" alt="" loading="lazy">' : '<i class="vd-art-ini">' + esc((p.creator || "D").slice(0, 1)) + "</i>"; };
+  /** 썸네일 · 상세 배너 꾸밈 (2026-12-10 · 대표님 요청): p.fx = "ai" → 점 격자 · 코드 줄 · </> 배경(assets/vod/fx/ai-grid.svg)
+   *  + 상세 배너 오른쪽 아래 3D 로봇(ai-bot.webp — 연말 시즌 트리 대신). 모르는 값은 꾸밈 없음 */
+  const FX = ["ai"];
+  const fxOf = (p) => (p && FX.indexOf(p.fx) >= 0 ? p.fx : "");
   const EN_DOW = ["SUN", "MON", "TUE", "WED", "THU", "FRI", "SAT"];
   const evParts = (v) => { const d = new Date(v); return isNaN(d) ? null : { md: (d.getMonth() + 1) + "." + String(d.getDate()).padStart(2, "0"), dow: EN_DOW[d.getDay()], hm: String(d.getHours()).padStart(2, "0") + ":" + String(d.getMinutes()).padStart(2, "0") }; };
   function thumbArt(p, cls) {
@@ -1580,8 +1584,9 @@
     }
     const lb = p.label || (p.status === "soon" ? "오픈 예정" : priceOf(p) === 0 ? "무료특강" : "VOD클래스");
     const lbs = p.labelSub != null ? p.labelSub : p.status === "soon" && p.openAt ? fmtOpen(p.openAt) : plansOf(p).length || tbdOf(p) ? "" : accessTxt(p);
-    return '<span class="vd-art vd-art-gen ' + (cls || "") + '"' + sty + '>' +
-      '<i class="vd-art-sw" aria-hidden="true"></i>' + artPh(p, "vd-art-ph") +
+    const fx = fxOf(p);
+    return '<span class="vd-art vd-art-gen ' + (fx ? "fx-" + fx + " " : "") + (cls || "") + '"' + sty + '>' +
+      (fx ? '<i class="vd-art-fx" aria-hidden="true"></i>' : "") + '<i class="vd-art-sw" aria-hidden="true"></i>' + artPh(p, "vd-art-ph") +
       '<span class="vd-art-lb' + (lbs ? "" : " solo") + '"><b>' + esc(lb) + "</b>" + esc(lbs || "") + "</span>" +
       (p.hook ? '<span class="vd-art-hk">' + esc(p.hook) + "</span>" : "") +
       '<b class="vd-art-t' + artSize(lines) + '">' + artTitle(lines) + "</b>" +
@@ -2532,7 +2537,7 @@
   }
   /** 넓은 썸네일 (예전 v7 그대로 · 영상이 없을 때) */
   function heroHtml(p) {
-    return '<div class="vd-pdt-banner vd-th-' + typeOf(p) + '">' + bannerArt(p) + "</div>";
+    return '<div class="vd-pdt-banner vd-th-' + typeOf(p) + (fxOf(p) && !p.banner ? " has-fx" : "") + '">' + bannerArt(p) + "</div>";
   }
   /** 재생 전에 보이는 영상 대표 그림 (유튜브 큰 썸네일 1280×720 · 못 불러오면 스스로 지워요 — 재생이 시작되면 걷혀요) */
   const heroPh = (h) => (h.id ? '<span class="vd-pdv-ph"><img src="https://img.youtube.com/vi/' + esc(h.id) + '/maxresdefault.jpg" alt="" onerror="this.remove()"></span>' : "");
@@ -2700,9 +2705,10 @@
     const c = p.color || ["#1c1c1e", ACC[0]], t = typeOf(p), lines = artLines(p);
     const lb = p.label || (p.status === "soon" ? "오픈 예정" : priceOf(p) === 0 ? "무료특강" : t === "ebook" ? "전자책" : t === "book" ? "종이책" : t === "live" ? "LIVE 클래스" : t === "offline" ? "오프라인 클래스" : "VOD클래스");
     const lbs = isEvent(p) ? fmtEvent(p.eventAt) : t === "ebook" ? (Number(p.pages) || 0) + "쪽 · " + (p.format || "PDF") : t === "book" ? shipFeeTxt(p) : accessTxt(p);
-    const ph = phOf(p), cv = isBook(p) && p.cover ? '<span class="vd-bn-cv"><i class="vd-eb-pages" aria-hidden="true"></i><img ' + imgAttr(p.cover, "src") + ' alt="' + esc(p.title) + ' 표지"></span>' : "";
-    return '<span class="vd-bn' + (cv ? " vd-bn-bk" : "") + '" style="--bg:' + esc(c[0] || "#1c1c1e") + ";--acc:" + esc(c[1] || ACC[0]) + '">' +
+    const ph = phOf(p), cv = isBook(p) && p.cover ? '<span class="vd-bn-cv"><i class="vd-eb-pages" aria-hidden="true"></i><img ' + imgAttr(p.cover, "src") + ' alt="' + esc(p.title) + ' 표지"></span>' : "", fx = fxOf(p);
+    return '<span class="vd-bn' + (cv ? " vd-bn-bk" : "") + (fx ? " fx-" + fx : "") + '" style="--bg:' + esc(c[0] || "#1c1c1e") + ";--acc:" + esc(c[1] || ACC[0]) + '">' +
       '<i class="vd-bn-glow" aria-hidden="true"></i><i class="vd-bn-ring" aria-hidden="true"></i><i class="vd-bn-dots" aria-hidden="true"></i>' +
+      (fx ? '<i class="vd-bn-fx" aria-hidden="true"></i><i class="vd-bn-bot" aria-hidden="true"></i>' : "") +
       (p.thumb ? '<img class="vd-bn-thumb" ' + imgAttr(p.thumb, "src") + ' alt="">' : "") +
       '<span class="vd-bn-txt"><span class="vd-bn-lb"><b>' + esc(lb) + "</b>" + esc(lbs || "") + "</span>" +
         (p.hook ? '<span class="vd-bn-hk">' + esc(p.hook) + "</span>" : "") +
@@ -5024,7 +5030,7 @@
     syncFreeLive,
     // 클래스 상세
     productView, buyView, planView, fbarView, ownView, cpView, cpGet, plUp, plDel, doReview, doPledge, tHref, pselSet: (id, o) => { PSEL[id] = o; },
-    bannerArt, pvThumb, crdStats, flNote, badgesOf, ctaOf, freshBand, freshCnt, freshOf, freshTag, detailImgsHtml, accOf, previewsOf, chapOf, useNotes, infoRows, refundTable, refundKey, rfSet, periodTxt, normalDays, isLifetime, dlCoupons, hasCp, couponOff, couponCond, durTxt, durSuf, HERO_MS, HERO_ART, heroArtOf, totalMin, TYPE, icx, priceHtml, insShown, nickOf, cdTxt, saleEndOf, rebuySet, plansOf, coachOf, teaOf, extendOf, canExtend, accessEnd, daysLeft, pctDone, TEA_ST, TEA_MODE,
+    bannerArt, fxOf, pvThumb, crdStats, flNote, badgesOf, ctaOf, freshBand, freshCnt, freshOf, freshTag, detailImgsHtml, accOf, previewsOf, chapOf, useNotes, infoRows, refundTable, refundKey, rfSet, periodTxt, normalDays, isLifetime, dlCoupons, hasCp, couponOff, couponCond, durTxt, durSuf, HERO_MS, HERO_ART, heroArtOf, totalMin, TYPE, icx, priceHtml, insShown, nickOf, cdTxt, saleEndOf, rebuySet, plansOf, coachOf, teaOf, extendOf, canExtend, accessEnd, daysLeft, pctDone, TEA_ST, TEA_MODE,
     // 두고 파트너스 지원서
     ptIssues, ptSubmit, ptDraft, ptSaveDraft, ptSecNow, ptSetSec: (n) => ss.set(PT_SEC, String(n)), PT_SECS, PT_EXP, PT_READY, PT_WHEN, PT_FROM, PT_CTIME, PT_REACH, PT_FILM, PT_PRICE, ptKinds, PT_MS,
     // 소개 화면: 슬라이드 몇 번째 · 흐르는 줄 멈춤 (다른 화면에 다녀와도 남아요 — 예전 화면과 같은 값)

@@ -129,7 +129,7 @@ function BuyCard({ p, act }) {
 /* ---------- 맨 위: 넓은 썸네일(영상이 없을 때 · 예전 heroHtml) · 대표 영상(예전 heroVid — 붙이기 heroWire · 소리 heroSnd · 멈춤 heroPause 는 예전 함수 그대로) ---------- */
 function Hero({ p }) {
   const X = VOD();
-  return <div className={"vd-pdt-banner vd-th-" + X.typeOf(p)}><RawOne html={X.bannerArt(p)} /></div>;
+  return <div className={"vd-pdt-banner vd-th-" + X.typeOf(p) + (X.fxOf && X.fxOf(p) && !p.banner ? " has-fx" : "")}><RawOne html={X.bannerArt(p)} /></div>;
 }
 function HeroVid({ h }) {
   const X = VOD();
