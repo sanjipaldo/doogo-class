@@ -57,7 +57,7 @@ function view(vod, p, brandPhoto, now) {
     bg: okColor(c[0], "#1c1c1e"), acc: okColor(c[1], ACC[0]),
     lb, lbs: str(lbs), hook: str(p.hook),
     lines: (str(p.thumbText) || twoLines(p.title)).split("\n").map(str).filter(Boolean).slice(0, 3),
-    tag: str(p.tagline) || (cat && cat.label) || CATS[p.cat] || str(p.cat), creator,
+    tag: str(p.tagline) || str(p.catLabel) || (cat && cat.label) || CATS[p.cat] || str(p.cat), creator, // catLabel: 이 클래스에만 쓰는 카테고리 이름 (vod.js catLb)
     photo: t === "book" && p.cover ? "" : photo,
     cover: t === "book" && p.cover ? str(p.cover) : "",
     banner: str(p.banner), thumb: str(p.thumb)

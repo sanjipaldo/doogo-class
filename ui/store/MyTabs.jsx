@@ -35,7 +35,7 @@ export function MyCls({ m, list, act }) {
       return (
         <article key={p.id} className={"vd-sroom-it" + (live ? "" : " exp")}><a className="vd-sroom-th" href={"#/vod/" + (live ? "learn/" : "p/") + p.id}><RawOne html={X.thumbArt(p)} />{live && !ev ? <i className="vd-sroom-play" aria-hidden="true"><Icon n="play" /></i> : null}</a>
           <div className="vd-sroom-b"><div className="vd-sroom-top"><span className={"vd-kchip vd-kchip-" + (X.priceOf(p) === 0 ? "free" : t)}>{chip}</span>{state}</div>
-            <a className="vd-sroom-t" href={"#/vod/p/" + p.id}>{p.title}</a><span className="vd-sroom-cr">{(p.creator || "") + " · " + X.catOf(p.cat).label}</span>
+            <a className="vd-sroom-t" href={"#/vod/p/" + p.id}>{p.title}</a><span className="vd-sroom-cr">{(p.creator || "") + " · " + X.catLb(p)}</span>
             {ev ? <span className="vd-sroom-info"><Icon n="calendar" c="xs" />{X.fmtEvent(p.eventAt, true) + " · " + (t === "live" ? X.viaOf(p) : X.placeShort(p.place) || "현장")}</span>
               : <><div className="vd-sroom-pg"><div className="vd-sroom-bar"><i style={{ width: pc + "%" }} /></div><span><b>{pc}%</b><small>{dn} / {lz.length}강</small></span></div>
                 <span className="vd-sroom-info">{last ? <><Icon n="clock" c="xs" />최근 학습 · {last.title}</> : <><Icon n="sparkles" c="xs" />아직 시작 전이에요. 1강부터 가볍게 시작해 보세요</>}</span></>}
@@ -90,7 +90,7 @@ export const RcSt = ({ t, k }) => <span className={"vd-sroom-st" + (k ? " " + k 
 
 export function Alarm({ d, act }) {
   const X = VOD();
-  return d.alarm.length ? <div className="vd-rcs">{d.alarm.map((p) => <RcCard key={p.id} th={<RawOne html={X.thumbArt(p)} />} href={"#/vod/p/" + p.id} chips={<><span className="vd-kchip vd-kchip-soon">오픈 예정</span><RcSt t={p.openAt ? X.fmtOpen(p.openAt) : "날짜 미정"} k="warn" /></>} title={p.title} sub={(p.creator || "") + " · " + X.catOf(p.cat).label}
+  return d.alarm.length ? <div className="vd-rcs">{d.alarm.map((p) => <RcCard key={p.id} th={<RawOne html={X.thumbArt(p)} />} href={"#/vod/p/" + p.id} chips={<><span className="vd-kchip vd-kchip-soon">오픈 예정</span><RcSt t={p.openAt ? X.fmtOpen(p.openAt) : "날짜 미정"} k="warn" /></>} title={p.title} sub={(p.creator || "") + " · " + X.catLb(p)}
     extra={<span className="vd-rc-s2"><Icon n="bell" c="xs" /> 오픈하면 할인가로 가장 먼저 알려 드려요</span>}
     act={<><a className="vd-btn vd-btn-o" href={"#/vod/p/" + p.id}>미리 보기</a><button type="button" className="vd-btn vd-btn-o" data-v="like" data-id={p.id} onClick={(e) => { e.preventDefault(); e.stopPropagation(); act.like(p.id); }}><Icon n="bell" c="xs" />알림 끄기</button></>} />)}</div>
     : <Empty text="오픈 알림을 신청한 강의가 없어요. 곧 열리는 강의에서 알림을 받아 보세요." label="오픈 예정 보기" href="#/vod/c/soon" />;

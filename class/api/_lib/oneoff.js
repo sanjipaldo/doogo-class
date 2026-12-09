@@ -2371,17 +2371,18 @@ function ludensTeachPhoto(get) {
 }
 
 /* ---------- 루덴스 클래스: 제목 · 짙은 파랑 · AI 코딩 꾸밈 · 상세 이미지 4장 (대표님 요청 2026-12-10) ----------
- * v16 칸마다 처음 넣은 값(ludens.js LUDENS_V1)일 때만 새 값(LUDENS_CLASS)으로 — 마스터 · 강사가 고친 칸은 그대로 두고 결과에 적어요
+ * v16 칸마다 처음 넣은 값(ludens.js LUDENS_V1)일 때만 두 번째 값(LUDENS_V2 · 이 작업이 운영에서 돈 2026-12-10 의 새 값)으로 — 마스터 · 강사가 고친 칸은 그대로 두고 결과에 적어요
  *  · 제목 · 카드 큰 글씨(thumbText) · 배지(hook) · 상세 큰 제목(headline) · 색(color 보라 → 짙은 파랑)
- *  · 꾸밈 fx "ai"(카드 · 상세 배너 코드 배경 + 배너 3D 로봇 · 연말 트리 대신): 비어 있을 때만
+ *  · 꾸밈 fx "ai"(카드 · 상세 배너 코드 배경 + 배너 3D 로봇 · 연말 트리 대신): 비어 있을 때만 — 지금은 화면 코드가 없어요 (다음 작업 ludensCopy 가 지워요)
  *  · 상세 이미지 4장 + 보기 방식 ‘이미지만’(detailMode "img"): 마스터가 올린 상세 이미지가 없을 때만 (글 상세 칸은 지우지 않아요)
  *  · 결제 가격표(vcat) v16 줄 제목: 예전 제목 그대로일 때만 (오픈 예정이라 주문은 없어요)
- * 그림 파일은 새 이름(assets/vod/fx · assets/vod/ludens)이라 배포 중 잠깐 남은 예전 서버는 새 칸을 모르고 예전 모양 그대로 보여요 */
+ * 새 DB(클래스를 지금 값으로 막 넣은 경우 · 제목이 이미 지금 값)는 할 일 없음 — 두 번째 값으로 되돌리지 않아요 */
 function ludensAi(get) {
-  const LD = require("./ludens"), meta = get("meta"), ID = LD.LUDENS_CLASS.id, V1 = LD.LUDENS_V1, N = LD.LUDENS_CLASS;
+  const LD = require("./ludens"), meta = get("meta"), ID = LD.LUDENS_CLASS.id, V1 = LD.LUDENS_V1, N = LD.LUDENS_V2;
   if (!isObj(meta) || !isObj(meta.vod) || !Array.isArray(meta.vod.products)) return { writes: {}, result: { skipped: "두고클래스 데이터 없음" } };
   const p = meta.vod.products.find((x) => isObj(x) && x.id === ID);
   if (!p) return { writes: {}, result: { skipped: ID + " 클래스 없음 (그대로)" } };
+  if (p.title === LD.LUDENS_CLASS.title) return { writes: {}, result: { skipped: "이미 지금 값 (강사님 문구 · 그대로)" } };
   const same = (a, b) => JSON.stringify(a) === JSON.stringify(b), set = {}, kept = [];
   ["title", "thumbText", "hook", "headline", "color"].forEach((k) => {
     if (same(p[k], N[k])) return;
@@ -2400,6 +2401,55 @@ function ludensAi(get) {
   if (kept.length) result.kept = "마스터 · 강사가 고친 칸이라 그대로: " + kept.join(" · ");
   const cat = get("vcat"), row = isObj(cat) && Array.isArray(cat.products) ? cat.products.find((x) => isObj(x) && x.id === ID) : null;
   if (row && set.title && row.title === V1.title) {
+    writes.vcat = Object.assign({}, cat, { products: cat.products.map((x) => (x === row ? Object.assign({}, x, { title: N.title }) : x)) });
+    result.vcat = "결제 가격표 제목도 새 제목으로";
+  }
+  if (!Object.keys(writes).length) return { writes: {}, result: Object.assign({ skipped: "바꿀 것 없음" }, result) };
+  return { writes, result };
+}
+
+/* ---------- 루덴스 클래스: 강사님 문구 · 다른 강사 배너와 같은 톤 (2026-12-10 세 번째 · 강사님 요청을 대표님이 전달) ----------
+ * v16 칸마다 두 번째 값(ludens.js LUDENS_V2 · 운영 배포 7c70f26)일 때만 지금 값(LUDENS_CLASS)으로 — 마스터 · 강사가 고친 칸은 그대로 두고 결과에 적어요
+ *  · 제목 ‘AI에게 묻지 말고 일을 맡기세요 — …’ · 부제(sub) · 카드 큰 글씨(thumbText 두 줄) · 배지(hook) · 상세 큰 제목(headline)
+ *  · 색: 거의 검정 바탕 + 파랑 (다른 강사 배너와 같은 톤 · 색만 파랑)
+ *  · 꾸밈 fx "ai"(코드 배경 · 3D 로봇)는 지워요 — 화면 코드도 뺐어요 (대표님: 특별하게가 아니라 다른 강사와 똑같이)
+ *  · 카테고리 이름 catLabel ‘AI 업무자동화’: 비어 있을 때만 (카테고리 묶음 · 목록은 cat "ai" 그대로 · vod.js catLb)
+ *  · 상세 이미지 4장: 두 번째 이미지(detail-1~4) 그대로일 때만 새 문구 이미지(detail-v3-1~4)로 — 마스터가 바꿨으면 그대로
+ *  · 강사 소개(creatorBio): 두 번째 글 그대로면 새 글 · 앞뒤를 고쳤어도 예전 이력 문장이 그대로 있으면 그 문장만 새 문장으로
+ *  · 결제 가격표(vcat) v16 줄 제목: 두 번째 제목 그대로일 때만 (오픈 예정이라 주문은 없어요)
+ * 예전 상세 이미지 파일(detail-1~4.webp)은 저장소에서 지웠어요 — 배포 중 잠깐 남은 예전 서버는 새 이미지 파일이 없어 상세 그림이 잠깐 안 보일 수 있어요 (오픈 예정 · 결제 없음)
+ * 새 DB(클래스를 지금 값으로 막 넣은 경우)는 할 일 없음 · 다음 배포 때는 다시 돌지 않아요 */
+function ludensCopy(get) {
+  const LD = require("./ludens"), meta = get("meta"), ID = LD.LUDENS_CLASS.id, V2 = LD.LUDENS_V2, N = LD.LUDENS_CLASS;
+  if (!isObj(meta) || !isObj(meta.vod) || !Array.isArray(meta.vod.products)) return { writes: {}, result: { skipped: "두고클래스 데이터 없음" } };
+  const p = meta.vod.products.find((x) => isObj(x) && x.id === ID);
+  if (!p) return { writes: {}, result: { skipped: ID + " 클래스 없음 (그대로)" } };
+  const same = (a, b) => JSON.stringify(a) === JSON.stringify(b), set = {}, kept = [];
+  ["title", "sub", "thumbText", "hook", "headline", "color"].forEach((k) => {
+    if (same(p[k], N[k])) return;
+    if (same(p[k], V2[k])) set[k] = clone(N[k]); else kept.push(k);
+  });
+  const dropFx = p.fx === V2.fx;
+  if (p.fx && !dropFx) kept.push("fx");
+  if (!String(p.catLabel || "").trim()) set.catLabel = N.catLabel; else if (p.catLabel !== N.catLabel) kept.push("카테고리 이름");
+  if (!same(p.detailImgs, N.detailImgs)) { if (same(p.detailImgs, V2.detailImgs)) set.detailImgs = clone(N.detailImgs); else kept.push("상세 이미지(마스터가 바꾼 이미지)"); }
+  const bio = String(p.creatorBio || "");
+  if (bio !== N.creatorBio) {
+    if (bio === V2.creatorBio) set.creatorBio = N.creatorBio;
+    else if (bio.indexOf(LD.BIO_CAREER_V2) >= 0) set.creatorBio = bio.replace(LD.BIO_CAREER_V2, LD.BIO_CAREER); // 앞뒤 문장은 고친 그대로 · 이력 문장만
+    else kept.push("강사 소개");
+  }
+  const result = {}, writes = {};
+  if (Object.keys(set).length || dropFx) {
+    const v = clone(meta.vod), i = meta.vod.products.indexOf(p), np = Object.assign({}, v.products[i], set);
+    if (dropFx) delete np.fx;
+    v.products[i] = np;
+    writes.meta = Object.assign({}, meta, { vod: v });
+    result.changed = Object.keys(set).concat(dropFx ? ["fx 지움"] : []).join(" · ");
+  }
+  if (kept.length) result.kept = "마스터 · 강사가 고친 칸이라 그대로: " + kept.join(" · ");
+  const cat = get("vcat"), row = isObj(cat) && Array.isArray(cat.products) ? cat.products.find((x) => isObj(x) && x.id === ID) : null;
+  if (row && set.title && row.title === V2.title) {
     writes.vcat = Object.assign({}, cat, { products: cat.products.map((x) => (x === row ? Object.assign({}, x, { title: N.title }) : x)) });
     result.vcat = "결제 가격표 제목도 새 제목으로";
   }
@@ -2488,6 +2538,7 @@ const OPS = [
   { id: "2026-12-09-ludens-class", note: "새 강사 루덴스(보이는 이름으로 찾은 DOOGO CLASS 강사 계정) · 새 클래스 v16 ‘나혼자 AI 직원 30명 쓰는 시스템 구축, 자동화 성과 시스템!!’(오픈 예정 · 가격은 마스터가 정해요 · VOD 12회 · AI · 콘텐츠) · 강사진 갓농부 자리(갓농부 바로 앞) · 강사 브랜드 사진 · 분야(비어 있을 때만) · 결제 가격표 — 사용 중인 계정이 딱 하나일 때만", run: ludensVod },
   { id: "2026-12-09-ludens-photo", note: "루덴스 사진 고화질: 강사진 · 두잉고 소개 카드 사진을 다른 강사와 키를 맞춘 새 사진(ludens-teach.webp)으로 — v16 강사진 사진이 처음 값일 때만 (썸네일 · 상세 · 강사 소개 · 공유 사진은 같은 파일 이름에 새 사진이라 데이터 그대로)", run: ludensTeachPhoto },
   { id: "2026-12-10-ludens-ai", note: "루덴스 클래스(v16): 제목 ‘나혼자 AI 직원 30명 쓰는 자동화 성과 시스템! AI 에이전트 자동화’ · 카드 큰 글씨 · 배지 · 상세 큰 제목 · 색 보라 → 짙은 파랑 · AI 코딩 꾸밈(fx ai — 상세 배너 연말 트리 대신 3D 로봇) · 상세 이미지 4장(이미지만 보기) · 결제 가격표 제목 — 처음 넣은 값 그대로인 칸만 · 상세 이미지는 마스터가 올린 것이 없을 때만", run: ludensAi },
+  { id: "2026-12-10-ludens-copy", note: "루덴스 클래스(v16) 강사님 요청 문구: 제목 ‘AI에게 묻지 말고 일을 맡기세요 — 메일·회의록·엑셀·문서, 코딩 없이 오늘부터’ · 부제 · 카드 큰 글씨 두 줄 · 배지 · 상세 큰 제목 · 카테고리 이름 ‘AI 업무자동화’ · 강사 소개 이력 문장 · 상세 이미지 4장(새 문구) · 결제 가격표 제목 + 색은 다른 강사 배너와 같은 톤(거의 검정 + 파랑) · AI 코딩 꾸밈(fx) 지움 — 두 번째 값 그대로인 칸만", run: ludensCopy },
 ];
 
-module.exports = { OPS, ludensVod, ludensTeachPhoto, ludensAi, planRateAll, PLAN_RATE, lcPlanB, LC_PLAN_B, moonCard, MOON_CARD, vbankBookOnly, vbankFix, livePhotos, LIVE_PH, liveSoon, moonLinks, MOON_LINKS, liveCommerce, farmerEbookOff, heroArt3d, HERO_ART_BY, farmer2eok, FARM_RE, bestShiba, bualBlog, BUAL_KEYS, shibaCopy, SSAM_COPY, shibaSsam, SHIBA_RE, sellerToShiba, SHIBA, moonDesignChannel, MOON_DESIGN_CH, moonPtInqClear, progRestore, progDiag, progDiag2, storePopOn, storeHomeOrder, STORE_PINS, choiHomeOff, choiStoreOff, choiStoreOn,moonSeniorCats, moonSeniorDropBb, SENIOR_CATS, launchOrdersClean, TEST_NOS, moonLibItems, moonLibFiles, LIB_FILES, pgFee75, partnersTabLinks, familyDemo, bookCoupon, moon3W5Online, MOON3_W5, moonBookFinal, BOOK_OLD_TXT, moonW2Title3, demoResetNow, moonW2Benchmark, W2B_DESC, W2B_FILE, moonAciPartners, MOON_ACI_CH, MOON_PARTNERS_1109, menuOrder, menuSeq, moon3CurMain, v2Teaser, V2_TEASER, liveLectures, MOON3_LEC, moonCalV2, moonCohortDates, launchTestClean, demoPartnerClear, demoInqClear, moonCoachesLive, plans612, demoStaffStop, mediaDoogomd, mediaDoogomdChannel, storeChoiToYuna, fullProgress, docsGuideSix, motivationVideos, moonDemoAccounts, moonProfile, billingVatIncluded, menuNamesV15, logicToBualnam, foodQuickLinkDesc, farmerToGodFarmer, vodDemoMember, hanaSecondCourse, moonBook, storeBank, STORE_BANK, launchReset, moon4th, moonApplyLink, MOON_APPLY, moonFree1117, MOON_FREE, moonFreeMission, MOON_MISSION };
+module.exports = { OPS, ludensVod, ludensTeachPhoto, ludensAi, ludensCopy, planRateAll, PLAN_RATE, lcPlanB, LC_PLAN_B, moonCard, MOON_CARD, vbankBookOnly, vbankFix, livePhotos, LIVE_PH, liveSoon, moonLinks, MOON_LINKS, liveCommerce, farmerEbookOff, heroArt3d, HERO_ART_BY, farmer2eok, FARM_RE, bestShiba, bualBlog, BUAL_KEYS, shibaCopy, SSAM_COPY, shibaSsam, SHIBA_RE, sellerToShiba, SHIBA, moonDesignChannel, MOON_DESIGN_CH, moonPtInqClear, progRestore, progDiag, progDiag2, storePopOn, storeHomeOrder, STORE_PINS, choiHomeOff, choiStoreOff, choiStoreOn,moonSeniorCats, moonSeniorDropBb, SENIOR_CATS, launchOrdersClean, TEST_NOS, moonLibItems, moonLibFiles, LIB_FILES, pgFee75, partnersTabLinks, familyDemo, bookCoupon, moon3W5Online, MOON3_W5, moonBookFinal, BOOK_OLD_TXT, moonW2Title3, demoResetNow, moonW2Benchmark, W2B_DESC, W2B_FILE, moonAciPartners, MOON_ACI_CH, MOON_PARTNERS_1109, menuOrder, menuSeq, moon3CurMain, v2Teaser, V2_TEASER, liveLectures, MOON3_LEC, moonCalV2, moonCohortDates, launchTestClean, demoPartnerClear, demoInqClear, moonCoachesLive, plans612, demoStaffStop, mediaDoogomd, mediaDoogomdChannel, storeChoiToYuna, fullProgress, docsGuideSix, motivationVideos, moonDemoAccounts, moonProfile, billingVatIncluded, menuNamesV15, logicToBualnam, foodQuickLinkDesc, farmerToGodFarmer, vodDemoMember, hanaSecondCourse, moonBook, storeBank, STORE_BANK, launchReset, moon4th, moonApplyLink, MOON_APPLY, moonFree1117, MOON_FREE, moonFreeMission, MOON_MISSION };

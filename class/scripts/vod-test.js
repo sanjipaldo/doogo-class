@@ -3763,6 +3763,7 @@ const hookDeposit = (oid, secret) => hook({ createdAt: new Date().toISOString(),
       isUpd: (p) => !!p.upd, BADGE: { BEST: ["BEST", "best"], NEW: ["NEW", "new"], UPDATE: ["업데이트", "upd"], HOT: ["HOT", "hot"], NICE: ["추천", "nice"] }, pctOf: (p) => p.pct || 0, accessTxt: () => "12개월 시청",
       plgView: (p) => ({ give: !!p.plg, amt: 5000 }), dgOpen: (p) => !!p.dg, catOf: (c) => ({ label: c === "shop" ? "쇼핑몰 · 커머스" : "" }), won: won69, esc: esc69, icon: (n) => '<svg data-i="' + n + '"></svg>'
     };
+    sb69.catLb = (p) => String((p && p.catLabel) || "").trim() || sb69.catOf(p && p.cat).label; // vod.js catLb 와 같은 뜻 (2026-12-10 · 클래스에만 쓰는 카테고리 이름)
     require("vm").createContext(sb69); require("vm").runInContext(vj69.slice(a69, b69) + "\n;this.out = { cardInfo, ctagsHtml, cpriceHtml, perksHtml, KTAG };", sb69);
     const T69 = sb69.out, J = (o) => JSON.stringify(o);
     const vodY = T69.cardInfo({ type: "vod", price: 273000, sale: 197000, y: { label: "12개월", sale: 197000, list: 273000, month: 16500 }, badges: ["HOT"], level: "입문 · 실전", lz: [1, 2, 3, 4, 5, 6, 7], min: 120, plg: 1, dg: 1, cat: "shop" });
@@ -5171,7 +5172,7 @@ const hookDeposit = (oid, secret) => hook({ createdAt: new Date().toISOString(),
     // 12-7) 새 강사 루덴스 · VOD 클래스 v16 (2026-12-09) — 보이는 이름으로 찾은 계정에 넣기 · 강사진 갓농부 자리 · 가격 미정(priceTbd)은 ‘오픈 때 공개’
     {
       const OL = require(path.join(ROOT, "api/_lib/oneoff.js")), LD = require(path.join(ROOT, "api/_lib/ludens.js")), VPL = require(path.join(ROOT, "api/_lib/vodprice.js")), OGL = require(path.join(ROOT, "api/_lib/ogvod.js"));
-      const T16 = LD.LUDENS_CLASS.title; // 2026-12-10 새 제목 (처음 값은 LD.LUDENS_V1 — 운영은 일회성 2026-12-10-ludens-ai 가 바꿔요 · 12-8 시험)
+      const T16 = LD.LUDENS_CLASS.title; // 지금 제목(2026-12-10 강사님 문구 · 처음 값 LD.LUDENS_V1 → 두 번째 LD.LUDENS_V2 → 지금 — 운영은 일회성 2026-12-10-ludens-ai · ludens-copy 가 바꿔요 · 12-8 시험)
       const insA = { id: "i-ld", name: "루덴스", displayName: "루덴스", status: "active", tracks: { live: false, vod: true } };
       const brand0 = { name: "루덴스", instructor: "루덴스", tagline: "그대로", theme: "x" };
       const pk0 = ["moon", "ext:시험", "choi", "farmer", "i-shiba", "logic"];
@@ -5186,7 +5187,7 @@ const hookDeposit = (oid, secret) => hook({ createdAt: new Date().toISOString(),
         p16.creatorPhoto === "assets/home/ludens-profile.webp" && p16.teachPhoto === "assets/home/ludens-teach.webp" && p16.priceTbd === true && p16.price === 0 && !p16.plans && p16.accessDays == null && p16.badges.join() === "NEW" &&
         p16.curriculum.length === 5 && lessons16.length === 12 && lessons16.every((l) => !/^\d+강/.test(l.title) && l.min === 0 && !l.video && !l.preview) && lessons16[0].title.indexOf("AI를 ‘우리 가게") === 0 && p16.curriculum[0].title === "시작하기" && lessons16[11].title.indexOf("직원이 생기면") === 0 && p16.createdAt > 0 &&
         /\(VOD 12회\)/.test(p16.intro) && /화면과 회사는 강의용 가상 예시예요\. 효과를 숫자로 약속하지 않아요\./.test(p16.intro) && p16.faq.some((f) => /효과를 숫자로 약속하지 않아요/.test(f[1])) && p16.faq.some((f) => /‘직원이 생기면’/.test(f[1])) &&
-        p16.creatorBio.indexOf("\n") < 0 && p16.sub.indexOf("사장님 일, AI에게 맡기는 법") === 0 &&
+        p16.creatorBio.indexOf("\n") < 0 && p16.sub.indexOf("메일 쓰고, 회의록 정리하고") === 0 && p16.catLabel === "AI 업무자동화" && !p16.fx &&
         JSON.stringify(am.vod.homeRails.find((r) => r.k === "teach").picks) === JSON.stringify(["moon", "ext:시험", "choi", "i-ld", "farmer", "i-shiba", "logic"]) && JSON.stringify(am.vod.homeRails.find((r) => r.k === "new").picks) === JSON.stringify(["v15", "v4"]) &&
         am.vod.insOff.join() === "moon" && am.vod.products.find((x) => x.id === "v14").status === "on" &&
         a.writes["content:i-ld"].brand.photo === "assets/home/ludens-profile.webp" && a.writes["content:i-ld"].brand.field === "AI 업무자동화" && a.writes["content:i-ld"].brand.tagline === "그대로" && a.writes["content:i-ld"].weeks.length === 0 && !d0["content:i-ld"].brand.photo &&
@@ -5277,10 +5278,11 @@ const hookDeposit = (oid, secret) => hook({ createdAt: new Date().toISOString(),
         LD.LUDENS.name === "루덴스" && LD.ludensClass("x").iid === "x" && LD.ludensClass("y").curriculum !== LD.LUDENS_CLASS.curriculum && LD.LUDENS_CLASS.teachPhoto === NEWT && LD.LUDENS_CLASS.creatorPhoto === OLDP,
         "루덴스 클래스 파일(api/_lib/ludens.js): 연락처 · 이메일 · 링크 없음 (강사 실명 · 연락처는 저장소에 적지 않아요) · 사진 두 장(배경 없는 4:5 — 브랜드 · 썸네일 · 상세 1200 × 1500 · 강사진 카드 800 × 1000) · 클래스 한 벌은 깊은 복사");
     }
-    // 12-8) 루덴스 ‘AI 코딩’ 꾸밈 · 새 제목 · 상세 이미지 4장 · 강사진 DOOGO CLASS 심볼 (2026-12-10 대표님 요청)
+    // 12-8) 루덴스 클래스 두 번째 값(2026-12-10-ludens-ai · 운영에서 이미 돈 작업 — 바꿀 값은 LUDENS_V2 로 고정) · 세 번째 값(강사님 문구 · 2026-12-10-ludens-copy)
+    //       배너 · 카드는 다른 강사와 같은 모양(색만 파랑 · AI 코딩 꾸밈 없음) · 카테고리 이름(catLabel · vod.js catLb) · 강사진 카드 · 강사 페이지 원래 모양 (DC 심볼 되돌림)
     {
-      const OL = require(path.join(ROOT, "api/_lib/oneoff.js")), LD = require(path.join(ROOT, "api/_lib/ludens.js"));
-      const V1 = LD.LUDENS_V1, N = LD.LUDENS_CLASS, F5 = ["title", "thumbText", "hook", "headline", "color"], js = (x) => JSON.stringify(x);
+      const OL = require(path.join(ROOT, "api/_lib/oneoff.js")), LD = require(path.join(ROOT, "api/_lib/ludens.js")), OGL = require(path.join(ROOT, "api/_lib/ogvod.js"));
+      const V1 = LD.LUDENS_V1, V2 = LD.LUDENS_V2, N = LD.LUDENS_CLASS, F5 = ["title", "thumbText", "hook", "headline", "color"], js = (x) => JSON.stringify(x);
       const gA = (d) => (k) => (d[k] === undefined ? null : JSON.parse(JSON.stringify(d[k])));
       const p0 = (o) => Object.assign({ id: "v16", iid: "i-ld", status: "soon", creator: "루덴스", intro: "그대로" }, JSON.parse(js(V1)), o || {});
       const dA = (o) => ({ meta: { vod: { products: [{ id: "v14", title: "다른 클래스", color: ["#111111", "#222222"] }, p0(o)], homeRails: [{ k: "teach", picks: ["moon", "i-ld"] }] }, other: 1 },
@@ -5289,40 +5291,85 @@ const hookDeposit = (oid, secret) => hook({ createdAt: new Date().toISOString(),
       const r2 = OL.ludensAi(gA(Object.assign({}, d0, r1.writes)));
       const dM = dA({ title: "마스터가 바꾼 제목", detailImgs: [{ url: "https://files.example/up.webp", name: "직접 올림" }], detailMode: "img" }), rM = OL.ludensAi(gA(dM)), qM = rM.writes.meta && rM.writes.meta.vod.products.find((x) => x.id === "v16");
       const rN = OL.ludensAi(gA({ meta: { vod: { products: [{ id: "v14" }] } } })), rE = OL.ludensAi(gA({}));
-      const rF = OL.ludensAi(gA({ meta: { vod: { products: [LD.ludensClass("i-ld")] } } })); // 새로 만든 데이터: 루덴스 클래스 작업이 처음부터 새 값으로 넣어요
+      const rF = OL.ludensAi(gA({ meta: { vod: { products: [LD.ludensClass("i-ld")] } } })); // 새로 만든 데이터: 루덴스 클래스 작업이 처음부터 지금 값으로 넣어요 — 두 번째 값으로 되돌리지 않아요
       const ops = OL.OPS.map((o) => o.id), iAi = ops.indexOf("2026-12-10-ludens-ai");
-      ok(!!q && F5.every((k) => js(q[k]) === js(N[k])) && q.fx === "ai" && q.detailMode === "img" && js(q.detailImgs) === js(N.detailImgs) && q.intro === "그대로" && q.status === "soon" && q.iid === "i-ld" &&
+      ok(!!q && F5.every((k) => js(q[k]) === js(V2[k])) && q.fx === "ai" && q.detailMode === "img" && js(q.detailImgs) === js(V2.detailImgs) && q.intro === "그대로" && q.status === "soon" && q.iid === "i-ld" &&
         r1.writes.meta.vod.products[0].title === "다른 클래스" && r1.writes.meta.other === 1 && js(r1.writes.meta.vod.homeRails) === js(d0.meta.vod.homeRails) && d0.meta.vod.products[1].title === V1.title &&
-        !!r1.writes.vcat && r1.writes.vcat.products[1].title === N.title && r1.writes.vcat.products[0].title === "다른 클래스" &&
+        !!r1.writes.vcat && r1.writes.vcat.products[1].title === V2.title && r1.writes.vcat.products[0].title === "다른 클래스" &&
         !Object.keys(r2.writes).length && r2.result.skipped === "바꿀 것 없음" &&
-        !!qM && qM.title === "마스터가 바꾼 제목" && qM.detailImgs.length === 1 && qM.detailImgs[0].url === "https://files.example/up.webp" && qM.thumbText === N.thumbText && js(qM.color) === js(N.color) && qM.fx === "ai" &&
+        !!qM && qM.title === "마스터가 바꾼 제목" && qM.detailImgs.length === 1 && qM.detailImgs[0].url === "https://files.example/up.webp" && qM.thumbText === V2.thumbText && js(qM.color) === js(V2.color) && qM.fx === "ai" &&
         !rM.writes.vcat && /title/.test(rM.result.kept) && /상세 이미지/.test(rM.result.kept) &&
         !Object.keys(rN.writes).length && /v16 클래스 없음/.test(rN.result.skipped) && !Object.keys(rE.writes).length && rE.result.skipped === "두고클래스 데이터 없음" &&
-        !Object.keys(rF.writes).length && rF.result.skipped === "바꿀 것 없음" && !rF.result.kept && [r1, r2, rM, rN, rE, rF].every((r) => !r.retry) &&
+        !Object.keys(rF.writes).length && /이미 지금 값/.test(rF.result.skipped) && !rF.result.kept && [r1, r2, rM, rN, rE, rF].every((r) => !r.retry) &&
         iAi > 0 && iAi === ops.indexOf("2026-12-09-ludens-photo") + 1 && OL.OPS[iAi].run === OL.ludensAi && !OL.OPS[iAi].when,
-        "루덴스 AI 꾸밈(2026-12-10-ludens-ai): v16 제목 · 썸네일 글 · 한 줄 · 상세 머리글 · 색(보라 → 짙은 파랑)은 처음 넣은 값 그대로인 칸만 새 값 · 꾸밈 fx ai · 상세 이미지 4장은 마스터가 올린 이미지가 없을 때만 · 결제 가격표 제목도 · 다른 클래스 · 강사진 순서 · 소개 글 그대로 · 마스터가 고친 칸은 그대로(결과에 적음) · 두 번째 · 새로 만든 데이터는 할 일 없음 · 루덴스 사진 작업 바로 뒤", { r1: r1.result, rM: rM.result });
+        "루덴스 두 번째 값(2026-12-10-ludens-ai · 바꿀 값은 LUDENS_V2 로 고정): v16 제목 · 썸네일 글 · 한 줄 · 상세 머리글 · 색(보라 → 짙은 파랑)은 처음 넣은 값 그대로인 칸만 · 꾸밈 fx ai · 상세 이미지 4장은 마스터가 올린 이미지가 없을 때만 · 결제 가격표 제목도 · 다른 클래스 · 강사진 순서 · 소개 글 그대로 · 마스터가 고친 칸은 그대로(결과에 적음) · 두 번째는 할 일 없음 · 새로 만든 데이터(지금 값)는 되돌리지 않음 · 루덴스 사진 작업 바로 뒤", { r1: r1.result, rM: rM.result });
+      // 세 번째 값(2026-12-10-ludens-copy · 강사님 문구): 운영(두 번째 값 · catLabel 없음 · fx ai) → 지금 값
+      const pv2 = (o) => Object.assign({ id: "v16", iid: "i-ld", status: "soon", creator: "루덴스", cat: "ai", intro: "그대로", tagline: "AI 마스터" }, JSON.parse(js(V2)), o || {});
+      const dB = (o) => ({ meta: { vod: { products: [{ id: "v14", title: "다른 클래스", fx: "x" }, pv2(o)], homeRails: [{ k: "teach", picks: ["moon", "i-ld"] }] }, other: 1 },
+        vcat: { products: [{ id: "v14", title: "다른 클래스" }, { id: "v16", title: V2.title, status: "soon" }], settings: {} } });
+      const F9 = ["title", "sub", "thumbText", "hook", "headline", "color", "catLabel", "detailImgs", "creatorBio"];
+      const e0 = dB(), c1 = OL.ludensCopy(gA(e0)), w = c1.writes.meta && c1.writes.meta.vod.products.find((x) => x.id === "v16");
+      const c2 = OL.ludensCopy(gA(Object.assign({}, e0, c1.writes)));
+      const eM = dB({ title: "마스터가 바꾼 제목", color: ["#101010", "#ff0000"], detailImgs: [{ url: "https://files.example/up.webp", name: "직접 올림" }], creatorBio: "앞을 고쳤어요. " + LD.BIO_CAREER_V2 + " 끝.", catLabel: "직접 정한 이름", fx: "xmas" });
+      const cM = OL.ludensCopy(gA(eM)), wM = cM.writes.meta && cM.writes.meta.vod.products.find((x) => x.id === "v16");
+      const cB = OL.ludensCopy(gA(dB({ creatorBio: "강사님이 새로 쓴 소개" }))), wB = cB.writes.meta && cB.writes.meta.vod.products.find((x) => x.id === "v16");
+      const cN = OL.ludensCopy(gA({ meta: { vod: { products: [{ id: "v14" }] } } })), cE = OL.ludensCopy(gA({}));
+      const cF = OL.ludensCopy(gA({ meta: { vod: { products: [LD.ludensClass("i-ld")] } } }));
+      // 처음 값(V1)만 있는 데이터(스테이징 등): 두 작업이 같은 배포에서 차례로 돌면 지금 값까지 (뒤 작업은 앞 작업이 쓴 데이터를 봐요 · init.js runPendingOps)
+      // 부제 · 소개 글은 2026-12-09 처음 값 = 두 번째 값
+      const s0 = dA({ sub: V2.sub, creatorBio: V2.creatorBio }), s1 = OL.ludensAi(gA(s0)), s01 = Object.assign({}, s0, s1.writes), s2 = OL.ludensCopy(gA(s01)), s3 = s2.writes.meta && s2.writes.meta.vod.products.find((x) => x.id === "v16");
+      const iCp = ops.indexOf("2026-12-10-ludens-copy");
+      ok(!!w && F9.every((k) => js(w[k]) === js(N[k])) && !("fx" in w) && w.detailMode === "img" && w.intro === "그대로" && w.tagline === "AI 마스터" && w.cat === "ai" && w.status === "soon" && w.iid === "i-ld" &&
+        /fx 지움/.test(c1.result.changed) && c1.writes.meta.vod.products[0].fx === "x" && c1.writes.meta.vod.products[0].title === "다른 클래스" && c1.writes.meta.other === 1 && js(c1.writes.meta.vod.homeRails) === js(e0.meta.vod.homeRails) && e0.meta.vod.products[1].title === V2.title &&
+        !!c1.writes.vcat && c1.writes.vcat.products[1].title === N.title && c1.writes.vcat.products[0].title === "다른 클래스" && !c1.result.kept &&
+        !Object.keys(c2.writes).length && c2.result.skipped === "바꿀 것 없음" &&
+        !!wM && wM.title === "마스터가 바꾼 제목" && js(wM.color) === js(["#101010", "#ff0000"]) && wM.detailImgs[0].url === "https://files.example/up.webp" && wM.catLabel === "직접 정한 이름" && wM.fx === "xmas" &&
+        wM.creatorBio === "앞을 고쳤어요. " + LD.BIO_CAREER + " 끝." && wM.sub === N.sub && wM.thumbText === N.thumbText && !cM.writes.vcat &&
+        ["title", "color", "fx", "카테고리 이름", "상세 이미지"].every((k) => cM.result.kept.indexOf(k) >= 0) && cM.result.kept.indexOf("강사 소개") < 0 &&
+        !!wB && wB.creatorBio === "강사님이 새로 쓴 소개" && /강사 소개/.test(cB.result.kept) && wB.title === N.title &&
+        !Object.keys(cN.writes).length && /v16 클래스 없음/.test(cN.result.skipped) && !Object.keys(cE.writes).length && cE.result.skipped === "두고클래스 데이터 없음" &&
+        !Object.keys(cF.writes).length && cF.result.skipped === "바꿀 것 없음" && !cF.result.kept &&
+        !!s3 && F9.every((k) => js(s3[k]) === js(N[k])) && !("fx" in s3) && s3.detailMode === "img" && !!s2.writes.vcat && s2.writes.vcat.products[1].title === N.title &&
+        [c1, c2, cM, cB, cN, cE, cF, s1, s2].every((r) => !r.retry) && iCp === iAi + 1 && OL.OPS[iCp].run === OL.ludensCopy && !OL.OPS[iCp].when,
+        "루덴스 세 번째 값(2026-12-10-ludens-copy · 강사님 문구): v16 제목 · 부제 · 썸네일 두 줄 · 한 줄 · 상세 머리글 · 색(거의 검정 + 파랑) · 상세 이미지 4장은 두 번째 값 그대로인 칸만 · 카테고리 이름은 비어 있을 때만 · 꾸밈 fx ai 지움(다른 값은 그대로) · 강사 소개는 이력 문장만(앞뒤를 고쳤어도) · 결제 가격표 제목도 · 다른 클래스 · 강사진 순서 · 소개 글 그대로 · 마스터가 고친 칸은 그대로(결과에 적음) · 두 번째 · 새로 만든 데이터는 할 일 없음 · 처음 값만 있는 데이터도 두 작업이 차례로 돌면 지금 값 · 두 번째 값 작업 바로 뒤", { c1: c1.result, cM: cM.result });
       const wd = (f) => { const b = fs.readFileSync(path.join(ROOT, f)), k = b.toString("ascii", 12, 16);
         return k === "VP8X" ? (1 + b.readUIntLE(24, 3)) + "x" + (1 + b.readUIntLE(27, 3)) : k === "VP8 " ? (b.readUInt16LE(26) & 0x3fff) + "x" + (b.readUInt16LE(28) & 0x3fff) : k === "VP8L" ? (1 + (((b[22] & 0x3f) << 8) | b[21])) + "x" + (1 + (((b[24] & 0xf) << 10) | (b[23] << 2) | ((b[22] & 0xc0) >> 6))) : ""; };
       const ldCode = fs.readFileSync(path.join(ROOT, "api/_lib/ludens.js"), "utf8").replace(/^\s*\/\/.*$/gm, "");
-      ok(N.fx === "ai" && N.detailMode === "img" && N.detailImgs.length === 4 && N.detailImgs.every((x, k) => x.url === "assets/vod/ludens/detail-" + (k + 1) + ".webp" && x.w === 1290 && wd(x.url) === x.w + "x" + x.h && !!x.name) &&
-        js(N.color) === js(["#061a40", "#3d8bff"]) && js(V1.color) === js(["#0d0b1f", "#7c5cff"]) && N.title !== V1.title && /나혼자 AI 직원 30명/.test(N.title) && N.thumbText.split("\n").length === 2 && !/700/.test(ldCode) &&
-        F5.every((k) => V1[k] != null) && LD.ludensClass("x").detailImgs !== N.detailImgs && js(LD.ludensClass("x").detailImgs) === js(N.detailImgs),
-        "루덴스 클래스 새 값(api/_lib/ludens.js): 짙은 파랑 · AI 코딩 꾸밈 · 상세 이미지 4장(1290px 너비 · 파일 크기 표시 = 실제 크기) · 썸네일 글 두 줄 · 숫자로 효과를 약속하는 말(700%) 없음 · 처음 값(LUDENS_V1)은 일회성 작업이 비교용으로");
+      const lit = (h) => { const n = parseInt(String(h).slice(1), 16), r = n >> 16, g = (n >> 8) & 255, b = n & 255; return (Math.max(r, g, b) + Math.min(r, g, b)) / 510; }; // HSL 밝기 0~1
+      const LIVE_BG = require(path.join(ROOT, "api/_lib/livecls.js")).LIVE_CLASS.color[0]; // 라이브 커머스 강사 클래스 바탕 (거의 검정 + 진분홍)
+      ok(!N.fx && N.detailMode === "img" && N.detailImgs.length === 4 && N.detailImgs.every((x, k) => x.url === "assets/vod/ludens/detail-v3-" + (k + 1) + ".webp" && x.w === 1290 && wd(x.url) === x.w + "x" + x.h && !!x.name) &&
+        V2.fx === "ai" && V2.detailMode === "img" && V2.detailImgs.length === 4 && V2.detailImgs.every((x, k) => x.url === "assets/vod/ludens/detail-" + (k + 1) + ".webp" && !fs.existsSync(path.join(ROOT, x.url))) &&
+        js(N.color) === js(["#0a0f1f", "#3d8bff"]) && N.color[1] === V2.color[1] && lit(N.color[0]) < 0.1 && lit(V2.color[0]) > 0.1 && Math.abs(lit(N.color[0]) - lit(LIVE_BG)) < 0.03 && lit(LIVE_BG) < 0.1 &&
+        js(V2.color) === js(["#061a40", "#3d8bff"]) && js(V1.color) === js(["#0d0b1f", "#7c5cff"]) &&
+        N.title === "AI에게 묻지 말고 일을 맡기세요 — 메일·회의록·엑셀·문서, 코딩 없이 오늘부터" && N.thumbText === "AI에게 묻지 말고\n일을 맡기세요" && N.headline === N.thumbText && N.hook === "코딩 없이 오늘부터" &&
+        N.sub === "메일 쓰고, 회의록 정리하고, 엑셀 붙잡고 있던 시간. 이제 AI가 먼저 해 오면 확인 후 승인하시면 됩니다." && N.catLabel === "AI 업무자동화" && N.cat === "ai" &&
+        [N.title, N.sub, N.thumbText, N.headline, N.hook].every((t) => !/AI 직원 30명|에이전트|사장님/.test(t)) && N.title.length <= 60 && N.sub.length <= 80 && !/700/.test(ldCode) &&
+        N.creatorBio.indexOf(LD.BIO_CAREER) > 0 && N.creatorBio.indexOf(LD.BIO_CAREER_V2) < 0 && V2.creatorBio.indexOf(LD.BIO_CAREER_V2) > 0 && N.creatorBio.replace(LD.BIO_CAREER, "#") === V2.creatorBio.replace(LD.BIO_CAREER_V2, "#") && N.creatorBio.indexOf("\n") < 0 &&
+        ["title", "sub", "thumbText", "hook", "headline", "color", "fx", "detailImgs", "creatorBio"].every((k) => V2[k] != null) && F5.every((k) => V1[k] != null) &&
+        LD.ludensClass("x").detailImgs !== N.detailImgs && js(LD.ludensClass("x").detailImgs) === js(N.detailImgs),
+        "루덴스 클래스 지금 값(api/_lib/ludens.js · 강사님 요청): 제목 ‘AI에게 묻지 말고 일을 맡기세요 — …’ · 썸네일 두 줄 · 부제(사장님만이 아니라 모두 · 띄어쓰기 ‘승인하시면’) · 카테고리 이름 ‘AI 업무자동화’(묶음은 AI 그대로) · 강사 소개는 이력 문장만 새로(앞뒤 그대로 · 한 문단) · 색은 다른 강사 배너와 같은 밝기의 거의 검정 + 파랑(두 번째 값의 남색보다 어둡게 · 꾸밈 fx 없음) · 상세 이미지 4장 새 파일(1290px · 크기 표시 = 실제 · 예전 detail-1~4 는 지움) · ‘AI 직원 30명’ · 숫자 약속(700%) 없음 · 마스터 폼 글자 수(제목 60 · 부제 80) 안");
+      // 카테고리 이름 (vod.js catLb — 예전 화면 · React 같이 · 공유 사진 · 마스터 클래스 세팅)
       const vs = fs.readFileSync(path.join(ROOT, "vod.js"), "utf8"), css = fs.readFileSync(path.join(ROOT, "vod.css"), "utf8"), pp = fs.readFileSync(path.join(ROOT, "../ui/store/ProductPage.jsx"), "utf8");
-      ok(/const FX = \["ai"\];\n\s*const fxOf = \(p\) => \(p && FX\.indexOf\(p\.fx\) >= 0 \? p\.fx : ""\);/.test(vs) &&
-        /'<span class="vd-art vd-art-gen ' \+ \(fx \? "fx-" \+ fx \+ " " : ""\)/.test(vs) && /\(fx \? '<i class="vd-art-fx" aria-hidden="true"><\/i>' : ""\)/.test(vs) &&
-        /\(fx \? '<i class="vd-bn-fx" aria-hidden="true"><\/i><i class="vd-bn-bot" aria-hidden="true"><\/i>' : ""\)/.test(vs) && /\(fx \? " fx-" \+ fx : ""\)/.test(vs) &&
-        /'<div class="vd-pdt-banner vd-th-' \+ typeOf\(p\) \+ \(fxOf\(p\) && !p\.banner \? " has-fx" : ""\)/.test(vs) && /X\.fxOf && X\.fxOf\(p\) && !p\.banner \? " has-fx" : ""/.test(pp) && /bannerArt, fxOf,/.test(vs) &&
-        /\.vd-art-fx, \.vd-bn-fx \{[^}]*url\("\/assets\/vod\/fx\/ai-grid\.svg"\)/.test(css) && /\.vd-bn-bot \{[^}]*url\("\/assets\/vod\/fx\/ai-bot\.webp"\)/.test(css) && /\.dc-xmas \.vd-pdt-banner\.has-fx::after \{ content: none; \}/.test(css) &&
-        /<svg [^>]*viewBox="0 0 1200 420"/.test(fs.readFileSync(path.join(ROOT, "assets/vod/fx/ai-grid.svg"), "utf8")) && wd("assets/vod/fx/ai-bot.webp") === "640x629",
-        "썸네일 · 상세 배너 꾸밈(vod.js fxOf — 예전 화면 · React 같이): fx ai 면 썸네일 · 배너에 점 격자 · 코드 줄 · </> 그림(ai-grid.svg) · 배너 오른쪽 아래 3D 로봇(ai-bot.webp) · 연말 트리 대신(has-fx · 마스터 배너 이미지가 있으면 예전 그대로) · 모르는 값은 꾸밈 없음");
-      const sym = fs.readFileSync(path.join(ROOT, "assets/brand/doogo-class-symbol.svg"), "utf8"), tpRules = css.split("\n").filter((l) => /^\.vd-tp-/.test(l));
-      ok(/viewBox="29 29 1185 719"/.test(sym) && (sym.match(/<path /g) || []).length === 2 && /\.vd-tc-ph::before \{ background: #fff; \}/.test(css) &&
-        /\.vd-tc-ph \.vd-tc-bg \{[^}]*aspect-ratio: 1185 \/ 719;[^}]*transform: none; background: #f8dfdc; -webkit-mask: url\("\/assets\/brand\/doogo-class-symbol\.svg"\) center \/ contain no-repeat; mask: url\("\/assets\/brand\/doogo-class-symbol\.svg"\) center \/ contain no-repeat; \}/.test(css) &&
-        /\.vd-tc:hover \.vd-tc-ph \.vd-tc-bg \{ transform: scale\(1\.04\); \}/.test(css) && css.indexOf(".vd-tc-ph .vd-tc-bg {") > css.indexOf(".vd-tc-s2 .vd-tc-bg { left: 12%;") &&
-        /\.vd-tp-bg \{[^}]*aspect-ratio: 1185 \/ 719; background: #f8dfdc; -webkit-mask: url\("\/assets\/brand\/doogo-class-symbol\.svg"\)/.test(css) && tpRules.length > 10 && tpRules.every((l) => l.indexOf("var(--c)") < 0) &&
-        /<i class="vd-tc-bg" aria-hidden="true"><\/i>/.test(vs) && /<i className="vd-tc-bg" aria-hidden="true" \/>/.test(fs.readFileSync(path.join(ROOT, "../ui/store/TeachersPage.jsx"), "utf8")),
-        "강사진 카드 · 강사 페이지: 강사마다 다르던 색 도형 대신 모든 강사 뒤에 같은 DOOGO CLASS ‘DC’ 심볼(로고 글자 D · C — assets/brand/doogo-class-symbol.svg)을 타이탄과 같은 연분홍 #f8dfdc 로 · 칸은 흰색 · 마우스를 올리면 살짝 커져요 · 강사 페이지 글 · 빛 색도 연분홍 하나로 · 예전 화면 = React(같은 칸 · 같은 CSS)");
+      const mt = fs.readFileSync(path.join(ROOT, "../ui/store/MyTabs.jsx"), "utf8"), ad = fs.readFileSync(path.join(ROOT, "admin.js"), "utf8"), ve = fs.readFileSync(path.join(ROOT, "../ui/center/VdEditor.jsx"), "utf8");
+      const clSrc = (vs.match(/const catLb = \(p\) => [^\n]*;/) || [""])[0], clBox = { catOf: (k) => ({ ai: { key: "ai", label: "AI · 콘텐츠" } })[k] || { key: k, label: k } };
+      require("vm").runInNewContext(clSrc + "; this.cl = catLb;", clBox);
+      const cl = clBox.cl, og = (o) => OGL.view({ products: [], cats: [{ key: "ai", label: "AI · 콘텐츠" }] }, Object.assign(LD.ludensClass("i-ld"), o)).tag;
+      ok(!!clSrc && typeof cl === "function" && cl({ cat: "ai" }) === "AI · 콘텐츠" && cl({ cat: "ai", catLabel: "AI 업무자동화" }) === "AI 업무자동화" && cl({ cat: "ai", catLabel: "  " }) === "AI · 콘텐츠" && cl({ cat: "zz" }) === "zz" &&
+        /cat: catLb\(p\) \|\| "", price, perks/.test(vs) && /const cl = catLb\(p\); if \(t\.cats\.indexOf\(cl\) < 0\)/.test(vs) && /cat = Object\.assign\(\{\}, catOf\(p\.cat\), \{ label: catLb\(p\) \}\)/.test(vs) &&
+        /esc\(p\.tagline \|\| catLb\(p\)\)/.test(vs) && /catOf\(p\.cat\)\.label \+ " " \+ \(p\.catLabel \|\| ""\) \+ " "/.test(vs) && (vs.match(/esc\(catLb\(p\)\)/g) || []).length === 3 && (vs.match(/catOf\(p\.cat\)\.label/g) || []).length === 1 &&
+        / cats, catOf, catLb, typeOf,/.test(vs) && (mt.match(/X\.catLb\(p\)/g) || []).length === 2 && mt.indexOf("X.catOf(p.cat)") < 0 &&
+        og({ tagline: "" }) === "AI 업무자동화" && og({}) === "AI 마스터" && og({ tagline: "", catLabel: "" }) === "AI · 콘텐츠" &&
+        /f\("catLabel", "카테고리 이름 <small>\(선택 · 이 클래스만\)<\/small>", d\.catLabel, ' maxlength="16"/.test(ad) && /catLabel: f\.catLabel \? v\("catLabel"\) : d\.catLabel \|\| ""/.test(ad) && /<Fd n="catLabel" /.test(ve),
+        "카테고리 이름(catLabel · vod.js catLb): 클래스에 따로 정한 이름이 있으면 카드 · 상세(위치 · 머리글) · 내 강의실 · 알림 신청 · 강사진 분야 버튼 · 배너 작은 글씨 · 공유 사진에 그 이름 — 비었으면 카테고리 이름 · 카테고리 묶음 · 목록 · 추천은 cat 그대로 · 검색은 두 이름 다 · 마스터 클래스 세팅에서 고치고 지워요(예전 화면 · React)");
+      // 배너 · 카드: 다른 강사와 같은 모양(색만) — 두 번째의 AI 코딩 꾸밈(fx · 로봇) 코드 · 그림 파일 없음 · 강사진 카드 · 강사 페이지는 원래 색 도형(강사마다 --c)
+      const tpg = fs.readFileSync(path.join(ROOT, "../ui/store/TeachersPage.jsx"), "utf8");
+      ok(!/fxOf|vd-art-fx|vd-bn-fx|vd-bn-bot|has-fx/.test(vs) && !/vd-art-fx|vd-bn-fx|vd-bn-bot|has-fx|ai-grid|ai-bot|doogo-class-symbol|#f8dfdc/.test(css) && !/fxOf|has-fx/.test(pp) &&
+        ["assets/vod/fx/ai-grid.svg", "assets/vod/fx/ai-bot.webp", "assets/brand/doogo-class-symbol.svg"].every((f) => !fs.existsSync(path.join(ROOT, f))) &&
+        /return '<div class="vd-pdt-banner vd-th-' \+ typeOf\(p\) \+ '">' \+ bannerArt\(p\) \+ "<\/div>";/.test(vs) && /<div className=\{"vd-pdt-banner vd-th-" \+ X\.typeOf\(p\)\}><RawOne html=\{X\.bannerArt\(p\)\} \/><\/div>/.test(pp) &&
+        /'<span class="vd-art vd-art-gen ' \+ \(cls \|\| ""\) \+ '"' \+ sty \+ '>'/.test(vs) &&
+        /^\.vd-tc-bg \{ position: absolute; left: 12%; right: 12%; bottom: -18%; aspect-ratio: 1; border-radius: 50%; background: var\(--c\);/m.test(css) && /^\.vd-tc-ph::before \{[^}]*background: #f4f5f7; \}/m.test(css) &&
+        /^\.vd-tp-bg \{ position: absolute; left: 8%; right: 8%; bottom: -14%; aspect-ratio: 1; border-radius: 50%; background: var\(--c\); \}/m.test(css) && /<i className="vd-tc-bg" aria-hidden="true" \/>/.test(tpg),
+        "루덴스 배너 · 카드는 다른 강사와 같은 모양(거의 검정 바탕 + 강조색 빛 · 색만 파랑) — 두 번째의 AI 코딩 꾸밈(fx · 점 격자 · 코드 줄 · 3D 로봇 · has-fx) 코드와 그림 파일은 없어요 · 강사진 카드 · 강사 페이지는 DC 심볼 대신 원래 강사마다 다른 색 도형(--c)으로 되돌림 (예전 화면 = React)");
     }
     // 13) 제휴 혜택 ‘링크모음’ 탭 (2026-12-02) — 네이버 · 구글 같은 일반 사이트로 강의 중 빠르게 이동
     {

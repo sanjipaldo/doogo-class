@@ -751,6 +751,9 @@
   const save = () => DB.save();
   const cats = () => V().cats.filter((c) => c.on !== false);
   const catOf = (k) => V().cats.find((c) => c.key === k) || { key: k, label: k, icon: "layers" };
+  /** 클래스에 보이는 카테고리 이름 — catLabel(이 클래스에만 쓰는 이름 · 2026-12-10 강사님 요청 v16 ‘AI 업무자동화’)이 있으면 그 이름
+   *  카테고리 묶음 · 필터 · 목록 주소 · 추천은 cat 그대로예요 (같은 ‘AI · 콘텐츠’ 묶음에 그대로 보여요) */
+  const catLb = (p) => String((p && p.catLabel) || "").trim() || catOf(p && p.cat).label;
   const typeOf = (p) => (p && TYPE[p.type] ? p.type : "vod");
   const isEvent = (p) => typeOf(p) === "live" || typeOf(p) === "offline";
   /* ---------- 종이책 (택배 배송) ----------
@@ -1542,10 +1545,6 @@
   const artTitle = (lines) => lines.map((l, i) => (i === lines.length - 1 && lines.length > 1 ? "<em>" + l + "</em>" : l)).join("<br>");
   const artSize = (lines) => { const mx = Math.max.apply(null, lines.map((l) => l.replace(/&[a-z#0-9]+;/g, "x").length)); return mx > 11 ? " sm" : mx > 8 ? " md" : ""; };
   const artPh = (p, cls) => { const ph = phOf(p); return ph ? '<img class="' + cls + '" src="' + esc(ph) + '" alt="" loading="lazy">' : '<i class="vd-art-ini">' + esc((p.creator || "D").slice(0, 1)) + "</i>"; };
-  /** 썸네일 · 상세 배너 꾸밈 (2026-12-10 · 대표님 요청): p.fx = "ai" → 점 격자 · 코드 줄 · </> 배경(assets/vod/fx/ai-grid.svg)
-   *  + 상세 배너 오른쪽 아래 3D 로봇(ai-bot.webp — 연말 시즌 트리 대신). 모르는 값은 꾸밈 없음 */
-  const FX = ["ai"];
-  const fxOf = (p) => (p && FX.indexOf(p.fx) >= 0 ? p.fx : "");
   const EN_DOW = ["SUN", "MON", "TUE", "WED", "THU", "FRI", "SAT"];
   const evParts = (v) => { const d = new Date(v); return isNaN(d) ? null : { md: (d.getMonth() + 1) + "." + String(d.getDate()).padStart(2, "0"), dow: EN_DOW[d.getDay()], hm: String(d.getHours()).padStart(2, "0") + ":" + String(d.getMinutes()).padStart(2, "0") }; };
   function thumbArt(p, cls) {
@@ -1584,9 +1583,8 @@
     }
     const lb = p.label || (p.status === "soon" ? "오픈 예정" : priceOf(p) === 0 ? "무료특강" : "VOD클래스");
     const lbs = p.labelSub != null ? p.labelSub : p.status === "soon" && p.openAt ? fmtOpen(p.openAt) : plansOf(p).length || tbdOf(p) ? "" : accessTxt(p);
-    const fx = fxOf(p);
-    return '<span class="vd-art vd-art-gen ' + (fx ? "fx-" + fx + " " : "") + (cls || "") + '"' + sty + '>' +
-      (fx ? '<i class="vd-art-fx" aria-hidden="true"></i>' : "") + '<i class="vd-art-sw" aria-hidden="true"></i>' + artPh(p, "vd-art-ph") +
+    return '<span class="vd-art vd-art-gen ' + (cls || "") + '"' + sty + '>' +
+      '<i class="vd-art-sw" aria-hidden="true"></i>' + artPh(p, "vd-art-ph") +
       '<span class="vd-art-lb' + (lbs ? "" : " solo") + '"><b>' + esc(lb) + "</b>" + esc(lbs || "") + "</span>" +
       (p.hook ? '<span class="vd-art-hk">' + esc(p.hook) + "</span>" : "") +
       '<b class="vd-art-t' + artSize(lines) + '">' + artTitle(lines) + "</b>" +
@@ -1594,7 +1592,7 @@
       '<i class="vd-art-go" aria-hidden="true">' + icon("arrowUpRight", "xs") + "</i></span>";
   }
 
-  window.VOD = { popCheck, popCfg, POP_DEF, DG_POP_DEF,storeAs, STORE_AS, crossIns, BANKS, bankName, acctFields, acctRead, extPh, phOf, RATE_KEYS, rateAt, rateDef, rateKeyOf, rateKeyOfP, keyOfOrder, shareVal, TAX_MODES, taxMode, PG_FEE_DEF, payKeyOf, pgRate, pgFeeOf, settleFeePct, settleFeeOf, insBase, RS_DEF, rsRules, rsRateOf, rsCode, rsProduct, rsOf, rsUrl, rsFor, buyersOf, vodOrdersOf, vodAccess, findBuyer, enterDg, dgOpen, dgCard, pctDone, prog, last4, V, save, CATS, TYPE, cats, catOf, typeOf, isEvent, products, product, priceOf, pctOf, monthOf, lessons, totalMin, durTxt, reviewsOf, ratingOf, paidOrders, soldOf, seatsLeft, shareOf, accessTxt, metaOf, fmtEvent, thumbArt, insPhoto, owns, bankInfo, seed, nickOf, likeCount, pledgesOf, couponOf, couponTxt, couponCond, demoCp, shareBody, shareKakao, shareCopy, ACC, TOPICS };
+  window.VOD = { popCheck, popCfg, POP_DEF, DG_POP_DEF,storeAs, STORE_AS, crossIns, BANKS, bankName, acctFields, acctRead, extPh, phOf, RATE_KEYS, rateAt, rateDef, rateKeyOf, rateKeyOfP, keyOfOrder, shareVal, TAX_MODES, taxMode, PG_FEE_DEF, payKeyOf, pgRate, pgFeeOf, settleFeePct, settleFeeOf, insBase, RS_DEF, rsRules, rsRateOf, rsCode, rsProduct, rsOf, rsUrl, rsFor, buyersOf, vodOrdersOf, vodAccess, findBuyer, enterDg, dgOpen, dgCard, pctDone, prog, last4, V, save, CATS, TYPE, cats, catOf, catLb, typeOf, isEvent, products, product, priceOf, pctOf, monthOf, lessons, totalMin, durTxt, reviewsOf, ratingOf, paidOrders, soldOf, seatsLeft, shareOf, accessTxt, metaOf, fmtEvent, thumbArt, insPhoto, owns, bankInfo, seed, nickOf, likeCount, pledgesOf, couponOf, couponTxt, couponCond, demoCp, shareBody, shareKakao, shareCopy, ACC, TOPICS };
 
   /* ================= 두잉고 강의 묶음 (전체 클래스) ================= */
   // 무료강의 = 무료 VOD + 두잉고 강사 무료 LIVE(#/free) · 프리미엄강의 = LIVE · 오프라인 상품 + 두잉고 기수 강의(#/p) · VOD강의 = 유료 VOD · 전자책
@@ -1760,7 +1758,7 @@
     const g = plgView(p), perks = [];
     if (g.give) perks.push({ t: "다짐 쿠폰 " + won(g.amt), k: "cp", ic: "gift" });
     if (dgOpen(p)) perks.push({ t: "두잉고 강의실 포함", k: "dg", ic: "sparkles" });
-    return { kind, badge, subs, cat: catOf(p.cat).label || "", price, perks };
+    return { kind, badge, subs, cat: catLb(p) || "", price, perks };
   }
   const ctagsHtml = (x) => '<span class="vd-ctags"><span class="vd-ctag vd-ctag-k vd-ctag-' + x.kind.k + '">' + (x.kind.ic ? icon(x.kind.ic, "xs") : "") + esc(x.kind.t) + "</span>" +
     (x.badge ? '<span class="vd-ctag vd-ctag-b vd-ctag-b-' + x.badge.k + '">' + esc(x.badge.t) + "</span>" : "") + x.subs.map((s) => '<span class="vd-ctag">' + esc(s) + "</span>").join("") + "</span>";
@@ -1965,7 +1963,7 @@
       if (!t.ph) t.ph = teachPh(p);
       // 강사 분야(클래스 칸 field · 2026-12-01): 강사진 카드 아래 줄에 분야 이름 대신 (예: ‘쇼핑몰 · 라이브커머스’) — 비우면 분야(카테고리) 이름
       if (!t.field && p.field) t.field = String(p.field);
-      const cl = catOf(p.cat).label; if (t.cats.indexOf(cl) < 0) t.cats.push(cl); t.ps.push(p); t.sold += soldOf(p);
+      const cl = catLb(p); if (t.cats.indexOf(cl) < 0) t.cats.push(cl); t.ps.push(p); t.sold += soldOf(p);
       if (!t.tag && p.tagline) t.tag = p.tagline;
     });
     // 순서: 첫 화면 강사진과 같게 문대표 → 유나(두잉고 choi) → 나머지(강의 많은 순 → 수강생 많은 순)
@@ -2112,7 +2110,7 @@
   // 오픈 예정 · BEST · 새로 열린 · 무료 특강 · 검색 화면에 쓰는 값 (예전 화면 · React 화면 같이 씀)
   function listView(key, q) {
     let list = listed(), title = "", nav = "all", sub = "";
-    if (q != null) { const k = q.trim().toLowerCase(); title = k ? "‘" + q.trim() + "’ 검색 결과" : "클래스 검색"; list = k ? products().filter(bizShow).filter((p) => (p.title + " " + p.sub + " " + p.creator + " " + catOf(p.cat).label + " " + (p.hook || "") + " " + TYPE[typeOf(p)][0]).toLowerCase().indexOf(k) >= 0) : list; nav = ""; }
+    if (q != null) { const k = q.trim().toLowerCase(); title = k ? "‘" + q.trim() + "’ 검색 결과" : "클래스 검색"; list = k ? products().filter(bizShow).filter((p) => (p.title + " " + p.sub + " " + p.creator + " " + catOf(p.cat).label + " " + (p.catLabel || "") + " " + (p.hook || "") + " " + TYPE[typeOf(p)][0]).toLowerCase().indexOf(k) >= 0) : list; nav = ""; }
     else if (key === "soon") { title = "오픈 예정"; sub = "알림을 신청하면 오픈할 때 할인가로 가장 먼저 알려 드려요."; list = V().products.filter((p) => p.status === "soon" && bizShow(p)); nav = "soon"; }
     else if (key === "best") title = "BEST 클래스";
     else if (key === "new") title = "새로 열린 클래스";
@@ -2447,7 +2445,7 @@
   }
   // 클래스 상세에 쓰는 값 (예전 화면 · React 화면 ui/store/ProductPage.jsx 같이 씀)
   function productView(p) {
-    const m = me(), own = m && owns(m.id, p.id), rt = ratingOf(p.id), rs = reviewsOf(p.id), lz = lessons(p), cat = catOf(p.cat), pls = pledgesOf(p.id), t = typeOf(p), ev = isEvent(p), pvs = previewsOf(p);
+    const m = me(), own = m && owns(m.id, p.id), rt = ratingOf(p.id), rs = reviewsOf(p.id), lz = lessons(p), cat = Object.assign({}, catOf(p.cat), { label: catLb(p) }), pls = pledgesOf(p.id), t = typeOf(p), ev = isEvent(p), pvs = previewsOf(p);
     const ins = p.iid && DB.instructor ? DB.instructor(p.iid) : null, insB = p.iid ? insBrand(p.iid) : {}, lp = insLanding(p.iid);
     const career = lp && lp.about && Array.isArray(lp.about.career) ? lp.about.career.slice(0, 5).map((x) => (typeof x === "string" ? x : x.text || x.title || "")).filter(Boolean) : [];
     // 함께 많이 보는 클래스: 같은 강사 강의만 모이지 않게 — 다른 강사 강의(같은 분야 먼저 · 강사 한 명당 1개) 사이에 같은 강사 강의 1개를 섞어요
@@ -2537,7 +2535,7 @@
   }
   /** 넓은 썸네일 (예전 v7 그대로 · 영상이 없을 때) */
   function heroHtml(p) {
-    return '<div class="vd-pdt-banner vd-th-' + typeOf(p) + (fxOf(p) && !p.banner ? " has-fx" : "") + '">' + bannerArt(p) + "</div>";
+    return '<div class="vd-pdt-banner vd-th-' + typeOf(p) + '">' + bannerArt(p) + "</div>";
   }
   /** 재생 전에 보이는 영상 대표 그림 (유튜브 큰 썸네일 1280×720 · 못 불러오면 스스로 지워요 — 재생이 시작되면 걷혀요) */
   const heroPh = (h) => (h.id ? '<span class="vd-pdv-ph"><img src="https://img.youtube.com/vi/' + esc(h.id) + '/maxresdefault.jpg" alt="" onerror="this.remove()"></span>' : "");
@@ -2705,15 +2703,14 @@
     const c = p.color || ["#1c1c1e", ACC[0]], t = typeOf(p), lines = artLines(p);
     const lb = p.label || (p.status === "soon" ? "오픈 예정" : priceOf(p) === 0 ? "무료특강" : t === "ebook" ? "전자책" : t === "book" ? "종이책" : t === "live" ? "LIVE 클래스" : t === "offline" ? "오프라인 클래스" : "VOD클래스");
     const lbs = isEvent(p) ? fmtEvent(p.eventAt) : t === "ebook" ? (Number(p.pages) || 0) + "쪽 · " + (p.format || "PDF") : t === "book" ? shipFeeTxt(p) : accessTxt(p);
-    const ph = phOf(p), cv = isBook(p) && p.cover ? '<span class="vd-bn-cv"><i class="vd-eb-pages" aria-hidden="true"></i><img ' + imgAttr(p.cover, "src") + ' alt="' + esc(p.title) + ' 표지"></span>' : "", fx = fxOf(p);
-    return '<span class="vd-bn' + (cv ? " vd-bn-bk" : "") + (fx ? " fx-" + fx : "") + '" style="--bg:' + esc(c[0] || "#1c1c1e") + ";--acc:" + esc(c[1] || ACC[0]) + '">' +
+    const ph = phOf(p), cv = isBook(p) && p.cover ? '<span class="vd-bn-cv"><i class="vd-eb-pages" aria-hidden="true"></i><img ' + imgAttr(p.cover, "src") + ' alt="' + esc(p.title) + ' 표지"></span>' : "";
+    return '<span class="vd-bn' + (cv ? " vd-bn-bk" : "") + '" style="--bg:' + esc(c[0] || "#1c1c1e") + ";--acc:" + esc(c[1] || ACC[0]) + '">' +
       '<i class="vd-bn-glow" aria-hidden="true"></i><i class="vd-bn-ring" aria-hidden="true"></i><i class="vd-bn-dots" aria-hidden="true"></i>' +
-      (fx ? '<i class="vd-bn-fx" aria-hidden="true"></i><i class="vd-bn-bot" aria-hidden="true"></i>' : "") +
       (p.thumb ? '<img class="vd-bn-thumb" ' + imgAttr(p.thumb, "src") + ' alt="">' : "") +
       '<span class="vd-bn-txt"><span class="vd-bn-lb"><b>' + esc(lb) + "</b>" + esc(lbs || "") + "</span>" +
         (p.hook ? '<span class="vd-bn-hk">' + esc(p.hook) + "</span>" : "") +
         '<b class="vd-bn-t">' + artTitle(lines) + "</b>" +
-        '<small class="vd-bn-c">' + esc(p.tagline || catOf(p.cat).label) + (p.creator ? " <em>" + esc(p.creator) + "</em>" : "") + "</small></span>" +
+        '<small class="vd-bn-c">' + esc(p.tagline || catLb(p)) + (p.creator ? " <em>" + esc(p.creator) + "</em>" : "") + "</small></span>" +
       (cv || (ph ? '<span class="vd-bn-ph"><i class="vd-bn-sw" aria-hidden="true"></i><img src="' + esc(ph) + '" alt=""></span>' : '<span class="vd-bn-ph"><i class="vd-bn-sw" aria-hidden="true"></i></span>')) +
       "</span>";
   }
@@ -3461,7 +3458,7 @@
       : rb ? '<a class="vd-btn vd-btn-p vd-sroom-go" href="#/vod/p/' + esc(p.id) + '">' + icon("refresh", "xs") + "재수강 " + rb + "% 할인으로 다시 듣기</a>" : "";
     return '<article class="vd-sroom-it' + (live ? "" : " exp") + '"><a class="vd-sroom-th" href="#/vod/' + (live ? "learn/" : "p/") + esc(p.id) + '">' + thumbArt(p) + (live && !ev ? '<i class="vd-sroom-play" aria-hidden="true">' + icon("play") + "</i>" : "") + "</a>" +
       '<div class="vd-sroom-b"><div class="vd-sroom-top"><span class="vd-kchip vd-kchip-' + (priceOf(p) === 0 ? "free" : typeOf(p)) + '">' + esc(chip) + "</span>" + state + "</div>" +
-        '<a class="vd-sroom-t" href="#/vod/p/' + esc(p.id) + '">' + esc(p.title) + '</a><span class="vd-sroom-cr">' + esc(p.creator || "") + " · " + esc(catOf(p.cat).label) + "</span>" +
+        '<a class="vd-sroom-t" href="#/vod/p/' + esc(p.id) + '">' + esc(p.title) + '</a><span class="vd-sroom-cr">' + esc(p.creator || "") + " · " + esc(catLb(p)) + "</span>" +
         (ev ? '<span class="vd-sroom-info">' + icon("calendar", "xs") + esc(fmtEvent(p.eventAt, true)) + " · " + (typeOf(p) === "live" ? viaOf(p) : esc(placeShort(p.place) || "현장")) + "</span>"
           : '<div class="vd-sroom-pg"><div class="vd-sroom-bar"><i style="width:' + pc + '%"></i></div><span><b>' + pc + "%</b><small>" + dn + " / " + lz.length + "강</small></span></div>" +
             '<span class="vd-sroom-info">' + (last ? icon("clock", "xs") + "최근 학습 · " + esc(last.title) : icon("sparkles", "xs") + "아직 시작 전이에요. 1강부터 가볍게 시작해 보세요") + "</span>") +
@@ -3470,7 +3467,7 @@
   }).join("") + "</div>";
   const myClsOld = (m, list) => '<div class="vd-mycls">' + list.map(({ o, p }) => {
     const pc = pctDone(m.id, p.id), end = accessEnd(m.id, p.id), live = end > now(), lim = typeOf(p) === "vod" && end && end !== Infinity, ext = !live && typeOf(p) === "vod" ? extendOf(p) : null, soon = live && lim && canExtend(m.id, p.id), cl = live && coachOf(p) ? coachLeft(m.id, p.iid) : 0, go = pc >= 100 ? "다시 보기" : pc ? "이어 보기" : "강의 시작";
-    return '<article class="vd-mycl' + (live ? "" : " exp") + '"><a class="vd-mycl-th" href="#/vod/' + (live ? "learn/" : "p/") + esc(p.id) + '">' + thumbArt(p) + "</a><div><small>" + esc(p.creator) + " · " + esc(catOf(p.cat).label) + "</small><b>" + esc(p.title) + '</b><div class="vd-prog"><i style="width:' + pc + '%"></i></div><span class="vd-mycl-m">진도율 <b>' + pc + "%</b> · " + (lim ? (live ? DB.date.fmtFull(DB.date.toStr(new Date(end))) + "까지" + (soon ? ' <em class="vd-mycl-d">D-' + Math.max(0, daysLeft(m.id, p.id)) + "</em>" : "") : DB.date.fmtFull(DB.date.toStr(new Date(end))) + " 수강 기간 끝") : "평생 소장") + "</span>" +
+    return '<article class="vd-mycl' + (live ? "" : " exp") + '"><a class="vd-mycl-th" href="#/vod/' + (live ? "learn/" : "p/") + esc(p.id) + '">' + thumbArt(p) + "</a><div><small>" + esc(p.creator) + " · " + esc(catLb(p)) + "</small><b>" + esc(p.title) + '</b><div class="vd-prog"><i style="width:' + pc + '%"></i></div><span class="vd-mycl-m">진도율 <b>' + pc + "%</b> · " + (lim ? (live ? DB.date.fmtFull(DB.date.toStr(new Date(end))) + "까지" + (soon ? ' <em class="vd-mycl-d">D-' + Math.max(0, daysLeft(m.id, p.id)) + "</em>" : "") : DB.date.fmtFull(DB.date.toStr(new Date(end))) + " 수강 기간 끝") : "평생 소장") + "</span>" +
       (live && dgOpen(p) ? '<button type="button" class="vd-btn vd-btn-p vd-btn-sm" data-v="dg" data-p="' + esc(p.id) + '">' + icon("play", "xs") + go + '</button><small class="vd-mycl-dgl">' + icon("book", "xs") + "두잉고 강의실에서 열려요</small>" : live ? '<a class="vd-btn vd-btn-p vd-btn-sm" href="#/vod/learn/' + esc(p.id) + '">' + icon("play", "xs") + go + "</a>" : "") +
       (ext && canRebuy(m.id, p.id) ? '<a class="vd-btn vd-btn-p vd-btn-sm vd-mycl-ext" href="#/vod/p/' + esc(p.id) + '">' + icon("refresh", "xs") + "재수강 " + rebuyOf(m.id, p) + "% 할인으로 다시 듣기</a>" : "") +
       (soon ? '<a class="vd-mycl-more" href="#/vod/checkout/' + esc(p.id) + '?item=extend">' + icon("refresh", "xs") + "미리 1년 연장하기</a>" : "") +
@@ -3580,7 +3577,7 @@
             chips: '<span class="vd-kchip vd-kchip-' + (priceOf(p) === 0 ? "free" : tl ? "live" : "offline") + '">' + (priceOf(p) === 0 ? "무료 LIVE" : tl ? "LIVE" : "오프라인") + "</span>" + (past ? rcSt("종료", "end") : rcSt(dd > 0 ? "D-" + dd : "오늘", dd <= 3 ? "warn" : "")),
             title: esc(p.title), sub: esc(fmtEvent(p.eventAt, true)) + " · " + (tl ? viaOf(p) : esc(placeShort(p.place) || "현장")), extra: '<span class="vd-rc-s2">' + esc(p.creator) + " · 주문 " + esc(o.no) + "</span>",
             act: ebAct(p) + (p.kakao && !past ? '<a class="vd-btn vd-btn-kakao" href="' + esc(p.kakao) + '" target="_blank" rel="noopener">' + icon("message", "xs") + "오픈채팅 입장</a>" : "") + (tl && p.via !== "zoom" && p.ytLive && (past || dd <= 0) ? '<a class="vd-btn vd-btn-yt" href="' + esc(p.ytLive) + '" target="_blank" rel="noopener">' + icon("play", "xs") + (past ? "다시보기" : "라이브 보기") + "</a>" : "") + (p.via === "zoom" && replayOk(p) ? '<a class="vd-btn vd-btn-yt" href="' + esc(p.replayUrl) + '" target="_blank" rel="noopener">' + icon("play", "xs") + "다시보기</a>" : "") + '<a class="vd-btn vd-btn-o" href="#/vod/learn/' + esc(p.id) + '">' + (tl ? "입장 안내" : "참석 안내") + "</a>" }); }).join("") + "</div>" : myEmpty("신청한 LIVE · 오프라인 강의가 없어요.", "프리미엄 강의 보기", "#/vod/c/all?tab=premium"));
-    } else if (sub === "alarm") body = d.alarm.length ? '<div class="vd-rcs">' + d.alarm.map((p) => rcCard({ th: thumbArt(p), href: "#/vod/p/" + esc(p.id), chips: '<span class="vd-kchip vd-kchip-soon">오픈 예정</span>' + rcSt(p.openAt ? fmtOpen(p.openAt) : "날짜 미정", "warn"), title: esc(p.title), sub: esc(p.creator || "") + " · " + esc(catOf(p.cat).label), extra: '<span class="vd-rc-s2">' + icon("bell", "xs") + " 오픈하면 할인가로 가장 먼저 알려 드려요</span>",
+    } else if (sub === "alarm") body = d.alarm.length ? '<div class="vd-rcs">' + d.alarm.map((p) => rcCard({ th: thumbArt(p), href: "#/vod/p/" + esc(p.id), chips: '<span class="vd-kchip vd-kchip-soon">오픈 예정</span>' + rcSt(p.openAt ? fmtOpen(p.openAt) : "날짜 미정", "warn"), title: esc(p.title), sub: esc(p.creator || "") + " · " + esc(catLb(p)), extra: '<span class="vd-rc-s2">' + icon("bell", "xs") + " 오픈하면 할인가로 가장 먼저 알려 드려요</span>",
       act: '<a class="vd-btn vd-btn-o" href="#/vod/p/' + esc(p.id) + '">미리 보기</a><button type="button" class="vd-btn vd-btn-o" data-v="like" data-id="' + esc(p.id) + '">' + icon("bell", "xs") + "알림 끄기</button>" })).join("") + "</div>" : myEmpty("오픈 알림을 신청한 강의가 없어요. 곧 열리는 강의에서 알림을 받아 보세요.", "오픈 예정 보기", "#/vod/c/soon");
     else if (sub === "likes") {
       const LT = [["all", "전체", () => true], ["paid", "유료 강의", (p) => typeOf(p) === "vod" && priceOf(p) > 0], ["free", "무료 강의", (p) => priceOf(p) === 0, "free"], ["ebook", "전자책 · 종이책", (p) => typeOf(p) === "ebook" || isBook(p), "ebook"], ["event", "LIVE · 오프라인", (p) => isEvent(p) && priceOf(p) > 0, "live"]].filter((x) => !x[3] || bizOn(x[3]) || d.likes.some(x[2]));
@@ -5030,7 +5027,7 @@
     syncFreeLive,
     // 클래스 상세
     productView, buyView, planView, fbarView, ownView, cpView, cpGet, plUp, plDel, doReview, doPledge, tHref, pselSet: (id, o) => { PSEL[id] = o; },
-    bannerArt, fxOf, pvThumb, crdStats, flNote, badgesOf, ctaOf, freshBand, freshCnt, freshOf, freshTag, detailImgsHtml, accOf, previewsOf, chapOf, useNotes, infoRows, refundTable, refundKey, rfSet, periodTxt, normalDays, isLifetime, dlCoupons, hasCp, couponOff, couponCond, durTxt, durSuf, HERO_MS, HERO_ART, heroArtOf, totalMin, TYPE, icx, priceHtml, insShown, nickOf, cdTxt, saleEndOf, rebuySet, plansOf, coachOf, teaOf, extendOf, canExtend, accessEnd, daysLeft, pctDone, TEA_ST, TEA_MODE,
+    bannerArt, pvThumb, crdStats, flNote, badgesOf, ctaOf, freshBand, freshCnt, freshOf, freshTag, detailImgsHtml, accOf, previewsOf, chapOf, useNotes, infoRows, refundTable, refundKey, rfSet, periodTxt, normalDays, isLifetime, dlCoupons, hasCp, couponOff, couponCond, durTxt, durSuf, HERO_MS, HERO_ART, heroArtOf, totalMin, TYPE, icx, priceHtml, insShown, nickOf, cdTxt, saleEndOf, rebuySet, plansOf, coachOf, teaOf, extendOf, canExtend, accessEnd, daysLeft, pctDone, TEA_ST, TEA_MODE,
     // 두고 파트너스 지원서
     ptIssues, ptSubmit, ptDraft, ptSaveDraft, ptSecNow, ptSetSec: (n) => ss.set(PT_SEC, String(n)), PT_SECS, PT_EXP, PT_READY, PT_WHEN, PT_FROM, PT_CTIME, PT_REACH, PT_FILM, PT_PRICE, ptKinds, PT_MS,
     // 소개 화면: 슬라이드 몇 번째 · 흐르는 줄 멈춤 (다른 화면에 다녀와도 남아요 — 예전 화면과 같은 값)

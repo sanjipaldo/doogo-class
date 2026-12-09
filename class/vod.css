@@ -1648,12 +1648,6 @@ body[data-mode="vod"]:has(.vd-player) { background: #0c0c0c; }
 .vd-tc-ph { overflow: visible; background: none; border-radius: 0; clip-path: inset(-12% 0 0 0 round 0 0 16px 16px); }
 .vd-tc-ph::before { content: ""; position: absolute; left: 0; right: 0; top: 14%; bottom: 0; border-radius: 16px; background: #f4f5f7; }
 .vd-tc-ph img { top: auto; bottom: 0; height: 106%; object-position: bottom center; translate: 0 4%; } /* 두잉고 카드도 4% 내려 있어요 (나타날 때는 8% → 4%) */
-/* 강사진 카드 뒤 DOOGO CLASS 심볼 (2026-12-10 대표님 요청 ‘타이탄 강사진처럼 우리만의 심볼 · 뒤 색은 타이탄과 같은 연분홍’):
- * 강사마다 다르던 색 도형(--c · 모양 s1~s3) 대신 모든 강사 뒤에 같은 ‘DC’ 심볼(로고 글자 D · C — assets/brand/doogo-class-symbol.svg)을 연분홍 #f8dfdc 로
- * 칸은 흰색 · 심볼은 위 12%부터(머리 · 어깨 뒤) 칸보다 조금 넓게 → 양옆이 칸 끝에서 살짝 잘려요(타이탄처럼) · 마우스를 올리면 살짝 커져요 */
-.vd-tc-ph::before { background: #fff; }
-.vd-tc-ph .vd-tc-bg { left: -3%; right: -3%; top: 12%; bottom: auto; aspect-ratio: 1185 / 719; border-radius: 0; transform: none; background: #f8dfdc; -webkit-mask: url("/assets/brand/doogo-class-symbol.svg") center / contain no-repeat; mask: url("/assets/brand/doogo-class-symbol.svg") center / contain no-repeat; }
-.vd-tc:hover .vd-tc-ph .vd-tc-bg { transform: scale(1.04); }
 
 /* ---------- 바닥: YOUR SUCCESS 흐르는 글씨 (늘 흐르고, 마우스를 올리면 멈춰요) ---------- */
 .vd-gf-mq-t { animation: vd-gf-mq 38s linear infinite; }
@@ -2844,18 +2838,17 @@ body[data-mode="vod"]:has(.vd-player) { background: #0c0c0c; }
 
 /* 강사 페이지 (#/vod/teachers/<강사>) */
 .vd-tp-hero { position: relative; overflow: hidden; background: #17181c; color: #fff; }
-/* 강사마다 다르던 색(--c)은 안 써요 — 강사진 카드처럼 DOOGO CLASS 심볼 + 연분홍 #f8dfdc 하나로 (2026-12-10) */
-.vd-tp-hero::before { content: ""; position: absolute; right: -12%; top: -40%; width: 64%; aspect-ratio: 1; border-radius: 50%; background: radial-gradient(circle, rgba(248, 223, 220, .2), transparent 66%); pointer-events: none; }
+.vd-tp-hero::before { content: ""; position: absolute; right: -12%; top: -40%; width: 64%; aspect-ratio: 1; border-radius: 50%; background: radial-gradient(circle, color-mix(in srgb, var(--c) 32%, transparent), transparent 66%); pointer-events: none; }
 .vd-tp-in { position: relative; display: grid; grid-template-columns: minmax(0, 420px) minmax(0, 1fr); gap: 20px 56px; align-items: end; padding-top: 26px; }
 .vd-tp-bc { grid-column: 1 / -1; display: flex; align-items: center; gap: 6px; font-size: 14px; color: rgba(255, 255, 255, .6); }
 .vd-tp-bc a:hover { color: #fff; }
 .vd-tp-bc span { font-weight: 700; color: #fff; }
 .vd-tp-ph { position: relative; aspect-ratio: 4 / 4.4; }
-.vd-tp-bg { position: absolute; left: -4%; right: -4%; top: 14%; aspect-ratio: 1185 / 719; background: #f8dfdc; -webkit-mask: url("/assets/brand/doogo-class-symbol.svg") center / contain no-repeat; mask: url("/assets/brand/doogo-class-symbol.svg") center / contain no-repeat; }
+.vd-tp-bg { position: absolute; left: 8%; right: 8%; bottom: -14%; aspect-ratio: 1; border-radius: 50%; background: var(--c); }
 .vd-tp-ph img { position: absolute; left: 50%; bottom: 0; height: 96%; width: auto; max-width: 100%; transform: translateX(-50%); object-fit: contain; object-position: bottom; }
 .vd-tp-ph em { position: absolute; inset: 0; display: grid; place-items: center; font-style: normal; font-size: 120px; font-weight: 900; color: rgba(255, 255, 255, .22); }
 .vd-tp-info { position: relative; z-index: 1; display: grid; align-content: end; gap: 14px; padding-bottom: 48px; }
-.vd-tp-k { font-size: 13px; font-weight: 800; letter-spacing: .12em; color: #f8dfdc; }
+.vd-tp-k { font-size: 13px; font-weight: 800; letter-spacing: .12em; color: var(--c); }
 .vd .vd-tp-info h1 { font-size: 52px; line-height: 1.1; font-weight: 800; letter-spacing: -0.05em; color: #fff; }
 .vd-tp-tag { font-size: 19px; font-weight: 700; color: rgba(255, 255, 255, .9); }
 .vd-tp-cats { display: flex; flex-wrap: wrap; gap: 6px; }
@@ -2869,7 +2862,7 @@ body[data-mode="vod"]:has(.vd-player) { background: #0c0c0c; }
 .vd-tp-st dd small { font-size: 14px; font-weight: 600; color: rgba(255, 255, 255, .6); }
 .vd-tp-bio { max-width: 640px; font-size: 15.5px; line-height: 1.75; color: rgba(255, 255, 255, .78); }
 .vd-tp-car { display: grid; gap: 4px; font-size: 14px; color: rgba(255, 255, 255, .78); }
-.vd-tp-car li::before { content: "· "; font-weight: 900; color: #f8dfdc; }
+.vd-tp-car li::before { content: "· "; font-weight: 900; color: var(--c); }
 .vd-tp-sns { display: flex; flex-wrap: wrap; gap: 8px; }
 .vd-tp-sns a { display: inline-flex; align-items: center; gap: 6px; height: 36px; padding: 0 14px; border-radius: 999px; background: rgba(255, 255, 255, .1); font-size: 13px; font-weight: 700; color: #fff; }
 .vd-tp-sns a:hover { background: rgba(255, 255, 255, .2); }
@@ -5112,16 +5105,3 @@ body:has(.vd-fbar.on) .xm-snowbtn { bottom: 100px; }
 @media print { .xm-calm { display: none !important; } }
 .dc-calm #root *, .dc-calm #root *::before, .dc-calm #root *::after { animation-iteration-count: 1 !important; }
 .dc-calm .vd-chipmq, .dc-calm .vd-gf-mq-t, .dc-calm .ab-mq-track { animation: none !important; }
-
-/* ---------- 썸네일 · 상세 배너 'AI 코딩' 꾸밈 (2026-12-10 — 클래스 p.fx = "ai" · vod.js fxOf) ----------
- *  카드(.vd-art-gen.fx-ai) · 상세 배너(.vd-bn.fx-ai): 점 격자 · 코드 줄 · </> · 회로 선 배경(assets/vod/fx/ai-grid.svg — 오른쪽 기준으로 잘려요)
- *  상세 배너 오른쪽 아래: 3D 로봇 + 코드 창(ai-bot.webp) · 사진은 로봇 자리만큼 왼쪽으로 — 연말 시즌 트리(.dc-xmas .vd-pdt-banner::after)는 이 배너에서만 빼요 */
-.vd-art-fx, .vd-bn-fx { position: absolute; inset: 0; background: url("/assets/vod/fx/ai-grid.svg") right center / cover no-repeat; pointer-events: none; }
-.vd-bn.fx-ai .vd-bn-dots { display: none; }
-.vd-bn-bot { position: absolute; z-index: 3; right: .8%; bottom: 1%; width: 23%; height: 64%; background: url("/assets/vod/fx/ai-bot.webp") right bottom / contain no-repeat; pointer-events: none; filter: drop-shadow(0 10px 18px rgba(0, 0, 0, .35)); }
-.vd-bn.fx-ai .vd-bn-ph { right: 15%; }
-.dc-xmas .vd-pdt-banner.has-fx::after { content: none; }
-@media (max-width: 860px) {
-  .vd-bn-bot { right: 1%; width: 30%; height: 42%; }
-  .vd-bn.fx-ai .vd-bn-ph { right: 7%; }
-}
