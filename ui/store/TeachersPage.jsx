@@ -57,8 +57,8 @@ function Teachers() {
 }
 
 /* ---------- 강사 페이지 (2026-12-09 · 사이클 해커스 강사 페이지처럼 — 예전 vod.js pageTeacher · tpTh · tpSec 와 같은 모양) ----------
- *  2026-12-10 색 · 바탕은 그 전 모양: 짙은 위칸(강사 색 동그라미 위 사진 | DOOGO CLASS 강사 · 이름 · 한 줄 소개 · #태그 · 링크 공유 · 숫자 · 강사 소개 · 강사 경력)
- *  → 흰 바탕: 진행 중인 강의 → 판매 중인 전자책 → 출연 영상 → 수강생 인터뷰 (영상은 누르면 크게 팝업 — VOD.tpPop)
+ *  2026-12-10 대표님 요청: 흰 바탕 위 살짝 둥근 짙은 카드(강사 색 동그라미 위 큰 사진 | DOOGO CLASS 강사 · 이름 · 한 줄 소개 · #태그 · 링크 공유 · 숫자)
+ *  → 흰 바탕: 강사 소개 · 강사 경력 → 진행 중인 강의 → 판매 중인 전자책 → 출연 영상 → 수강생 인터뷰 (영상은 누르면 크게 팝업 — VOD.tpPop)
  *  내용은 마스터 › 두고클래스 › ‘강사 소개’에서 (VOD.teacherView 가 비운 칸을 지금 정보로 채워요) */
 /** 그림 주소 → props (이 기기에 넣어 둔 그림 idb: 은 빈 그림 + data-idb → VOD.hydrate 가 채워요 · HomePage.jsx 와 같이) */
 function imgP(u, at) {
@@ -84,17 +84,18 @@ function Teacher({ slug, onLike }) {
   const hid = (sec, k) => !all[sec] && k >= S[sec];
   const go = (k) => { const s = document.getElementById("tp-" + k); if (s) s.scrollIntoView({ behavior: "smooth", block: "start" }); };
   return (
-    <div className="vd-tp" style={{ "--c": tv.c }}><section className="vd-tp-hero"><div className="vd-wrap vd-tp-in"><nav className="vd-tp-bc" aria-label="위치"><a href="#/vod/teachers">강사진</a><Icon n="chevRight" c="xs" /><span>{t.name}</span></nav>
+    <div className="vd-tp" style={{ "--c": tv.c }}><div className="vd-wrap vd-tp-hw"><nav className="vd-tp-bc" aria-label="위치"><a href="#/vod/teachers">강사진</a><Icon n="chevRight" c="xs" /><span>{t.name}</span></nav>
+      <section className="vd-tp-hero"><div className="vd-tp-in">
       <div className="vd-tp-ph" data-rv=""><i className="vd-tp-bg" aria-hidden="true" />{ph ? <img {...imgP(ph, "src")} alt={t.name + " 강사"} /> : <em>{(t.name || "D").slice(0, 1)}</em>}</div>
       <div className="vd-tp-info"><small className="vd-tp-k" data-rv="fade">DOOGO CLASS 강사</small><Eg as="h1" t={t.name} />{lead ? <p className="vd-tp-tag" data-rv="">{lead}</p> : null}
         <div className="vd-tp-tags" data-rv="">{tags.map((x, k) => <span key={k}>{"#" + x}</span>)}
           <button type="button" className="vd-tp-ib" data-v="tp-share" data-u={tv.url} data-n={t.name} aria-label="강사 페이지 링크 공유" title="링크 공유" onClick={() => X.tpShare(tv.url, t.name)}><Icon n="share" c="sm" /></button>
           {sns.map((x) => <a key={x[2]} className="vd-tp-ib" href={x[0]} target="_blank" rel="noopener" aria-label={t.name + " " + x[2]} title={x[2]}><Icon n={x[1]} c="sm" /></a>)}</div>
         {stats.length ? <div className="vd-tp-st" data-rv="">{stats.map((x) => <button key={x[1]} type="button" data-v="tp-go" data-to={x[0]} onClick={() => go(x[0])}><b>{x[2]}</b><small>{x[1]}</small></button>)}</div> : null}
-        <h2 className="vd-tp-h">강사 소개</h2>{bio ? <p className="vd-tp-bio">{bio}</p> : null}
-        {career.length ? <><h2 className="vd-tp-h">강사 경력</h2><ul className="vd-tp-car">{career.map((x, k) => <li key={k}>{x}</li>)}</ul></> : null}
-      </div></div></section>
+      </div></div></section></div>
       <div className="vd-wrap vd-tp-body">
+        <section className="vd-tp-sec vd-tp-about" id="tp-about"><div className="vd-tp-ab"><h2 className="vd-tp-h">강사 소개</h2>{bio ? <p className="vd-tp-bio">{bio}</p> : null}</div>
+          {career.length ? <div className="vd-tp-ab"><h2 className="vd-tp-h">강사 경력</h2><ul className="vd-tp-car">{career.map((x, k) => <li key={k}>{x}</li>)}</ul></div> : null}</section>
         {secs.map((s) => <TpSec key={s[0]} k={s[0]} title={s[1]} n={s[2].length}><div className="vd-grid">{s[2].map((p) => <Card key={p.id} p={p} onLike={onLike} />)}</div></TpSec>)}
         {vids.length ? <TpSec k="vid" title="강사 출연 영상" n={vids.length} more={!all.vid && vids.length > S.vid} onMore={more("vid")}><div className="vd-tpv-g">{vids.map((x, k) => <div key={k} className="vd-tpv" data-tp-more={hid("vid", k) ? "" : undefined} hidden={hid("vid", k)}><TpTh x={x} label={x.title || "강사 출연"} cap={x.title || "강사 출연 영상"} />{x.title ? <p className="vd-tpv-t">{x.title}</p> : null}</div>)}</div></TpSec> : null}
         {ints.length ? <TpSec k="int" title="수강생 인터뷰" n={ints.length} more={!all.int && ints.length > S.int} onMore={more("int")} note={X.TP_NOTE}><div className="vd-tpi-g">{ints.map((x, k) => {

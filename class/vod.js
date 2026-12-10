@@ -2166,25 +2166,27 @@
     const tv = teacherView(iid);
     if (!tv) return shell("teachers", '<div class="vd-wrap vd-tpg">' + emptyBox("users", "찾는 강사님이 없어요", "지금 DOOGO CLASS에서 강의하는 강사님을 확인해 보세요.", '<a class="vd-btn vd-btn-p" href="#/vod/teachers">강사진 보기</a>') + "</div>", "");
     const { t, ph, sns, tags, lead, bio, career, vids, ints, secs, stats } = tv;
-    // 위(짙은 바탕 · 2026-12-10 그 전 색으로): 강사 색 동그라미 위 사진 | DOOGO CLASS 강사 · 이름 · 한 줄 소개 · #태그 · 링크 공유 · SNS · 숫자 · 강사 소개 · 강사 경력
-    return shell("teachers", '<div class="vd-tp" style="--c:' + tv.c + '"><section class="vd-tp-hero"><div class="vd-wrap vd-tp-in"><nav class="vd-tp-bc" aria-label="위치"><a href="#/vod/teachers">강사진</a>' + icon("chevRight", "xs") + "<span>" + esc(t.name) + "</span></nav>" +
+    // 2026-12-10 대표님 요청: 흰 바탕 위 살짝 둥근 짙은 카드 — 강사 색 동그라미 위 큰 사진 | DOOGO CLASS 강사 · 이름 · 한 줄 소개 · #태그 · 링크 공유 · SNS · 숫자
+    //  → 강사 소개 · 강사 경력부터 아래는 모두 흰 바탕 (강사 색은 카드 · 제목 형광펜 밑줄 · 경력 점에)
+    return shell("teachers", '<div class="vd-tp" style="--c:' + tv.c + '"><div class="vd-wrap vd-tp-hw"><nav class="vd-tp-bc" aria-label="위치"><a href="#/vod/teachers">강사진</a>' + icon("chevRight", "xs") + "<span>" + esc(t.name) + "</span></nav>" +
+      '<section class="vd-tp-hero"><div class="vd-tp-in">' +
         '<div class="vd-tp-ph" data-rv><i class="vd-tp-bg" aria-hidden="true"></i>' + (ph ? "<img " + imgAttr(ph, "src") + ' alt="' + esc(t.name) + ' 강사">' : "<em>" + esc((t.name || "D").slice(0, 1)) + "</em>") + "</div>" +
         '<div class="vd-tp-info"><small class="vd-tp-k" data-rv="fade">DOOGO CLASS 강사</small><h1 data-eg>' + esc(t.name) + "</h1>" + (lead ? '<p class="vd-tp-tag" data-rv>' + esc(lead) + "</p>" : "") +
           '<div class="vd-tp-tags" data-rv>' + tags.map((x) => "<span>#" + esc(x) + "</span>").join("") +
             '<button type="button" class="vd-tp-ib" data-v="tp-share" data-u="' + esc(tv.url) + '" data-n="' + esc(t.name) + '" aria-label="강사 페이지 링크 공유" title="링크 공유">' + icon("share", "sm") + "</button>" +
             sns.map((x) => '<a class="vd-tp-ib" href="' + esc(x[0]) + '" target="_blank" rel="noopener" aria-label="' + esc(t.name) + " " + x[2] + '" title="' + x[2] + '">' + icon(x[1], "sm") + "</a>").join("") + "</div>" +
           (stats.length ? '<div class="vd-tp-st" data-rv>' + stats.map((x) => '<button type="button" data-v="tp-go" data-to="' + x[0] + '"><b>' + x[2] + "</b><small>" + x[1] + "</small></button>").join("") + "</div>" : "") +
-          '<h2 class="vd-tp-h">강사 소개</h2>' + (bio ? '<p class="vd-tp-bio">' + esc(bio) + "</p>" : "") +
-          (career.length ? '<h2 class="vd-tp-h">강사 경력</h2><ul class="vd-tp-car">' + career.map((x) => "<li>" + esc(x) + "</li>").join("") + "</ul>" : "") +
-        "</div></div></section>" +
+        "</div></div></section></div>" +
       '<div class="vd-wrap vd-tp-body">' +
+        '<section class="vd-tp-sec vd-tp-about" id="tp-about"><div class="vd-tp-ab"><h2 class="vd-tp-h">강사 소개</h2>' + (bio ? '<p class="vd-tp-bio">' + esc(bio) + "</p>" : "") + "</div>" +
+          (career.length ? '<div class="vd-tp-ab"><h2 class="vd-tp-h">강사 경력</h2><ul class="vd-tp-car">' + career.map((x) => "<li>" + esc(x) + "</li>").join("") + "</ul></div>" : "") + "</section>" +
         secs.map((s) => tpSec(s[0], s[1], s[2].length, '<div class="vd-grid">' + s[2].map((p) => card(p)).join("") + "</div>")).join("") +
         (vids.length ? tpSec("vid", "강사 출연 영상", vids.length, '<div class="vd-tpv-g">' + vids.map(tpVidHtml).join("") + "</div>", vids.length > TP_SHOW.vid) : "") +
         (ints.length ? tpSec("int", "수강생 인터뷰", ints.length, '<div class="vd-tpi-g">' + ints.map(tpIntHtml).join("") + "</div>", ints.length > TP_SHOW.int, TP_NOTE) : "") +
       "</div></div>", "");
   }
   /** 영상 칸을 누르면 크게 팝업으로 재생 (2026-12-10 대표님 요청 · 유튜브 nocookie · 비메오 재생기 주소만) — 예전 화면(tpPlay) · React(TeachersPage.jsx) 같이
-   *  body 끝(#root 밖)에 붙여요 · X · ESC · 바깥 어두운 곳 · 뒤로 가기로 닫혀요(쓰는 내용이 없는 영상 창이라 ‘팝업은 X 버튼으로만’의 예외)
+   *  body 끝(#root 밖)에 붙여요 · X · ESC · 뒤로 가기로 닫혀요 — 바깥 어두운 곳은 눌러도 안 닫혀요(2026-12-10 대표님 요청 · 휴대폰에서 영상 위아래 검은 곳을 잘못 눌러 꺼지지 않게)
    *  열려 있는 동안 뒤 화면은 누를 수 없고(inert) 스크롤도 멈춰요 · 닫으면 창을 지워 영상이 멈추고 누른 칸으로 돌아가요 */
   let tpmClose = null;
   function tpPop(src, title, from) {
@@ -2204,7 +2206,7 @@
       w.remove(); bg.forEach((el) => { el.inert = false; }); html.classList.remove("vd-tpm-open");
       try { if (from && from.isConnected) from.focus({ preventScroll: true }); } catch (e) {}
     };
-    w.addEventListener("click", (e) => { if (e.target === w || e.target.closest(".vd-tpm-x")) close(); });
+    w.addEventListener("click", (e) => { if (e.target.closest(".vd-tpm-x")) close(); });
     document.addEventListener("keydown", key, true); window.addEventListener("popstate", close); window.addEventListener("hashchange", close);
     document.body.appendChild(w); bg.forEach((el) => { el.inert = true; }); html.classList.add("vd-tpm-open");
     tpmClose = close;
@@ -4550,21 +4552,23 @@
       '<button type="button" class="vd-acct-out" data-v="logout">' + icon("logout", "sm") + "로그아웃</button></div>";
   }
   /* ---------- 전체 메뉴 (2026-11-07 · 프레스런 · 탈잉처럼 휴대폰은 화면 전체를 덮어요) ----------
-   * 아이콘: 스토어 첫 화면 카테고리와 같은 3D 그림(img — 전체 · VOD · 전자책 · LIVE · 무료 · 오픈 예정 · 분야) · 나머지는 색 칩(tone) · 글자는 굵은 검정
+   * 아이콘: 모두 3D 그림(img → assets/vod/cat/<img>.webp · 2026-12-10 대표님 요청으로 2D 색 칩 13개도 같은 3D 그림으로 바꿈) · 글자는 굵은 검정
+   *   스토어 첫 화면 카테고리 그림(전체 · VOD · 전자책 · LIVE · 무료 · 오픈 예정 · 분야) + 메뉴 그림(home 돈되는 클래스 · teachers 강사진 · myclass 내 강의실 · likes 찜 · coupon 쿠폰 · orders 주문 · help 고객센터
+   *   · about 소개 · partners 파트너스 · doinggo 두잉고 · center 강사센터 · chat 카톡 상담 · logout 로그아웃 · etc 마스터가 새로 만든 분야) — 색 칩(tone)은 그림이 없을 때만
    * 무엇을 어떤 순서로 보여 줄지는 여기 한 곳 (예전 화면 drawer · React 화면 ui/store/Shell.jsx Drawer 같이 씀) */
   function drawerSecs(m) {
     const I = (h, t, o) => Object.assign({ h, t }, o);
     return [
-      ["클래스", [I("#/vod", "돈되는 클래스", { ic: "home", tone: "red" }), I("#/vod/c/all", "전체 클래스", { img: "all" }), I("#/vod/c/all?tab=vod", "VOD 강의", { img: "vod" })]
+      ["클래스", [I("#/vod", "돈되는 클래스", { img: "home" }), I("#/vod/c/all", "전체 클래스", { img: "all" }), I("#/vod/c/all?tab=vod", "VOD 강의", { img: "vod" })]
         .concat(bizOn("ebook") ? [I("#/vod/c/all?tab=ebook", "전자책", { img: "ebook" })] : [])
         .concat(bizOn("flive") ? [I("#/vod/c/all?tab=flive", "무료 LIVE", { img: "live" })] : [])
         .concat(bizOn("live") ? [I("#/vod/c/all?tab=premium", "LIVE · 오프라인 강의", { img: "live" })] : [])
         .concat(bizOn("free") ? [I("#/vod/c/all?tab=free", "무료강의", { img: "free" })] : [])
-        .concat([I("#/vod/teachers", "강사진", { ic: "users", tone: "violet" }), I("#/vod/c/soon", "오픈 예정", { img: "soon" })])],
-      ["분야", cats().map((c) => I("#/vod/c/" + c.key, c.label, MG_IMG[c.key] ? { img: c.key } : { ic: c.icon || "layers", tone: "gray" }))],
-      ["마이페이지", [I("#/vod/my/classes", "내 강의실", { ic: "monitorPlay", tone: "blue" }), I("#/vod/my/likes", "찜 · 관심 부업", { ic: "heart", tone: "pink" }), I("#/vod/my/coupons", "쿠폰", { ic: "coins", tone: "amber" }), I("#/vod/my/orders", "주문 · 결제 내역", { ic: "file", tone: "green" }), I("#/vod/my/help", "고객센터 · 1:1 문의", { ic: "headset", tone: "sky" })]],
-      ["DOOGO CLASS", [I("#/vod/about", "DOOGO CLASS 소개", { ic: "store", tone: "orange" }), I("#/vod/partners", "두고 파트너스 (강사 지원)", { ic: "handshake", tone: "teal" }), I("#/doinggo", "두잉고 (기수 강의)", { ic: "arrowUpRight", tone: "dg" }), I("#/center", "강사센터 (강사 · 코치 로그인)", { ic: "monitor", tone: "slate" }), I(opsKk().chat, "카카오톡 상담 (문의하기)", { ic: "message", tone: "kakao", kk: 1 })]
-        .concat(m ? [I("", "로그아웃", { ic: "logout", tone: "gray", out: 1 })] : [])]
+        .concat([I("#/vod/teachers", "강사진", { img: "teachers" }), I("#/vod/c/soon", "오픈 예정", { img: "soon" })])],
+      ["분야", cats().map((c) => I("#/vod/c/" + c.key, c.label, { img: MG_IMG[c.key] ? c.key : "etc" }))],
+      ["마이페이지", [I("#/vod/my/classes", "내 강의실", { img: "myclass" }), I("#/vod/my/likes", "찜 · 관심 부업", { img: "likes" }), I("#/vod/my/coupons", "쿠폰", { img: "coupon" }), I("#/vod/my/orders", "주문 · 결제 내역", { img: "orders" }), I("#/vod/my/help", "고객센터 · 1:1 문의", { img: "help" })]],
+      ["DOOGO CLASS", [I("#/vod/about", "DOOGO CLASS 소개", { img: "about" }), I("#/vod/partners", "두고 파트너스 (강사 지원)", { img: "partners" }), I("#/doinggo", "두잉고 (기수 강의)", { img: "doinggo" }), I("#/center", "강사센터 (강사 · 코치 로그인)", { img: "center" }), I(opsKk().chat, "카카오톡 상담 (문의하기)", { img: "chat", kk: 1 })]
+        .concat(m ? [I("", "로그아웃", { img: "logout", out: 1 })] : [])]
     ];
   }
   const drIc = (x) => '<i class="vd-dr-ic ' + (x.img ? "is-3d" : "t-" + x.tone) + '" aria-hidden="true">' + (x.img ? '<img src="' + tileImg(x.img) + '" alt="" loading="lazy">' : icon(x.ic, "sm")) + "</i>";

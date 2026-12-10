@@ -2837,20 +2837,22 @@ body[data-mode="vod"]:has(.vd-player) { background: #0c0c0c; }
 @media (max-width: 639px) { .vd-tpg { padding: 28px 0 8px; } .vd-tpg-h > p:last-child { font-size: 14px; } }
 
 /* 강사 페이지 (#/vod/teachers/<강사>) — 2026-12-09 사이클 해커스 강사 페이지처럼 (vod.js pageTeacher = React TeachersPage.jsx)
- *  2026-12-10 대표님 요청: 색 · 바탕은 그 전 모양(main 7f928f0)으로 되돌렸어요
- *   위: 짙은 바탕(#17181c) + 오른쪽 위 강사 색(--c) 빛 · 강사 색 동그라미 위에 선 사진 | DOOGO CLASS 강사 · 이름 · 한 줄 소개 · #태그 · 링크 공유 · 숫자 · 강사 소개 · 강사 경력
- *   아래: 흰 바탕 그대로 — 클래스 카드(원래 카드 모양) · 강사 출연 영상 · 수강생 인터뷰 (누르면 크게 팝업으로 재생 · 아래 .vd-tpm) */
-.vd-tp-hero { position: relative; overflow: hidden; background: #17181c; color: #fff; }
+ *  2026-12-10 대표님 요청(2): 흰 바탕 위에 살짝 둥근 짙은 카드 — 카드 둘레로 흰 바탕이 보여요 · 사진은 훨씬 크게
+ *   카드: 짙은 바탕(#17181c) + 오른쪽 위 강사 색(--c) 빛 · 강사 색 동그라미 위에 선 큰 사진 | DOOGO CLASS 강사 · 이름 · 한 줄 소개 · #태그 · 링크 공유 · 숫자
+ *   아래(흰 바탕): 강사 소개 · 강사 경력(PC 두 칸) → 클래스 카드(원래 카드 모양) · 강사 출연 영상 · 수강생 인터뷰 (누르면 크게 팝업으로 재생 · 아래 .vd-tpm)
+ *   강사 색은 그대로: 카드 빛 · 사진 뒤 동그라미 · ‘DOOGO CLASS 강사’ · 흰 바탕 칸 제목 형광펜 밑줄 · 경력 점 */
+.vd-tp-hw { padding-top: 22px; }
+.vd-tp-bc { display: flex; align-items: center; gap: 6px; margin-bottom: 14px; font-size: 14px; color: var(--on3); }
+.vd-tp-bc a:hover { color: var(--on1); }
+.vd-tp-bc span { font-weight: 700; color: var(--on1); }
+.vd-tp-hero { position: relative; overflow: hidden; isolation: isolate; border-radius: 24px; background: #17181c; color: #fff; }
 .vd-tp-hero::before { content: ""; position: absolute; right: -12%; top: -40%; width: 64%; aspect-ratio: 1; border-radius: 50%; background: radial-gradient(circle, color-mix(in srgb, var(--c) 32%, transparent), transparent 66%); pointer-events: none; }
-.vd-tp-in { position: relative; display: grid; grid-template-columns: minmax(0, 420px) minmax(0, 1fr); gap: 20px 56px; align-items: end; padding-top: 26px; }
-.vd-tp-bc { grid-column: 1 / -1; align-self: start; display: flex; align-items: center; gap: 6px; font-size: 14px; color: rgba(255, 255, 255, .6); }
-.vd-tp-bc a:hover { color: #fff; }
-.vd-tp-bc span { font-weight: 700; color: #fff; }
-.vd-tp-ph { position: relative; aspect-ratio: 4 / 4.4; }
-.vd-tp-bg { position: absolute; left: 8%; right: 8%; bottom: -14%; aspect-ratio: 1; border-radius: 50%; background: var(--c); }
-.vd-tp-ph img { position: absolute; left: 50%; bottom: 0; height: 96%; width: auto; max-width: 100%; transform: translateX(-50%); object-fit: contain; object-position: bottom; }
-.vd-tp-ph em { position: absolute; inset: 0; display: grid; place-items: center; font-style: normal; font-size: 120px; font-weight: 900; color: rgba(255, 255, 255, .22); }
-.vd-tp-info { position: relative; z-index: 1; display: grid; align-content: end; justify-items: start; gap: 14px; min-width: 0; padding-bottom: 48px; }
+.vd-tp-in { position: relative; display: grid; grid-template-columns: minmax(0, 540px) minmax(0, 1fr); gap: 0 44px; align-items: center; padding: 0 56px 0 24px; }
+.vd-tp-ph { position: relative; align-self: end; aspect-ratio: 1 / 1.04; margin-top: 40px; }
+.vd-tp-bg { position: absolute; left: 7%; right: 7%; bottom: -15%; aspect-ratio: 1; border-radius: 50%; background: var(--c); }
+.vd-tp-ph img { position: absolute; left: 50%; bottom: 0; height: 97%; width: auto; max-width: 100%; transform: translateX(-50%); object-fit: contain; object-position: bottom; }
+.vd-tp-ph em { position: absolute; inset: 0; display: grid; place-items: center; font-style: normal; font-size: 160px; font-weight: 900; color: rgba(255, 255, 255, .22); }
+.vd-tp-info { position: relative; z-index: 1; display: grid; align-content: center; justify-items: start; gap: 14px; min-width: 0; padding: 56px 0; }
 .vd-tp-k { font-size: 13px; font-weight: 800; letter-spacing: .12em; color: var(--c); }
 .vd .vd-tp-info h1 { font-size: 52px; line-height: 1.1; font-weight: 800; letter-spacing: -0.05em; color: #fff; }
 .vd.mo .vd-tp-hero [data-eg].is-split.is-in .eg-c { color: #fff; }
@@ -2866,15 +2868,19 @@ body[data-mode="vod"]:has(.vd-player) { background: #0c0c0c; }
 .vd-tp-st small { order: -1; font-size: 13px; color: rgba(255, 255, 255, .6); transition: color .2s ease; }
 .vd-tp-st b { font-size: 26px; font-weight: 800; letter-spacing: -0.03em; line-height: 1.25; font-variant-numeric: tabular-nums; color: #fff; }
 .vd-tp-st button:hover small { color: #fff; }
-.vd-tp-h { margin-top: 10px; font-size: 15px; font-weight: 800; letter-spacing: -0.02em; color: var(--c); }
-.vd-tp-bio { max-width: 640px; margin-top: -6px; font-size: 15.5px; line-height: 1.75; color: rgba(255, 255, 255, .78); white-space: pre-line; }
-.vd-tp-car { display: grid; gap: 4px; margin-top: -6px; font-size: 14.5px; line-height: 1.6; color: rgba(255, 255, 255, .8); }
-.vd-tp-car li::before { content: "· "; font-weight: 900; color: var(--c); }
-.vd-tp-body { display: grid; gap: 56px; padding: 56px 0 16px; }
+.vd-tp-body { display: grid; gap: 56px; padding: 48px 0 16px; }
 .vd-tp-sec { min-width: 0; scroll-margin-top: 140px; }
 .vd-tp-sh { display: flex; align-items: baseline; gap: 10px; margin-bottom: 20px; }
-.vd-tp-sh h2 { font-size: 24px; font-weight: 700; letter-spacing: -0.04em; }
+/* 흰 바탕 칸 제목(강사 소개 · 강사 경력 · 강의 · 영상 · 인터뷰): 검정 글 + 강사 색 형광펜 밑줄 */
+.vd-tp-h, .vd-tp-sh h2 { font-size: 24px; font-weight: 700; letter-spacing: -0.04em; color: var(--on1); background: linear-gradient(transparent 60%, color-mix(in srgb, var(--c) 45%, transparent) 0); }
 .vd-tp-sh span { font-size: 15px; font-weight: 500; color: var(--on3); }
+/* 강사 소개 · 강사 경력: PC 두 칸(경력이 없으면 한 칸) · 휴대폰 한 줄로 */
+.vd-tp-about { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 380px), 1fr)); gap: 40px 64px; align-items: start; }
+.vd-tp-ab { display: grid; justify-items: start; gap: 18px; min-width: 0; }
+.vd-tp-bio { max-width: 640px; font-size: 16px; line-height: 1.85; color: var(--on2); white-space: pre-line; }
+.vd-tp-car { display: grid; gap: 10px; font-size: 15.5px; line-height: 1.6; color: var(--on1); }
+.vd-tp-car li { position: relative; padding-left: 18px; }
+.vd-tp-car li::before { content: ""; position: absolute; left: 2px; top: .62em; width: 7px; height: 7px; border-radius: 50%; background: color-mix(in srgb, var(--c) 80%, #000); }
 /* 강사 출연 영상 · 수강생 인터뷰 (유튜브 · 비메오는 누르면 크게 팝업으로 재생) */
 .vd-tpv-g, .vd-tpi-g { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 28px 20px; align-items: start; }
 .vd-tpi-g { gap: 20px; }
@@ -2899,21 +2905,28 @@ body[data-mode="vod"]:has(.vd-player) { background: #0c0c0c; }
 .vd-tp-more { display: block; margin: 28px auto 0; padding: 10px 28px; border: 1px solid var(--ln10); border-radius: 999px; background: #fff; color: var(--on1); font-size: 15px; font-weight: 600; cursor: pointer; }
 .vd-tp-more:hover { border-color: var(--lnb); }
 .vd-tp-note { margin-top: 16px; font-size: 12.5px; color: var(--on4); }
-@media (min-width: 861px) and (max-width: 1100px) { .vd-tpv-g, .vd-tpi-g { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (min-width: 861px) and (max-width: 1100px) { .vd-tp-in { grid-template-columns: minmax(0, 420px) minmax(0, 1fr); gap: 0 32px; padding-right: 40px; } .vd-tpv-g, .vd-tpi-g { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 @media (max-width: 860px) {
-  .vd-tp-in { grid-template-columns: minmax(0, 1fr); gap: 14px; padding-top: 16px; }
-  .vd-tp-ph { width: min(300px, 72%); justify-self: center; overflow: hidden; }
-  .vd-tp-info { padding-bottom: 36px; }
+  .vd-tp-hw { padding-top: 14px; }
+  .vd-tp-hw .vd-tp-bc { margin-bottom: 10px; font-size: 13px; }
+  .vd-tp-hero { border-radius: 20px; }
+  .vd-tp-in { grid-template-columns: minmax(0, 1fr); gap: 0; padding: 0; }
+  .vd-tp-ph { width: min(100%, 460px); justify-self: center; aspect-ratio: 1 / 1.06; margin-top: 20px; overflow: hidden; }
+  .vd-tp-bg { left: 6%; right: 6%; bottom: -17%; }
+  .vd-tp-info { gap: 12px; padding: 24px 22px 28px; }
   .vd .vd-tp-info h1 { font-size: 38px; }
   .vd-tp-tag { font-size: 17px; }
   .vd-tp-st b { font-size: 21px; }
   .vd-tp-st button { padding: 0 16px; }
-  .vd-tp-body { gap: 44px; padding-top: 40px; }
-  .vd-tp-sh h2 { font-size: 20px; }
+  .vd-tp-body { gap: 44px; padding-top: 36px; }
+  .vd-tp-h, .vd-tp-sh h2 { font-size: 20px; }
+  .vd-tp-about { gap: 36px; }
+  .vd-tp-bio { font-size: 15.5px; }
+  .vd-tp-car { font-size: 15px; }
   .vd-tpv-g, .vd-tpi-g { grid-template-columns: minmax(0, 1fr); gap: 24px; }
 }
 /* 영상 팝업 (2026-12-10 대표님 요청 — 강사 출연 영상 · 수강생 인터뷰를 크게) · body 끝에 붙어요(예전 화면 = React · vod.js tpPop)
- *  X · ESC · 바깥 어두운 곳을 누르면 닫혀요 (쓰는 내용이 없는 영상 창이라 ‘팝업은 X 버튼으로만’의 예외) · 눈 내리기(140)보다 위 */
+ *  X · ESC · 뒤로 가기로 닫혀요 — 바깥 어두운 곳은 눌러도 안 닫혀요(2026-12-10 대표님 요청 · 휴대폰 영상 위아래 검은 곳) · 눈 내리기(140)보다 위 */
 html.vd-tpm-open { overflow: hidden; }
 .vd-tpm { position: fixed; inset: 0; z-index: 150; display: grid; place-items: center; padding: 64px 24px 24px; background: rgba(9, 10, 12, .88); animation: vd-tpm-in .2s ease; }
 .vd-tpm-in { position: relative; display: grid; gap: 14px; width: min(1100px, 100%, calc((100vh - 170px) * 16 / 9)); }
