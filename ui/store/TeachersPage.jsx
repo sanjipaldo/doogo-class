@@ -57,7 +57,8 @@ function Teachers() {
 }
 
 /* ---------- 강사 페이지 (2026-12-09 · 사이클 해커스 강사 페이지처럼 — 예전 vod.js pageTeacher · tpTh · tpSec 와 같은 모양) ----------
- *  2026-12-10 대표님 요청: 흰 바탕 위 살짝 둥근 짙은 카드(강사 색 동그라미 위 큰 사진 | DOOGO CLASS 강사 · 이름 · 한 줄 소개 · #태그 · 링크 공유 · 숫자)
+ *  2026-12-10 대표님 요청: 흰 바탕 위 살짝 둥근 짙은 카드(강사 색 동그라미 위 큰 사진 | DOOGO CLASS 강사 · 이름 · 한 줄 소개 · #태그 · 링크 공유 · 숫자(클래스 · 전자책 · 종이책 …)
+ *   · 모토 두 줄 · ‘○○의 클래스 보기 →’ — 그 강사 클래스만 모아 보기 /vod/c/teacher?t=<강사> · ListPage.jsx)
  *  → 흰 바탕: 강사 소개 · 강사 경력 → 진행 중인 강의 → 판매 중인 전자책 → 출연 영상 → 수강생 인터뷰 (영상은 누르면 크게 팝업 — VOD.tpPop)
  *  내용은 마스터 › 두고클래스 › ‘강사 소개’에서 (VOD.teacherView 가 비운 칸을 지금 정보로 채워요) */
 /** 그림 주소 → props (이 기기에 넣어 둔 그림 idb: 은 빈 그림 + data-idb → VOD.hydrate 가 채워요 · HomePage.jsx 와 같이) */
@@ -79,7 +80,7 @@ function Teacher({ slug, onLike }) {
   const X = VOD(), tv = X.teacherView(slug);
   const [all, setAll] = useState({}); // ‘더 보기’ 누른 칸
   if (!tv) return <div className="vd-wrap vd-tpg"><EmptyBox ic="users" t="찾는 강사님이 없어요" p="지금 DOOGO CLASS에서 강의하는 강사님을 확인해 보세요."><a className="vd-btn vd-btn-p" href="#/vod/teachers">강사진 보기</a></EmptyBox></div>;
-  const { t, ph, sns, tags, lead, bio, career, vids, ints, secs, stats } = tv, S = X.TP_SHOW;
+  const { t, ph, sns, tags, lead, bio, career, vids, ints, secs, stats, motto } = tv, S = X.TP_SHOW;
   const more = (k) => () => setAll((a) => Object.assign({}, a, { [k]: 1 }));
   const hid = (sec, k) => !all[sec] && k >= S[sec];
   const go = (k) => { const s = document.getElementById("tp-" + k); if (s) s.scrollIntoView({ behavior: "smooth", block: "start" }); };
@@ -92,6 +93,8 @@ function Teacher({ slug, onLike }) {
           <button type="button" className="vd-tp-ib" data-v="tp-share" data-u={tv.url} data-n={t.name} aria-label="강사 페이지 링크 공유" title="링크 공유" onClick={() => X.tpShare(tv.url, t.name)}><Icon n="share" c="sm" /></button>
           {sns.map((x) => <a key={x[2]} className="vd-tp-ib" href={x[0]} target="_blank" rel="noopener" aria-label={t.name + " " + x[2]} title={x[2]}><Icon n={x[1]} c="sm" /></a>)}</div>
         {stats.length ? <div className="vd-tp-st" data-rv="">{stats.map((x) => <button key={x[1]} type="button" data-v="tp-go" data-to={x[0]} onClick={() => go(x[0])}><b>{x[2]}</b><small>{x[1]}</small></button>)}</div> : null}
+        <div className="vd-tp-mt" data-rv=""><p className="vd-tp-mq">{motto.map((x, k) => <span key={k}>{x}</span>)}</p>
+          <a className="vd-tp-cta" href={tv.cls}>{t.name + "의 클래스 보기"}<Icon n="arrowRight" c="sm" /></a></div>
       </div></div></section></div>
       <div className="vd-wrap vd-tp-body">
         <section className="vd-tp-sec vd-tp-about" id="tp-about"><div className="vd-tp-ab"><h2 className="vd-tp-h">강사 소개</h2>{bio ? <p className="vd-tp-bio">{bio}</p> : null}</div>

@@ -15,6 +15,8 @@ const SHAPES = ["/vod/my", "/vod/my/classes", "/vod/my/classes?st=done", "/vod/m
 const PUB = ["/terms", "/privacy", "/refund", "/vod/legal/privacy", "/vod/teachers", "/vod/teachers/moon", "/vod/teachers/yuna", "/vod/teachers/nobody",
   // 클래스 목록: 전체 · 종류 탭 · 정렬 · 분야 · 분야 + 종류 · 꺼진 종류 · 오픈 예정 · BEST · 새로 열린 · 무료 특강 · 없는 분야 · 검색(빈 · 있음 · 없음)
   "/vod/c/all", "/vod/c", "/vod/c/all?tab=vod", "/vod/c/all?tab=ebook&sort=low", "/vod/c/all?tab=premium", "/vod/c/all?tab=free", "/vod/c/commerce", "/vod/c/ai?tab=vod&sort=new", "/vod/c/money",
+  // 강사 클래스 모아 보기 (강사 페이지 ‘○○의 클래스 보기 →’ · 2026-12-10): 전체 · 종류 + 정렬 · 스토어 이름 주소 · 없는 강사
+  "/vod/c/teacher?t=moon", "/vod/c/teacher?t=moon&k=cls&sort=new", "/vod/c/teacher?t=yuna", "/vod/c/teacher?t=nobody",
   "/vod/c/soon", "/vod/c/best", "/vod/c/new?sort=like", "/vod/c/free", "/vod/c/nothing", "/vod/search", "/vod/search?q=%EC%87%BC%ED%95%91", "/vod/search?q=zzqq",
   // 소개 · 파트너스(강사) · 패밀리(주소로만 · 예전 ?tab=family 주소도) · 지원서 · 스토어 홈 (대표 주소 · /vod)
   "/vod/about", "/vod/partners", "/vod/family", "/vod/partners?tab=family", "/vod/partners/apply", "/", "/vod",

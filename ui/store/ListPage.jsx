@@ -2,6 +2,7 @@
 /* 클래스 목록 — 예전 vod.js pageAll · listPage 를 React 로 (Next.js 전환 · 스토어 공개 화면)
  *  · 전체 클래스 /vod/c/all · 분야 /vod/c/<분야> (?tab= 종류 · ?sort= 순서)
  *  · 오픈 예정 /vod/c/soon · BEST /vod/c/best · 새로 열린 /vod/c/new · 무료 특강 /vod/c/free · 없는 분야 · 검색 /vod/search?q=
+ *  · 강사 클래스 모아 보기 /vod/c/teacher?t=<강사>(&k=종류) — 강사 페이지 ‘○○의 클래스 보기 →’ (2026-12-10)
  *  · 어떤 클래스를 어떤 순서로 보여 줄지는 예전 계산 그대로 (VOD.allView · listView) */
 import { useEffect, useLayoutEffect, useState } from "react";
 import Shell from "./Shell.jsx";
@@ -62,17 +63,20 @@ function All({ ck, onLike }) {
   );
 }
 
-/* ---------- 오픈 예정 · BEST · 새로 열린 · 무료 특강 · 검색 ---------- */
+/* ---------- 오픈 예정 · BEST · 새로 열린 · 무료 특강 · 검색 · 강사 클래스 모아 보기(/vod/c/teacher?t=<강사> · 2026-12-10) ---------- */
 function List({ k, q, onLike }) {
-  const X = VOD(), { list, title, sub, known, s, base } = X.listView(k, q);
+  const X = VOD(), { list, title, sub, known, s, base, tch, kinds, kd } = X.listView(k, q), tk = k === "teacher";
   const search = (e) => { e.preventDefault(); go("#/vod/search?q=" + encodeURIComponent(e.currentTarget.q.value.trim())); };
   return (
     <div className="vd-wrap vd-list">
       {q != null ? <form key={q} className="vd-search vd-search-lg" data-vd-search="" onSubmit={search}><input name="q" type="search" defaultValue={q} placeholder="클래스 · 크리에이터 · 부업으로 찾기" aria-label="클래스 검색" /><button type="submit" aria-label="검색"><Icon n="search" c="sm" /></button></form> : null}
+      {tch ? <nav className="vd-tp-bc vd-all-bc" aria-label="위치"><a href="#/vod/teachers">강사진</a><Icon n="chevRight" c="xs" /><a href={tch.href}>{tch.name}</a><Icon n="chevRight" c="xs" /><span>클래스</span></nav> : null}
       <div className="vd-list-h"><div><h1 className="vd-h1">{title} <small>{list.length}개</small></h1>{sub ? <p>{sub}</p> : null}</div></div>
-      {q == null && k !== "soon" ? <nav className="vd-pills" aria-label="분야"><a className="vd-pill" href="#/vod/c/all">전체</a>{X.cats().map((c) => <a key={c.key} className={"vd-pill" + (c.key === k ? " on" : "")} href={"#/vod/c/" + c.key}>{c.label}</a>)}</nav> : null}
-      {k !== "soon" ? <Sorts s={s} href={(x) => base + "sort=" + x} /> : null}
+      {q == null && k !== "soon" && !tk ? <nav className="vd-pills" aria-label="분야"><a className="vd-pill" href="#/vod/c/all">전체</a>{X.cats().map((c) => <a key={c.key} className={"vd-pill" + (c.key === k ? " on" : "")} href={"#/vod/c/" + c.key}>{c.label}</a>)}</nav> : null}
+      {kinds.length > 2 ? <nav className="vd-pills" aria-label="종류">{kinds.map((x) => <a key={x[0] || "-"} className={"vd-pill" + (x[0] === kd ? " on" : "")} href={x[3]}>{x[1] + " " + x[2]}</a>)}</nav> : null}
+      {k !== "soon" && (!tk || tch) ? <Sorts s={s} href={(x) => base + "sort=" + x} /> : null}
       {list.length ? <div className="vd-grid">{list.map((p) => <Card key={p.id} p={p} onLike={onLike} />)}</div>
+        : tk ? <EmptyBox ic="users" t="찾는 강사님이 없어요" p="지금 DOOGO CLASS에서 강의하는 강사님을 확인해 보세요."><a className="vd-btn vd-btn-p" href="#/vod/teachers">강사진 보기</a></EmptyBox>
         : known ? <EmptyBox ic="sparkles" t={title + " 클래스를 준비하고 있어요"} p="곧 열릴 클래스는 ‘오픈 예정’에서 알림을 받아 볼 수 있어요."><a className="vd-btn vd-btn-p" href="#/vod/c/soon">오픈 예정 보기</a><a className="vd-btn vd-btn-o" href="#/vod/c/all">전체 클래스 보기</a></EmptyBox>
           : <EmptyBox ic="search" t={q != null && q.trim() ? "‘" + q.trim() + "’에 대한 결과가 없어요." : "찾는 클래스가 없어요"} p="다른 단어로 찾아보거나 분야부터 골라 보세요."><a className="vd-btn vd-btn-o" href="#/vod/c/all">전체 클래스 보기</a></EmptyBox>}
     </div>

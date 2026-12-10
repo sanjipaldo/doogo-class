@@ -5708,7 +5708,9 @@ const hookDeposit = (oid, secret) => hook({ createdAt: new Date().toISOString(),
       TS.test("https://www.youtube-nocookie.com/embed/abcdefghijk?autoplay=1") && TS.test("https://player.vimeo.com/video/1?h=x") && !TS.test("https://evil.com/embed/x") && !TS.test("javascript:alert(1)"),
       "강사 페이지: 수강생 이름은 가운데를 가려요(정*나 · 두 글자는 정*) · 줄 나누기(빈 줄 빼고) · 그 자리에서 재생은 유튜브 nocookie · 비메오 재생기 주소만");
     ok(/const secs = \[\["cls", "지금 진행 중인 강의", /.test(vs) && /\["book", "지금 판매 중인 " \+ \(eb && bk \? "전자책 · 종이책" : bk \? "종이책" : "전자책"\)/.test(vs) && /\["soon", "곧 열리는 강의", /.test(vs) &&
-      /const stats = \[\[\(secs\[0\] \|\| \[\]\)\[0\] \|\| "cls", "클래스", t\.ps\.length\], \["vid", "출연 영상", vids\.length\], \["int", "수강생 인터뷰", ints\.length\]\]\.filter\(\(x\) => x\[2\] > 0\);/.test(vs) && /name: maskName\(x && x\.name\)/.test(vs) &&
+      /const to = \(f, k\) => \(t\.ps\.some\(\(p\) => on\(p\) && f\(p\)\) \? k : "soon"\);/.test(vs) &&
+      /const stats = \[\[to\(isCls, "cls"\), "클래스", t\.ps\.filter\(isCls\)\.length\], \[to\(isEb, "book"\), "전자책", t\.ps\.filter\(isEb\)\.length\], \[to\(isBook, "book"\), "종이책", t\.ps\.filter\(isBook\)\.length\], \["vid", "출연 영상", vids\.length\], \["int", "수강생 인터뷰", ints\.length\]\]\.filter\(\(x\) => x\[2\] > 0\);/.test(vs) &&
+      /const isEb = \(p\) => typeOf\(p\) === "ebook", isCls = \(p\) => !rd\(p\);/.test(vs) && /name: maskName\(x && x\.name\)/.test(vs) &&
       /'<div class="vd-tp" style="--c:' \+ tv\.c \+ '"><div class="vd-wrap vd-tp-hw"><nav class="vd-tp-bc" aria-label="위치">/.test(vs) && /'<section class="vd-tp-hero"><div class="vd-tp-in">' \+/.test(vs) && /'<div class="vd-tp-ph" data-rv><i class="vd-tp-bg" aria-hidden="true"><\/i>'/.test(vs) &&
       /'<div class="vd-tp-info"><small class="vd-tp-k" data-rv="fade">DOOGO CLASS 강사<\/small><h1 data-eg>' \+ esc\(t\.name\) \+ "<\/h1>" \+ \(lead \? '<p class="vd-tp-tag" data-rv>'/.test(vs) && !/vd-tp-hd|vd-tp-card|vd-tp-top|강사 프로필|vd-wrap vd-tp-in/.test(vs) &&
       /"<\/div><\/div><\/section><\/div>" \+\n\s*'<div class="vd-wrap vd-tp-body">' \+\n\s*'<section class="vd-tp-sec vd-tp-about" id="tp-about"><div class="vd-tp-ab"><h2 class="vd-tp-h">강사 소개<\/h2>'/.test(vs) &&
@@ -5717,13 +5719,45 @@ const hookDeposit = (oid, secret) => hook({ createdAt: new Date().toISOString(),
       /X\.teacherView\(/.test(tpg) && /<div className="vd-tp" style=\{\{ "--c": tv\.c \}\}><div className="vd-wrap vd-tp-hw"><nav className="vd-tp-bc" aria-label="위치">/.test(tpg) && /<section className="vd-tp-hero"><div className="vd-tp-in">/.test(tpg) && /<i className="vd-tp-bg" aria-hidden="true" \/>/.test(tpg) &&
       /<small className="vd-tp-k" data-rv="fade">DOOGO CLASS 강사<\/small><Eg as="h1" t=\{t\.name\} \/>/.test(tpg) && /<\/div><\/div><\/section><\/div>\n\s*<div className="vd-wrap vd-tp-body">\n\s*<section className="vd-tp-sec vd-tp-about" id="tp-about"><div className="vd-tp-ab"><h2 className="vd-tp-h">강사 소개<\/h2>/.test(tpg) &&
       /<div className="vd-tp-ab"><h2 className="vd-tp-h">강사 경력<\/h2><ul className="vd-tp-car">/.test(tpg) && !/vd-tp-hd|vd-tp-card|vd-tp-top|강사 프로필|vd-wrap vd-tp-in/.test(tpg) && /X\.tpShare\(/.test(tpg) && /X\.TP_NOTE/.test(tpg),
-      "강사 페이지(2026-12-10 · 흰 바탕 위 둥근 짙은 카드): 강사 색 동그라미 위 큰 사진 | DOOGO CLASS 강사 · 이름 · 한 줄 소개 · #분야 · 링크 공유 · 숫자(클래스 · 출연 영상 · 수강생 인터뷰) → 흰 바탕: 강사 소개 · 강사 경력 → 지금 진행 중인 강의 → 지금 판매 중인 전자책 → 곧 열리는 강의 → 강사 출연 영상 → 수강생 인터뷰(더 보기 · 안내 문구) (예전 화면 = React)");
+      "강사 페이지(2026-12-10 · 흰 바탕 위 둥근 짙은 카드): 강사 색 동그라미 위 큰 사진 | DOOGO CLASS 강사 · 이름 · 한 줄 소개 · #분야 · 링크 공유 · 숫자(클래스 · 전자책 · 종이책 · 출연 영상 · 수강생 인터뷰 — 0 은 빼고 · 판매 중인 게 없으면 ‘곧 열리는 강의’ 칸으로) → 흰 바탕: 강사 소개 · 강사 경력 → 지금 진행 중인 강의 → 지금 판매 중인 전자책 → 곧 열리는 강의 → 강사 출연 영상 → 수강생 인터뷰(더 보기 · 안내 문구) (예전 화면 = React)");
     ok(/^\.vd-tp-hero \{ position: relative; overflow: hidden; isolation: isolate; border-radius: 24px; background: #17181c; color: #fff; \}/m.test(css) && /^\.vd-tp-hw \{ padding-top: 22px; \}/m.test(css) &&
-      /^\.vd-tp-in \{ position: relative; display: grid; grid-template-columns: minmax\(0, 540px\) minmax\(0, 1fr\);/m.test(css) && /^\.vd-tp-ph \{ position: relative; align-self: end; aspect-ratio: 1 \/ 1\.04;/m.test(css) &&
+      /^\.vd-tp-in \{ position: relative; display: grid; grid-template-columns: minmax\(0, 580px\) minmax\(0, 1fr\);/m.test(css) && /^\.vd-tp-ph \{ position: relative; align-self: end; aspect-ratio: 1 \/ 1\.04;/m.test(css) &&
       /\n  \.vd-tp-hero \{ border-radius: 20px; \}\n  \.vd-tp-in \{ grid-template-columns: minmax\(0, 1fr\); gap: 0; padding: 0; \}\n  \.vd-tp-ph \{ width: min\(100%, 460px\); justify-self: center; aspect-ratio: 1 \/ 1\.06;/.test(css) &&
       /^\.vd-tp-about \{ display: grid; grid-template-columns: repeat\(auto-fit, minmax\(min\(100%, 380px\), 1fr\)\);/m.test(css) && /^\.vd-tp-bio \{[^}]*color: var\(--on2\);[^}]*\}/m.test(css) && /^\.vd-tp-car \{[^}]*color: var\(--on1\); \}/m.test(css) &&
       /^\.vd-tp-bc \{[^}]*color: var\(--on3\); \}/m.test(css) && !/^\.vd-tp-(bio|car|bc) \{[^}]*rgba\(255, 255, 255/m.test(css) && !/\.vd-tp-bc \{ grid-column/.test(css),
-      "강사 페이지 모양: 카드 = 짙은 바탕 · 둥근 모서리(PC 24px · 휴대폰 20px) · 둘레는 흰 바탕 · 사진 칸 PC 540px(예전 420px) · 휴대폰 카드 너비 그대로(예전 72%) · 강사 소개 · 경력은 흰 바탕 검정 글(PC 두 칸) · 위치 줄도 흰 바탕 글색");
+      "강사 페이지 모양: 카드 = 짙은 바탕 · 둥근 모서리(PC 24px · 휴대폰 20px) · 둘레는 흰 바탕 · 사진 칸 PC 580px(2026-12-10 · 540 → 580 · 처음 420px) · 휴대폰 카드 너비 그대로(예전 72%) · 강사 소개 · 경력은 흰 바탕 검정 글(PC 두 칸) · 위치 줄도 흰 바탕 글색");
+    // 4-1) 강사 모토 두 줄 · ‘○○의 클래스 보기 →’ · 그 강사 클래스만 모아 보기 · 글씨 조금 더 크게 (2026-12-10 대표님 요청 · 예전 화면 = React)
+    {
+      const lp = fs.readFileSync(path.join(ROOT, "../ui/store/ListPage.jsx"), "utf8"), SC = require(path.join(ROOT, "shared/screens.js"));
+      const mm = vs.match(/  const TP_MOTTO = \{[\s\S]*?\n  \};\n  const TP_MOTTO0 = [^\n]*\n/), mb = {};
+      require("vm").runInNewContext((mm || [""])[0] + "this.r = { TP_MOTTO, TP_MOTTO0 };", mb);
+      const M = (mb.r || {}).TP_MOTTO || {}, M0 = (mb.r || {}).TP_MOTTO0 || [], allM = Object.keys(M).map((k) => M[k]).concat([M0]);
+      ok(!!mm && JSON.stringify(M.moon) === JSON.stringify(["남의 상품을 파는 셀러에서,", "내 브랜드를 만드는 대표로."]) && Object.keys(M).length >= 7 && Object.keys(M).every((k) => /^(p:v\d+|[a-z]+)$/.test(k)) &&
+        allM.every((x) => Array.isArray(x) && x.length === 2 && x.every((s) => typeof s === "string" && s.trim() && s.length <= 18)) && !allM.some((x) => /\d|%|억|만원|매출|수익|보장|최고|1등/.test(x.join(" "))) &&
+        /const mt = TP_MOTTO\[k\] \|\| ps\.map\(\(p\) => TP_MOTTO\["p:" \+ p\.id\]\)\.find\(Boolean\) \|\| TP_MOTTO0;/.test(vs) && /motto: mt\.slice\(0, TP_MAX\.motto\) \};/.test(vs) && /const TP_MAX = \{ tags: 6, career: 12, videos: 30, interviews: 40, motto: 2 \};/.test(vs) &&
+        /const own2 = tpLines\(pf\.motto\)\.slice\(0, TP_MAX\.motto\), motto = own2\.length \? own2 : d\.motto;/.test(vs) && /secs, stats, motto, cls: tClsHref\(iid\), url: tShareUrl\(iid\)/.test(vs) &&
+        /const tClsHref = \(iid\) => "#\/vod\/c\/teacher\?t=" \+ encodeURIComponent\(\(storeAs\(iid\) \|\| \{\}\)\.slug \|\| iid\);/.test(vs) &&
+        /'<div class="vd-tp-mt" data-rv><p class="vd-tp-mq">' \+ motto\.map\(\(x\) => "<span>" \+ esc\(x\) \+ "<\/span>"\)\.join\(""\) \+ "<\/p>" \+\n\s*'<a class="vd-tp-cta" href="' \+ esc\(tv\.cls\) \+ '">' \+ esc\(t\.name\) \+ "의 클래스 보기" \+ icon\("arrowRight", "sm"\) \+ "<\/a><\/div>" \+\n\s*"<\/div><\/div><\/section><\/div>" \+/.test(vs) &&
+        /<div className="vd-tp-mt" data-rv=""><p className="vd-tp-mq">\{motto\.map\(\(x, k\) => <span key=\{k\}>\{x\}<\/span>\)\}<\/p>\n\s*<a className="vd-tp-cta" href=\{tv\.cls\}>\{t\.name \+ "의 클래스 보기"\}<Icon n="arrowRight" c="sm" \/><\/a><\/div>\n\s*<\/div><\/div><\/section><\/div>/.test(tpg) &&
+        /const \{ t, ph, sns, tags, lead, bio, career, vids, ints, secs, stats, motto \} = tv, S = X\.TP_SHOW;/.test(tpg),
+        "강사 모토: 숫자 아래 큰 두 줄(마스터 칸 → 비우면 강사 키 · 강사 클래스 id 로 찾은 기본 문구 → 없으면 공통 문구 · 문대표 = 대표님 문구 그대로 · 한 줄 18자 안 · 숫자 · 수익 약속 없음) + ‘○○의 클래스 보기 →’ (예전 화면 = React)");
+      ok(/else if \(key === "teacher"\) \{/.test(vs) && /const qs = route\(\)\.qs, ts = qs\.get\("t"\) \|\| "", iid = tFromSlug\(ts\), t = ts \? teacherList\(\)\.find\(\(x\) => x\.iid === iid\) : null;/.test(vs) &&
+        /nav = "teachers";\n\s*if \(!t\) \{ title = "찾는 강사님이 없어요"; list = \[\]; \}/.test(vs) && /title = t\.name \+ "의 클래스"; sub = t\.name \+ " 강사님이 DOOGO CLASS에서 여는 클래스만 모았어요\.";/.test(vs) &&
+        /list = kd \? t\.ps\.filter\(kf\[kd\]\) : t\.ps\.slice\(\);/.test(vs) && /const kf = \{ cls: \(p\) => !tpRd\(p\), ebook: \(p\) => typeOf\(p\) === "ebook", book: isBook \}/.test(vs) &&
+        /: tch \? tch\.base : "#\/vod\/c\/" \+ key \+ "\?";\n\s*return \{ list, title, nav, sub, known, s, base, tch, kinds, kd \};/.test(vs) &&
+        /\(tch \? '<nav class="vd-tp-bc vd-all-bc" aria-label="위치"><a href="#\/vod\/teachers">강사진<\/a>' \+ icon\("chevRight", "xs"\) \+ '<a href="' \+ esc\(tch\.href\) \+ '">' \+ esc\(tch\.name\) \+ "<\/a>" \+ icon\("chevRight", "xs"\) \+ "<span>클래스<\/span><\/nav>" : ""\)/.test(vs) &&
+        /\(q == null && key !== "soon" && !tk \? '<nav class="vd-pills" aria-label="분야">/.test(vs) && /\(kinds\.length > 2 \? '<nav class="vd-pills" aria-label="종류">'/.test(vs) && /"<p>" \+ esc\(sub\) \+ "<\/p>"/.test(vs) &&
+        /const X = VOD\(\), \{ list, title, sub, known, s, base, tch, kinds, kd \} = X\.listView\(k, q\), tk = k === "teacher";/.test(lp) &&
+        /\{tch \? <nav className="vd-tp-bc vd-all-bc" aria-label="위치"><a href="#\/vod\/teachers">강사진<\/a><Icon n="chevRight" c="xs" \/><a href=\{tch\.href\}>\{tch\.name\}<\/a><Icon n="chevRight" c="xs" \/><span>클래스<\/span><\/nav> : null\}/.test(lp) &&
+        /\{q == null && k !== "soon" && !tk \? <nav className="vd-pills" aria-label="분야">/.test(lp) && /\{kinds\.length > 2 \? <nav className="vd-pills" aria-label="종류">/.test(lp) &&
+        SC.match("/vod/c/teacher") === "vod-list" && SC.match("/vod/teachers/moon") === "vod-teachers",
+        "강사 클래스 모아 보기(/vod/c/teacher?t=<강사>&k=<종류>): 강사 페이지와 같은 목록(판매 중 · 오픈 예정 · 강의 · 전자책 · 종이책) · 위치 줄 강사진 › 강사 › 클래스 · 종류가 둘 이상이면 종류 알약 · 정렬 · 없는 강사면 ‘찾는 강사님이 없어요’ · 메뉴는 강사진 (예전 화면 = React · 서버 화면 규칙 그대로)");
+      ok(/^\.vd \.vd-tp-info h1 \{ font-size: 60px;/m.test(css) && /^\.vd-tp-k \{ font-size: 14px;/m.test(css) && /^\.vd-tp-tag \{ font-size: 21px;/m.test(css) && /^\.vd-tp-st b \{ font-size: 30px;/m.test(css) && /^\.vd-tp-st small \{ order: -1; font-size: 14px;/m.test(css) &&
+        /^\.vd-tp-mt \{ display: grid;[^}]*border-top: 1px solid rgba\(255, 255, 255, \.14\); \}/m.test(css) && /^\.vd-tp-mq \{ font-size: 30px; font-weight: 800;[^}]*word-break: keep-all; \}/m.test(css) && /^\.vd-tp-mq span \+ span \{ color: var\(--c\); \}/m.test(css) &&
+        /^\.vd-tp-cta \{ display: inline-flex;[^}]*background: var\(--c\); color: #111;/m.test(css) && /minmax\(0, 460px\) minmax\(0, 1fr\); gap: 0 32px; padding-right: 40px; \} \.vd \.vd-tp-info h1 \{ font-size: 52px; \} \.vd-tp-mq \{ font-size: 25px; \}/.test(css) &&
+        /\n  \.vd-tp-mq \{ font-size: 23px; \}\n  \.vd-tp-cta \{ justify-self: stretch; justify-content: center; min-height: 52px; \}/.test(css) && /\n  \.vd \.vd-tp-info h1 \{ font-size: 42px; \}/.test(css),
+        "강사 카드 글씨 조금 더 크게(이름 52 → 60 · 숫자 26 → 30 · 한 줄 소개 19 → 21) · 모토 30px(둘째 줄 강사 색) · 클래스 보기 = 강사 색 알약(휴대폰은 가로 꽉) · 태블릿 사진 460px");
+    }
     // 4-2) 영상은 누르면 크게 팝업 (2026-12-10 · 예전 화면 tpPlay → tpPop · React 도 VOD.tpPop) · 주소의 시작 시각 그대로 재생
     {
       const ls4 = new Map(), sb4 = { console, Date, Math, JSON, Intl, localStorage: { getItem: (k) => (ls4.has(k) ? ls4.get(k) : null), setItem: (k, v) => ls4.set(k, String(v)), removeItem: (k) => ls4.delete(k), key: () => null, length: 0 } };
@@ -5748,8 +5782,12 @@ const hookDeposit = (oid, secret) => hook({ createdAt: new Date().toISOString(),
     // 5) 마스터 › 두고클래스 › 강사 소개 — 저장 규칙 (admin.js tpeClean)
     ok(/\["master\/vod-teach", "강사 소개", "user"\]/.test(ad) && /"vod-teach": pageMasterVodTeach/.test(ad) && /function saveVodTeach\(f\) \{\n\s*if \(staffDeny\("master\/vod-teach"\)\) return;/.test(ad) &&
       /name: X\.maskName\(cut\(x\.name, TPE_MAX\.name\)\)/.test(ad) && /if \(Object\.keys\(o\)\.length\) v\.tprof\[d\.k\] = o; else delete v\.tprof\[d\.k\];/.test(ad) && /class="tpe-face/.test(ad) && /data-tpe-photo hidden/.test(ad) &&
-      !/phone|email|전화번호를 넣|이메일을 넣/.test((ad.match(/function tpeClean\(d\) \{[\s\S]*?\n  \}/) || [""])[0]),
-      "마스터 두고클래스 › ‘강사 소개’: 강사 얼굴 목록에서 골라 편집 · 사진 올리기 · 비운 칸은 기본값 · 수강생 이름은 저장할 때 가려요 · 다 비우면 기본값으로 (운영자는 메뉴 권한 있어야)");
+      !/phone|email|전화번호를 넣|이메일을 넣/.test((ad.match(/function tpeClean\(d\) \{[\s\S]*?\n  \}/) || [""])[0]) &&
+      // 모토 칸 (2026-12-10): 두 줄 · 한 줄 24자 · 비우면 기본 문구(placeholder) · 직접 세팅 칸 수에 들어가요
+      /motto: X\.tpLines\(p\.motto\)\.join\("\\n"\)/.test(ad) && /\["tags", "lead", "motto", "intro", "career"\]\.forEach/.test(ad) &&
+      /const motto = X\.tpLines\(d\.motto\)\.map\(\(x\) => cut\(x, TPE_MAX\.motto\)\)\.filter\(Boolean\)\.slice\(0, X\.TP_MAX\.motto\);/.test(ad) && /if \(motto\.length\) o\.motto = motto;/.test(ad) &&
+      /id="tpe-motto" name="motto" rows="2" placeholder="' \+ esc\(df\.motto\.join\("\\n"\)\) \+ '">' \+ esc\(d\.motto\)/.test(ad) && /p\.lead, L\(p\.motto\)\.length, p\.intro/.test(ad) && /lead: 80, motto: 24,/.test(ad),
+      "마스터 두고클래스 › ‘강사 소개’: 강사 얼굴 목록에서 골라 편집 · 사진 올리기 · 모토 두 줄 · 비운 칸은 기본값 · 수강생 이름은 저장할 때 가려요 · 다 비우면 기본값으로 (운영자는 메뉴 권한 있어야)");
   }
   // ---------- 전체 메뉴 아이콘 모두 3D (2026-12-10 · 대표님 요청 — 2D 색 칩 13개 → 같은 3D 그림) ----------
   {

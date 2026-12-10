@@ -2099,8 +2099,25 @@
    *    { photo, tags: ["브랜딩", …], lead: 한 줄 소개, intro: 강사 소개 글, career: ["…"], videos: [{ url, title }], interviews: [{ url, name, tag, quote, head }] }
    *  비운 칸은 지금 정보로 채워요: 사진 = 강사진 사진 · 태그 = 강사 분야(클래스 field) → 분야 이름 · 한 줄 소개 = 클래스 한 줄 소개(tagline) · 강사 소개 = 강사 소개 글(creatorBio) · 경력 = 두잉고 소개 페이지 경력
    *  수강생 이름은 저장할 때도 · 보여 줄 때도 가운데를 가려요 (홍*동) — tprof 는 공개 데이터(meta.vod)라서 */
-  const TP_MAX = { tags: 6, career: 12, videos: 30, interviews: 40 };
+  const TP_MAX = { tags: 6, career: 12, videos: 30, interviews: 40, motto: 2 };
   const TP_SHOW = { vid: 6, int: 6 }; // 처음 보이는 수 — 나머지는 ‘더 보기’
+  /* 강사 모토 (2026-12-10 · 대표님 요청): 강사 카드 숫자 아래 큰 두 줄 + ‘○○의 클래스 보기 →’ (누르면 그 강사 클래스만 — #/vod/c/teacher?t=<강사>)
+   *  마스터 › 두고클래스 › ‘강사 소개’ 모토 칸(tprof.motto · 두 줄)에서 고쳐요 — 비우면 아래 기본 문구
+   *  기본 문구는 강사 키(moon …)로 찾고, 계정 id 가 운영에서 만들어진 강사는 그 강사 클래스 id(p:v16 …)로 찾아요 · 둘 다 없으면 TP_MOTTO0
+   *  강의에서 실제로 배우는 것만 써요 — 수익 · 성과 숫자는 약속하지 않아요 */
+  const TP_MOTTO = {
+    moon: ["남의 상품을 파는 셀러에서,", "내 브랜드를 만드는 대표로."],
+    choi: ["그림 실력이 없어도,", "AI 굿즈를 파는 크리에이터로."],
+    farmer: ["농산물을 파는 농부에서,", "브랜드를 파는 대표로."],
+    logic: ["쓰기만 하던 블로그에서,", "검색에 보이는 블로그로."],
+    "p:v14": ["소싱이 막막한 초보에서,", "첫 판매를 내는 셀러로."],
+    "p:v15": ["카메라 앞이 낯선 초보에서,", "첫 라이브를 켜는 셀러로."],
+    "p:v16": ["AI에게 묻던 사람에서,", "일을 맡기는 사람으로."]
+  };
+  const TP_MOTTO0 = ["직접 해 본 사람에게,", "처음부터 제대로 배워요."];
+  const tpRd = (p) => typeOf(p) === "ebook" || isBook(p); // 읽는 상품(전자책 · 종이책) — 나머지는 강의
+  // 그 강사 클래스만 모아 보기 주소 (강사 페이지 ‘○○의 클래스 보기’) — 강사 페이지 주소와 같은 이름(slug)으로
+  const tClsHref = (iid) => "#/vod/c/teacher?t=" + encodeURIComponent((storeAs(iid) || {}).slug || iid);
   const tprofOf = (k) => { const m = V().tprof, x = m && typeof m === "object" ? m[k] : null; return x && typeof x === "object" ? x : {}; };
   const tpLines = (a) => (Array.isArray(a) ? a : String(a || "").split("\n")).map((x) => String(x == null ? "" : typeof x === "object" ? x.text || x.title || "" : x).trim()).filter(Boolean);
   const tpTags = (s) => String(s || "").split(/\s*[·,|/#]\s*/).map((x) => x.trim()).filter(Boolean);
@@ -2121,9 +2138,10 @@
     const ps = t ? t.ps : V().products.filter((p) => tkey(p) === k), b = insBrand(k), lp = insLanding(k);
     const cats = t ? t.cats : ps.map(catLb).filter((x, n, a) => a.indexOf(x) === n);
     const fd = tpTags((t && t.field) || (ps.find((p) => p.field) || {}).field || b.field);
+    const mt = TP_MOTTO[k] || ps.map((p) => TP_MOTTO["p:" + p.id]).find(Boolean) || TP_MOTTO0;
     return { ph: (t && t.ph) || (ps[0] ? teachPh(ps[0]) : "") || insPhoto(k), tags: (fd.length ? fd : cats).slice(0, TP_MAX.tags),
       lead: (t && t.tag) || (ps.find((p) => p.tagline) || {}).tagline || b.field || "", bio: (ps.find((p) => p.creatorBio) || {}).creatorBio || "",
-      career: lp && lp.about && Array.isArray(lp.about.career) ? tpLines(lp.about.career).slice(0, 5) : [] };
+      career: lp && lp.about && Array.isArray(lp.about.career) ? tpLines(lp.about.career).slice(0, 5) : [], motto: mt.slice(0, TP_MAX.motto) };
   }
   // 강사 페이지에 쓰는 값 (예전 화면 · React 화면 ui/store/TeachersPage.jsx 같이 씀) — 없는 강사면 null
   function teacherView(iid) {
@@ -2137,12 +2155,16 @@
     const career = tpLines(pf.career).length ? tpLines(pf.career).slice(0, TP_MAX.career) : d.career;
     const vids = (Array.isArray(pf.videos) ? pf.videos : []).slice(0, TP_MAX.videos).map((x) => Object.assign(tpVid(x), { title: String((x && x.title) || "").trim() })).filter((x) => x.src || x.ext);
     const ints = (Array.isArray(pf.interviews) ? pf.interviews : []).slice(0, TP_MAX.interviews).map((x) => Object.assign(tpVid(x), { name: maskName(x && x.name), tag: String((x && x.tag) || "").replace(/^#+/, "").trim(), quote: String((x && x.quote) || "").trim(), head: String((x && x.head) || "").trim() })).filter((x) => x.quote || x.head || x.src);
-    const on = (p) => p.status === "on", rd = (p) => typeOf(p) === "ebook" || isBook(p), by = (a) => a.sort((x, y) => soldOf(y) - soldOf(x));
-    const eb = t.ps.some((p) => on(p) && typeOf(p) === "ebook"), bk = t.ps.some((p) => on(p) && isBook(p));
+    const on = (p) => p.status === "on", rd = tpRd, by = (a) => a.sort((x, y) => soldOf(y) - soldOf(x));
+    const isEb = (p) => typeOf(p) === "ebook", isCls = (p) => !rd(p);
+    const eb = t.ps.some((p) => on(p) && isEb(p)), bk = t.ps.some((p) => on(p) && isBook(p));
     const secs = [["cls", "지금 진행 중인 강의", by(t.ps.filter((p) => on(p) && !rd(p)))], ["book", "지금 판매 중인 " + (eb && bk ? "전자책 · 종이책" : bk ? "종이책" : "전자책"), by(t.ps.filter((p) => on(p) && rd(p)))], ["soon", "곧 열리는 강의", by(t.ps.filter((p) => p.status === "soon"))]].filter((x) => x[2].length);
-    // 강사 카드 아래 숫자 (누르면 그 칸으로) — 0 은 빼요
-    const stats = [[(secs[0] || [])[0] || "cls", "클래스", t.ps.length], ["vid", "출연 영상", vids.length], ["int", "수강생 인터뷰", ints.length]].filter((x) => x[2] > 0);
-    return { iid, i, t, b, ph: String(pf.photo || "") || d.ph, sns: snsOf(iid), tags, lead: String(pf.lead || "").trim() || d.lead, bio: String(pf.intro || "").trim() || bio0, career, vids, ints, secs, stats, url: tShareUrl(iid), c: ACC[(i + 1) % ACC.length] };
+    // 강사 카드 아래 숫자 (2026-12-10 대표님 요청 — 클래스 · 전자책 · 종이책 몇 개인지 · 누르면 그 칸으로, 판매 중인 게 없으면 ‘곧 열리는 강의’ 칸으로) — 0 은 빼요
+    const to = (f, k) => (t.ps.some((p) => on(p) && f(p)) ? k : "soon");
+    const stats = [[to(isCls, "cls"), "클래스", t.ps.filter(isCls).length], [to(isEb, "book"), "전자책", t.ps.filter(isEb).length], [to(isBook, "book"), "종이책", t.ps.filter(isBook).length], ["vid", "출연 영상", vids.length], ["int", "수강생 인터뷰", ints.length]].filter((x) => x[2] > 0);
+    // 모토 두 줄 (마스터 칸 → 비우면 기본 문구 · tpDef)
+    const own2 = tpLines(pf.motto).slice(0, TP_MAX.motto), motto = own2.length ? own2 : d.motto;
+    return { iid, i, t, b, ph: String(pf.photo || "") || d.ph, sns: snsOf(iid), tags, lead: String(pf.lead || "").trim() || d.lead, bio: String(pf.intro || "").trim() || bio0, career, vids, ints, secs, stats, motto, cls: tClsHref(iid), url: tShareUrl(iid), c: ACC[(i + 1) % ACC.length] };
   }
   /** 강사 페이지 링크 공유 — 휴대폰은 기기 공유 창 · PC 는 주소 복사 (예전 화면 · React 같이) */
   function tpShare(u, name) {
@@ -2165,8 +2187,9 @@
   function pageTeacher(iid) {
     const tv = teacherView(iid);
     if (!tv) return shell("teachers", '<div class="vd-wrap vd-tpg">' + emptyBox("users", "찾는 강사님이 없어요", "지금 DOOGO CLASS에서 강의하는 강사님을 확인해 보세요.", '<a class="vd-btn vd-btn-p" href="#/vod/teachers">강사진 보기</a>') + "</div>", "");
-    const { t, ph, sns, tags, lead, bio, career, vids, ints, secs, stats } = tv;
+    const { t, ph, sns, tags, lead, bio, career, vids, ints, secs, stats, motto } = tv;
     // 2026-12-10 대표님 요청: 흰 바탕 위 살짝 둥근 짙은 카드 — 강사 색 동그라미 위 큰 사진 | DOOGO CLASS 강사 · 이름 · 한 줄 소개 · #태그 · 링크 공유 · SNS · 숫자
+    //  → 숫자 아래 모토 두 줄(큰 글씨 · 둘째 줄은 강사 색) + ‘○○의 클래스 보기 →’ (그 강사 클래스만 모아 보기)
     //  → 강사 소개 · 강사 경력부터 아래는 모두 흰 바탕 (강사 색은 카드 · 제목 형광펜 밑줄 · 경력 점에)
     return shell("teachers", '<div class="vd-tp" style="--c:' + tv.c + '"><div class="vd-wrap vd-tp-hw"><nav class="vd-tp-bc" aria-label="위치"><a href="#/vod/teachers">강사진</a>' + icon("chevRight", "xs") + "<span>" + esc(t.name) + "</span></nav>" +
       '<section class="vd-tp-hero"><div class="vd-tp-in">' +
@@ -2176,6 +2199,8 @@
             '<button type="button" class="vd-tp-ib" data-v="tp-share" data-u="' + esc(tv.url) + '" data-n="' + esc(t.name) + '" aria-label="강사 페이지 링크 공유" title="링크 공유">' + icon("share", "sm") + "</button>" +
             sns.map((x) => '<a class="vd-tp-ib" href="' + esc(x[0]) + '" target="_blank" rel="noopener" aria-label="' + esc(t.name) + " " + x[2] + '" title="' + x[2] + '">' + icon(x[1], "sm") + "</a>").join("") + "</div>" +
           (stats.length ? '<div class="vd-tp-st" data-rv>' + stats.map((x) => '<button type="button" data-v="tp-go" data-to="' + x[0] + '"><b>' + x[2] + "</b><small>" + x[1] + "</small></button>").join("") + "</div>" : "") +
+          '<div class="vd-tp-mt" data-rv><p class="vd-tp-mq">' + motto.map((x) => "<span>" + esc(x) + "</span>").join("") + "</p>" +
+            '<a class="vd-tp-cta" href="' + esc(tv.cls) + '">' + esc(t.name) + "의 클래스 보기" + icon("arrowRight", "sm") + "</a></div>" +
         "</div></div></section></div>" +
       '<div class="vd-wrap vd-tp-body">' +
         '<section class="vd-tp-sec vd-tp-about" id="tp-about"><div class="vd-tp-ab"><h2 class="vd-tp-h">강사 소개</h2>' + (bio ? '<p class="vd-tp-bio">' + esc(bio) + "</p>" : "") + "</div>" +
@@ -2256,27 +2281,45 @@
   }
   // 오픈 예정 · BEST · 새로 열린 · 무료 특강 · 검색 화면에 쓰는 값 (예전 화면 · React 화면 같이 씀)
   function listView(key, q) {
-    let list = listed(), title = "", nav = "all", sub = "";
+    let list = listed(), title = "", nav = "all", sub = "", tch = null, kinds = [], kd = "";
     if (q != null) { const k = q.trim().toLowerCase(); title = k ? "‘" + q.trim() + "’ 검색 결과" : "클래스 검색"; list = k ? products().filter(bizShow).filter((p) => (p.title + " " + p.sub + " " + p.creator + " " + catOf(p.cat).label + " " + (p.catLabel || "") + " " + (p.hook || "") + " " + TYPE[typeOf(p)][0]).toLowerCase().indexOf(k) >= 0) : list; nav = ""; }
     else if (key === "soon") { title = "오픈 예정"; sub = "알림을 신청하면 오픈할 때 할인가로 가장 먼저 알려 드려요."; list = V().products.filter((p) => p.status === "soon" && bizShow(p)); nav = "soon"; }
     else if (key === "best") title = "BEST 클래스";
     else if (key === "new") title = "새로 열린 클래스";
     else if (key === "free") { title = "무료 특강"; list = list.filter((p) => priceOf(p) === 0); }
+    else if (key === "teacher") {
+      // 강사 클래스 모아 보기 (2026-12-10 대표님 요청 · 강사 페이지 ‘○○의 클래스 보기 →’ · #/vod/c/teacher?t=<강사>&k=<종류>)
+      //  그 강사가 여는 클래스만 — 강사 페이지와 같은 목록(판매 중 · 오픈 예정 · 강의 · 전자책 · 종이책) · 종류가 둘 이상이면 종류 알약
+      const qs = route().qs, ts = qs.get("t") || "", iid = tFromSlug(ts), t = ts ? teacherList().find((x) => x.iid === iid) : null;
+      nav = "teachers";
+      if (!t) { title = "찾는 강사님이 없어요"; list = []; }
+      else {
+        const kf = { cls: (p) => !tpRd(p), ebook: (p) => typeOf(p) === "ebook", book: isBook }, tq = "#/vod/c/teacher?t=" + encodeURIComponent(ts);
+        kinds = [["", "전체", t.ps.length]].concat([["cls", "강의"], ["ebook", "전자책"], ["book", "종이책"]].map((x) => [x[0], x[1], t.ps.filter(kf[x[0]]).length]).filter((x) => x[2] > 0)).map((x) => x.concat(tq + (x[0] ? "&k=" + x[0] : "")));
+        kd = kinds.some((x) => x[0] && x[0] === qs.get("k")) ? qs.get("k") : "";
+        title = t.name + "의 클래스"; sub = t.name + " 강사님이 DOOGO CLASS에서 여는 클래스만 모았어요.";
+        list = kd ? t.ps.filter(kf[kd]) : t.ps.slice();
+        tch = { name: t.name, href: tHref(t.iid), base: tq + (kd ? "&k=" + kd : "") + "&" };
+      }
+    }
     else if (!cats().some((c) => c.key === key)) { title = "찾는 분야가 없어요"; list = []; }
     else { title = catOf(key).label; list = list.filter((p) => p.cat === key); }
     const known = q == null && cats().some((c) => c.key === key);
     const s = route().qs.get("sort") || (key === "new" ? "new" : "pop"); list = sortList(list, s);
-    const base = q != null ? "#/vod/search?q=" + encodeURIComponent(q) + "&" : "#/vod/c/" + key + "?";
-    return { list, title, nav, sub, known, s, base };
+    const base = q != null ? "#/vod/search?q=" + encodeURIComponent(q) + "&" : tch ? tch.base : "#/vod/c/" + key + "?";
+    return { list, title, nav, sub, known, s, base, tch, kinds, kd };
   }
   function listPage(key, q) {
-    const { list, title, nav, sub, known, s, base } = listView(key, q), sorts = SORTS;
+    const { list, title, nav, sub, known, s, base, tch, kinds, kd } = listView(key, q), sorts = SORTS, tk = key === "teacher";
     return shell(nav, '<div class="vd-wrap vd-list">' +
       (q != null ? '<form class="vd-search vd-search-lg" data-vd-search><input name="q" type="search" value="' + esc(q) + '" placeholder="클래스 · 크리에이터 · 부업으로 찾기" aria-label="클래스 검색"><button type="submit" aria-label="검색">' + icon("search", "sm") + "</button></form>" : "") +
-      '<div class="vd-list-h"><div><h1 class="vd-h1">' + esc(title) + " <small>" + list.length + "개</small></h1>" + (sub ? "<p>" + sub + "</p>" : "") + "</div></div>" +
-      (q == null && key !== "soon" ? '<nav class="vd-pills" aria-label="분야"><a class="vd-pill" href="#/vod/c/all">전체</a>' + cats().map((c) => '<a class="vd-pill' + (c.key === key ? " on" : "") + '" href="#/vod/c/' + esc(c.key) + '">' + esc(c.label) + "</a>").join("") + "</nav>" : "") +
-      (key !== "soon" ? '<div class="vd-sorts">' + sorts.map((x) => '<a class="' + (s === x[0] ? "on" : "") + '" href="' + base + "sort=" + x[0] + '">' + x[1] + "</a>").join("") + "</div>" : "") +
-      (list.length ? '<div class="vd-grid">' + list.map((p) => card(p)).join("") + "</div>" : known ? emptyBox("sparkles", esc(title) + " 클래스를 준비하고 있어요", "곧 열릴 클래스는 ‘오픈 예정’에서 알림을 받아 볼 수 있어요.", '<a class="vd-btn vd-btn-p" href="#/vod/c/soon">오픈 예정 보기</a><a class="vd-btn vd-btn-o" href="#/vod/c/all">전체 클래스 보기</a>') : emptyBox("search", q != null && q.trim() ? "‘" + esc(q.trim()) + "’에 대한 결과가 없어요." : "찾는 클래스가 없어요", "다른 단어로 찾아보거나 분야부터 골라 보세요.", '<a class="vd-btn vd-btn-o" href="#/vod/c/all">전체 클래스 보기</a>')) +
+      // 강사 클래스 모아 보기: 위치 줄(강사진 › 강사 › 클래스)
+      (tch ? '<nav class="vd-tp-bc vd-all-bc" aria-label="위치"><a href="#/vod/teachers">강사진</a>' + icon("chevRight", "xs") + '<a href="' + esc(tch.href) + '">' + esc(tch.name) + "</a>" + icon("chevRight", "xs") + "<span>클래스</span></nav>" : "") +
+      '<div class="vd-list-h"><div><h1 class="vd-h1">' + esc(title) + " <small>" + list.length + "개</small></h1>" + (sub ? "<p>" + esc(sub) + "</p>" : "") + "</div></div>" +
+      (q == null && key !== "soon" && !tk ? '<nav class="vd-pills" aria-label="분야"><a class="vd-pill" href="#/vod/c/all">전체</a>' + cats().map((c) => '<a class="vd-pill' + (c.key === key ? " on" : "") + '" href="#/vod/c/' + esc(c.key) + '">' + esc(c.label) + "</a>").join("") + "</nav>" : "") +
+      (kinds.length > 2 ? '<nav class="vd-pills" aria-label="종류">' + kinds.map((x) => '<a class="vd-pill' + (x[0] === kd ? " on" : "") + '" href="' + esc(x[3]) + '">' + x[1] + " " + x[2] + "</a>").join("") + "</nav>" : "") +
+      (key !== "soon" && (!tk || tch) ? '<div class="vd-sorts">' + sorts.map((x) => '<a class="' + (s === x[0] ? "on" : "") + '" href="' + base + "sort=" + x[0] + '">' + x[1] + "</a>").join("") + "</div>" : "") +
+      (list.length ? '<div class="vd-grid">' + list.map((p) => card(p)).join("") + "</div>" : tk ? emptyBox("users", "찾는 강사님이 없어요", "지금 DOOGO CLASS에서 강의하는 강사님을 확인해 보세요.", '<a class="vd-btn vd-btn-p" href="#/vod/teachers">강사진 보기</a>') : known ? emptyBox("sparkles", esc(title) + " 클래스를 준비하고 있어요", "곧 열릴 클래스는 ‘오픈 예정’에서 알림을 받아 볼 수 있어요.", '<a class="vd-btn vd-btn-p" href="#/vod/c/soon">오픈 예정 보기</a><a class="vd-btn vd-btn-o" href="#/vod/c/all">전체 클래스 보기</a>') : emptyBox("search", q != null && q.trim() ? "‘" + esc(q.trim()) + "’에 대한 결과가 없어요." : "찾는 클래스가 없어요", "다른 단어로 찾아보거나 분야부터 골라 보세요.", '<a class="vd-btn vd-btn-o" href="#/vod/c/all">전체 클래스 보기</a>')) +
       "</div>", nav === "all" ? "all" : "");
   }
   /* ---------- DOOGO CLASS 소개: 왜 DOOGO CLASS VOD인가 (검증된 강사 · 단계별 커리큘럼 · 끝까지 가는 학습 시스템) ----------

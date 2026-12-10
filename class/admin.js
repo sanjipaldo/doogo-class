@@ -4597,18 +4597,18 @@
    *  위 얼굴 목록에서 강사를 고르면 → 사진 · #분야 태그 · 한 줄 소개 · 강사 소개 · 강사 경력 · 출연 영상 · 수강생 인터뷰를 고쳐요
    *  저장: V().tprof[강사 키] — 공개 데이터(스토어가 읽어요 · vod.js teacherView) · 비운 칸은 지금 정보로 채워요(vod.js tpDef)
    *  수강생 이름은 저장할 때 가운데를 가려요 (홍길동 → 홍*동) · 전화번호 · 이메일 같은 개인정보는 넣지 않아요 */
-  const TPE_MAX = { tag: 20, lead: 80, intro: 2000, line: 120, url: 500, vtitle: 80, name: 20, itag: 20, quote: 300, head: 120 };
+  const TPE_MAX = { tag: 20, lead: 80, motto: 24, intro: 2000, line: 120, url: 500, vtitle: 80, name: 20, itag: 20, quote: 300, head: 120 };
   function tpeList() {
     const X = VX(), tl = X.teacherList();
     return vdInsRows().map((r) => { const i = tl.findIndex((t) => t.iid === r.k), t = tl[i], sa = X.storeAs(r.k); return { k: r.k, name: (t && t.name) || (sa && sa.name) || r.name, i, ins: r.ins, off: r.off, n: r.ps.length }; })
       .sort((a, b) => (a.i < 0) - (b.i < 0) || a.i - b.i || String(a.name).localeCompare(String(b.name)));
   }
   const tpePhoto = (k) => String(VX().tprofOf(k).photo || "") || VX().tpDef(k).ph || "";
-  /** 직접 세팅한 칸 수 (사진 · 태그 · 한 줄 소개 · 강사 소개 · 경력 · 출연 영상 · 수강생 인터뷰) */
-  const tpeSetN = (k) => { const p = VX().tprofOf(k), L = VX().tpLines; return [p.photo, L(p.tags).length, p.lead, p.intro, L(p.career).length, (p.videos || []).length, (p.interviews || []).length].filter(Boolean).length; };
+  /** 직접 세팅한 칸 수 (사진 · 태그 · 한 줄 소개 · 모토 · 강사 소개 · 경력 · 출연 영상 · 수강생 인터뷰) */
+  const tpeSetN = (k) => { const p = VX().tprofOf(k), L = VX().tpLines; return [p.photo, L(p.tags).length, p.lead, L(p.motto).length, p.intro, L(p.career).length, (p.videos || []).length, (p.interviews || []).length].filter(Boolean).length; };
   function tpeFromSaved(k) {
     const X = VX(), p = X.tprofOf(k), s = (v) => String(v == null ? "" : v);
-    return { k, photo: s(p.photo), tags: X.tpLines(p.tags).join(", "), lead: s(p.lead), intro: s(p.intro), career: X.tpLines(p.career).join("\n"),
+    return { k, photo: s(p.photo), tags: X.tpLines(p.tags).join(", "), lead: s(p.lead), motto: X.tpLines(p.motto).join("\n"), intro: s(p.intro), career: X.tpLines(p.career).join("\n"),
       videos: (Array.isArray(p.videos) ? p.videos : []).map((x) => ({ url: s(x && x.url), title: s(x && x.title) })),
       interviews: (Array.isArray(p.interviews) ? p.interviews : []).map((x) => ({ url: s(x && x.url), name: s(x && x.name), tag: s(x && x.tag), quote: s(x && x.quote), head: s(x && x.head) })) };
   }
@@ -4616,7 +4616,7 @@
   /** 편집 칸 → ui.tpeDraft (줄 추가 · 순서 바꾸기 · 사진 올리기 전에 지금 쓴 내용을 담아 둬요) */
   function tpeSync(f) {
     const d = ui.tpeDraft; if (!f || !d || f.dataset.k !== d.k) return;
-    ["tags", "lead", "intro", "career"].forEach((n) => { if (f.elements[n]) d[n] = f.elements[n].value; });
+    ["tags", "lead", "motto", "intro", "career"].forEach((n) => { if (f.elements[n]) d[n] = f.elements[n].value; });
     const val = (r, n) => { const el = r.querySelector('[name="' + n + '"]'); return el ? el.value.trim() : ""; };
     d.videos = Array.from(f.querySelectorAll("[data-tpe-vid]")).map((r) => ({ url: val(r, "vurl"), title: val(r, "vtitle") }));
     d.interviews = Array.from(f.querySelectorAll("[data-tpe-int]")).map((r) => ({ url: val(r, "iurl"), name: val(r, "iname"), tag: val(r, "itag"), quote: val(r, "iquote"), head: val(r, "ihead") }));
@@ -4627,12 +4627,14 @@
     const drop = (r) => { Object.keys(r).forEach((k) => { if (!r[k]) delete r[k]; }); return r; };
     const tags = String(d.tags || "").split(/\s*[,·|/#\n]\s*/).map((x) => cut(x, TPE_MAX.tag)).filter((x, i, a) => x && a.indexOf(x) === i).slice(0, X.TP_MAX.tags);
     const career = X.tpLines(d.career).map((x) => cut(x.replace(/^[-·•∙]\s*/, ""), TPE_MAX.line)).filter(Boolean).slice(0, X.TP_MAX.career);
+    const motto = X.tpLines(d.motto).map((x) => cut(x, TPE_MAX.motto)).filter(Boolean).slice(0, X.TP_MAX.motto);
     const videos = (d.videos || []).filter((x) => x.url || x.title).slice(0, X.TP_MAX.videos).map((x) => drop({ url: cut(x.url, TPE_MAX.url), title: cut(x.title, TPE_MAX.vtitle) }));
     const ints = (d.interviews || []).filter((x) => x.url || x.name || x.tag || x.quote || x.head).slice(0, X.TP_MAX.interviews)
       .map((x) => drop({ url: cut(x.url, TPE_MAX.url), name: X.maskName(cut(x.name, TPE_MAX.name)), tag: cut(String(x.tag || "").replace(/^#+/, ""), TPE_MAX.itag), quote: cut(x.quote, TPE_MAX.quote), head: cut(x.head, TPE_MAX.head) }));
     if (d.photo) o.photo = String(d.photo);
     if (tags.length) o.tags = tags;
     if (cut(d.lead, TPE_MAX.lead)) o.lead = cut(d.lead, TPE_MAX.lead);
+    if (motto.length) o.motto = motto;
     if (cut(d.intro, TPE_MAX.intro)) o.intro = cut(d.intro, TPE_MAX.intro);
     if (career.length) o.career = career;
     if (videos.length) o.videos = videos;
@@ -4653,7 +4655,7 @@
         '<span class="tpe-face-ph">' + (ph ? '<img src="' + esc(ph) + '" alt="" loading="lazy">' : "<em>" + esc(String(r.name || "?").slice(0, 1)) + "</em>") + "</span>" +
         "<b>" + esc(r.name) + "</b><small>" + (r.i >= 0 ? "강사 페이지 공개 중" : r.off ? "스토어 숨김" : "판매 중인 강의 없음") + "</small>" +
         '<span class="tpe-face-n' + (n ? " is-set" : "") + '">' + (n ? "직접 세팅 " + n + "칸" : "기본값") + "</span></button>"; };
-    return head("강사 소개", "스토어 강사 페이지에 나오는 사진 · #분야 태그 · 강사 소개 · 강사 경력 · 출연 영상 · 수강생 인터뷰를 강사별로 세팅해요. 강사 얼굴을 눌러 고르고, 비운 칸은 지금 정보(강사진 사진 · 클래스 한 줄 소개 · 강사 소개 글)로 채워져요.",
+    return head("강사 소개", "스토어 강사 페이지에 나오는 사진 · #분야 태그 · 모토 · 강사 소개 · 강사 경력 · 출연 영상 · 수강생 인터뷰를 강사별로 세팅해요. 강사 얼굴을 눌러 고르고, 비운 칸은 지금 정보(강사진 사진 · 클래스 한 줄 소개 · 강사 소개 글)로 채워져요.",
       '<a class="a-btn a-btn-outline" href="#/center/master/vod-ins">' + icon("users", "sm") + "강사 관리</a>") +
       '<div class="a-kpis">' + kpi("강사", list.length + "명", "강사 페이지 공개 " + live + "명", "#/center/master/vod-teach") + kpi("직접 세팅한 강사", setN + "명", "나머지는 기본값으로 보여요", "#/center/master/vod-teach", setN ? "ok" : "") + "</div>" +
       (list.length ? '<section class="a-card tpe-pick"><div class="a-card-head"><h2>강사 고르기</h2><span class="a-muted">얼굴을 누르면 아래에서 바로 고쳐요</span></div><div class="tpe-faces">' + list.map(face).join("") + "</div></section>" + tpeEditor(list.find((r) => r.k === ui.tpeSel))
@@ -4682,6 +4684,7 @@
       '<h3 class="tpe-h">강사 카드</h3>' +
       '<div class="a-field"><label for="tpe-tags">#분야 태그 <small>쉼표로 나눠요 · 최대 ' + X.TP_MAX.tags + '개 · 비우면 강사 분야</small></label><input class="a-input" id="tpe-tags" name="tags" maxlength="160" value="' + esc(d.tags) + '" placeholder="' + esc(df.tags.join(", ") || "예: 브랜딩, 해외 건기식") + '"></div>' +
       '<div class="a-field"><label for="tpe-lead">한 줄 소개 <small>강사 소개 제목 아래 굵은 줄 · 비우면 클래스 한 줄 소개</small></label><input class="a-input" id="tpe-lead" name="lead" maxlength="' + TPE_MAX.lead + '" value="' + esc(d.lead) + '" placeholder="' + esc(df.lead || "예: 두고홀딩스 총괄 대표이사") + '"></div>' +
+      '<div class="a-field"><label for="tpe-motto">모토 <small>강사 카드 숫자 아래 큰 글씨 · 한 줄에 하나씩 ' + X.TP_MAX.motto + "줄 · 한 줄 " + TPE_MAX.motto + '자까지(16자 안팎이 가장 보기 좋아요) · 비우면 기본 문구</small></label><textarea class="a-input" id="tpe-motto" name="motto" rows="2" placeholder="' + esc(df.motto.join("\n")) + '">' + esc(d.motto) + "</textarea></div>" +
       '<div class="a-field"><label for="tpe-intro">강사 소개 <small>비우면 클래스의 강사 소개 글</small></label><textarea class="a-input" id="tpe-intro" name="intro" rows="6" maxlength="' + TPE_MAX.intro + '" placeholder="' + esc(df.bio || "강사님이 어떤 경험으로 무엇을 가르치는지 써 주세요.") + '">' + esc(d.intro) + "</textarea></div>" +
       '<div class="a-field"><label for="tpe-career">강사 경력 <small>한 줄에 하나씩 · 최대 ' + X.TP_MAX.career + '줄 · 비우면 두잉고 소개 페이지 경력</small></label><textarea class="a-input" id="tpe-career" name="career" rows="6" placeholder="' + esc(df.career.join("\n") || "예: (현) ○○ 대표\n(전) ○○ 마케팅 팀장") + '">' + esc(d.career) + "</textarea></div>" +
       '<h3 class="tpe-h">강사 출연 영상 <small>' + d.videos.length + "/" + X.TP_MAX.videos + '</small></h3><div class="tpe-rows">' + (d.videos.length ? d.videos.map(vRow).join("") : '<p class="a-muted tpe-none">아직 없어요 — 강사님이 나온 유튜브 · 방송 영상을 넣으면 강사 페이지에 ‘강사 출연 영상’ 칸이 생겨요.</p>') + "</div>" +
@@ -4751,7 +4754,7 @@
       case "tpe-photo-reset": D.photo = ""; toast("기본 사진(강사진 사진)으로 돌렸어요. 저장해 주세요."); break;
       case "tpe-reset": {
         const k = D.k, nm = (tpeList().find((r) => r.k === k) || {}).name || k;
-        confirmModal("전부 기본값으로", "<b>" + esc(nm) + "</b> 강사 소개에 직접 넣은 사진 · 태그 · 소개 · 경력 · 출연 영상 · 수강생 인터뷰를 모두 지우고 기본값(지금 정보)으로 보여 줄까요?", "기본값으로", true, () => {
+        confirmModal("전부 기본값으로", "<b>" + esc(nm) + "</b> 강사 소개에 직접 넣은 사진 · 태그 · 모토 · 소개 · 경력 · 출연 영상 · 수강생 인터뷰를 모두 지우고 기본값(지금 정보)으로 보여 줄까요?", "기본값으로", true, () => {
           const v = VD(); if (v.tprof && typeof v.tprof === "object") delete v.tprof[k];
           ui.tpeDraft = null; commit(nm + " 강사 소개를 기본값으로 되돌렸어요.");
         });
