@@ -2101,13 +2101,13 @@
    *  강사마다 마스터 › 두고클래스 › ‘강사 소개’(admin.js vod-teach)에서 고쳐요: V().tprof[강사 키(tkey)] =
    *    { photo, tags: ["브랜딩", …], lead: 한 줄 소개, intro: 강사 소개 글, career: ["…"], videos: [{ url, title }], interviews: [{ url, name, tag, quote, head }] }
    *  비운 칸은 지금 정보로 채워요: 사진 = 강사진 사진 · 태그 = 강사 분야(클래스 field) → 분야 이름 · 한 줄 소개 = 클래스 한 줄 소개(tagline) · 강사 소개 = 강사 소개 글(creatorBio) · 경력 = 두잉고 소개 페이지 경력
-   *  수강생 이름은 저장할 때도 · 보여 줄 때도 가운데를 가려요 (정*영) — tprof 는 공개 데이터(meta.vod)라서 */
+   *  수강생 이름은 저장할 때도 · 보여 줄 때도 가운데를 가려요 (홍*동) — tprof 는 공개 데이터(meta.vod)라서 */
   const TP_MAX = { tags: 6, career: 12, videos: 30, interviews: 40 };
   const TP_SHOW = { vid: 6, int: 6 }; // 처음 보이는 수 — 나머지는 ‘더 보기’
   const tprofOf = (k) => { const m = V().tprof, x = m && typeof m === "object" ? m[k] : null; return x && typeof x === "object" ? x : {}; };
   const tpLines = (a) => (Array.isArray(a) ? a : String(a || "").split("\n")).map((x) => String(x == null ? "" : typeof x === "object" ? x.text || x.title || "" : x).trim()).filter(Boolean);
   const tpTags = (s) => String(s || "").split(/\s*[·,|/#]\s*/).map((x) => x.trim()).filter(Boolean);
-  /** 수강생 이름 가리기 — 정민영 → 정*영 · 정영 → 정* · 이미 * 가 있으면 그대로 */
+  /** 수강생 이름 가리기 — 홍길동 → 홍*동 · 홍동 → 홍* · 이미 * 가 있으면 그대로 */
   const maskName = (s) => { s = String(s || "").trim(); if (!s || s.indexOf("*") >= 0) return s; const a = Array.from(s); return a.length < 3 ? a[0] + "*" : a[0] + "*".repeat(a.length - 2) + a[a.length - 1]; };
   /** 영상 주소 → 유튜브 · 비메오(눌러서 그 자리 재생) · 그 밖의 링크(새 창) */
   function tpVid(x) {

@@ -4597,7 +4597,7 @@
    *  스토어 강사 페이지(#/vod/teachers/<강사> · 사이클 해커스 강사 페이지처럼)에 나오는 내용을 강사별로 세팅해요
    *  위 얼굴 목록에서 강사를 고르면 → 사진 · #분야 태그 · 한 줄 소개 · 강사 소개 · 강사 경력 · 출연 영상 · 수강생 인터뷰를 고쳐요
    *  저장: V().tprof[강사 키] — 공개 데이터(스토어가 읽어요 · vod.js teacherView) · 비운 칸은 지금 정보로 채워요(vod.js tpDef)
-   *  수강생 이름은 저장할 때 가운데를 가려요 (정민영 → 정*영) · 전화번호 · 이메일 같은 개인정보는 넣지 않아요 */
+   *  수강생 이름은 저장할 때 가운데를 가려요 (홍길동 → 홍*동) · 전화번호 · 이메일 같은 개인정보는 넣지 않아요 */
   const TPE_MAX = { tag: 20, lead: 80, intro: 2000, line: 120, url: 500, vtitle: 80, name: 20, itag: 20, quote: 300, head: 120 };
   function tpeList() {
     const X = VX(), tl = X.teacherList();
@@ -4669,7 +4669,7 @@
     const vRow = (v, i, a) => '<div class="tpe-row" data-tpe-vid><div class="tpe-row-h"><b>출연 영상 ' + (i + 1) + "</b>" + mv("vid", i, a.length) + "</div>" + '<div class="tpe-row-b">' + thumb(v.url) + '<div class="tpe-row-f">' +
       row2('<div class="a-field"><label>영상 주소 <small>유튜브 · 비메오 · 링크</small></label><input class="a-input" name="vurl" maxlength="' + TPE_MAX.url + '" value="' + esc(v.url) + '" placeholder="https://youtu.be/…"></div>', '<div class="a-field"><label>영상 제목</label><input class="a-input" name="vtitle" maxlength="' + TPE_MAX.vtitle + '" value="' + esc(v.title) + '" placeholder="예: 3개월 만에 매출 만든 브랜딩 이야기"></div>') + "</div></div></div>";
     const iRow = (v, i, a) => '<div class="tpe-row" data-tpe-int><div class="tpe-row-h"><b>수강생 인터뷰 ' + (i + 1) + "</b>" + mv("int", i, a.length) + "</div>" + '<div class="tpe-row-b">' + thumb(v.url) + '<div class="tpe-row-f">' +
-      row2('<div class="a-field"><label>수강생 이름 <small>저장하면 가운데를 가려요 (정*영)</small></label><input class="a-input" name="iname" maxlength="' + TPE_MAX.name + '" value="' + esc(v.name) + '" placeholder="예: 정민영"></div>', '<div class="a-field"><label>태그 <small>(# 빼고)</small></label><input class="a-input" name="itag" maxlength="' + TPE_MAX.itag + '" value="' + esc(v.tag) + '" placeholder="예: 직장인"></div>') +
+      row2('<div class="a-field"><label>수강생 이름 <small>저장하면 가운데를 가려요 (홍*동)</small></label><input class="a-input" name="iname" maxlength="' + TPE_MAX.name + '" value="' + esc(v.name) + '" placeholder="예: 홍길동"></div>', '<div class="a-field"><label>태그 <small>(# 빼고)</small></label><input class="a-input" name="itag" maxlength="' + TPE_MAX.itag + '" value="' + esc(v.tag) + '" placeholder="예: 직장인"></div>') +
       '<div class="a-field"><label>한 줄 후기</label><textarea class="a-input" name="iquote" rows="2" maxlength="' + TPE_MAX.quote + '" placeholder="예: 강의대로 따라 했더니 첫 판매가 나왔어요">' + esc(v.quote) + "</textarea></div>" +
       row2('<div class="a-field"><label>제목 <small>(아래 굵은 글씨 · 선택)</small></label><input class="a-input" name="ihead" maxlength="' + TPE_MAX.head + '" value="' + esc(v.head) + '" placeholder="예: 퇴근 후 2시간으로 시작한 스마트스토어"></div>', '<div class="a-field"><label>인터뷰 영상 주소 <small>(선택)</small></label><input class="a-input" name="iurl" maxlength="' + TPE_MAX.url + '" value="' + esc(v.url) + '" placeholder="https://youtu.be/…"></div>') + "</div></div></div>";
     const stp = r.i >= 0 ? pill("강사 페이지 공개 중", "ok") : pill(r.off ? "스토어 숨김" : "판매 중인 강의가 열리면 보여요", "mute");
