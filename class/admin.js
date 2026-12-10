@@ -3820,14 +3820,13 @@
   }
   const vdRqTxt = (o) => (o.refundReq && typeof o.refundReq === "object" ? "회원 환불 요청 · " + o.refundReq.why + (o.refundReq.text ? " · " + o.refundReq.text : "") : "강사 취소 · 환불 필요");
   const vdThumb = (p, cls) => '<span class="vda-th ' + (cls || "") + '">' + VX().thumbArt(p) + "</span>";
-  /* 썸네일 그림 (2026-12-09 · 사이클 해커스처럼 강의 내용에 맞는 3D 그림 · p.thArt) — 비우면 강의 제목 · 썸네일 큰 제목 · 강조 띠 낱말로 자동,
-   *  고르면 그 그림, ‘none’ 은 예전처럼 색만 · 클래스 세팅 3번 칸 (React VdEditor 도 vdTmAuto 를 같이 써요) */
-  const vdTmAuto = (d) => { const X = VX(), T = X.TM_ART || {}, k = X.tmAuto ? X.tmAuto(d || {}) : ""; return "자동 · 강의 내용에 맞게 " + (T[k] ? "(지금: " + T[k].label.replace(/\s*\(.*$/, "") + ")" : "(맞는 그림이 없으면 색만)"); };
-  const TM_HELP = "사진을 올리지 않은 VOD · LIVE · 온/오프라인 강의의 카드 썸네일과 상세 맨 위에 그려요 (전자책 · 종이책은 표지 모양 그대로). 아래 바탕색 · 포인트 색은 ‘색만’과 전자책에 써요.";
-  const vdTmSel = (d) => { const T = VX().TM_ART || {}, a = d.thArt || "";
-    return '<div class="a-field"><label for="vda-thArt">썸네일 그림 <small>(강의 내용에 맞는 3D 그림)</small></label><select class="a-input" id="vda-thArt" name="thArt"><option value=""' + (a ? "" : " selected") + ">" + esc(vdTmAuto(d)) + "</option>" +
-      Object.keys(T).map((k) => '<option value="' + k + '"' + (a === k ? " selected" : "") + ">" + esc(T[k].label) + "</option>").join("") +
-      '<option value="none"' + (a === "none" ? " selected" : "") + ">그림 없이 색만 (예전 모양)</option></select><small class=\"a-muted\">" + TM_HELP + "</small></div>"; };
+  /* 썸네일 그림 (2026-12-09 · p.thArt) — 2026-12-10 대표님 요청으로 기본은 예전 모양(바탕색 + 강사 사진) · 강의 내용으로 자동으로 고르던 것은 뺐어요
+   *  3D 테마를 고른 강의만 그 그림 (예전에 저장된 ‘none’ 도 예전 모양) · 클래스 세팅 3번 칸 (React VdEditor 도 TM_DEF · TM_HELP 를 같이 써요) */
+  const TM_DEF = "예전 모양 (기본 · 바탕색 + 강사 사진)";
+  const TM_HELP = "비우면 예전 모양이에요. 3D 테마를 고르면 사진을 올리지 않은 VOD · LIVE · 온/오프라인 강의의 카드 썸네일과 상세 맨 위에 그 그림을 그려요 (전자책 · 종이책은 표지 모양 그대로). 아래 바탕색 · 포인트 색은 예전 모양과 전자책에 써요.";
+  const vdTmSel = (d) => { const T = VX().TM_ART || {}, a = T[d.thArt] ? d.thArt : "";
+    return '<div class="a-field"><label for="vda-thArt">썸네일 그림 <small>(비우면 예전 모양)</small></label><select class="a-input" id="vda-thArt" name="thArt"><option value=""' + (a ? "" : " selected") + ">" + esc(TM_DEF) + "</option>" +
+      Object.keys(T).map((k) => '<option value="' + k + '"' + (a === k ? " selected" : "") + ">3D 테마 · " + esc(T[k].label) + "</option>").join("") + "</select><small class=\"a-muted\">" + TM_HELP + "</small></div>"; };
   const vdInsOpts = (sel) => '<option value="">외부 크리에이터 (강사 플랫폼 없음)</option>' + DB.data.instructors.filter((x) => x.status !== "removed" || x.id === sel).map((x) => '<option value="' + esc(x.id) + '"' + (x.id === sel ? " selected" : "") + ">" + esc(vdName(x.id) !== x.displayName ? vdName(x.id) + " · 두잉고 " + x.displayName : x.displayName) + " (" + esc(x.name) + ")" + (DB.tracksOf(x).vod ? "" : " · DOOGO CLASS 잠김") + "</option>").join(""); // DOOGO CLASS 이름이 따로 있으면 함께 (유나 · 두잉고 초이) · 잠긴 강사는 강사센터에서 판매가 안 보여요
   const vdStoreBtn = (href, label) => '<button type="button" class="a-btn a-btn-ghost" data-action="store-split" data-href="' + esc(href || "#/vod") + '">' + icon("layers", "sm") + (label || "스토어 미리보기") + "</button>";
 
@@ -6851,7 +6850,7 @@
     const f = t.closest && t.closest("#vda-form");
     if (f && t.name === "type") f.dataset.type = t.value;
     if (f && t.name === "where") f.dataset.where = t.value;
-    if (f && ui.vdDraft) { clearTimeout(vdT); vdT = setTimeout(() => { vdSync(f); const ta0 = f.querySelector('#vda-thArt option[value=""]'); if (ta0) ta0.textContent = vdTmAuto(ui.vdDraft); const pv = document.getElementById("vda-prev"), th = document.getElementById("vda-thumb-prev"); if (pv) { pv.innerHTML = vdPrevHtml(ui.vdDraft); VX().hydrate(pv); } if (th) { th.innerHTML = vdThumb(Object.assign({}, ui.vdDraft, { creator: ui.vdDraft.creator || (ui.vdDraft.iid ? insName(ui.vdDraft.iid) : "") }), "lg"); VX().hydrate(th); } const fp = document.getElementById("vda-fun-prev"); if (fp) fp.innerHTML = vdFunPrev(ui.vdDraft); }, 200); }
+    if (f && ui.vdDraft) { clearTimeout(vdT); vdT = setTimeout(() => { vdSync(f); const pv = document.getElementById("vda-prev"), th = document.getElementById("vda-thumb-prev"); if (pv) { pv.innerHTML = vdPrevHtml(ui.vdDraft); VX().hydrate(pv); } if (th) { th.innerHTML = vdThumb(Object.assign({}, ui.vdDraft, { creator: ui.vdDraft.creator || (ui.vdDraft.iid ? insName(ui.vdDraft.iid) : "") }), "lg"); VX().hydrate(th); } const fp = document.getElementById("vda-fun-prev"); if (fp) fp.innerHTML = vdFunPrev(ui.vdDraft); }, 200); }
   });
 
   /* ---------- 두잉고 운영팀 공지 · 계약 · 서류 (강사센터) ---------- */
@@ -10234,7 +10233,7 @@
     labelTables, ktInit, vdurFill, notifyBills, notifyPartnerMsgs, notifyPartnerSide,
     // 대시보드
     counts, studentProgressRows, allSubmissions, annFor, billBanner, newCohortBtn, levelBoard, progressTable, weekStrip, libDashCard, resPills, libCatAdmin, accessChip, lvBadge, levelOfStudent, reviewPill, revWho, revWhoName, revBulkBtns, cohortName, VD_APP, coachMenusCard, coachCore, coachMore, homeOf, coachCourse, schedCal,
-    vdShareStrip, vodAddonTodo, vdStoreBtn, vdPopCard, vdPayCard, dgOrderCard, qThreadHtml, Q_PH, Q_PH_CO, vdThumb, vdTmAuto, TM_HELP, vbName, vdPaidIn, vdSum, vdInsAmt, won, VD, VX, mdDow, COHORT_CLS, STU,
+    vdShareStrip, vodAddonTodo, vdStoreBtn, vdPopCard, vdPayCard, dgOrderCard, qThreadHtml, Q_PH, Q_PH_CO, vdThumb, TM_DEF, TM_HELP, vbName, vdPaidIn, vdSum, vdInsAmt, won, VD, VX, mdDow, COHORT_CLS, STU,
     // 수강생 · 기수 · 과제 검수 · 1:1 요청 · 다음 기수 신청
     classText, planChips, billGuide, billCard,
     // 수강생 화면 콘텐츠 편집 (커리큘럼 · 과제 · 캘린더 · 공지 · FAQ · 가이드 · 체크리스트 · 상담 채널 …)

@@ -38,8 +38,8 @@
   })();
   try { if (SEASON) document.documentElement.classList.add("dc-" + SEASON); } catch (e) {}
   // 연말 눈 내리기 (2026-11-30 v2 · 대표님 요청): 배너 위 전구 · 흰 눈 띠 대신 화면 전체에 눈이 내려요. 왼쪽 아래 ‘눈 내리기 ON/OFF’ 단추로 멈추고,
-  //  처음 들어오면 무조건 ON (같은 날 대표님 요청 — 기기 ‘움직임 줄이기’ 설정과 상관없이). OFF 를 누르면 이번 방문(이 탭)에서만 꺼져 있고(sessionStorage dc-snow),
-  //  새로 들어오면 다시 ON. 캔버스 · 단추는 #root 밖(body 끝)에 붙여서 예전 화면 = React 화면 구조는 그대로예요.
+  //  2026-12-10 대표님 요청: 처음 들어오면 무조건 OFF (예전엔 무조건 ON). 단추로 ON 을 누르면 이번 방문(이 탭)에서만 켜져 있고(sessionStorage dc-snow = "on"),
+  //  새로 들어오면 다시 OFF. 캔버스 · 단추는 #root 밖(body 끝)에 붙여서 예전 화면 = React 화면 구조는 그대로예요.
   //  스토어 화면(.vd-top)일 때만 보이고, 창이 숨겨지면 멈춰요. 페이지 그림 · 영상이 다 받아질 때까지 기다리지 않고 화면 틀이 서면 바로 내려요.
   //  2026-12-01 대표님 요청: 단추가 계속 따라다니는 게 불편 → OFF 를 누르면 단추 위에 ‘오늘 하루 전체 애니메이션 끄기’ 말풍선.
   //   누르면 오늘(한국 날짜) 하루 눈 · 단추가 아예 안 붙고(localStorage dc-anim-off = 오늘 날짜) 화면 안 꾸밈 움직임도 멈춰요(html.dc-calm · vod.css) — 다음 날 다시 ON
@@ -49,8 +49,8 @@
   if (SEASON === "xmas" && !calmToday()) (function snow() {
     const KEY = "dc-snow";
     let cv = null, btn = null, calm = null, calmT = 0, iv = 0, ctx = null, raf = 0, last = 0, W = 0, H = 0, dpr = 1, flakes = [], sprites = [];
-    ls.set(KEY, null); // 예전(v2 첫 배포)에 이 브라우저에 기억해 둔 OFF 는 지워요 — 이제는 방문마다 ON 으로 시작
-    const isOn = () => ss.get(KEY) !== "off";
+    ls.set(KEY, null); // 예전(v2 첫 배포)에 이 브라우저에 기억해 둔 값은 지워요 — 방문마다 OFF 로 시작
+    const isOn = () => ss.get(KEY) === "on"; // 이 탭에서 ON 을 누른 때만 (예전에 남은 "off" · 빈 값은 모두 OFF)
     // 스토어 화면(.vd-top) + 두잉고 소개 화면(.hm-top · 2026-11-30 같은 날 ‘두잉고도 두고클래스처럼’)에서만 — 강의실 · 센터에는 안 내려요
     const store = () => !!document.querySelector(".vd-top, .hm-top");
     // 눈송이 그림(동그란 눈 · 육각 결정)을 미리 그려 두고 찍어요 — 흰 바탕에서도 보이게 옅은 파란 그림자
@@ -139,8 +139,8 @@
       btn = document.createElement("button"); btn.type = "button"; btn.className = "xm-snowbtn";
       // 눈송이 아이콘 (lucide snowflake 모양)
       const flake = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12h20M12 2v20m8-6-4-4 4-4M4 8l4 4-4 4M16 4l-4 4-4-4m0 16 4-4 4 4"/></svg>';
-      btn.innerHTML = '<i aria-hidden="true">' + flake + "</i><span>눈 내리기</span><b aria-hidden=\"true\">ON</b>";
-      btn.addEventListener("click", () => { const off = isOn(); ss.set(KEY, off ? "off" : null); check(); if (off) calmShow(); else calmHide(); });
+      btn.innerHTML = '<i aria-hidden="true">' + flake + "</i><span>눈 내리기</span><b aria-hidden=\"true\">OFF</b>";
+      btn.addEventListener("click", () => { const off = isOn(); ss.set(KEY, off ? null : "on"); check(); if (off) calmShow(); else calmHide(); });
       document.body.appendChild(cv); document.body.appendChild(btn);
       resize(); check();
       window.addEventListener("resize", () => { resize(); calmHide(); }, { passive: true });
@@ -1550,8 +1550,9 @@
   /* ---------- 썸네일 테마 그림 (2026-12-09 · 대표님 요청 · 사이클 해커스 썸네일처럼 강의 내용에 맞는 그림) ----------
    *  짙은 테마 바탕 + 대각선 밝은 띠 + 강사 사진 둘레 3D 그림(사진 뒤 · 오른쪽 위 · 앞 · 흐린 그림) + 날짜 알약 + 강조 띠 + 큰 제목(강조색)
    *  + 작은 안내 문구(개인의 성과는 …) + 신청 알약 + 사진 아래 강사 이름 — 글자는 모두 HTML (그림 파일에 글자를 넣지 않아요)
-   *  · 마스터 › 클래스 세팅 › 3. 썸네일 › ‘썸네일 그림’(p.thArt): 비우면 강의 제목 · 썸네일 큰 제목 · 강조 띠 낱말로 자동 → 낱말이 없으면 카테고리로 · ‘none’ 은 예전처럼 색만
-   *  · VOD · LIVE · 온/오프라인 강의 카드 썸네일 + 상세 맨 위 배너 (전자책 · 종이책 · 직접 올린 썸네일 사진은 그대로) · 크리스마스 그림은 넣지 않아요
+   *  · 2026-12-10 대표님 요청: 썸네일은 예전 모양(바탕색 + 강사 사진)이 기본 — 자동으로 고르던 것은 뺐어요
+   *    마스터 › 클래스 세팅 › 3. 썸네일 › ‘썸네일 그림’(p.thArt)에서 3D 테마를 직접 고른 강의만 이 그림으로 보여요 (비우면 예전 모양)
+   *  · VOD · LIVE · 온/오프라인 강의 카드 썸네일 + 상세 맨 위 배너 (전자책 · 종이책 · 직접 올린 썸네일 사진은 그대로) · 크리스마스 그림은 테마 그림 강의에만 빼요
    *  · 그림은 모두 새로 만든 3D (assets/vod/hero3d — 첫 화면 배너 3D 꾸밈과 같이 써요) · c = [바탕, 밝은 띠, 제목 강조색, 신청 알약] */
   const TM_ART = {
     health: { label: "건강식품 · 건기식 (영양제 병 · 잎 · 캡슐)", c: ["#0c3b2b", "#1f7d57", "#ffe15c", "#fff2ad"], items: [["back", "bottle"], ["a", "leaf"], ["front", "capsules"], ["blur", "capsules"]] },
@@ -1563,16 +1564,12 @@
     live: { label: "라이브 커머스 · SNS (폰 링라이트 · 하트 · 쇼핑백)", c: ["#36081f", "#a8124f", "#ff6fa5", "#ffd5e5"], items: [["back", "phone"], ["a", "heart"], ["front", "bag"], ["blur", "heart"]] },
     office: { label: "AI 업무자동화 (스프레드시트 · 메일 · 체크리스트)", c: ["#0a1233", "#2747b8", "#7cc0ff", "#dbe9ff"], items: [["back", "sheet"], ["a", "mail"], ["front", "doc"], ["blur", "mail"]] }
   };
-  // 자동: 위에서부터 먼저 맞는 낱말 (강사 한 줄 소개는 보지 않아요 — 예: 건기식 대표의 무역 강의는 무역) → 없으면 카테고리
-  const TM_AUTO = [["live", /라이브\s*커머스|라방|틱톡|쇼핑\s*라이브|라이브\s*방송/], ["office", /업무\s*자동화|자동화|회의록|엑셀|스프레드시트|메일|문서/], ["goods", /굿즈|스티커|키링|캐릭터|그림/],
-    ["health", /건기식|건강|영양제|비타민|헬스/], ["farm", /귤|농산물|산지|농부|과일|제철|농장/], ["blog", /블로그|애드센스|상위\s*노출|체험단|글쓰기/], ["parcel", /구매\s*대행|직구|소싱|위탁|택배|스마트\s*스토어/], ["trade", /무역|수출|수입|해외\s*판매|아마존/]];
-  const TM_CAT = { commerce: "parcel", marketing: "blog", ai: "office", biz: "trade" };
-  function tmAuto(p) { const s = [p.title, p.thumbText, p.hook].join(" "), hit = TM_AUTO.find((x) => x[1].test(s)); return hit ? hit[0] : TM_CAT[p.cat] || ""; }
+  // 마스터가 직접 고른 테마만 (2026-12-10 · 비었거나 예전 값 'none' · 모르는 값은 예전 모양)
   function tmKey(p) {
     if (!p || p.thumb) return "";
     const t = typeOf(p), a = String(p.thArt || "");
-    if (t === "ebook" || t === "book" || a === "none") return "";
-    return TM_ART[a] ? a : tmAuto(p);
+    if (t === "ebook" || t === "book") return "";
+    return Object.prototype.hasOwnProperty.call(TM_ART, a) ? a : "";
   }
   const tmSty = (T) => "--bg:" + T.c[0] + ";--sw:" + T.c[1] + ";--hl:" + T.c[2] + ";--acc:" + T.c[2] + ";--cta:" + T.c[3];
   const tmImgs = (T, ks) => T.items.filter((x) => ks.indexOf(x[0]) >= 0).map((x) => '<img class="vd-tm-p vd-tm-' + x[0] + '" src="assets/vod/hero3d/' + x[1] + '.webp" alt="" loading="lazy" decoding="async" draggable="false">').join("");
@@ -2095,9 +2092,9 @@
         '<div data-tpg-none' + (hits ? " hidden" : "") + ">" + emptyBox("search", "찾는 강사님이 없어요", "이름이나 분야를 다시 확인해 보세요.", '<button type="button" class="vd-btn vd-btn-line" data-v="tpg-reset">강사진 전체 보기</button>') + "</div>"
         : emptyBox("users", "강사진을 준비하고 있어요", "곧 새로운 강사님이 찾아와요.", "")) + "</div>", "");
   }
-  /* 강사 페이지 (2026-12-09 · 대표님 요청 — 사이클 해커스 강사 페이지처럼)
-   *  ‘강사 프로필’ → 흰 사진 카드 → 강사 카드(이름 · #분야 태그 · 링크 공유 · 강사 소개 · 강사 경력 · 클래스 · 출연 영상 · 수강생 인터뷰 수)
-   *  → 지금 진행 중인 강의 → 지금 판매 중인 전자책(종이책) → 곧 열리는 강의 → 강사 출연 영상 → 수강생 인터뷰 (비면 그 칸은 없어요)
+  /* 강사 페이지 (2026-12-09 · 대표님 요청 — 사이클 해커스 강사 페이지처럼 · 2026-12-10 색 · 바탕은 그 전 모양: 짙은 위칸 + 강사 색 동그라미 위 사진 · 아래는 흰 바탕)
+   *  위칸: 사진 | DOOGO CLASS 강사 · 이름 · 한 줄 소개 · #분야 태그 · 링크 공유 · 숫자(클래스 · 출연 영상 · 수강생 인터뷰 수) · 강사 소개 · 강사 경력
+   *  → 지금 진행 중인 강의 → 지금 판매 중인 전자책(종이책) → 곧 열리는 강의 → 강사 출연 영상 → 수강생 인터뷰 (비면 그 칸은 없어요 · 영상은 누르면 크게 팝업)
    *  강사마다 마스터 › 두고클래스 › ‘강사 소개’(admin.js vod-teach)에서 고쳐요: V().tprof[강사 키(tkey)] =
    *    { photo, tags: ["브랜딩", …], lead: 한 줄 소개, intro: 강사 소개 글, career: ["…"], videos: [{ url, title }], interviews: [{ url, name, tag, quote, head }] }
    *  비운 칸은 지금 정보로 채워요: 사진 = 강사진 사진 · 태그 = 강사 분야(클래스 field) → 분야 이름 · 한 줄 소개 = 클래스 한 줄 소개(tagline) · 강사 소개 = 강사 소개 글(creatorBio) · 경력 = 두잉고 소개 페이지 경력
@@ -2109,10 +2106,11 @@
   const tpTags = (s) => String(s || "").split(/\s*[·,|/#]\s*/).map((x) => x.trim()).filter(Boolean);
   /** 수강생 이름 가리기 — 홍길동 → 홍*동 · 홍동 → 홍* · 이미 * 가 있으면 그대로 */
   const maskName = (s) => { s = String(s || "").trim(); if (!s || s.indexOf("*") >= 0) return s; const a = Array.from(s); return a.length < 3 ? a[0] + "*" : a[0] + "*".repeat(a.length - 2) + a[a.length - 1]; };
-  /** 영상 주소 → 유튜브 · 비메오(눌러서 그 자리 재생) · 그 밖의 링크(새 창) */
+  /** 영상 주소 → 유튜브 · 비메오(눌러서 크게 팝업 재생) · 그 밖의 링크(새 창)
+   *  주소에 시작 시각(…&t=78s · t=1m18s · start=78)이 있으면 그때부터 재생해요 (2026-12-10 · tStart 는 상세 대표 영상과 같이 써요) */
   function tpVid(x) {
-    const u = String((x && x.url) || "").trim(), yid = u ? DB.youtubeId(u) : "", vm = u && !yid ? DB.vimeoSrc(u) : "", ext = u && !yid && !vm ? DB.extUrl(u) : "";
-    return { url: u, yid, ext, th: yid ? DB.ytThumb(yid, "hqdefault") : "", src: yid ? "https://www.youtube-nocookie.com/embed/" + yid + "?autoplay=1&rel=0&playsinline=1" : vm ? vm + "&autoplay=1" : "" };
+    const u = String((x && x.url) || "").trim(), yid = u ? DB.youtubeId(u) : "", vm = u && !yid ? DB.vimeoSrc(u) : "", ext = u && !yid && !vm ? DB.extUrl(u) : "", st = yid || vm ? tStart(u) : 0;
+    return { url: u, yid, ext, th: yid ? DB.ytThumb(yid, "hqdefault") : "", src: yid ? "https://www.youtube-nocookie.com/embed/" + yid + "?autoplay=1&rel=0&playsinline=1" + (st ? "&start=" + st : "") : vm ? vm + "&autoplay=1" + (st ? "#t=" + st + "s" : "") : "" };
   }
   const TP_SRC = /^https:\/\/(www\.youtube-nocookie\.com\/embed\/|player\.vimeo\.com\/video\/)/;
   const tShareUrl = (iid) => location.origin + "/vod/teachers/" + encodeURIComponent((storeAs(iid) || {}).slug || iid);
@@ -2152,44 +2150,67 @@
     if (touch && navigator.share) { navigator.share({ title: (name ? name + " 강사 | " : "") + "DOOGO CLASS", url: u }).catch(() => {}); return; }
     shareCopyText(u, "강사 페이지 링크를 복사했어요.");
   }
-  // 영상 칸: 유튜브 · 비메오는 누르면 그 자리에서 재생(tpPlay) · 그 밖의 링크는 새 창 (출연 영상 · 수강생 인터뷰 같이)
-  const tpTh = (x, label) => (x.src ? '<button type="button" class="vd-tpv-th" data-v="tp-play" data-src="' + esc(x.src) + '" aria-label="' + esc(label) + ' 영상 보기">'
+  // 영상 칸: 유튜브 · 비메오는 누르면 크게 팝업으로 재생(tpPop · data-t = 팝업 아래 글) · 그 밖의 링크는 새 창 (출연 영상 · 수강생 인터뷰 같이)
+  const tpTh = (x, label, cap) => (x.src ? '<button type="button" class="vd-tpv-th" data-v="tp-play" data-src="' + esc(x.src) + '" data-t="' + esc(cap || label) + '" aria-label="' + esc(label) + ' 영상 보기" aria-haspopup="dialog">'
     : '<a class="vd-tpv-th" href="' + esc(x.ext) + '" target="_blank" rel="noopener" aria-label="' + esc(label) + ' 영상 보기 (새 창)">') +
     (x.th ? '<img src="' + esc(x.th) + '" alt="" loading="lazy">' : "") + '<i class="vd-tpv-play" aria-hidden="true">' + icon(x.src ? "play" : "arrowUpRight", "sm") + "</i>" + (x.src ? "</button>" : "</a>");
-  const tpVidHtml = (x, k) => '<div class="vd-tpv"' + (k >= TP_SHOW.vid ? " data-tp-more hidden" : "") + ">" + tpTh(x, x.title || "강사 출연") + (x.title ? '<p class="vd-tpv-t">' + esc(x.title) + "</p>" : "") + "</div>";
-  const tpIntHtml = (x, k) => '<article class="vd-tpi' + (x.src || x.ext ? "" : " no-v") + '"' + (k >= TP_SHOW.int ? " data-tp-more hidden" : "") + ">" + (x.src || x.ext ? tpTh(x, (x.name ? x.name + " 수강생" : "수강생") + " 인터뷰") : "") +
+  const tpVidHtml = (x, k) => '<div class="vd-tpv"' + (k >= TP_SHOW.vid ? " data-tp-more hidden" : "") + ">" + tpTh(x, x.title || "강사 출연", x.title || "강사 출연 영상") + (x.title ? '<p class="vd-tpv-t">' + esc(x.title) + "</p>" : "") + "</div>";
+  // 수강생 인터뷰 카드: 영상 + 이름(가림) · #태그 · 한마디 · 큰 글 — 글이 하나도 없으면 영상 칸만(only-v)
+  const tpIntHtml = (x, k) => { const v = !!(x.src || x.ext), tx = !!(x.name || x.tag || x.quote || x.head);
+    return '<article class="vd-tpi' + (v ? (tx ? "" : " only-v") : " no-v") + '"' + (k >= TP_SHOW.int ? " data-tp-more hidden" : "") + ">" + (v ? tpTh(x, (x.name ? x.name + " 수강생" : "수강생") + " 인터뷰") : "") +
     (x.name || x.tag || x.quote ? '<div class="vd-tpi-b"><p class="vd-tpi-who">' + (x.name ? "<b>" + esc(x.name) + " 수강생</b>" : "<b>수강생</b>") + (x.tag ? "<span>#" + esc(x.tag) + "</span>" : "") + "</p>" + (x.quote ? '<p class="vd-tpi-q">' + esc(x.quote) + "</p>" : "") + "</div>" : "") +
-    (x.head ? '<p class="vd-tpi-h">' + esc(x.head) + "</p>" : "") + "</article>";
+    (x.head ? '<p class="vd-tpi-h">' + esc(x.head) + "</p>" : "") + "</article>"; };
   const tpSec = (k, title, n, body, more, note) => '<section class="vd-tp-sec" id="tp-' + k + '"><div class="vd-tp-sh"><h2>' + esc(title) + "</h2><span>" + n + "</span></div>" + body + (more ? '<button type="button" class="vd-tp-more" data-v="tp-more">더 보기</button>' : "") + (note ? '<p class="vd-tp-note">' + note + "</p>" : "") + "</section>";
   const TP_NOTE = "수강생 개인의 경험이에요. 결과는 개인의 노력과 상황에 따라 달라질 수 있어요.";
   function pageTeacher(iid) {
     const tv = teacherView(iid);
     if (!tv) return shell("teachers", '<div class="vd-wrap vd-tpg">' + emptyBox("users", "찾는 강사님이 없어요", "지금 DOOGO CLASS에서 강의하는 강사님을 확인해 보세요.", '<a class="vd-btn vd-btn-p" href="#/vod/teachers">강사진 보기</a>') + "</div>", "");
     const { t, ph, sns, tags, lead, bio, career, vids, ints, secs, stats } = tv;
-    return shell("teachers", '<div class="vd-tp" style="--c:' + tv.c + '"><div class="vd-wrap vd-tp-in"><nav class="vd-tp-bc" aria-label="위치"><a href="#/vod/teachers">강사진</a>' + icon("chevRight", "xs") + "<span>" + esc(t.name) + "</span></nav>" +
-      '<p class="vd-tp-hd">강사 프로필</p><div class="vd-tp-top">' +
-        '<div class="vd-tp-ph" data-rv>' + (ph ? "<img " + imgAttr(ph, "src") + ' alt="' + esc(t.name) + ' 강사">' : "<em>" + esc((t.name || "D").slice(0, 1)) + "</em>") + "</div>" +
-        '<div class="vd-tp-card" data-rv><div class="vd-tp-info"><h1 data-eg>' + esc(t.name) + "</h1>" +
-          '<div class="vd-tp-tags">' + tags.map((x) => "<span>#" + esc(x) + "</span>").join("") +
+    // 위(짙은 바탕 · 2026-12-10 그 전 색으로): 강사 색 동그라미 위 사진 | DOOGO CLASS 강사 · 이름 · 한 줄 소개 · #태그 · 링크 공유 · SNS · 숫자 · 강사 소개 · 강사 경력
+    return shell("teachers", '<div class="vd-tp" style="--c:' + tv.c + '"><section class="vd-tp-hero"><div class="vd-wrap vd-tp-in"><nav class="vd-tp-bc" aria-label="위치"><a href="#/vod/teachers">강사진</a>' + icon("chevRight", "xs") + "<span>" + esc(t.name) + "</span></nav>" +
+        '<div class="vd-tp-ph" data-rv><i class="vd-tp-bg" aria-hidden="true"></i>' + (ph ? "<img " + imgAttr(ph, "src") + ' alt="' + esc(t.name) + ' 강사">' : "<em>" + esc((t.name || "D").slice(0, 1)) + "</em>") + "</div>" +
+        '<div class="vd-tp-info"><small class="vd-tp-k" data-rv="fade">DOOGO CLASS 강사</small><h1 data-eg>' + esc(t.name) + "</h1>" + (lead ? '<p class="vd-tp-tag" data-rv>' + esc(lead) + "</p>" : "") +
+          '<div class="vd-tp-tags" data-rv>' + tags.map((x) => "<span>#" + esc(x) + "</span>").join("") +
             '<button type="button" class="vd-tp-ib" data-v="tp-share" data-u="' + esc(tv.url) + '" data-n="' + esc(t.name) + '" aria-label="강사 페이지 링크 공유" title="링크 공유">' + icon("share", "sm") + "</button>" +
             sns.map((x) => '<a class="vd-tp-ib" href="' + esc(x[0]) + '" target="_blank" rel="noopener" aria-label="' + esc(t.name) + " " + x[2] + '" title="' + x[2] + '">' + icon(x[1], "sm") + "</a>").join("") + "</div>" +
-          '<h2 class="vd-tp-h">강사 소개</h2>' + (lead ? '<p class="vd-tp-tag">' + esc(lead) + "</p>" : "") + (bio ? '<p class="vd-tp-bio">' + esc(bio) + "</p>" : "") +
+          (stats.length ? '<div class="vd-tp-st" data-rv>' + stats.map((x) => '<button type="button" data-v="tp-go" data-to="' + x[0] + '"><b>' + x[2] + "</b><small>" + x[1] + "</small></button>").join("") + "</div>" : "") +
+          '<h2 class="vd-tp-h">강사 소개</h2>' + (bio ? '<p class="vd-tp-bio">' + esc(bio) + "</p>" : "") +
           (career.length ? '<h2 class="vd-tp-h">강사 경력</h2><ul class="vd-tp-car">' + career.map((x) => "<li>" + esc(x) + "</li>").join("") + "</ul>" : "") +
-          (stats.length ? '<div class="vd-tp-st">' + stats.map((x) => '<button type="button" data-v="tp-go" data-to="' + x[0] + '"><b>' + x[2] + "</b><small>" + x[1] + "</small></button>").join("") + "</div>" : "") +
-        "</div></div></div></div>" +
+        "</div></div></section>" +
       '<div class="vd-wrap vd-tp-body">' +
         secs.map((s) => tpSec(s[0], s[1], s[2].length, '<div class="vd-grid">' + s[2].map((p) => card(p)).join("") + "</div>")).join("") +
         (vids.length ? tpSec("vid", "강사 출연 영상", vids.length, '<div class="vd-tpv-g">' + vids.map(tpVidHtml).join("") + "</div>", vids.length > TP_SHOW.vid) : "") +
         (ints.length ? tpSec("int", "수강생 인터뷰", ints.length, '<div class="vd-tpi-g">' + ints.map(tpIntHtml).join("") + "</div>", ints.length > TP_SHOW.int, TP_NOTE) : "") +
       "</div></div>", "");
   }
-  /** 영상 칸을 누르면 그 자리에서 재생 (유튜브 nocookie · 비메오 재생기 주소만) — React 화면은 같은 모양을 상태로 그려요 */
-  function tpPlay(b) {
-    const src = b && b.dataset.src; if (!src || !TP_SRC.test(src)) return;
-    const s = document.createElement("span"), f = document.createElement("iframe");
-    s.className = "vd-tpv-th is-on"; f.src = src; f.title = b.getAttribute("aria-label") || "영상"; f.allow = "autoplay; encrypted-media; picture-in-picture; fullscreen"; f.allowFullscreen = true; f.referrerPolicy = "strict-origin-when-cross-origin";
-    s.appendChild(f); b.replaceWith(s);
+  /** 영상 칸을 누르면 크게 팝업으로 재생 (2026-12-10 대표님 요청 · 유튜브 nocookie · 비메오 재생기 주소만) — 예전 화면(tpPlay) · React(TeachersPage.jsx) 같이
+   *  body 끝(#root 밖)에 붙여요 · X · ESC · 바깥 어두운 곳 · 뒤로 가기로 닫혀요(쓰는 내용이 없는 영상 창이라 ‘팝업은 X 버튼으로만’의 예외)
+   *  열려 있는 동안 뒤 화면은 누를 수 없고(inert) 스크롤도 멈춰요 · 닫으면 창을 지워 영상이 멈추고 누른 칸으로 돌아가요 */
+  let tpmClose = null;
+  function tpPop(src, title, from) {
+    if (!src || !TP_SRC.test(src)) return;
+    if (tpmClose) tpmClose();
+    const t = String(title || "").trim(), w = document.createElement("div"), f = document.createElement("iframe");
+    w.className = "vd-tpm"; w.setAttribute("role", "dialog"); w.setAttribute("aria-modal", "true"); w.setAttribute("aria-label", t || "영상");
+    w.innerHTML = '<div class="vd-tpm-in"><button type="button" class="vd-tpm-x" aria-label="영상 닫기">' + icon("x", "sm") + '닫기</button><div class="vd-tpm-v"></div>' + (t ? '<p class="vd-tpm-t">' + esc(t) + "</p>" : "") + "</div>";
+    f.src = src; f.title = t || "영상"; f.allow = "autoplay; encrypted-media; picture-in-picture; fullscreen"; f.allowFullscreen = true; f.referrerPolicy = "strict-origin-when-cross-origin";
+    w.querySelector(".vd-tpm-v").appendChild(f);
+    const bg = Array.from(document.body.children).filter((el) => !el.inert), html = document.documentElement;
+    const key = (e) => { if (e.key === "Escape") { e.preventDefault(); close(); } };
+    const close = () => {
+      if (tpmClose !== close) return;
+      tpmClose = null;
+      document.removeEventListener("keydown", key, true); window.removeEventListener("popstate", close); window.removeEventListener("hashchange", close);
+      w.remove(); bg.forEach((el) => { el.inert = false; }); html.classList.remove("vd-tpm-open");
+      try { if (from && from.isConnected) from.focus({ preventScroll: true }); } catch (e) {}
+    };
+    w.addEventListener("click", (e) => { if (e.target === w || e.target.closest(".vd-tpm-x")) close(); });
+    document.addEventListener("keydown", key, true); window.addEventListener("popstate", close); window.addEventListener("hashchange", close);
+    document.body.appendChild(w); bg.forEach((el) => { el.inert = true; }); html.classList.add("vd-tpm-open");
+    tpmClose = close;
+    w.querySelector(".vd-tpm-x").focus();
   }
+  const tpPlay = (b) => { if (b) tpPop(b.dataset.src, b.dataset.t || "", b); };
 
   /* ---------- 전체 클래스 (무료 · VOD · 전자책 · 프리미엄) ---------- */
   const GSEC = { flive: ["무료 LIVE", "FREE LIVE", "video", "yellow"], eb: ["얼리버드 할인", "EARLY BIRD", "clock", "red"], free: ["무료강의", "FREE", "sparkles", "yellow"], vod: ["VOD 강의", "VOD", "monitorPlay", "red"], ebook: ["전자책", "E-BOOK", "book", "blue"], premium: ["프리미엄 강의", "LIVE · OFFLINE", "award", "pink"] };
@@ -5158,7 +5179,7 @@
     // VOD 강의실 · 전자책 · 입장 안내 (4-4)
     logStudy, eventTime, cdTxt, vimeoSrc,
     // 스토어 공개 화면
-    legalBody, teachersView, teacherView, tcView, tqNorm, tprofOf, tpDef, tpLines, maskName, tpVid, tpShare, TP_SHOW, TP_NOTE, TP_SRC, TP_MAX,aboutView, AB_SLIDES, AB_LEARN, partnersView, familyView, pfTabOf, PF_FAMILY, PT_DECK_TX, ptDoneMailTx,
+    legalBody, teachersView, teacherView, tcView, tqNorm, tprofOf, tpDef, tpLines, maskName, tpVid, tpShare, tpPop, TP_SHOW, TP_NOTE, TP_SRC, TP_MAX,aboutView, AB_SLIDES, AB_LEARN, partnersView, familyView, pfTabOf, PF_FAMILY, PT_DECK_TX, ptDoneMailTx,
     // 스토어 홈: 배너 몇 번째 · 자동 넘김 멈춤 · 분야 탭 (다시 그려도 · 다른 화면에 다녀와도 남아요 — 예전 화면과 같은 값) · 학습 시스템 그림 · 카테고리 아이콘
     homeUi: (o) => { if (o && o.slide !== undefined) ui.slide = o.slide; if (o && o.paused !== undefined) ui.paused = o.paused; if (o && o.hcat !== undefined) ui.hcat = o.hcat; return { slide: ui.slide || 0, paused: !!ui.paused, hcat: ui.hcat || "" }; },
     SYS, tileBiz,
@@ -5168,7 +5189,7 @@
     syncFreeLive,
     // 클래스 상세
     productView, buyView, planView, fbarView, ownView, cpView, cpGet, plUp, plDel, doReview, doPledge, tHref, pselSet: (id, o) => { PSEL[id] = o; },
-    bannerArt, pvThumb, crdStats, flNote, badgesOf, ctaOf, freshBand, freshCnt, freshOf, freshTag, detailImgsHtml, accOf, previewsOf, chapOf, useNotes, infoRows, refundTable, refundKey, rfSet, periodTxt, normalDays, isLifetime, dlCoupons, hasCp, couponOff, couponCond, durTxt, durSuf, HERO_MS, HERO_ART, heroArtOf, TM_ART, tmKey, tmAuto, tmWhen, tmCta, TM_NOTE, totalMin, TYPE, icx, priceHtml, insShown, nickOf, cdTxt, saleEndOf, rebuySet, plansOf, coachOf, teaOf, extendOf, canExtend, accessEnd, daysLeft, pctDone, TEA_ST, TEA_MODE,
+    bannerArt, pvThumb, crdStats, flNote, badgesOf, ctaOf, freshBand, freshCnt, freshOf, freshTag, detailImgsHtml, accOf, previewsOf, chapOf, useNotes, infoRows, refundTable, refundKey, rfSet, periodTxt, normalDays, isLifetime, dlCoupons, hasCp, couponOff, couponCond, durTxt, durSuf, HERO_MS, HERO_ART, heroArtOf, TM_ART, tmKey, tmWhen, tmCta, TM_NOTE, totalMin, TYPE, icx, priceHtml, insShown, nickOf, cdTxt, saleEndOf, rebuySet, plansOf, coachOf, teaOf, extendOf, canExtend, accessEnd, daysLeft, pctDone, TEA_ST, TEA_MODE,
     // 두고 파트너스 지원서
     ptIssues, ptSubmit, ptDraft, ptSaveDraft, ptSecNow, ptSetSec: (n) => ss.set(PT_SEC, String(n)), PT_SECS, PT_EXP, PT_READY, PT_WHEN, PT_FROM, PT_CTIME, PT_REACH, PT_FILM, PT_PRICE, ptKinds, PT_MS,
     // 소개 화면: 슬라이드 몇 번째 · 흐르는 줄 멈춤 (다른 화면에 다녀와도 남아요 — 예전 화면과 같은 값)

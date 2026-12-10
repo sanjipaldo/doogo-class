@@ -22,12 +22,12 @@ const Sec = ({ no, t, sub, children }) => <section className="a-card vda-sec" id
 const Radios = ({ name, opts, cur, cls }) => <div className={"vda-radios" + (cls ? " " + cls : "")}>{opts.map((x) => <label key={x[0]} className="vda-radio"><input type="radio" name={name} value={x[0]} defaultChecked={cur === x[0]} /><span><b>{x[1]}</b><small>{x[2]}</small></span></label>)}</div>;
 const Row = ({ cls, children }) => <div className={"a-form-row" + (cls ? " " + cls : "")}>{children}</div>;
 const Spec = ({ title, body, extra }) => <div className="vda-spec"><Icon n="image" c="sm" /><div><b>{title}</b><small>{body}</small>{extra || null}</div></div>;
-/** 예전 vdTmSel(d) — 썸네일 그림 (2026-12-09 · p.thArt · 비우면 강의 내용에 맞게 자동 · none 은 예전처럼 색만)
- *  첫 칸 글자(자동 · 지금: …)는 적는 동안 예전 admin.js 가 바꿔요 — 글자 하나짜리 option 이라 React 가 다시 그려도 같은 값 */
+/** 예전 vdTmSel(d) — 썸네일 그림 (2026-12-09 · p.thArt) · 2026-12-10 대표님 요청으로 비우면 예전 모양(기본) · 3D 테마는 고른 강의만
+ *  예전에 저장된 'none' · 모르는 값도 첫 칸(예전 모양)으로 보여요 */
 function ThArt({ d }) {
   const A = ADM(), T = A.VX().TM_ART || {};
-  return <div className="a-field"><label htmlFor="vda-thArt">썸네일 그림 <small>(강의 내용에 맞는 3D 그림)</small></label>
-    <select className="a-input" id="vda-thArt" name="thArt" defaultValue={d.thArt || ""}><option value="">{A.vdTmAuto(d)}</option>{Object.keys(T).map((k) => <option key={k} value={k}>{T[k].label}</option>)}<option value="none">그림 없이 색만 (예전 모양)</option></select>
+  return <div className="a-field"><label htmlFor="vda-thArt">썸네일 그림 <small>(비우면 예전 모양)</small></label>
+    <select className="a-input" id="vda-thArt" name="thArt" defaultValue={T[d.thArt] ? d.thArt : ""}><option value="">{A.TM_DEF}</option>{Object.keys(T).map((k) => <option key={k} value={k}>{"3D 테마 · " + T[k].label}</option>)}</select>
     <small className="a-muted">{A.TM_HELP}</small></div>;
 }
 const NUM = { type: "number", inputMode: "numeric" };

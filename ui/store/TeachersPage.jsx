@@ -57,7 +57,8 @@ function Teachers() {
 }
 
 /* ---------- 강사 페이지 (2026-12-09 · 사이클 해커스 강사 페이지처럼 — 예전 vod.js pageTeacher · tpTh · tpSec 와 같은 모양) ----------
- *  ‘강사 프로필’ → 흰 사진 카드 → 강사 카드(이름 · #태그 · 링크 공유 · 강사 소개 · 강사 경력 · 숫자) → 진행 중인 강의 → 판매 중인 전자책 → 출연 영상 → 수강생 인터뷰
+ *  2026-12-10 색 · 바탕은 그 전 모양: 짙은 위칸(강사 색 동그라미 위 사진 | DOOGO CLASS 강사 · 이름 · 한 줄 소개 · #태그 · 링크 공유 · 숫자 · 강사 소개 · 강사 경력)
+ *  → 흰 바탕: 진행 중인 강의 → 판매 중인 전자책 → 출연 영상 → 수강생 인터뷰 (영상은 누르면 크게 팝업 — VOD.tpPop)
  *  내용은 마스터 › 두고클래스 › ‘강사 소개’에서 (VOD.teacherView 가 비운 칸을 지금 정보로 채워요) */
 /** 그림 주소 → props (이 기기에 넣어 둔 그림 idb: 은 빈 그림 + data-idb → VOD.hydrate 가 채워요 · HomePage.jsx 와 같이) */
 function imgP(u, at) {
@@ -65,11 +66,10 @@ function imgP(u, at) {
   if (r.idb) o["data-idb"] = r.idb;
   return o;
 }
-/** 영상 칸 (예전 tpTh · tpPlay): 유튜브 · 비메오는 누르면 그 자리에서 재생 · 그 밖의 링크는 새 창 */
-function TpTh({ x, label, on, onPlay }) {
-  if (on) return <span className="vd-tpv-th is-on"><iframe src={x.src} title={label + " 영상 보기"} allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowFullScreen referrerPolicy="strict-origin-when-cross-origin" /></span>;
+/** 영상 칸 (예전 tpTh · tpPlay): 유튜브 · 비메오는 누르면 크게 팝업으로 재생(VOD.tpPop · cap = 팝업 아래 글) · 그 밖의 링크는 새 창 */
+function TpTh({ x, label, cap }) {
   const kids = <>{x.th ? <img src={x.th} alt="" loading="lazy" /> : null}<i className="vd-tpv-play" aria-hidden="true"><Icon n={x.src ? "play" : "arrowUpRight"} c="sm" /></i></>;
-  return x.src ? <button type="button" className="vd-tpv-th" data-v="tp-play" data-src={x.src} aria-label={label + " 영상 보기"} onClick={onPlay}>{kids}</button>
+  return x.src ? <button type="button" className="vd-tpv-th" data-v="tp-play" data-src={x.src} data-t={cap || label} aria-label={label + " 영상 보기"} aria-haspopup="dialog" onClick={(e) => VOD().tpPop(x.src, cap || label, e.currentTarget)}>{kids}</button>
     : <a className="vd-tpv-th" href={x.ext} target="_blank" rel="noopener" aria-label={label + " 영상 보기 (새 창)"}>{kids}</a>;
 }
 function TpSec({ k, title, n, more, onMore, note, children }) {
@@ -77,31 +77,29 @@ function TpSec({ k, title, n, more, onMore, note, children }) {
 }
 function Teacher({ slug, onLike }) {
   const X = VOD(), tv = X.teacherView(slug);
-  const [on, setOn] = useState({}), [all, setAll] = useState({}); // 재생 중인 영상 칸 · ‘더 보기’ 누른 칸
+  const [all, setAll] = useState({}); // ‘더 보기’ 누른 칸
   if (!tv) return <div className="vd-wrap vd-tpg"><EmptyBox ic="users" t="찾는 강사님이 없어요" p="지금 DOOGO CLASS에서 강의하는 강사님을 확인해 보세요."><a className="vd-btn vd-btn-p" href="#/vod/teachers">강사진 보기</a></EmptyBox></div>;
   const { t, ph, sns, tags, lead, bio, career, vids, ints, secs, stats } = tv, S = X.TP_SHOW;
-  const play = (k) => () => setOn((o) => Object.assign({}, o, { [k]: 1 }));
   const more = (k) => () => setAll((a) => Object.assign({}, a, { [k]: 1 }));
   const hid = (sec, k) => !all[sec] && k >= S[sec];
   const go = (k) => { const s = document.getElementById("tp-" + k); if (s) s.scrollIntoView({ behavior: "smooth", block: "start" }); };
   return (
-    <div className="vd-tp" style={{ "--c": tv.c }}><div className="vd-wrap vd-tp-in"><nav className="vd-tp-bc" aria-label="위치"><a href="#/vod/teachers">강사진</a><Icon n="chevRight" c="xs" /><span>{t.name}</span></nav>
-      <p className="vd-tp-hd">강사 프로필</p><div className="vd-tp-top">
-        <div className="vd-tp-ph" data-rv="">{ph ? <img {...imgP(ph, "src")} alt={t.name + " 강사"} /> : <em>{(t.name || "D").slice(0, 1)}</em>}</div>
-        <div className="vd-tp-card" data-rv=""><div className="vd-tp-info"><Eg as="h1" t={t.name} />
-          <div className="vd-tp-tags">{tags.map((x, k) => <span key={k}>{"#" + x}</span>)}
-            <button type="button" className="vd-tp-ib" data-v="tp-share" data-u={tv.url} data-n={t.name} aria-label="강사 페이지 링크 공유" title="링크 공유" onClick={() => X.tpShare(tv.url, t.name)}><Icon n="share" c="sm" /></button>
-            {sns.map((x) => <a key={x[2]} className="vd-tp-ib" href={x[0]} target="_blank" rel="noopener" aria-label={t.name + " " + x[2]} title={x[2]}><Icon n={x[1]} c="sm" /></a>)}</div>
-          <h2 className="vd-tp-h">강사 소개</h2>{lead ? <p className="vd-tp-tag">{lead}</p> : null}{bio ? <p className="vd-tp-bio">{bio}</p> : null}
-          {career.length ? <><h2 className="vd-tp-h">강사 경력</h2><ul className="vd-tp-car">{career.map((x, k) => <li key={k}>{x}</li>)}</ul></> : null}
-          {stats.length ? <div className="vd-tp-st">{stats.map((x) => <button key={x[1]} type="button" data-v="tp-go" data-to={x[0]} onClick={() => go(x[0])}><b>{x[2]}</b><small>{x[1]}</small></button>)}</div> : null}
-        </div></div></div></div>
+    <div className="vd-tp" style={{ "--c": tv.c }}><section className="vd-tp-hero"><div className="vd-wrap vd-tp-in"><nav className="vd-tp-bc" aria-label="위치"><a href="#/vod/teachers">강사진</a><Icon n="chevRight" c="xs" /><span>{t.name}</span></nav>
+      <div className="vd-tp-ph" data-rv=""><i className="vd-tp-bg" aria-hidden="true" />{ph ? <img {...imgP(ph, "src")} alt={t.name + " 강사"} /> : <em>{(t.name || "D").slice(0, 1)}</em>}</div>
+      <div className="vd-tp-info"><small className="vd-tp-k" data-rv="fade">DOOGO CLASS 강사</small><Eg as="h1" t={t.name} />{lead ? <p className="vd-tp-tag" data-rv="">{lead}</p> : null}
+        <div className="vd-tp-tags" data-rv="">{tags.map((x, k) => <span key={k}>{"#" + x}</span>)}
+          <button type="button" className="vd-tp-ib" data-v="tp-share" data-u={tv.url} data-n={t.name} aria-label="강사 페이지 링크 공유" title="링크 공유" onClick={() => X.tpShare(tv.url, t.name)}><Icon n="share" c="sm" /></button>
+          {sns.map((x) => <a key={x[2]} className="vd-tp-ib" href={x[0]} target="_blank" rel="noopener" aria-label={t.name + " " + x[2]} title={x[2]}><Icon n={x[1]} c="sm" /></a>)}</div>
+        {stats.length ? <div className="vd-tp-st" data-rv="">{stats.map((x) => <button key={x[1]} type="button" data-v="tp-go" data-to={x[0]} onClick={() => go(x[0])}><b>{x[2]}</b><small>{x[1]}</small></button>)}</div> : null}
+        <h2 className="vd-tp-h">강사 소개</h2>{bio ? <p className="vd-tp-bio">{bio}</p> : null}
+        {career.length ? <><h2 className="vd-tp-h">강사 경력</h2><ul className="vd-tp-car">{career.map((x, k) => <li key={k}>{x}</li>)}</ul></> : null}
+      </div></div></section>
       <div className="vd-wrap vd-tp-body">
         {secs.map((s) => <TpSec key={s[0]} k={s[0]} title={s[1]} n={s[2].length}><div className="vd-grid">{s[2].map((p) => <Card key={p.id} p={p} onLike={onLike} />)}</div></TpSec>)}
-        {vids.length ? <TpSec k="vid" title="강사 출연 영상" n={vids.length} more={!all.vid && vids.length > S.vid} onMore={more("vid")}><div className="vd-tpv-g">{vids.map((x, k) => <div key={k} className="vd-tpv" data-tp-more={hid("vid", k) ? "" : undefined} hidden={hid("vid", k)}><TpTh x={x} label={x.title || "강사 출연"} on={on["v" + k]} onPlay={play("v" + k)} />{x.title ? <p className="vd-tpv-t">{x.title}</p> : null}</div>)}</div></TpSec> : null}
+        {vids.length ? <TpSec k="vid" title="강사 출연 영상" n={vids.length} more={!all.vid && vids.length > S.vid} onMore={more("vid")}><div className="vd-tpv-g">{vids.map((x, k) => <div key={k} className="vd-tpv" data-tp-more={hid("vid", k) ? "" : undefined} hidden={hid("vid", k)}><TpTh x={x} label={x.title || "강사 출연"} cap={x.title || "강사 출연 영상"} />{x.title ? <p className="vd-tpv-t">{x.title}</p> : null}</div>)}</div></TpSec> : null}
         {ints.length ? <TpSec k="int" title="수강생 인터뷰" n={ints.length} more={!all.int && ints.length > S.int} onMore={more("int")} note={X.TP_NOTE}><div className="vd-tpi-g">{ints.map((x, k) => {
-          const who = x.name ? x.name + " 수강생" : "수강생", v = !!(x.src || x.ext);
-          return <article key={k} className={"vd-tpi" + (v ? "" : " no-v")} data-tp-more={hid("int", k) ? "" : undefined} hidden={hid("int", k)}>{v ? <TpTh x={x} label={who + " 인터뷰"} on={on["i" + k]} onPlay={play("i" + k)} /> : null}
+          const who = x.name ? x.name + " 수강생" : "수강생", v = !!(x.src || x.ext), tx = !!(x.name || x.tag || x.quote || x.head);
+          return <article key={k} className={"vd-tpi" + (v ? (tx ? "" : " only-v") : " no-v")} data-tp-more={hid("int", k) ? "" : undefined} hidden={hid("int", k)}>{v ? <TpTh x={x} label={who + " 인터뷰"} /> : null}
             {x.name || x.tag || x.quote ? <div className="vd-tpi-b"><p className="vd-tpi-who"><b>{who}</b>{x.tag ? <span>{"#" + x.tag}</span> : null}</p>{x.quote ? <p className="vd-tpi-q">{x.quote}</p> : null}</div> : null}
             {x.head ? <p className="vd-tpi-h">{x.head}</p> : null}</article>;
         })}</div></TpSec> : null}

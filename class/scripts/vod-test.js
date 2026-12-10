@@ -4675,11 +4675,19 @@ const hookDeposit = (oid, secret) => hook({ createdAt: new Date().toISOString(),
       /const KEY = "dc-snow"/.test(sn) && /querySelector\("\.vd-top, \.hm-top"\)/.test(sn) && /document\.hidden/.test(sn) &&
       /aria-pressed/.test(sn) && /pointer-events|aria-hidden", "true"/.test(sn),
       "눈 내리기: 시즌일 때만 · #root 밖 body 끝 캔버스 + ‘눈 내리기 ON/OFF’ 단추(aria-pressed) · 스토어 · 두잉고 소개 화면에서만 · 창이 숨으면 멈춤");
-    // 처음 들어오면 무조건 ON (같은 날 대표님 요청): 움직임 줄이기 설정을 보지 않고 · OFF 는 이번 방문(sessionStorage)만 · 예전 localStorage OFF 는 지움 · 그림이 다 받아지기 전(DOMContentLoaded)에 시작
+    // 2026-12-10 대표님 요청: 처음 들어오면 무조건 OFF (예전 ON) · ON 은 이번 방문(sessionStorage "on")만 · 예전 localStorage 값은 지움 · 단추 첫 글자도 OFF · 켜면 화면 틀이 서면 바로(DOMContentLoaded)
     const isOnSrc = (sn.match(/const isOn = [^;]+;/) || [""])[0];
-    ok(!/prefers-reduced-motion/.test(sn) && isOnSrc === 'const isOn = () => ss.get(KEY) !== "off";' && /ls\.set\(KEY, null\)/.test(sn) && !/ls\.set\(KEY, isOn/.test(sn) &&
-      /const off = isOn\(\); ss\.set\(KEY, off \? "off" : null\)/.test(sn) && /DOMContentLoaded/.test(sn),
-      "처음 들어오면 무조건 ON: 움직임 줄이기와 상관없이 · OFF 는 이번 방문만(sessionStorage) · 예전에 기억한 OFF 지움 · 화면 틀이 서면 바로 시작");
+    ok(!/prefers-reduced-motion/.test(sn) && isOnSrc === 'const isOn = () => ss.get(KEY) === "on";' && /ls\.set\(KEY, null\)/.test(sn) && !/ls\.set\(KEY, isOn/.test(sn) &&
+      /const off = isOn\(\); ss\.set\(KEY, off \? null : "on"\)/.test(sn) && /<span>눈 내리기<\/span><b aria-hidden=\\"true\\">OFF<\/b>/.test(sn) && /DOMContentLoaded/.test(sn),
+      "처음 들어오면 무조건 OFF: 단추로 ON 을 누른 탭에서만 켜짐(sessionStorage) · 새로 들어오면 다시 OFF · 예전에 기억한 값 지움 · 단추 첫 글자 OFF");
+    {
+      // 실제로 돌려 보기: 빈 sessionStorage · 예전에 남은 "off" → OFF · ON 누르면 "on" → 다시 누르면 지움(OFF)
+      const box = {}, ssF = { get: (k) => (k in box ? box[k] : null), set: (k, v) => { if (v == null) delete box[k]; else box[k] = v; } };
+      const isOnF = new Function("ss", "KEY", "return " + isOnSrc.replace(/^const isOn = /, "").replace(/;$/, ""))(ssF, "dc-snow");
+      const r0 = isOnF(); box["dc-snow"] = "off"; const r1 = isOnF();
+      delete box["dc-snow"]; let off = isOnF(); ssF.set("dc-snow", off ? null : "on"); const r2 = isOnF(); off = isOnF(); ssF.set("dc-snow", off ? null : "on"); const r3 = isOnF();
+      ok(r0 === false && r1 === false && r2 === true && r3 === false && !("dc-snow" in box), "눈 내리기 켜고 끄기: 처음 OFF · 예전 'off' 도 OFF · ON 누르면 켜짐 · 다시 누르면 꺼지고 값 지움");
+    }
     // CSS: 전구 줄 · 배너 흰 눈 띠 · 배너 위 CSS 눈 없음 · 그림 파일이 다 있어요 · 캔버스는 누르기를 막지 않고 인쇄에선 숨김
     const blk = css.slice(css.indexOf("/* ===== 연말 시즌 (2026-11-30"));
     const imgs = [...new Set((blk.match(/\/assets\/vod\/xmas\/xm-[a-z]+\.webp/g) || []))];
@@ -4931,7 +4939,7 @@ const hookDeposit = (oid, secret) => hook({ createdAt: new Date().toISOString(),
         "클래스 상세 공유: 뱃지 줄 맨 오른쪽 공유 버튼 + 아래 ‘공유하기’ → 창(카카오톡 · 링크 복사 · 주소 칸) · 카카오 SDK 있으면 카카오톡 공유 · 없으면 휴대폰 기기 공유 창 · PC 는 복사 · 주소는 /vod/p/<클래스> (예전 화면 = React)");
       ok(/const CALM_KEY = "dc-anim-off", calmDay = \(\) => new Date\(Date\.now\(\) \+ 9 \* 3600e3\)/.test(vs7) && /if \(SEASON === "xmas" && !calmToday\(\)\) \(function snow\(\)/.test(vs7) && /오늘 하루 전체 애니메이션 끄기/.test(vs7) && /function calmAll\(\)/.test(vs7) && /ls\.set\(CALM_KEY, calmDay\(\)\)/.test(vs7) && /if \(off\) calmShow\(\); else calmHide\(\);/.test(vs7) &&
         /\.xm-calm \{ position: fixed;/.test(css7) && /\.dc-calm #root \*, \.dc-calm #root \*::before, \.dc-calm #root \*::after \{ animation-iteration-count: 1 !important; \}/.test(css7),
-        "눈 내리기 OFF → 단추 위 ‘오늘 하루 전체 애니메이션 끄기’ → 오늘(한국 날짜) 하루 눈 · 단추가 안 붙고 꾸밈 움직임 멈춤 (다음 날 다시 ON)");
+        "눈 내리기 OFF → 단추 위 ‘오늘 하루 전체 애니메이션 끄기’ → 오늘(한국 날짜) 하루 눈 · 단추가 안 붙고 꾸밈 움직임 멈춤 (다음 날 단추가 다시 보여요 · 눈은 처음엔 OFF)");
     }
     // 8) 화면 전체가 안 뜨는 실수 막기 (2026-12-01): 맨 앞 window.VOD = { … } 내보내기에 넣은 이름이 그 줄보다 아래에서 const/let 으로 만들어지면
     //    내보낼 때 ‘초기화 전 접근’ 오류로 vod.js 가 멈춰요 (공유 기능 shareCopy 로 실제로 났던 일) — 아래에서 만드는 건 function 으로
@@ -5649,19 +5657,19 @@ const hookDeposit = (oid, secret) => hook({ createdAt: new Date().toISOString(),
     const tmBox = { DOWK: ["일", "월", "화", "수", "목", "금", "토"], typeOf: (p) => p.type || "vod", esc: (s) => String(s == null ? "" : s).replace(/[&<>"]/g, (c) => "&#" + c.charCodeAt(0) + ";"),
       fmtOpen: (v) => "OPEN " + v, placeShort: (s) => String(s || "").split(" ").slice(0, 2).join(" "), priceOf: (p) => (p.sale != null ? p.sale : p.price), plansOf: () => [], tbdOf: () => false, accessTxt: () => "평생 소장",
       seatsLeft: (p) => (p.seats === "" || p.seats == null ? null : p.seats), now: () => new Date(2026, 11, 9, 12).getTime(), icon: (n) => "<svg data-i=\"" + n + "\"></svg>" };
-    require("vm").runInNewContext(vs.slice(a0, a1) + "; this.r = { TM_ART, tmAuto, tmKey, tmWhen, tmPill, tmCta, tmImgs, tmSty };", tmBox);
+    require("vm").runInNewContext(vs.slice(a0, a1) + "; this.r = { TM_ART, tmKey, tmWhen, tmPill, tmCta, tmImgs, tmSty };", tmBox);
     const R = tmBox.r || {}, K = (o) => R.tmKey(o), keys = Object.keys(R.TM_ART || {});
     ok(a0 > 0 && a1 > a0 && t0 > a1 && keys.join() === "health,farm,goods,blog,parcel,trade,live,office" &&
       keys.every((k) => { const T = R.TM_ART[k]; return !!T.label && T.c.length === 4 && T.c.every((c) => /^#[0-9a-f]{6}$/.test(c)) && T.items.map((x) => x[0]).join() === "back,a,front,blur" && T.items.every((x) => fs.existsSync(path.join(ROOT, "assets/vod/hero3d/" + x[1] + ".webp"))); }) &&
       R.tmSty(R.TM_ART.health) === "--bg:#0c3b2b;--sw:#1f7d57;--hl:#ffe15c;--acc:#ffe15c;--cta:#fff2ad" && (R.tmImgs(R.TM_ART.farm, ["front"]).match(/<img /g) || []).length === 1 && /src="assets\/vod\/hero3d\/tangerine-peel\.webp" alt="" loading="lazy"/.test(R.tmImgs(R.TM_ART.farm, ["front"])),
       "테마 8가지(건기식 · 농산물 · 굿즈 · 블로그 · 구매대행 · 무역 · 라이브 커머스 · AI 업무자동화) — 색 4개(바탕 · 밝은 띠 · 제목 강조색 · 신청 알약) · 3D 그림 4개(사진 뒤 · 오른쪽 위 · 앞 · 흐린 그림) · 그림 파일이 다 있어요 (assets/vod/hero3d)", keys);
-    ok(K({ title: "건기식 브랜드 0원 런칭", cat: "biz" }) === "health" && K({ title: "귤 하나로 월매출 2억" }) === "farm" && K({ title: "AI 그림으로 굿즈 만들기" }) === "goods" && K({ title: "블로그 수익화 입문" }) === "blog" &&
-      K({ title: "중국 구매대행 첫 판매까지" }) === "parcel" && K({ type: "offline", title: "1인 무역 오프라인 워크숍", tagline: "뉴질랜드 건기식 브랜드 대표" }) === "trade" && K({ title: "생초보도 가능한 라이브 커머스 수익화" }) === "live" &&
-      K({ title: "AI에게 묻지 말고 일을 맡기세요 — 메일·회의록·엑셀·문서" }) === "office" && K({ title: "라이브 커머스로 건기식 팔기" }) === "live" && K({ title: "첫 강의", thumbText: "블로그\n상위노출" }) === "blog" && K({ title: "첫 강의", hook: "직구 소싱" }) === "parcel" &&
-      K({ title: "첫 강의", cat: "marketing" }) === "blog" && K({ title: "첫 강의", cat: "commerce" }) === "parcel" && K({ title: "첫 강의", cat: "ai" }) === "office" && K({ title: "첫 강의", cat: "biz" }) === "trade" && K({ title: "첫 강의", cat: "zz" }) === "" &&
-      K({ title: "블로그", thArt: "farm" }) === "farm" && K({ title: "블로그", thArt: "zzz" }) === "blog" && K({ title: "블로그", thArt: "none" }) === "" && K({ title: "건기식", thumb: "assets/x.jpg" }) === "" &&
-      K({ type: "ebook", title: "건기식" }) === "" && K({ type: "book", title: "건기식", thArt: "health" }) === "" && K({ type: "live", title: "건기식" }) === "health" && K(null) === "",
-      "테마 고르기: 강의 제목 · 썸네일 큰 제목 · 강조 띠 낱말(위에서부터 먼저 맞는 것 · 강사 한 줄 소개는 안 봐요) → 없으면 카테고리 → 마스터가 고른 그림(p.thArt) 먼저 · ‘none’ 은 예전처럼 색만 · 직접 올린 썸네일 사진 · 전자책 · 종이책은 그대로");
+    // 2026-12-10 대표님 요청: 예전 모양(바탕색 + 강사 사진)이 기본 — 마스터가 고른 그림(p.thArt)만 · 강의 제목 · 카테고리로 자동으로 고르지 않아요
+    ok(keys.every((k) => K({ title: "첫 강의", thArt: k }) === k && K({ type: "live", thArt: k }) === k && K({ type: "offline", thArt: k }) === k) &&
+      K({ title: "건기식 브랜드 0원 런칭", cat: "biz" }) === "" && K({ title: "생초보도 가능한 라이브 커머스 수익화" }) === "" && K({ title: "AI에게 묻지 말고 일을 맡기세요 — 메일·회의록·엑셀·문서", cat: "ai" }) === "" &&
+      K({ title: "첫 강의", thumbText: "블로그\n상위노출", hook: "직구 소싱", cat: "marketing" }) === "" && K({ title: "블로그", thArt: "zzz" }) === "" && K({ title: "블로그", thArt: "none" }) === "" && K({ title: "블로그", thArt: "" }) === "" &&
+      K({ thArt: "health", thumb: "assets/x.jpg" }) === "" && K({ type: "ebook", thArt: "health" }) === "" && K({ type: "book", thArt: "health" }) === "" && K({ thArt: "toString" }) === "" && K({ thArt: "__proto__" }) === "" && K(null) === "" &&
+      !/TM_AUTO|TM_CAT|tmAuto/.test(vs),
+      "썸네일 그림은 마스터가 고른 강의만(8가지 모두 · VOD · LIVE · 오프라인) — 비었거나 예전 값 ‘none’ · 모르는 값 · 직접 올린 썸네일 사진 · 전자책 · 종이책은 예전 모양 · 강의 제목 · 카테고리로 자동으로 고르지 않아요 (2026-12-10 대표님 요청)");
     const W = R.tmWhen, P = R.tmPill, C = R.tmCta, ev = "2026-12-14T19:30";
     ok(W(new Date(2026, 11, 14, 19, 30)) === "12.14(월) 저녁 7시 30분" && W(new Date(2026, 10, 22, 14, 0)) === "11.22(일) 오후 2시" && W(new Date(2026, 0, 5, 9, 5)) === "1.05(월) 오전 9시 5분" &&
       W(new Date(2026, 11, 14, 12, 0)) === "12.14(월) 오후 12시" && W(new Date(2026, 11, 14, 0, 0)) === "12.14(월) 오전 12시" && W(ev) === "12.14(월) 저녁 7시 30분" && W("") === "" && W("nope") === "" &&
@@ -5674,20 +5682,23 @@ const hookDeposit = (oid, secret) => hook({ createdAt: new Date().toISOString(),
       "날짜 알약(12.14(월) 저녁 7시 30분 · 오전 · 오후 · 저녁 18시부터 · 오픈 예정 · LIVE 빨간 점 · OFFLINE 장소 앞 두 낱말 · VOD 수강 기간) · 신청 알약(오픈 알림 · 0원 특강 · LIVE · 현장 강의 · 신청 마감 · 끝난 강의는 자세히 보기 · 무료 · 수강 신청) · 글자는 모두 escape");
     // 2) 카드 썸네일 · 상세 배너에 그리기 · 크리스마스 그림 없음 · 작은 썸네일 · BEST 띠 · 움직임 줄이기
     ok(/if \(p\.thumb\) return [^\n]*\n\s*const tk = tmKey\(p\); if \(tk\) return tmArt\(p, tk, cls\);/.test(vs) && /if \(p\.banner\) return [^\n]*\n[^\n]*\n\s*const tk = tmKey\(p\);\n\s*if \(tk\) \{\n\s*const T = TM_ART\[tk\], ph = phOf\(p\);/.test(vs) &&
-      / TM_ART, tmKey, tmAuto, tmWhen, tmCta, TM_NOTE,/.test(vs) && /const TM_NOTE = "개인의 성과는 노력에 따라 달라질 수 있어요\.";/.test(vs) && (vs.match(/'<small class="vd-tm-ds">' \+ TM_NOTE \+ "<\/small>"/g) || []).length === 2 &&
+      / TM_ART, tmKey, tmWhen, tmCta, TM_NOTE,/.test(vs) && /const TM_NOTE = "개인의 성과는 노력에 따라 달라질 수 있어요\.";/.test(vs) && (vs.match(/'<small class="vd-tm-ds">' \+ TM_NOTE \+ "<\/small>"/g) || []).length === 2 &&
       !/xmas|xm-|트리 그림|산타/.test(vs.slice(a0, t0)) && !/700|월 ?\d+억|보장/.test(vs.slice(a0, t0)) &&
       /^\.vd-art-tm, \.vd-bn-tm \{ background: radial-gradient\(/m.test(css) && /^\.vd-tm-ph \{ position: absolute; right: 2%; bottom: 0; z-index: 2; height: 95%;/m.test(css) && /^\.has-ov \.vd-tm-tx \{ top: 20%;/m.test(css) &&
       /@container \(max-width: 240px\) \{\n\s*\.vd-tm-dt, \.vd-tm-hk, \.vd-tm-ds, \.vd-tm-go, \.vd-tm-nm, \.vd-tm-blur \{ display: none; \}/.test(css) && /@media \(prefers-reduced-motion: reduce\) \{ \.vd-tm-on \{ animation: none; \} \.vd-tm-p \{ transition: none; \} \}/.test(css) &&
-      !/\.dc-xmas \.vd-ovs|\.dc-xmas \.vd-pdt-banner::after|\.dc-xmas \.vd-bn-lb/.test(css) && !/vd-th-/.test(css.slice(css.indexOf(".vd-art-tm, .vd-bn-tm {"))),
-      "카드 썸네일 · 상세 맨 위 배너: 테마가 있으면 사이클 해커스 모양(짙은 바탕 + 대각선 띠 + 3D 그림 + 날짜 알약 + 큰 제목 + 작은 안내 문구 + 신청 알약 + 강사 사진 · 이름) · 직접 올린 사진(thumb · banner)이 먼저 · 크리스마스 그림(BEST 산타 모자 · 배너 트리 · 배지 모자)은 썸네일에서 뺐어요 · 작은 썸네일은 큰 제목만 · 성과 약속 문구 없음");
+      /^\.dc-xmas \.vd-ovs > :first-child::before \{ content: ""; position: absolute;[^\n]*xm-hat\.webp/m.test(css) && /^\.dc-xmas \.vd-pdt-banner::after \{ content: "";[^\n]*xm-tree\.webp/m.test(css) &&
+      /^\.dc-xmas \.vd-pdt-banner:has\(> \.vd-bn-tm\)::after \{ content: none; \}/m.test(css) && css.indexOf(".dc-xmas .vd-pdt-banner:has(> .vd-bn-tm)::after") > css.indexOf(".dc-xmas .vd-pdt-banner::after {") &&
+      /^\.dc-xmas \.vd-bn-lb::before \{ content: "";[^\n]*xm-hat\.webp/m.test(css) && !/vd-th-/.test(css.slice(css.indexOf(".vd-art-tm, .vd-bn-tm {"))),
+      "카드 썸네일 · 상세 맨 위 배너: 마스터가 테마를 고른 강의만 사이클 해커스 모양(짙은 바탕 + 대각선 띠 + 3D 그림 + 날짜 알약 + 큰 제목 + 작은 안내 문구 + 신청 알약 + 강사 사진 · 이름) · 직접 올린 사진(thumb · banner)이 먼저 · 크리스마스 그림(BEST 산타 모자 · 배너 트리 · 배지 모자)은 예전처럼 다시(테마 그림 배너에는 트리 없음) · 작은 썸네일은 큰 제목만 · 성과 약속 문구 없음");
     // 3) 마스터 › 클래스 세팅 › 3. 썸네일 › ‘썸네일 그림’ (예전 화면 = React)
-    ok(/const vdTmSel = \(d\) => \{ const T = VX\(\)\.TM_ART \|\| \{\}, a = d\.thArt \|\| "";/.test(ad) && /<select class="a-input" id="vda-thArt" name="thArt"><option value=""' \+ \(a \? "" : " selected"\) \+ ">" \+ esc\(vdTmAuto\(d\)\) \+ "<\/option>"/.test(ad) &&
-      /'<option value="none"' \+ \(a === "none" \? " selected" : ""\) \+ ">그림 없이 색만 \(예전 모양\)<\/option><\/select>/.test(ad) && /\n\s*vdTmSel\(d\) \+\n\s*'<div class="a-form-row">' \+ f\("c1", "바탕색"/.test(ad) &&
+    ok(/const TM_DEF = "예전 모양 \(기본 · 바탕색 \+ 강사 사진\)";/.test(ad) && /const vdTmSel = \(d\) => \{ const T = VX\(\)\.TM_ART \|\| \{\}, a = T\[d\.thArt\] \? d\.thArt : "";/.test(ad) &&
+      /<select class="a-input" id="vda-thArt" name="thArt"><option value=""' \+ \(a \? "" : " selected"\) \+ ">" \+ esc\(TM_DEF\) \+ "<\/option>"/.test(ad) && /">3D 테마 · " \+ esc\(T\[k\]\.label\) \+ "<\/option>"\)\.join\(""\) \+ "<\/select>/.test(ad) &&
+      !/vdTmAuto|그림 없이 색만|#vda-thArt option\[value=""\]/.test(ad) && /\n\s*vdTmSel\(d\) \+\n\s*'<div class="a-form-row">' \+ f\("c1", "바탕색"/.test(ad) &&
       /thumbText: f\.thumbText \? f\.thumbText\.value\.replace\(\/\\r\/g, ""\)\.trim\(\) : d\.thumbText, thArt: f\.thArt \? v\("thArt"\) : d\.thArt \|\| "", who:/.test(ad) &&
-      /vdSync\(f\); const ta0 = f\.querySelector\('#vda-thArt option\[value=""\]'\); if \(ta0\) ta0\.textContent = vdTmAuto\(ui\.vdDraft\);/.test(ad) && / vdThumb, vdTmAuto, TM_HELP, vbName,/.test(ad) &&
-      /function ThArt\(\{ d \}\)/.test(ve) && /<select className="a-input" id="vda-thArt" name="thArt" defaultValue=\{d\.thArt \|\| ""\}><option value="">\{A\.vdTmAuto\(d\)\}<\/option>/.test(ve) && /<option value="none">그림 없이 색만 \(예전 모양\)<\/option>/.test(ve) &&
+      /vdSync\(f\); const pv = document\.getElementById\("vda-prev"\)/.test(ad) && / vdThumb, TM_DEF, TM_HELP, vbName,/.test(ad) &&
+      /function ThArt\(\{ d \}\)/.test(ve) && /<select className="a-input" id="vda-thArt" name="thArt" defaultValue=\{T\[d\.thArt\] \? d\.thArt : ""\}><option value="">\{A\.TM_DEF\}<\/option>/.test(ve) && /\{"3D 테마 · " \+ T\[k\]\.label\}<\/option>\)\}<\/select>/.test(ve) && !/vdTmAuto|그림 없이 색만|value="none"/.test(ve) &&
       /\/>\n\s*<ThArt d=\{d\} \/>\n\s*<Row><Fd n="c1"/.test(ve) && (ad.match(/사이클 해커스처럼\)\. 스토어 카드 · 상세 맨 위 · 내 강의실에 모두 16:9로 보여요\./g) || []).length === 1 && /사이클 해커스처럼\)\. 스토어 카드 · 상세 맨 위 · 내 강의실에 모두 16:9로 보여요\."/.test(ve),
-      "마스터 클래스 세팅 3. 썸네일: ‘썸네일 그림’ 칸(자동 · 지금 맞는 그림 이름 · 8가지 · 그림 없이 색만) → 고르면 썸네일 미리보기가 바로 바뀌고 저장 · 제목을 바꾸면 ‘자동’ 칸 글자도 바뀌어요 (예전 화면 = React)");
+      "마스터 클래스 세팅 3. 썸네일: ‘썸네일 그림’ 칸(첫 칸 = 예전 모양 기본 · 3D 테마 8가지 · 예전 ‘none’ 은 첫 칸으로) → 고르면 썸네일 미리보기가 바로 바뀌고 저장 (예전 화면 = React)");
     // 4) 강사 페이지 값 — 수강생 이름 가리기 · 줄 나누기 · 재생 주소 (vod.js 의 maskName · tpLines · TP_SRC)
     const mk0 = vs.match(/  const maskName = \(s\) => [^\n]*\n/), tl0 = vs.match(/  const tpLines = \(a\) => [^\n]*\n/), ts0 = vs.match(/  const TP_SRC = [^\n]*\n/), tpBox = {};
     require("vm").runInNewContext((mk0 || [""])[0] + (tl0 || [""])[0] + (ts0 || [""])[0] + "this.r = { maskName, tpLines, TP_SRC };", tpBox);
@@ -5698,15 +5709,62 @@ const hookDeposit = (oid, secret) => hook({ createdAt: new Date().toISOString(),
       "강사 페이지: 수강생 이름은 가운데를 가려요(정*나 · 두 글자는 정*) · 줄 나누기(빈 줄 빼고) · 그 자리에서 재생은 유튜브 nocookie · 비메오 재생기 주소만");
     ok(/const secs = \[\["cls", "지금 진행 중인 강의", /.test(vs) && /\["book", "지금 판매 중인 " \+ \(eb && bk \? "전자책 · 종이책" : bk \? "종이책" : "전자책"\)/.test(vs) && /\["soon", "곧 열리는 강의", /.test(vs) &&
       /const stats = \[\[\(secs\[0\] \|\| \[\]\)\[0\] \|\| "cls", "클래스", t\.ps\.length\], \["vid", "출연 영상", vids\.length\], \["int", "수강생 인터뷰", ints\.length\]\]\.filter\(\(x\) => x\[2\] > 0\);/.test(vs) && /name: maskName\(x && x\.name\)/.test(vs) &&
-      /<p class="vd-tp-hd">강사 프로필<\/p>/.test(vs) && /<h2 class="vd-tp-h">강사 소개<\/h2>/.test(vs) && /<h2 class="vd-tp-h">강사 경력<\/h2>/.test(vs) && /data-v="tp-share"/.test(vs) && /tpSec\("vid", "강사 출연 영상"/.test(vs) && /tpSec\("int", "수강생 인터뷰"/.test(vs) &&
-      /const TP_NOTE = "수강생 개인의 경험이에요\. 결과는 개인의 노력과 상황에 따라 달라질 수 있어요\.";/.test(vs) && /function tpPlay\(b\) \{\n\s*const src = b && b\.dataset\.src; if \(!src \|\| !TP_SRC\.test\(src\)\) return;/.test(vs) &&
-      /X\.teacherView\(/.test(tpg) && /강사 프로필/.test(tpg) && /X\.tpShare\(/.test(tpg) && /X\.TP_NOTE/.test(tpg),
-      "강사 페이지(사이클 해커스처럼): 강사 프로필 → 사진 카드 → 이름 · #분야 · 링크 공유 · 강사 소개 · 강사 경력 · 숫자(클래스 · 출연 영상 · 수강생 인터뷰) → 지금 진행 중인 강의 → 지금 판매 중인 전자책 → 곧 열리는 강의 → 강사 출연 영상 → 수강생 인터뷰(더 보기 · 안내 문구) (예전 화면 = React)");
+      /<section class="vd-tp-hero"><div class="vd-wrap vd-tp-in"><nav class="vd-tp-bc" aria-label="위치">/.test(vs) && /'<div class="vd-tp-ph" data-rv><i class="vd-tp-bg" aria-hidden="true"><\/i>'/.test(vs) &&
+      /'<div class="vd-tp-info"><small class="vd-tp-k" data-rv="fade">DOOGO CLASS 강사<\/small><h1 data-eg>' \+ esc\(t\.name\) \+ "<\/h1>" \+ \(lead \? '<p class="vd-tp-tag" data-rv>'/.test(vs) && !/vd-tp-hd|vd-tp-card|vd-tp-top|강사 프로필/.test(vs) &&
+      /<h2 class="vd-tp-h">강사 소개<\/h2>/.test(vs) && /<h2 class="vd-tp-h">강사 경력<\/h2>/.test(vs) && /data-v="tp-share"/.test(vs) && /'<div class="vd-wrap vd-tp-body">' \+/.test(vs) && /tpSec\("vid", "강사 출연 영상"/.test(vs) && /tpSec\("int", "수강생 인터뷰"/.test(vs) &&
+      /const TP_NOTE = "수강생 개인의 경험이에요\. 결과는 개인의 노력과 상황에 따라 달라질 수 있어요\.";/.test(vs) &&
+      /X\.teacherView\(/.test(tpg) && /<section className="vd-tp-hero"><div className="vd-wrap vd-tp-in">/.test(tpg) && /<i className="vd-tp-bg" aria-hidden="true" \/>/.test(tpg) && /<small className="vd-tp-k" data-rv="fade">DOOGO CLASS 강사<\/small><Eg as="h1" t=\{t\.name\} \/>/.test(tpg) &&
+      !/vd-tp-hd|vd-tp-card|vd-tp-top|강사 프로필/.test(tpg) && /X\.tpShare\(/.test(tpg) && /X\.TP_NOTE/.test(tpg),
+      "강사 페이지(2026-12-10 · 위는 그 전 짙은 바탕): 강사 색 동그라미 위 사진 | DOOGO CLASS 강사 · 이름 · 한 줄 소개 · #분야 · 링크 공유 · 숫자(클래스 · 출연 영상 · 수강생 인터뷰) · 강사 소개 · 강사 경력 → 흰 바탕: 지금 진행 중인 강의 → 지금 판매 중인 전자책 → 곧 열리는 강의 → 강사 출연 영상 → 수강생 인터뷰(더 보기 · 안내 문구) (예전 화면 = React)");
+    // 4-2) 영상은 누르면 크게 팝업 (2026-12-10 · 예전 화면 tpPlay → tpPop · React 도 VOD.tpPop) · 주소의 시작 시각 그대로 재생
+    {
+      const ls4 = new Map(), sb4 = { console, Date, Math, JSON, Intl, localStorage: { getItem: (k) => (ls4.has(k) ? ls4.get(k) : null), setItem: (k, v) => ls4.set(k, String(v)), removeItem: (k) => ls4.delete(k), key: () => null, length: 0 } };
+      sb4.window = sb4; require("vm").createContext(sb4);
+      ["shared/dates.js", "shared/data-rules.js", "shared/schedule.js", "data.js", "coach-perms.js", "db.js"].forEach((f) => require("vm").runInContext(fs.readFileSync(path.join(ROOT, f), "utf8"), sb4, { filename: f }));
+      const fn4 = (n) => { const i = vs.indexOf("  function " + n + "("), j = i < 0 ? -1 : vs.indexOf("\n  }\n", i); return i < 0 || j < 0 ? "" : vs.slice(i, j + 4); };
+      require("vm").runInContext(fn4("tStart") + fn4("tpVid") + "this.__tp = { tStart, tpVid };", sb4);
+      const TV = (u) => sb4.__tp.tpVid({ url: u }), NC = "https://www.youtube-nocookie.com/embed/";
+      const y1 = TV("https://www.youtube.com/watch?v=xbrJs-xtp38&t=78s"), y2 = TV("https://www.youtube.com/watch?v=j7TDQ-D1M1s"), y3 = TV("https://www.youtube.com/watch?v=I9yZnq0uzI0&t=1107s"), y4 = TV("https://youtu.be/mPFHz1JQj3U?t=17m8s");
+      const v1 = TV("https://vimeo.com/1244973319"), e1 = TV("https://cafe.naver.com/doogo/1"), n1 = TV("");
+      ok(y1.src === NC + "xbrJs-xtp38?autoplay=1&rel=0&playsinline=1&start=78" && y2.src === NC + "j7TDQ-D1M1s?autoplay=1&rel=0&playsinline=1" && y3.src === NC + "I9yZnq0uzI0?autoplay=1&rel=0&playsinline=1&start=1107" && y4.src === NC + "mPFHz1JQj3U?autoplay=1&rel=0&playsinline=1&start=1028" &&
+        y1.th && y1.yid === "xbrJs-xtp38" && TS.test(y1.src) && v1.src === sb4.DB.vimeoSrc("https://vimeo.com/1244973319") + "&autoplay=1" && TS.test(v1.src) && !e1.src && !!e1.ext && !n1.src && !n1.ext,
+        "영상 주소: 유튜브는 nocookie 재생기 · 주소의 시작 시각(&t=78s · t=17m8s)부터 · 비메오 재생기 · 그 밖의 링크는 새 창", { y1: y1.src, y4: y4.src });
+      ok(/function tpPop\(src, title, from\) \{\n\s*if \(!src \|\| !TP_SRC\.test\(src\)\) return;/.test(vs) && /const tpPlay = \(b\) => \{ if \(b\) tpPop\(b\.dataset\.src, b\.dataset\.t \|\| "", b\); \};/.test(vs) &&
+        /w\.className = "vd-tpm"; w\.setAttribute\("role", "dialog"\); w\.setAttribute\("aria-modal", "true"\);/.test(vs) && /if \(e\.key === "Escape"\) \{ e\.preventDefault\(\); close\(\); \}/.test(vs) && /if \(e\.target === w \|\| e\.target\.closest\("\.vd-tpm-x"\)\) close\(\);/.test(vs) &&
+        /window\.addEventListener\("popstate", close\); window\.addEventListener\("hashchange", close\);/.test(vs) && /bg\.forEach\(\(el\) => \{ el\.inert = true; \}\); html\.classList\.add\("vd-tpm-open"\);/.test(vs) && /bg\.forEach\(\(el\) => \{ el\.inert = false; \}\); html\.classList\.remove\("vd-tpm-open"\);/.test(vs) &&
+        /from\.focus\(\{ preventScroll: true \}\)/.test(vs) && /f\.referrerPolicy = "strict-origin-when-cross-origin";/.test(vs) && / tpVid, tpShare, tpPop, TP_SHOW,/.test(vs) && /data-t="' \+ esc\(cap \|\| label\) \+ '" aria-label="' \+ esc\(label\) \+ ' 영상 보기" aria-haspopup="dialog">'/.test(vs) &&
+        /onClick=\{\(e\) => VOD\(\)\.tpPop\(x\.src, cap \|\| label, e\.currentTarget\)\}/.test(tpg) && !/<iframe/.test(tpg) &&
+        /^html\.vd-tpm-open \{ overflow: hidden; \}/m.test(css) && /^\.vd-tpm \{ position: fixed; inset: 0; z-index: 150;/m.test(css) && /^\.vd-tpm-v \{ position: relative; aspect-ratio: 16 \/ 9;/m.test(css) && /@media \(prefers-reduced-motion: reduce\) \{ \.vd-tpm \{ animation: none; \} \}/.test(css),
+        "영상 팝업: 유튜브 nocookie · 비메오 재생기 주소만 · 크게(16:9 · 화면 높이에 맞춤) · X · ESC · 바깥 · 뒤로 가기로 닫힘 · 뒤 화면 inert · 스크롤 멈춤 · 닫으면 누른 칸으로 · 눈 내리기(140)보다 위(150) (예전 화면 = React)");
+    }
     // 5) 마스터 › 두고클래스 › 강사 소개 — 저장 규칙 (admin.js tpeClean)
     ok(/\["master\/vod-teach", "강사 소개", "user"\]/.test(ad) && /"vod-teach": pageMasterVodTeach/.test(ad) && /function saveVodTeach\(f\) \{\n\s*if \(staffDeny\("master\/vod-teach"\)\) return;/.test(ad) &&
       /name: X\.maskName\(cut\(x\.name, TPE_MAX\.name\)\)/.test(ad) && /if \(Object\.keys\(o\)\.length\) v\.tprof\[d\.k\] = o; else delete v\.tprof\[d\.k\];/.test(ad) && /class="tpe-face/.test(ad) && /data-tpe-photo hidden/.test(ad) &&
       !/phone|email|전화번호를 넣|이메일을 넣/.test((ad.match(/function tpeClean\(d\) \{[\s\S]*?\n  \}/) || [""])[0]),
       "마스터 두고클래스 › ‘강사 소개’: 강사 얼굴 목록에서 골라 편집 · 사진 올리기 · 비운 칸은 기본값 · 수강생 이름은 저장할 때 가려요 · 다 비우면 기본값으로 (운영자는 메뉴 권한 있어야)");
+  }
+  // ---------- 일회성 작업 (2026-12-10 · 대표님 요청): 문대표 강사 페이지 값 · 썸네일 그림 비우기 — 시험 데이터는 가짜 ----------
+  {
+    console.log("일회성 2026-12-10: 문대표 강사 페이지 값 · 썸네일 예전 모양");
+    const OT = require(path.join(ROOT, "api/_lib/oneoff.js")), ord = OT.OPS.map((o) => o.id), iT = ord.indexOf("2026-12-10-moon-tprof"), iO = ord.indexOf("2026-12-10-thumb-old"), C = OT.MOON_TPROF;
+    const g = (d) => (k) => (d[k] === undefined ? null : d[k]);
+    const base = { meta: { vod: { products: [{ id: "v1", iid: "moon", thArt: "health" }, { id: "v2", thArt: "" }, { id: "v3" }, { id: "v4", thArt: "none" }], tprof: { moon: { photo: "assets/x.webp", lead: "한 줄", tags: ["가"] }, other: { career: ["다른 강사"] } } }, keep: 1 } };
+    const r1 = OT.moonTprof(g(base)), m1 = r1.writes.meta || { vod: { tprof: {} } }, p1 = m1.vod.tprof.moon || {}, r2 = OT.moonTprof(g({ meta: m1 }));
+    const own = { meta: { vod: { tprof: { moon: { career: "마스터가 쓴 경력", videos: [{ url: "https://www.youtube.com/watch?v=abcdefghijk", title: "마스터 영상" }] } } } } };
+    const r3 = OT.moonTprof(g(own)), p3 = (r3.writes.meta && r3.writes.meta.vod.tprof.moon) || {}, r4 = OT.moonTprof(g({ meta: { vod: {} } })), r5 = OT.moonTprof(g({}));
+    ok(iT > 0 && iO === iT + 1 && ord.length === new Set(ord).size && OT.OPS[iT].run === OT.moonTprof && OT.OPS[iO].run === OT.thArtOld && !OT.OPS[iT].when && !OT.OPS[iO].when &&
+      C.career.length === 10 && C.career[0] === "뉴질랜드 NSIA 호텔경영학 전문대학 졸업" && C.career[6] === "해외 / 국내 건강식품 관련 사업 누적 매출 50억 이상 달성" && C.career[9] === "해외직구 영양제 브랜드 런칭 및 운영 (키위몬 앱 - 연매출 15억 이상 달성 경험)" &&
+      C.videos.map((x) => x.url).join() === "https://www.youtube.com/watch?v=j7TDQ-D1M1s,https://www.youtube.com/watch?v=xbrJs-xtp38&t=78s,https://www.youtube.com/watch?v=igyBH4l8wRU" && C.videos.every((x) => /채널 출연$/.test(x.title) && !/\d+\s*억|매출/.test(x.title)) &&
+      C.interviews.map((x) => x.url).join() === "https://www.youtube.com/watch?v=I9yZnq0uzI0&t=1107s,https://www.youtube.com/watch?v=mPFHz1JQj3U&t=1028s" && C.interviews.every((x) => !x.name && !x.quote && !x.head) &&
+      JSON.stringify(p1.career) === JSON.stringify(C.career) && (p1.videos || []).length === 3 && (p1.interviews || []).length === 2 && p1.photo === "assets/x.webp" && p1.lead === "한 줄" && p1.tags[0] === "가" && m1.vod.tprof.other.career[0] === "다른 강사" && m1.keep === 1 && m1.vod.products.length === 4 &&
+      JSON.stringify(r1.result) === JSON.stringify({ career: "10개 넣음", videos: "3개 넣음", interviews: "2개 넣음" }) && !!r2.result.skipped && !Object.keys(r2.writes).length && base.meta.vod.tprof.moon.career === undefined &&
+      p3.career === "마스터가 쓴 경력" && p3.videos[0].title === "마스터 영상" && (p3.interviews || []).length === 2 && r3.result.career === "마스터 값 그대로" && r3.result.videos === "마스터 값 그대로" && r3.result.interviews === "2개 넣음" &&
+      r4.writes.meta.vod.tprof.moon.career.length === 10 && r5.result.skipped === "두고클래스 데이터 없음",
+      "일회성 2026-12-10-moon-tprof: 문대표 강사 페이지 경력 10줄(받은 글 그대로) · 출연 영상 3개(채널 이름 글 · 매출 숫자 없음 · 시작 시각 그대로) · 수강생 인터뷰 2개(영상만) — 빈 칸만 채움 · 사진 · 한 줄 · 태그 · 다른 강사 · 다른 데이터 그대로 · 두 번째는 할 일 없음 · 마스터가 쓴 칸은 그대로", r1.result);
+    const q1 = OT.thArtOld(g(base)), qp = (q1.writes.meta && q1.writes.meta.vod.products) || [], q2 = OT.thArtOld(g({ meta: q1.writes.meta })), q3 = OT.thArtOld(g({}));
+    ok(q1.result.cleared === "v1 (health), v4 (none)" && !("thArt" in qp[0]) && qp[1].thArt === "" && !("thArt" in qp[3]) && q1.writes.meta.keep === 1 && base.meta.vod.products[0].thArt === "health" &&
+      !!q2.result.skipped && !Object.keys(q2.writes).length && q3.result.skipped === "두고클래스 데이터 없음",
+      "일회성 2026-12-10-thumb-old: 마스터가 고른 썸네일 그림(p.thArt)을 모두 비워 예전 모양으로 · 결과에 강의 번호와 지운 값 · 빈 값 · 다른 칸 그대로 · 두 번째는 할 일 없음", q1.result);
   }
   console.log("\n결과: " + pass + "개 통과 · " + failN + "개 실패");
   fs.rmSync(TMP, { recursive: true, force: true });

@@ -2205,6 +2205,60 @@ function moonCard(get) {
   return { writes: { meta: Object.assign({}, meta, { vod: v }) }, result: { tagline: tag.join(", ") || "그대로", field: fld.join(", ") || "그대로" } };
 }
 
+/* ---------- 문대표 강사 페이지: 강사 경력 · 출연 영상 · 수강생 인터뷰 (대표님 요청 2026-12-10) ----------
+ * 마스터 › 두고클래스 › ‘강사 소개’ 값(meta.vod.tprof.moon — 공개 데이터 · vod.js teacherView)을 처음 한 번 채워요
+ * 경력 10줄(대표님이 준 글 그대로) · 출연 영상 3개 · 수강생 인터뷰 2개(영상만 — 수강생 이름 · 한마디는 마스터가 넣어요)
+ * 주소의 시작 시각(&t=78s 등)은 그대로 두면 팝업에서 그때부터 재생돼요 (vod.js tpVid → tStart)
+ * 영상 아래 글은 채널 이름(‘○○’ 채널 출연) — 유튜브 제목 속 매출 숫자는 우리 광고 문구로 옮기지 않아요(허위 · 과장 광고 조심) · 마스터에서 바로 고칠 수 있어요
+ * 마스터가 이미 채운 칸(경력 · 출연 영상 · 수강생 인터뷰 — 칸마다)은 그대로 · 사진 · 태그 · 소개 글 등 다른 칸도 그대로 */
+const MOON_TPROF = {
+  career: [
+    "뉴질랜드 NSIA 호텔경영학 전문대학 졸업",
+    "뉴질랜드 AUT 오클랜드 대학교 비즈니스 마케팅 졸업",
+    "前 주식회사 키위몬 대표이사",
+    "現 주식회사 두고홀딩스 대표이사",
+    "現 뉴질랜드 오클랜드 DOOGBIO Ltd 현 제조사 대표이사 (공동대표)",
+    "現 NORA STAY 숙박 브랜드 (공동대표)",
+    "해외 / 국내 건강식품 관련 사업 누적 매출 50억 이상 달성",
+    "건강기능식품 전문 B2B/B2C 플랫폼 및 브랜딩 10개이상 운영 경험",
+    "대한민국 최초, 글로벌 건강기능식품 무인 매장 프렌차이즈 등록 및 영업 [키위몬플레이스]",
+    "해외직구 영양제 브랜드 런칭 및 운영 (키위몬 앱 - 연매출 15억 이상 달성 경험)"
+  ],
+  videos: [
+    { url: "https://www.youtube.com/watch?v=j7TDQ-D1M1s", title: "‘초월스토리 - 돈버는 사장님들’ 채널 출연" },
+    { url: "https://www.youtube.com/watch?v=xbrJs-xtp38&t=78s", title: "‘이웃집사장’ 채널 출연" },
+    { url: "https://www.youtube.com/watch?v=igyBH4l8wRU", title: "‘돈맛’ 채널 출연" }
+  ],
+  interviews: [
+    { url: "https://www.youtube.com/watch?v=I9yZnq0uzI0&t=1107s" },
+    { url: "https://www.youtube.com/watch?v=mPFHz1JQj3U&t=1028s" }
+  ]
+};
+function moonTprof(get) {
+  const meta = get("meta");
+  if (!isObj(meta) || !isObj(meta.vod)) return { writes: {}, result: { skipped: "두고클래스 데이터 없음" } };
+  const v = clone(meta.vod), all = isObj(v.tprof) ? v.tprof : {}, p = isObj(all.moon) ? all.moon : {}, set = [];
+  const filled = (k) => (Array.isArray(p[k]) ? p[k] : String(p[k] || "").split("\n")).some((x) => (isObj(x) ? !!String(x.url || x.title || x.text || x.quote || x.head || "").trim() : !!String(x == null ? "" : x).trim()));
+  ["career", "videos", "interviews"].forEach((k) => { if (!filled(k)) { p[k] = clone(MOON_TPROF[k]); set.push(k); } });
+  if (!set.length) return { writes: {}, result: { skipped: "마스터가 이미 채움 (경력 · 출연 영상 · 수강생 인터뷰 그대로)" } };
+  all.moon = p; v.tprof = all;
+  const n = (k) => (set.indexOf(k) >= 0 ? MOON_TPROF[k].length + "개 넣음" : "마스터 값 그대로");
+  return { writes: { meta: Object.assign({}, meta, { vod: v }) }, result: { career: n("career"), videos: n("videos"), interviews: n("interviews") } };
+}
+
+/* ---------- 썸네일 · 상세 배너를 모두 예전 모양으로 (대표님 요청 2026-12-10) ----------
+ * 2026-12-09 에 넣은 3D 테마 그림은 이제 기본이 아니에요 (vod.js tmKey — 마스터가 ‘썸네일 그림’에서 고른 강의만 그림)
+ * 그 사이 운영에서 마스터가 그림을 고른 강의가 있어도 ‘전체 예전 모양으로’ 하셨으니 한 번 비워요 (p.thArt 지움 · 결과에 강의 번호와 지운 값)
+ * 비어 있는 값은 그대로 · 이 작업이 돈 다음에 마스터가 다시 고른 그림은 그대로 보여요 */
+function thArtOld(get) {
+  const meta = get("meta");
+  if (!isObj(meta) || !isObj(meta.vod) || !Array.isArray(meta.vod.products)) return { writes: {}, result: { skipped: "두고클래스 데이터 없음" } };
+  const v = clone(meta.vod), done = [];
+  v.products.forEach((p) => { if (isObj(p) && String(p.thArt == null ? "" : p.thArt).trim()) { done.push(p.id + " (" + p.thArt + ")"); delete p.thArt; } });
+  if (!done.length) return { writes: {}, result: { skipped: "고른 그림 없음 (모두 예전 모양)" } };
+  return { writes: { meta: Object.assign({}, meta, { vod: v }) }, result: { cleared: done.join(", ") } };
+}
+
 /* ---------- 전자 계약 방식(A · B) 정산 비율은 모든 상품 종류에 (대표님 확인 2026-12-09) ----------
  * B(0원 시작)는 강사 3 : 두고 7 — VOD 강의 · 전자책 · 종이책 · LIVE · 1:1 코칭권 · TEA TIME 모두 강사 30% (A 런칭 패키지는 모두 50%) · 추가 광고비 강사 몫 50% 는 그대로
  * 예전엔 계약 방식을 고르면 VOD 강의 · 코칭 · TEA TIME 만 그 비율이고 전자책 · 종이책 · LIVE 는 원래 비율(보통 기본 50) 그대로였어요 → 이제 admin.js esignApplyRate 가 모든 종류를 바꿔요
@@ -2539,6 +2593,8 @@ const OPS = [
   { id: "2026-12-09-ludens-photo", note: "루덴스 사진 고화질: 강사진 · 두잉고 소개 카드 사진을 다른 강사와 키를 맞춘 새 사진(ludens-teach.webp)으로 — v16 강사진 사진이 처음 값일 때만 (썸네일 · 상세 · 강사 소개 · 공유 사진은 같은 파일 이름에 새 사진이라 데이터 그대로)", run: ludensTeachPhoto },
   { id: "2026-12-10-ludens-ai", note: "루덴스 클래스(v16): 제목 ‘나혼자 AI 직원 30명 쓰는 자동화 성과 시스템! AI 에이전트 자동화’ · 카드 큰 글씨 · 배지 · 상세 큰 제목 · 색 보라 → 짙은 파랑 · AI 코딩 꾸밈(fx ai — 상세 배너 연말 트리 대신 3D 로봇) · 상세 이미지 4장(이미지만 보기) · 결제 가격표 제목 — 처음 넣은 값 그대로인 칸만 · 상세 이미지는 마스터가 올린 것이 없을 때만", run: ludensAi },
   { id: "2026-12-10-ludens-copy", note: "루덴스 클래스(v16) 강사님 요청 문구: 제목 ‘AI에게 묻지 말고 일을 맡기세요 — 메일·회의록·엑셀·문서, 코딩 없이 오늘부터’ · 부제 · 카드 큰 글씨 두 줄 · 배지 · 상세 큰 제목 · 카테고리 이름 ‘AI 업무자동화’ · 강사 소개 이력 문장 · 상세 이미지 4장(새 문구) · 결제 가격표 제목 + 색은 다른 강사 배너와 같은 톤(거의 검정 + 파랑) · AI 코딩 꾸밈(fx) 지움 — 두 번째 값 그대로인 칸만", run: ludensCopy },
+  { id: "2026-12-10-moon-tprof", note: "문대표 강사 페이지(마스터 › 강사 소개 값): 강사 경력 10줄 · 출연 영상 3개(채널 이름 글 · 시작 시각 그대로) · 수강생 인터뷰 2개(영상만) — 비어 있는 칸만 채움 · 마스터가 이미 넣은 칸 · 사진 · 태그 · 소개 글은 그대로", run: moonTprof },
+  { id: "2026-12-10-thumb-old", note: "썸네일 · 상세 배너를 모두 예전 모양(바탕색 + 강사 사진)으로: 마스터 › 클래스 세팅 › ‘썸네일 그림’에 고른 3D 테마 값(p.thArt)이 있는 강의만 비움 · 결과에 강의 번호와 지운 값 · 비어 있으면 그대로 · 이 작업 뒤에 마스터가 다시 고른 그림은 그대로 보여요", run: thArtOld }
 ];
 
-module.exports = { OPS, ludensVod, ludensTeachPhoto, ludensAi, ludensCopy, planRateAll, PLAN_RATE, lcPlanB, LC_PLAN_B, moonCard, MOON_CARD, vbankBookOnly, vbankFix, livePhotos, LIVE_PH, liveSoon, moonLinks, MOON_LINKS, liveCommerce, farmerEbookOff, heroArt3d, HERO_ART_BY, farmer2eok, FARM_RE, bestShiba, bualBlog, BUAL_KEYS, shibaCopy, SSAM_COPY, shibaSsam, SHIBA_RE, sellerToShiba, SHIBA, moonDesignChannel, MOON_DESIGN_CH, moonPtInqClear, progRestore, progDiag, progDiag2, storePopOn, storeHomeOrder, STORE_PINS, choiHomeOff, choiStoreOff, choiStoreOn,moonSeniorCats, moonSeniorDropBb, SENIOR_CATS, launchOrdersClean, TEST_NOS, moonLibItems, moonLibFiles, LIB_FILES, pgFee75, partnersTabLinks, familyDemo, bookCoupon, moon3W5Online, MOON3_W5, moonBookFinal, BOOK_OLD_TXT, moonW2Title3, demoResetNow, moonW2Benchmark, W2B_DESC, W2B_FILE, moonAciPartners, MOON_ACI_CH, MOON_PARTNERS_1109, menuOrder, menuSeq, moon3CurMain, v2Teaser, V2_TEASER, liveLectures, MOON3_LEC, moonCalV2, moonCohortDates, launchTestClean, demoPartnerClear, demoInqClear, moonCoachesLive, plans612, demoStaffStop, mediaDoogomd, mediaDoogomdChannel, storeChoiToYuna, fullProgress, docsGuideSix, motivationVideos, moonDemoAccounts, moonProfile, billingVatIncluded, menuNamesV15, logicToBualnam, foodQuickLinkDesc, farmerToGodFarmer, vodDemoMember, hanaSecondCourse, moonBook, storeBank, STORE_BANK, launchReset, moon4th, moonApplyLink, MOON_APPLY, moonFree1117, MOON_FREE, moonFreeMission, MOON_MISSION };
+module.exports = { OPS, thArtOld, moonTprof, MOON_TPROF, ludensVod, ludensTeachPhoto, ludensAi, ludensCopy, planRateAll, PLAN_RATE, lcPlanB, LC_PLAN_B, moonCard, MOON_CARD, vbankBookOnly, vbankFix, livePhotos, LIVE_PH, liveSoon, moonLinks, MOON_LINKS, liveCommerce, farmerEbookOff, heroArt3d, HERO_ART_BY, farmer2eok, FARM_RE, bestShiba, bualBlog, BUAL_KEYS, shibaCopy, SSAM_COPY, shibaSsam, SHIBA_RE, sellerToShiba, SHIBA, moonDesignChannel, MOON_DESIGN_CH, moonPtInqClear, progRestore, progDiag, progDiag2, storePopOn, storeHomeOrder, STORE_PINS, choiHomeOff, choiStoreOff, choiStoreOn,moonSeniorCats, moonSeniorDropBb, SENIOR_CATS, launchOrdersClean, TEST_NOS, moonLibItems, moonLibFiles, LIB_FILES, pgFee75, partnersTabLinks, familyDemo, bookCoupon, moon3W5Online, MOON3_W5, moonBookFinal, BOOK_OLD_TXT, moonW2Title3, demoResetNow, moonW2Benchmark, W2B_DESC, W2B_FILE, moonAciPartners, MOON_ACI_CH, MOON_PARTNERS_1109, menuOrder, menuSeq, moon3CurMain, v2Teaser, V2_TEASER, liveLectures, MOON3_LEC, moonCalV2, moonCohortDates, launchTestClean, demoPartnerClear, demoInqClear, moonCoachesLive, plans612, demoStaffStop, mediaDoogomd, mediaDoogomdChannel, storeChoiToYuna, fullProgress, docsGuideSix, motivationVideos, moonDemoAccounts, moonProfile, billingVatIncluded, menuNamesV15, logicToBualnam, foodQuickLinkDesc, farmerToGodFarmer, vodDemoMember, hanaSecondCourse, moonBook, storeBank, STORE_BANK, launchReset, moon4th, moonApplyLink, MOON_APPLY, moonFree1117, MOON_FREE, moonFreeMission, MOON_MISSION };
