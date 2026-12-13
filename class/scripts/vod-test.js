@@ -5894,6 +5894,10 @@ const hookDeposit = (oid, secret) => hook({ createdAt: new Date().toISOString(),
       r4.writes.meta.vod.cats.length === 1 && r4.writes.meta.vod.products[0].cat === "c9" && r4.result.cat === "이미 있음 (자기 개발 · 그대로)" && r5.writes.meta.vod.cats.length === 2 && r5.result.book === "종이책 " + BK.id + " 없음 (그대로)" &&
       r6.result.skipped === "두고클래스 데이터 없음" && !Object.keys(r6.writes).length && r7.result.skipped === "분야 목록 없음 (그대로)" && !Object.keys(r7.writes).length,
       "일회성 2026-12-13-self-cat: 분야 목록 맨 뒤에 ‘자기개발’(켜짐 · 없을 때만 · 같은 이름이면 그 분야) · 종이책 b1 biz → 자기개발(마스터가 바꾼 분야는 그대로) · v25 표시 · 다른 분야 · 강의 · 홈 꾸미기 · 다른 데이터 그대로 · 두 번째는 할 일 없음 · 분야 목록이 없으면 안 건드려요", r1.result);
+    // 5) 강사 카드 사진: 칸보다 넓은 사진이 줄의 스크롤 너비를 늘리지 않게 양옆을 자리에서도 잘라요 (진행 막대 길이가 사진 뜨는 때와 상관없이 같게)
+    const vcs = fs.readFileSync(path.join(ROOT, "vod.css"), "utf8"), tph = vcs.match(/^\.vd-tc-ph \{ overflow: visible;[^}]*\}/m);
+    ok(!!tph && /overflow: visible; overflow-x: clip;/.test(tph[0]) && /clip-path: inset\(-12% 0 0 0 round 0 0 16px 16px\);/.test(tph[0]),
+      "강사 카드 사진 칸(.vd-tc-ph): 양옆은 자리에서도 잘라요(overflow-x: clip) — 넓은 사진이 강사진 줄 스크롤 너비 · 진행 막대를 바꾸지 않아요 · 위로 나오는 머리(위 12%)와 보이는 모습(clip-path)은 그대로", tph && tph[0]);
   }
   console.log("\n결과: " + pass + "개 통과 · " + failN + "개 실패");
   fs.rmSync(TMP, { recursive: true, force: true });
