@@ -121,8 +121,8 @@ function Why({ r }) {
       <div className="vd-why-g" data-rv-kids="">{X.SYS.map((x, i) => <div key={x[0]} className="vd-why-c"><div className={"vd-mk vd-mk-" + x[0]} aria-hidden="true"><SysMock k={x[0]} /></div><small>0{i + 1}</small><b>{x[1]}</b><p>{x[2]}</p></div>)}</div></div></section>
   );
 }
-// 분야별: 탭을 누르면 그 분야의 판매 중인 클래스만 (줄은 새로 — 넘기던 자리는 처음으로)
-//  맨 앞 ‘전체’ 탭(2026-12-13): 모든 강의 · 정한 강사 순서가 먼저 (VOD.catTabs · allTabItems) · 줄에 그릴 강의는 VOD.hcatRow(분야 탭 6개 · 전체 탭은 모두)
+// 분야별: 탭을 누르면 그 분야의 판매 중인 클래스만 (줄은 새로 — 넘기던 자리는 처음으로) · VOD 강의만(전자책 · 종이책 · LIVE · 오프라인 빼요 · 2026-12-13)
+//  맨 앞 ‘전체’ 탭(2026-12-13): 모든 VOD 강의 · 정한 강사 순서가 먼저 (VOD.catTabs · allTabItems) · 줄에 그릴 강의는 VOD.hcatRow(분야 탭 6개 · 전체 탭은 모두)
 //  · 아래 글자는 VOD.hcatMore · 그 옆 숫자는 VOD.hcatNum(누르면 가는 화면의 클래스 수 · 2026-12-13) (예전 화면과 같이 씀)
 function CatSec({ r, onLike }) {
   const X = VOD(), cs = X.catTabs(r).filter((t) => t.on && t.items.length).map((t) => [t.c, t.items]);

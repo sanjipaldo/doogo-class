@@ -1954,22 +1954,24 @@
     const picks = r.mode === "auto" ? [] : (r.picks || []).map((id) => byId[id] || (railShowable(product(id)) ? { href: "#/vod/p/" + id, p: product(id) } : null)).filter(fresh);
     return r.mode === "only" ? picks : picks.concat(auto.filter(fresh));
   }
-  /* 분야별 맨 앞 ‘전체’ 탭 (2026-12-13 · 대표님 요청): 모든 분야의 판매 중인 강의 + 오픈 예정 강의 + 전자책 · 종이책
+  /* 분야별 맨 앞 ‘전체’ 탭 (2026-12-13 · 대표님 요청): 모든 분야의 판매 중인 VOD 강의 + 오픈 예정 VOD 강의
    *  첫 줄은 정한 강사 순서 — 라이브 커머스 강사(v15) → 루덴스(v16) → 부알남(v4) → 갓농부(v3 · v8) → 시바쌤(v14), 강사마다 강의 하나씩
-   *  (그 강사의 판매 중인 강의 중 가장 많이 팔린 것 · 판매 중인 강의가 없으면 오픈 예정 강의) → 나머지 강의(많이 팔린 순) → 오픈 예정 → 전자책 · 종이책(맨 뒤)
-   *  강사는 그 강사의 클래스 번호로 적어요(강사 계정 이름은 코드에 적지 않아요). 마스터 › 홈 꾸미기 › 분야별 › ‘전체’ 탭에서 순서를 바꾸거나 뺄 수 있어요 */
+   *  (그 강사의 판매 중인 강의 중 가장 많이 팔린 것 · 판매 중인 강의가 없으면 오픈 예정 강의) → 나머지 강의(많이 팔린 순) → 오픈 예정
+   *  강사는 그 강사의 클래스 번호로 적어요(강사 계정 이름은 코드에 적지 않아요). 마스터 › 홈 꾸미기 › 분야별 › ‘전체’ 탭에서 순서를 바꾸거나 뺄 수 있어요
+   *  분야별 칸(‘전체’ · 분야 탭 모두)에는 VOD 강의만 (2026-12-13 대표님 요청 — 전자책 · 종이책 · LIVE · 오프라인은 빼요 · 전자책 메뉴 · 전체 클래스 화면에는 그대로) */
   const CAT_ALL = { key: "all", label: "전체", icon: "layers" };
   const ALL_LEAD = ["v15", "v16", "v4", "v3", "v14"];
+  const hcatVod = (p) => typeOf(p) === "vod";
   function allTabItems() {
-    const on = listed(), soon = V().products.filter((p) => p.status === "soon" && bizShow(p) && on.indexOf(p) < 0);
-    const read = (p) => typeOf(p) === "ebook" || isBook(p), bySold = (a, b) => soldOf(b) - soldOf(a), used = {};
-    const pool = on.filter((p) => !read(p)).sort(bySold).concat(soon.filter((p) => !read(p)).sort(bySold));
+    const ls = listed(), on = ls.filter(hcatVod), soon = V().products.filter((p) => p.status === "soon" && bizShow(p) && hcatVod(p) && ls.indexOf(p) < 0);
+    const bySold = (a, b) => soldOf(b) - soldOf(a), used = {};
+    const pool = on.sort(bySold).concat(soon.sort(bySold));
     const lead = [];
     ALL_LEAD.forEach((id) => {
       const k = tkey(product(id)), p = k && pool.find((x) => !used[x.id] && tkey(x) === k);
       if (p) { used[p.id] = true; lead.push(p); }
     });
-    return lead.concat(pool.filter((p) => !used[p.id]), on.concat(soon).filter(read).sort(bySold));
+    return lead.concat(pool.filter((p) => !used[p.id]));
   }
   // 분야별 탭: 탭 순서 · 켜기와 탭마다 고정 순서 · 뺀 강의 (설정이 없으면 ‘전체’ → 분야 순서 · 많이 팔린 순)
   //  ‘전체’(all)는 저장된 탭 순서에 없으면(예전 설정) 맨 앞이에요
@@ -1979,7 +1981,7 @@
     const order = (ck.indexOf(CAT_ALL.key) < 0 ? [CAT_ALL.key] : []).concat(ck, keys.filter((k) => k !== CAT_ALL.key && ck.indexOf(k) < 0));
     return order.map((k) => {
       const cf = conf.find((c) => c.k === k) || { k, on: true, picks: [], hide: [] }, hide = cf.hide || [], seen = {};
-      const all = k === CAT_ALL.key ? allTabItems() : listed().filter((p) => p.cat === k).sort((a, b) => soldOf(b) - soldOf(a));
+      const all = k === CAT_ALL.key ? allTabItems() : listed().filter((p) => p.cat === k && hcatVod(p)).sort((a, b) => soldOf(b) - soldOf(a));
       const fresh = (p) => { if (!p || seen[p.id] || hide.indexOf(p.id) >= 0) return false; seen[p.id] = true; return true; };
       const items = (cf.picks || []).map((id) => all.find((p) => p.id === id)).filter(fresh).concat(all.filter(fresh));
       return { k, c: k === CAT_ALL.key ? CAT_ALL : catOf(k), on: cf.on !== false, items, all, picks: cf.picks || [], hide };

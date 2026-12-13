@@ -5320,7 +5320,8 @@
   const RAIL_MODE = [["auto", "자동 (기본 규칙대로)"], ["pin", "고정한 강의 먼저 + 나머지 자동"], ["only", "고른 강의만"]];
   const HM_CUT = { cat: 6, teach: 8 };
   // 분야별 맨 앞 ‘전체’ 탭(2026-12-13 · vod.js allTabItems) 기본 순서 안내 — React 화면 ui/center/MasterStore.jsx 도 같이 씀
-  const HM_ALL_NOTE = "‘전체’ 탭에는 모든 분야의 판매 중 · 오픈 예정 강의가 다 들어가요. 기본 순서: 정해 둔 강사 순서(강사마다 강의 하나) → 많이 팔린 순 → 오픈 예정 → 전자책 · 종이책. ‘맨 앞’ · ↑ ↓로 옮기면 그 자리까지 고정돼요.";
+  //  분야별 칸(‘전체’ · 분야 탭)에는 VOD 강의만 나와요 (2026-12-13 대표님 요청 — 전자책 · 종이책 · LIVE · 오프라인은 빼요)
+  const HM_ALL_NOTE = "‘전체’ 탭에는 모든 분야의 판매 중 · 오픈 예정 VOD 강의가 다 들어가요(분야별 칸에는 전자책 · 종이책 · LIVE · 오프라인이 안 나와요). 기본 순서: 정해 둔 강사 순서(강사마다 강의 하나) → 많이 팔린 순 → 오픈 예정. ‘맨 앞’ · ↑ ↓로 옮기면 그 자리까지 고정돼요.";
   const railCopy =(r) => ({ k: r.k, on: r.on, tag: r.tag, t: r.t.slice(), mode: r.mode, picks: r.picks.slice(), hide: r.hide.slice(), cats: r.cats.map((c) => ({ k: c.k, on: c.on, picks: c.picks.slice(), hide: c.hide.slice() })) });
   function railState() { const v = VD(); v.homeRails = VX().homeRails().map(railCopy); return v.homeRails; }
   function railSync() {

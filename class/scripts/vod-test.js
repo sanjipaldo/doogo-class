@@ -5843,7 +5843,9 @@ const hookDeposit = (oid, secret) => hook({ createdAt: new Date().toISOString(),
     const P = (id, o) => Object.assign({ id, status: "on", type: "vod", cat: "commerce", creator: "", iid: "", sold: 0 }, o);
     const ps = [P("v1", { iid: "moon", cat: "biz", sold: 50 }), P("v3", { creator: "가짜농부", sold: 3 }), P("v8", { creator: "가짜농부", sold: 9 }), P("v4", { iid: "logic", cat: "marketing", sold: 1 }),
       P("v14", { creator: "가짜시바", sold: 2 }), P("v15", { creator: "라이브강사", status: "soon" }), P("v16", { creator: "가짜루덴스", cat: "ai", sold: 4 }), P("v9", { creator: "다른강사", status: "soon" }),
-      P("v20", { creator: "다른강사둘", cat: "money", sold: 7 }), P("e1", { type: "ebook", creator: "가짜농부", sold: 30 }), P("b1", { type: "book", iid: "moon", cat: "self", sold: 5 }), P("h1", { status: "hidden", sold: 99 })];
+      P("v20", { creator: "다른강사둘", cat: "money", sold: 7 }), P("e1", { type: "ebook", creator: "가짜농부", sold: 30 }), P("b1", { type: "book", iid: "moon", cat: "self", sold: 5 }), P("h1", { status: "hidden", sold: 99 }),
+      // 분야별 칸에는 VOD 만 (2026-12-13 대표님 요청) — LIVE · 오프라인 · 오픈 예정 전자책도 빠져야 해요
+      P("l1", { type: "live", creator: "가짜시바", sold: 40 }), P("o1", { type: "offline", cat: "biz", sold: 8 }), P("e2", { type: "ebook", status: "soon", cat: "ai", creator: "가짜루덴스" })];
     const CS = [["biz", "부업 · 창업"], ["commerce", "쇼핑몰 · 커머스"], ["marketing", "마케팅 · 브랜딩"], ["ai", "AI · 콘텐츠"], ["money", "재테크"], ["self", "자기개발"]].map((c) => ({ key: c[0], label: c[1], on: true }));
     const box = { V: () => ({ products: ps }), listed: () => ps.filter((p) => p.status === "on"), bizShow: () => true, typeOf: (p) => p.type, isBook: (p) => p.type === "book", soldOf: (p) => p.sold,
       tkey: (p) => (p ? p.iid || (p.creator ? "ext:" + p.creator : "") : ""), product: (id) => ps.find((p) => p.id === id) || null, cats: () => CS, catOf: (k) => CS.find((c) => c.key === k) || { key: k, label: k },
@@ -5852,15 +5854,21 @@ const hookDeposit = (oid, secret) => hook({ createdAt: new Date().toISOString(),
     const R = box.r || {}, ids = (a) => (a || []).map((p) => p.id).join(), T0 = R.catTabs ? R.catTabs(null) : [], tab = (ts, k) => ts.find((t) => t.k === k) || { items: [] };
     const T1 = R.catTabs ? R.catTabs({ cats: [{ k: "commerce", on: true, picks: ["v14"], hide: [] }, { k: "biz", on: false, picks: [], hide: [] }] }) : [];
     const T2 = R.catTabs ? R.catTabs({ cats: [{ k: "commerce", on: true, picks: [], hide: [] }, { k: "all", on: true, picks: ["v20"], hide: ["v1"] }] }) : [];
+    // 예전에 마스터가 ‘전체’ 탭에 종이책 · LIVE 를 고정해 뒀어도 빠져요 (고정한 VOD 는 그대로 맨 앞)
+    const T3 = R.catTabs ? R.catTabs({ cats: [{ k: "all", on: true, picks: ["b1", "l1", "v9"], hide: [] }, { k: "commerce", on: true, picks: ["e1", "v14"], hide: [] }] }) : [];
     ok(c0 > 0 && c1 > c0 && h0 > 0 && h1 > h0 && JSON.stringify(R.CAT_ALL) === JSON.stringify({ key: "all", label: "전체", icon: "layers" }) && R.ALL_LEAD.join() === "v15,v16,v4,v3,v14" &&
-      ids(R.allTabItems()) === "v15,v16,v4,v8,v14,v1,v20,v3,v9,e1,b1" && T0.map((t) => t.k).join() === "all,biz,commerce,marketing,ai,money,self" && T0[0].c === R.CAT_ALL && T0[0].on &&
-      ids(T0[0].items) === "v15,v16,v4,v8,v14,v1,v20,v3,v9,e1,b1" && ids(tab(T0, "commerce").items) === "e1,v8,v3,v14" && ids(tab(T0, "biz").items) === "v1" && ids(tab(T0, "self").items) === "b1" && tab(T0, "self").c.label === "자기개발" &&
-      T1.map((t) => t.k).join() === "all,commerce,biz,marketing,ai,money,self" && ids(tab(T1, "commerce").items) === "v14,e1,v8,v3" && tab(T1, "biz").on === false && ids(tab(T1, "all").items) === "v15,v16,v4,v8,v14,v1,v20,v3,v9,e1,b1" &&
-      T2.map((t) => t.k).join() === "commerce,all,biz,marketing,ai,money,self" && ids(tab(T2, "all").items) === "v20,v15,v16,v4,v8,v14,v3,v9,e1,b1" && tab(T2, "all").picks.join() === "v20" && tab(T2, "all").hide.join() === "v1" &&
+      ids(R.allTabItems()) === "v15,v16,v4,v8,v14,v1,v20,v3,v9" && T0.map((t) => t.k).join() === "all,biz,commerce,marketing,ai,money,self" && T0[0].c === R.CAT_ALL && T0[0].on &&
+      ids(T0[0].items) === "v15,v16,v4,v8,v14,v1,v20,v3,v9" && ids(tab(T0, "commerce").items) === "v8,v3,v14" && ids(tab(T0, "biz").items) === "v1" && ids(tab(T0, "self").items) === "" && tab(T0, "self").c.label === "자기개발" &&
+      T1.map((t) => t.k).join() === "all,commerce,biz,marketing,ai,money,self" && ids(tab(T1, "commerce").items) === "v14,v8,v3" && tab(T1, "biz").on === false && ids(tab(T1, "all").items) === "v15,v16,v4,v8,v14,v1,v20,v3,v9" &&
+      T2.map((t) => t.k).join() === "commerce,all,biz,marketing,ai,money,self" && ids(tab(T2, "all").items) === "v20,v15,v16,v4,v8,v14,v3,v9" && tab(T2, "all").picks.join() === "v20" && tab(T2, "all").hide.join() === "v1" &&
+      ids(tab(T3, "all").items) === "v9,v15,v16,v4,v8,v14,v1,v20,v3" && ids(tab(T3, "commerce").items) === "v14,v8,v3" &&
+      T0.concat(T1, T2, T3).every((t) => t.items.every((p) => p.type === "vod") && t.all.every((p) => p.type === "vod")) &&
+      /const hcatVod = \(p\) => typeOf\(p\) === "vod";/.test(vs) && /listed\(\)\.filter\(\(p\) => p\.cat === k && hcatVod\(p\)\)/.test(vs) &&
+      /const HM_ALL_NOTE = "‘전체’ 탭에는 모든 분야의 판매 중 · 오픈 예정 VOD 강의가 다 들어가요\(분야별 칸에는 전자책 · 종이책 · LIVE · 오프라인이 안 나와요\)/.test(ad) && ad.indexOf("오픈 예정 → 전자책 · 종이책") < 0 &&
       R.hcatMore(R.CAT_ALL) === "전체 클래스 보기" && R.hcatMore(CS[1]) === "쇼핑몰 · 커머스 클래스 전체보기" && R.hcatCut("all") === 0 && R.hcatCut("commerce") === 6 &&
       R.hcatNum(R.CAT_ALL) === "N()" && R.hcatNum(CS[1]) === "N(commerce)" &&
-      R.hcatRow(R.CAT_ALL, T0[0].items).length === 11 && R.hcatRow(CS[1], ps).length === 6 && R.hcatRow(CS[1], ps.slice(0, 3)).length === 3,
-      "‘전체’ 탭: 맨 앞(저장된 탭 순서에 없으면 · 있으면 그 자리) · 판매 중 + 오픈 예정 + 전자책 · 종이책 · 정한 강사 순서(라이브 커머스 → 루덴스 → 부알남 → 갓농부 → 시바쌤 · 강사마다 많이 팔린 강의 하나 · 오픈 예정도) → 많이 팔린 순 → 오픈 예정 → 전자책 · 종이책 · 숨김 빼고 · 고정 · 빼기 그대로 · 분야 탭은 그대로(판매 중 · 많이 팔린 순 · 6개) · 전체 탭은 모두 그려요", ids(T0[0] && T0[0].items));
+      R.hcatRow(R.CAT_ALL, T0[0].items).length === 9 && R.hcatRow(CS[1], ps).length === 6 && R.hcatRow(CS[1], ps.slice(0, 3)).length === 3,
+      "분야별 칸(‘전체’ · 분야 탭)은 VOD 강의만 — 전자책 · 종이책 · LIVE · 오프라인 · 오픈 예정 전자책 빼요(예전에 고정해 둔 것도) · 강의가 없어진 분야 탭(자기개발 = 종이책뿐)은 비어서 홈에서 숨어요 · ‘전체’ 탭: 맨 앞(저장된 탭 순서에 없으면 · 있으면 그 자리) · 판매 중 + 오픈 예정 · 정한 강사 순서(라이브 커머스 → 루덴스 → 부알남 → 갓농부 → 시바쌤 · 강사마다 많이 팔린 강의 하나 · 오픈 예정도) → 많이 팔린 순 → 오픈 예정 · 숨김 빼고 · 고정 · 빼기 그대로 · 분야 탭은 판매 중 · 많이 팔린 순 · 6개 · 전체 탭은 모두 그려요 · 마스터 안내 글도 VOD 만", ids(T0[0] && T0[0].items));
     // 2) 화면 연결: 예전 화면 · React 홈 · 마스터 홈 꾸미기(예전 · React)가 같은 계산을 써요
     ok(/'<div class="vd-row" id="vd-r-cat">' \+ hcatRow\(cur\[0\], cur\[1\]\)\.map\(\(p\) => card\(p\)\)\.join\(""\)/.test(vs) && /esc\(hcatMore\(cur\[0\]\)\) \+ " <b>" \+ hcatNum\(cur\[0\]\) \+ "<\/b>"/.test(vs) && vs.indexOf("cur[1].slice(0, 6)") < 0 && vs.indexOf('" <b>" + cur[1].length') < 0 &&
       /catTabs, CAT_ALL, ALL_LEAD, allTabItems, hcatMore, hcatNum, allPageN, hcatCut, hcatRow,/.test(vs) && /\{X\.hcatRow\(cur\[0\], cur\[1\]\)\.map\(\(p\) => <Card key=\{p\.id\} p=\{p\} onLike=\{onLike\} \/>\)\}/.test(hp) && /\{X\.hcatMore\(cur\[0\]\)\} <b>\{X\.hcatNum\(cur\[0\]\)\}<\/b>/.test(hp) && hp.indexOf("<b>{cur[1].length}</b>") < 0 && hp.indexOf("slice(0, 6)") < 0 &&
