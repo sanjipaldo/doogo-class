@@ -5833,6 +5833,68 @@ const hookDeposit = (oid, secret) => hook({ createdAt: new Date().toISOString(),
       !!q2.result.skipped && !Object.keys(q2.writes).length && q3.result.skipped === "두고클래스 데이터 없음",
       "일회성 2026-12-10-thumb-old: 마스터가 고른 썸네일 그림(p.thArt)을 모두 비워 예전 모양으로 · 결과에 강의 번호와 지운 값 · 빈 값 · 다른 칸 그대로 · 두 번째는 할 일 없음", q1.result);
   }
+  // ---------- 홈 분야별 맨 앞 ‘전체’ 탭 · 새 분야 ‘자기개발’ (2026-12-13 · 대표님 요청) — 시험 강사 이름은 모두 가짜 ----------
+  {
+    console.log("홈 분야별 ‘전체’ 탭 · 새 분야 ‘자기개발’");
+    const vs = fs.readFileSync(path.join(ROOT, "vod.js"), "utf8"), ad = fs.readFileSync(path.join(ROOT, "admin.js"), "utf8");
+    const hp = fs.readFileSync(path.join(ROOT, "../ui/store/HomePage.jsx"), "utf8"), ms = fs.readFileSync(path.join(ROOT, "../ui/center/MasterStore.jsx"), "utf8");
+    // 1) ‘전체’ 탭 순서 — vod.js 의 CAT_ALL ~ catTabs 와 hcatMore ~ hcatRow 만 떼어 돌려요 (쓰는 도우미는 가짜 · 가짜 강의 12개)
+    const c0 = vs.indexOf("  const CAT_ALL = {"), c1 = vs.indexOf("  /* 첫 화면 배너 3D 꾸밈"), h0 = vs.indexOf("  const hcatMore = "), h1 = vs.indexOf("  function catSec(r) {");
+    const P = (id, o) => Object.assign({ id, status: "on", type: "vod", cat: "commerce", creator: "", iid: "", sold: 0 }, o);
+    const ps = [P("v1", { iid: "moon", cat: "biz", sold: 50 }), P("v3", { creator: "가짜농부", sold: 3 }), P("v8", { creator: "가짜농부", sold: 9 }), P("v4", { iid: "logic", cat: "marketing", sold: 1 }),
+      P("v14", { creator: "가짜시바", sold: 2 }), P("v15", { creator: "라이브강사", status: "soon" }), P("v16", { creator: "가짜루덴스", cat: "ai", sold: 4 }), P("v9", { creator: "다른강사", status: "soon" }),
+      P("v20", { creator: "다른강사둘", cat: "money", sold: 7 }), P("e1", { type: "ebook", creator: "가짜농부", sold: 30 }), P("b1", { type: "book", iid: "moon", cat: "self", sold: 5 }), P("h1", { status: "hidden", sold: 99 })];
+    const CS = [["biz", "부업 · 창업"], ["commerce", "쇼핑몰 · 커머스"], ["marketing", "마케팅 · 브랜딩"], ["ai", "AI · 콘텐츠"], ["money", "재테크"], ["self", "자기개발"]].map((c) => ({ key: c[0], label: c[1], on: true }));
+    const box = { V: () => ({ products: ps }), listed: () => ps.filter((p) => p.status === "on"), bizShow: () => true, typeOf: (p) => p.type, isBook: (p) => p.type === "book", soldOf: (p) => p.sold,
+      tkey: (p) => (p ? p.iid || (p.creator ? "ext:" + p.creator : "") : ""), product: (id) => ps.find((p) => p.id === id) || null, cats: () => CS, catOf: (k) => CS.find((c) => c.key === k) || { key: k, label: k } };
+    require("vm").runInNewContext((c0 > 0 && c1 > c0 ? vs.slice(c0, c1) : "") + (h0 > 0 && h1 > h0 ? vs.slice(h0, h1) : "") + "; this.r = { CAT_ALL, ALL_LEAD, allTabItems, catTabs, hcatMore, hcatCut, hcatRow };", box);
+    const R = box.r || {}, ids = (a) => (a || []).map((p) => p.id).join(), T0 = R.catTabs ? R.catTabs(null) : [], tab = (ts, k) => ts.find((t) => t.k === k) || { items: [] };
+    const T1 = R.catTabs ? R.catTabs({ cats: [{ k: "commerce", on: true, picks: ["v14"], hide: [] }, { k: "biz", on: false, picks: [], hide: [] }] }) : [];
+    const T2 = R.catTabs ? R.catTabs({ cats: [{ k: "commerce", on: true, picks: [], hide: [] }, { k: "all", on: true, picks: ["v20"], hide: ["v1"] }] }) : [];
+    ok(c0 > 0 && c1 > c0 && h0 > 0 && h1 > h0 && JSON.stringify(R.CAT_ALL) === JSON.stringify({ key: "all", label: "전체", icon: "layers" }) && R.ALL_LEAD.join() === "v15,v16,v4,v3,v14" &&
+      ids(R.allTabItems()) === "v15,v16,v4,v8,v14,v1,v20,v3,v9,e1,b1" && T0.map((t) => t.k).join() === "all,biz,commerce,marketing,ai,money,self" && T0[0].c === R.CAT_ALL && T0[0].on &&
+      ids(T0[0].items) === "v15,v16,v4,v8,v14,v1,v20,v3,v9,e1,b1" && ids(tab(T0, "commerce").items) === "e1,v8,v3,v14" && ids(tab(T0, "biz").items) === "v1" && ids(tab(T0, "self").items) === "b1" && tab(T0, "self").c.label === "자기개발" &&
+      T1.map((t) => t.k).join() === "all,commerce,biz,marketing,ai,money,self" && ids(tab(T1, "commerce").items) === "v14,e1,v8,v3" && tab(T1, "biz").on === false && ids(tab(T1, "all").items) === "v15,v16,v4,v8,v14,v1,v20,v3,v9,e1,b1" &&
+      T2.map((t) => t.k).join() === "commerce,all,biz,marketing,ai,money,self" && ids(tab(T2, "all").items) === "v20,v15,v16,v4,v8,v14,v3,v9,e1,b1" && tab(T2, "all").picks.join() === "v20" && tab(T2, "all").hide.join() === "v1" &&
+      R.hcatMore(R.CAT_ALL) === "전체 클래스 보기" && R.hcatMore(CS[1]) === "쇼핑몰 · 커머스 클래스 전체보기" && R.hcatCut("all") === 0 && R.hcatCut("commerce") === 6 &&
+      R.hcatRow(R.CAT_ALL, T0[0].items).length === 11 && R.hcatRow(CS[1], ps).length === 6 && R.hcatRow(CS[1], ps.slice(0, 3)).length === 3,
+      "‘전체’ 탭: 맨 앞(저장된 탭 순서에 없으면 · 있으면 그 자리) · 판매 중 + 오픈 예정 + 전자책 · 종이책 · 정한 강사 순서(라이브 커머스 → 루덴스 → 부알남 → 갓농부 → 시바쌤 · 강사마다 많이 팔린 강의 하나 · 오픈 예정도) → 많이 팔린 순 → 오픈 예정 → 전자책 · 종이책 · 숨김 빼고 · 고정 · 빼기 그대로 · 분야 탭은 그대로(판매 중 · 많이 팔린 순 · 6개) · 전체 탭은 모두 그려요", ids(T0[0] && T0[0].items));
+    // 2) 화면 연결: 예전 화면 · React 홈 · 마스터 홈 꾸미기(예전 · React)가 같은 계산을 써요
+    ok(/'<div class="vd-row" id="vd-r-cat">' \+ hcatRow\(cur\[0\], cur\[1\]\)\.map\(\(p\) => card\(p\)\)\.join\(""\)/.test(vs) && /esc\(hcatMore\(cur\[0\]\)\) \+ " <b>" \+ cur\[1\]\.length \+ "<\/b>"/.test(vs) && vs.indexOf("cur[1].slice(0, 6)") < 0 &&
+      /catTabs, CAT_ALL, ALL_LEAD, allTabItems, hcatMore, hcatCut, hcatRow,/.test(vs) && /\{X\.hcatRow\(cur\[0\], cur\[1\]\)\.map\(\(p\) => <Card key=\{p\.id\} p=\{p\} onLike=\{onLike\} \/>\)\}/.test(hp) && /\{X\.hcatMore\(cur\[0\]\)\} <b>\{cur\[1\]\.length\}<\/b>/.test(hp) && hp.indexOf("slice(0, 6)") < 0 &&
+      (ad.match(/X\.hcatCut\(cur\.k\)/g) || []).length === 2 && /cur\.k === X\.CAT_ALL\.key \? HM_ALL_NOTE :/.test(ad) && /X\.catTabs\(r\)\.filter\(\(t\) => t\.k !== X\.CAT_ALL\.key && t\.on && t\.items\.length\)\.length \+ "개 분야"/.test(ad) && /const HM_CUT = \{ cat: 6, teach: 8 \};/.test(ad) && /adTypeShort, HM_CUT, HM_ALL_NOTE, RAIL_MODE,/.test(ad) &&
+      (ms.match(/X\.hcatCut\(cur\.k\)/g) || []).length === 2 && /cur\.k === X\.CAT_ALL\.key \? A\.HM_ALL_NOTE :/.test(ms) && /X\.catTabs\(r\)\.filter\(\(t\) => t\.k !== X\.CAT_ALL\.key && t\.on && t\.items\.length\)\.length \+ "개 분야"/.test(ms) && /맨 앞 ‘전체’ 탭은 모두 보여요/.test(ad) && /맨 앞 ‘전체’ 탭은 모두 보여요/.test(ms),
+      "화면 연결: 예전 홈 · React 홈 모두 VOD.hcatRow(줄) · hcatMore(아래 글자) · 마스터 홈 꾸미기(예전 · React): ‘전체’ 탭은 자르는 줄 없음 · 안내 글 · ‘N개 분야’ 수에서 ‘전체’ 빼요 · 분야 탭은 6개 그대로");
+    // 3) 새 분야 ‘자기개발’ — 화면 분야 목록 · 메뉴 3D 아이콘 · 공유 사진 이름표 · 종이책(b1) 분야 · 예전 브라우저 데이터(seedV25)
+    const s0 = vs.indexOf("  function seedV25(v) {"), s1 = vs.indexOf("  function sellerHoon() {"), BK = require(path.join(ROOT, "api/_lib/books.js")).MOON_BOOK, SC = { key: "self", label: "자기개발", icon: "sprout", color: "#ff5c70" };
+    const vmS = require("vm"), sbox = vmS.createContext({ CATS: [{ key: "biz", label: "부업 · 창업" }, SC], MOON_BOOK: { id: BK.id } });
+    vmS.runInContext(s0 > 0 && s1 > s0 ? vs.slice(s0, s1) : "function seedV25() {}", sbox);
+    const sv = (v) => { sbox.v = v; vmS.runInContext("seedV25(v)", sbox); return v; };
+    const va = sv({ cats: [{ key: "biz", label: "부업 · 창업", on: true }], products: [{ id: BK.id, cat: "biz" }, { id: "v1", cat: "biz" }] }), vb = sv({ cats: [{ key: "c9", label: "자기 개발", on: false }], products: [{ id: BK.id, cat: "biz" }] });
+    const vc = sv({ cats: [{ key: "biz", label: "부업 · 창업", on: true }], products: [{ id: BK.id, cat: "money" }] }), vd = sv({ products: [{ id: BK.id, cat: "biz" }] });
+    const mgM = vs.match(/  const MG_IMG = \{[^\n]*\};\n/), sf = path.join(ROOT, "assets/vod/cat/self.webp"), sb = fs.existsSync(sf) ? fs.readFileSync(sf) : Buffer.alloc(0);
+    const wh = sb.length > 30 && sb.toString("ascii", 0, 4) === "RIFF" && sb.toString("ascii", 8, 12) === "WEBP" && sb.toString("ascii", 12, 16) === "VP8X" ? [1 + sb.readUIntLE(24, 3), 1 + sb.readUIntLE(27, 3)] : null;
+    ok(vs.indexOf('    { key: "self", label: "자기개발", icon: "sprout", color: "#ff5c70" }\n') > 0 && BK.cat === "self" && /"cat": "self"/.test(vs.slice(vs.indexOf("const MOON_BOOK"), vs.indexOf("const MOON_BOOK") + 400)) &&
+      /if \(!d\.vod\.v25 && !SRV\(\)\) \{ d\.vod\.v25 = 1; seedV25\(d\.vod\); DB\.save\(\); \}/.test(vs) && !!mgM && /\bself: 1 \};/.test(mgM[0]) && !!wh && wh[0] === 256 && wh[1] === 256 && sb.length < 30000 &&
+      /icon\("sprout"|sprout:/.test(fs.readFileSync(path.join(ROOT, "icons.js"), "utf8")) && require(path.join(ROOT, "api/_lib/ogvod.js")).CATS.self === "자기개발" &&
+      va.cats.length === 2 && JSON.stringify(va.cats[1]) === JSON.stringify(Object.assign({}, SC, { on: true })) && va.products[0].cat === "self" && va.products[1].cat === "biz" &&
+      vb.cats.length === 1 && vb.products[0].cat === "c9" && vc.cats.length === 2 && vc.products[0].cat === "money" && vd.cats === undefined && vd.products[0].cat === "biz",
+      "새 분야 ‘자기개발’(key self · 새싹 아이콘 · 3D 메뉴 그림 256×256 · 공유 사진 이름표) · 종이책 b1 분야 = 자기개발 (서버 books.js 와 같음) · 예전 브라우저 데이터(v25): 없을 때만 맨 뒤에 넣고 · 띄어쓰기만 다른 같은 이름이면 그 분야로 · 책은 처음 분야(biz)일 때만 · 분야 목록이 없으면 그대로", wh);
+    // 4) 운영 데이터 일회성 작업 2026-12-13-self-cat — 시험 데이터는 가짜
+    const OT = require(path.join(ROOT, "api/_lib/oneoff.js")), ord = OT.OPS.map((o) => o.id), iS = ord.indexOf("2026-12-13-self-cat"), g = (d) => (k) => (d[k] === undefined ? null : d[k]);
+    const base = { meta: { vod: { cats: CS.slice(0, 5).concat([{ key: "career", label: "커리어 · 자기계발", on: true }]), products: [{ id: BK.id, cat: "biz", title: "가짜 책" }, { id: "v1", cat: "biz" }], homeRails: [{ k: "cat", cats: [] }] }, keep: 1 } };
+    const r1 = OT.selfCat(g(base)), m1 = r1.writes.meta || { vod: { cats: [], products: [{}, {}] } }, r2 = OT.selfCat(g({ meta: m1 }));
+    const r3 = OT.selfCat(g({ meta: { vod: { cats: [{ key: "biz", label: "부업 · 창업", on: true }], products: [{ id: BK.id, cat: "money" }] } } })), r4 = OT.selfCat(g({ meta: { vod: { cats: [{ key: "c9", label: "자기 개발", on: true }], products: [{ id: BK.id, cat: "biz" }] } } }));
+    const r5 = OT.selfCat(g({ meta: { vod: { cats: [{ key: "biz", label: "부업 · 창업", on: true }], products: [] } } })), r6 = OT.selfCat(g({})), r7 = OT.selfCat(g({ meta: { vod: { products: [{ id: BK.id, cat: "biz" }] } } }));
+    ok(iS > 0 && iS === ord.indexOf("2026-12-10-thumb-old") + 1 && ord.length === new Set(ord).size && OT.OPS[iS].run === OT.selfCat && !OT.OPS[iS].when && JSON.stringify(OT.SELF_CAT) === JSON.stringify(SC) &&
+      m1.vod.cats.length === 7 && JSON.stringify(m1.vod.cats[6]) === JSON.stringify(Object.assign({}, SC, { on: true })) && m1.vod.cats[5].label === "커리어 · 자기계발" && m1.vod.products[0].cat === "self" && m1.vod.products[0].title === "가짜 책" && m1.vod.products[1].cat === "biz" &&
+      m1.vod.v25 === 1 && m1.keep === 1 && m1.vod.homeRails[0].k === "cat" && base.meta.vod.cats.length === 6 && base.meta.vod.products[0].cat === "biz" && base.meta.vod.v25 === undefined &&
+      r1.result.cat === "자기개발 분야 추가 (맨 뒤 · 켜짐)" && r1.result.book === "종이책 " + BK.id + " 분야 biz → self" && r2.result.skipped === "바꿀 것 없음" && !Object.keys(r2.writes).length && r2.result.book === "종이책 " + BK.id + " 분야 self (이미 자기개발)" &&
+      r3.writes.meta.vod.cats.length === 2 && r3.writes.meta.vod.products[0].cat === "money" && r3.result.book === "종이책 " + BK.id + " 분야 money (마스터가 정한 분야라 그대로)" &&
+      r4.writes.meta.vod.cats.length === 1 && r4.writes.meta.vod.products[0].cat === "c9" && r4.result.cat === "이미 있음 (자기 개발 · 그대로)" && r5.writes.meta.vod.cats.length === 2 && r5.result.book === "종이책 " + BK.id + " 없음 (그대로)" &&
+      r6.result.skipped === "두고클래스 데이터 없음" && !Object.keys(r6.writes).length && r7.result.skipped === "분야 목록 없음 (그대로)" && !Object.keys(r7.writes).length,
+      "일회성 2026-12-13-self-cat: 분야 목록 맨 뒤에 ‘자기개발’(켜짐 · 없을 때만 · 같은 이름이면 그 분야) · 종이책 b1 biz → 자기개발(마스터가 바꾼 분야는 그대로) · v25 표시 · 다른 분야 · 강의 · 홈 꾸미기 · 다른 데이터 그대로 · 두 번째는 할 일 없음 · 분야 목록이 없으면 안 건드려요", r1.result);
+  }
   console.log("\n결과: " + pass + "개 통과 · " + failN + "개 실패");
   fs.rmSync(TMP, { recursive: true, force: true });
   process.exit(failN ? 1 : 0);

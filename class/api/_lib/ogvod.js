@@ -12,7 +12,7 @@ const OG_V = "2"; // 그림 모양(nextlib/og-vod.js)을 바꾸면 올려요 —
 // 2: 2026-12-09 루덴스 사진(assets/home/ludens-profile.webp)을 같은 파일 이름으로 고화질 새 사진으로 바꿔서 — 예전 공유 사진이 캐시에 남지 않게
 const ACC = ["#d4f53c", "#19e3a1", "#ff2d87", "#ff9f1a", "#3fb6ff", "#ff3b3b"]; // 화면 vod.js ACC 와 같아요
 // 화면 vod.js CATS 와 같은 이름 (마스터가 분야를 바꿨으면 meta.vod.cats 이름을 먼저 써요)
-const CATS = { biz: "부업 · 창업", commerce: "쇼핑몰 · 커머스", marketing: "마케팅 · 브랜딩", ai: "AI · 콘텐츠", money: "재테크", career: "커리어 · 자기계발" };
+const CATS = { biz: "부업 · 창업", commerce: "쇼핑몰 · 커머스", marketing: "마케팅 · 브랜딩", ai: "AI · 콘텐츠", money: "재테크", career: "커리어 · 자기계발", self: "자기개발" };
 // 강사 문서가 없는 외부 강사 사진 (화면 vod.js EXT_PH 와 같아요)
 const EXT_PH = { "시바쌤": "assets/home/shiba-profile.webp", "시바": "assets/home/shiba-profile.webp", "셀러훈": "assets/home/shiba-profile.webp" };
 const TYPE_LB = { ebook: "전자책", book: "종이책", live: "LIVE 클래스", offline: "오프라인 클래스" };

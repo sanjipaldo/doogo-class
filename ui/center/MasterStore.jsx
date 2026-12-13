@@ -48,12 +48,12 @@ function HmEditor({ r }) {
   } else if (r.k === "cat") {
     const tabs = X.catTabs(r), cur = tabs.find((t) => t.k === ui.hmCat) || tabs[0];
     if (cur) ui.hmCat = cur.k;
-    body = <><p className="a-muted p-small hk-note">분야 탭 순서 · 켜기를 정하고, 탭을 골라 그 안의 강의 순서를 바꿔요. 첫 화면 탭에는 {CUT.cat}개까지 보이고 나머지는 ‘전체보기’에서 봐요.</p>
+    body = <><p className="a-muted p-small hk-note">분야 탭 순서 · 켜기를 정하고, 탭을 골라 그 안의 강의 순서를 바꿔요. 첫 화면 분야 탭에는 {CUT.cat}개까지 보이고 나머지는 ‘전체보기’에서 봐요 (맨 앞 ‘전체’ 탭은 모두 보여요).</p>
       <ul className="hk-tabs">{tabs.map((t, i) => <li key={t.k} className={(t === cur ? "on" : "") + (t.on && t.items.length ? "" : " off")}><button type="button" className="hk-tab" data-action="hk-cat" data-c={t.k}><span className="hk-no">{i + 1}</span><b>{t.c.label}</b><small>{t.items.length}개{!t.items.length ? " · 강의 없음" : ""}</small></button>
         <button type="button" className={"a-switch" + (t.on ? " on" : "")} data-action="hk-cat-on" data-c={t.k} role="switch" aria-checked={String(!!t.on)} aria-label={t.c.label + " 탭 보이기"}><i /></button>
         <button type="button" className="a-icon-btn" data-action="hk-cat-mv" data-c={t.k} data-dir="-1" aria-label="앞으로" disabled={i === 0 || undefined}><Icon n="arrowUp" c="sm" /></button><button type="button" className="a-icon-btn" data-action="hk-cat-mv" data-c={t.k} data-dir="1" aria-label="뒤로" disabled={i === tabs.length - 1 || undefined}><Icon n="arrowDown" c="sm" /></button></li>)}</ul>
-      {cur ? <><h3 className="hk-sub">{cur.c.label} 탭 강의 순서</h3><HmList items={cur.items.map((p) => ({ p }))} k="cat" c={cur.k} pinN={cur.picks.filter((id) => cur.items.some((p) => p.id === id)).length} cut={CUT.cat} cutTxt={"여기까지 첫 화면 탭에 보여요 (" + CUT.cat + "개) · 나머지는 ‘전체보기’에서"} /><HmHidden o={{ hide: cur.hide }} k="cat" c={cur.k} nameOf={hmPName} />
-        <p className="a-muted p-small">다른 분야 강의를 넣으려면 VOD 클래스 관리 › 클래스 수정에서 분야를 바꿔요.</p></> : <p className="hk-empty">켜진 분야가 없어요.</p>}</>;
+      {cur ? <><h3 className="hk-sub">{cur.c.label} 탭 강의 순서</h3><HmList items={cur.items.map((p) => ({ p }))} k="cat" c={cur.k} pinN={cur.picks.filter((id) => cur.items.some((p) => p.id === id)).length} cut={X.hcatCut(cur.k)} cutTxt={"여기까지 첫 화면 탭에 보여요 (" + X.hcatCut(cur.k) + "개) · 나머지는 ‘전체보기’에서"} /><HmHidden o={{ hide: cur.hide }} k="cat" c={cur.k} nameOf={hmPName} />
+        <p className="a-muted p-small">{cur.k === X.CAT_ALL.key ? A.HM_ALL_NOTE : "다른 분야 강의를 넣으려면 VOD 클래스 관리 › 클래스 수정에서 분야를 바꿔요."}</p></> : <p className="hk-empty">켜진 분야가 없어요.</p>}</>;
   } else {
     const items = X.railItems(r), vis = items.map((it) => it.p.id), pinN = r.mode === "auto" ? 0 : r.mode === "only" ? items.length : r.picks.filter((id) => vis.indexOf(id) >= 0).length;
     // 넣을 수 있는 강의: 스토어에 실제로 보일 수 있는 것만 (숨김 · 지난 LIVE · 꺼진 판매 영역은 빼요)
@@ -75,7 +75,7 @@ export function MasterVodHome() {
   const A = ADM(), X = A.VX(), ui = A.ui, rs = X.homeRails(), sel = rs.find((r) => r.k === ui.hmSel) || rs[0], CUT = A.HM_CUT;
   ui.hmSel = sel.k;
   const shown = (r) => r.on && (!r.biz || X.bizOn(r.biz));
-  const cnt = (r) => (r.k === "cat" ? X.catTabs(r).filter((t) => t.on && t.items.length).length + "개 분야" : r.k === "teach" ? Math.min(CUT.teach, X.teachHome(r).length) + "명" : r.k === "why" || r.k === "topics" ? "고정" : X.railItems(r).length + "개");
+  const cnt = (r) => (r.k === "cat" ? X.catTabs(r).filter((t) => t.k !== X.CAT_ALL.key && t.on && t.items.length).length + "개 분야" : r.k === "teach" ? Math.min(CUT.teach, X.teachHome(r).length) + "명" : r.k === "why" || r.k === "topics" ? "고정" : X.railItems(r).length + "개");
   return <>
     <Head title="홈 꾸미기" sub="스토어 첫 화면(PC · 휴대폰 같은 순서)에 보이는 섹션 순서와, 섹션마다 들어갈 강의 · 순서를 정해요. 누르는 즉시 저장되고 스토어 홈에 바로 보여요." right={<Store href="#/vod" label="스토어 홈 미리보기" />} />
     <div className="hk-grid"><section className="a-card hk-secs"><div className="a-card-head"><h2>섹션 순서</h2><span className="a-muted">배너 · 카테고리 아이콘 아래에 위에서부터 이 순서대로 보여요. 끄면 숨겨요.</span><Btn action="vda-rail-reset" cls="a-btn-ghost a-btn-sm vda-ml">전체 처음 상태로</Btn></div>

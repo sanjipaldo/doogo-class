@@ -2511,6 +2511,29 @@ function ludensCopy(get) {
   return { writes, result };
 }
 
+/* ---------- 새 분야 ‘자기개발’ + 문대표 종이책(b1)을 자기개발로 (대표님 요청 2026-12-13) ----------
+ * 스토어 분야 목록(meta.vod.cats)에 ‘자기개발’(key self · 아이콘 sprout)이 없을 때만 맨 뒤에 넣어요 — 같은 key 나 띄어쓰기 빼고 같은 이름이 이미 있으면 그대로.
+ * 종이책 b1 은 분야가 처음 값(biz · 부업 · 창업)일 때만 자기개발로 옮겨요 (마스터가 다른 분야로 바꿨으면 그대로). 화면(vod.js seedV25)과 같은 규칙 · v25 표시를 남겨요.
+ * 결제 가격표(vcat)에는 분야 칸이 없어 그대로 · 홈 ‘분야별’의 부업 · 창업 탭은 판매 중인 강의가 없으면 저절로 숨어요(생기면 다시 보여요) */
+const SELF_CAT = { key: "self", label: "자기개발", icon: "sprout", color: "#ff5c70" };
+function selfCat(get) {
+  const meta = get("meta"), BOOK_ID = require("./books").MOON_BOOK.id;
+  if (!isObj(meta) || !isObj(meta.vod)) return { writes: {}, result: { skipped: "두고클래스 데이터 없음" } };
+  // 분야 목록이 없으면(화면이 아직 기본 분야를 저장하기 전) 새 분야만 넣으면 기본 분야가 사라지므로 아무것도 안 바꿔요
+  if (!Array.isArray(meta.vod.cats)) return { writes: {}, result: { skipped: "분야 목록 없음 (그대로)" } };
+  const v = clone(meta.vod), nm = (s) => String(s || "").replace(/\s+/g, ""), result = {};
+  const has = v.cats.find((c) => isObj(c) && (c.key === SELF_CAT.key || nm(c.label) === nm(SELF_CAT.label))), key = has ? has.key : SELF_CAT.key;
+  if (has) result.cat = "이미 있음 (" + has.label + " · 그대로)";
+  else { v.cats.push(Object.assign({}, SELF_CAT, { on: true })); result.cat = "자기개발 분야 추가 (맨 뒤 · 켜짐)"; }
+  const b = Array.isArray(v.products) ? v.products.find((p) => isObj(p) && p.id === BOOK_ID) : null;
+  if (!b) result.book = "종이책 " + BOOK_ID + " 없음 (그대로)";
+  else if (b.cat === "biz") { b.cat = key; result.book = "종이책 " + BOOK_ID + " 분야 biz → " + key; }
+  else result.book = "종이책 " + BOOK_ID + " 분야 " + (b.cat || "(없음)") + (b.cat === key ? " (이미 자기개발)" : " (마스터가 정한 분야라 그대로)");
+  v.v25 = 1;
+  if (JSON.stringify(v) === JSON.stringify(meta.vod)) return { writes: {}, result: Object.assign({ skipped: "바꿀 것 없음" }, result) };
+  return { writes: { meta: Object.assign({}, meta, { vod: v }) }, result };
+}
+
 const OPS = [
   { id: "2026-10-08-docs-guide-6", note: "문대표 서류 준비 가이드를 6단계로", run: docsGuideSix },
   { id: "2026-10-08-motivation-videos", note: "문대표 동기부여 채널에 유튜브 영상 6개", run: motivationVideos },
@@ -2594,7 +2617,8 @@ const OPS = [
   { id: "2026-12-10-ludens-ai", note: "루덴스 클래스(v16): 제목 ‘나혼자 AI 직원 30명 쓰는 자동화 성과 시스템! AI 에이전트 자동화’ · 카드 큰 글씨 · 배지 · 상세 큰 제목 · 색 보라 → 짙은 파랑 · AI 코딩 꾸밈(fx ai — 상세 배너 연말 트리 대신 3D 로봇) · 상세 이미지 4장(이미지만 보기) · 결제 가격표 제목 — 처음 넣은 값 그대로인 칸만 · 상세 이미지는 마스터가 올린 것이 없을 때만", run: ludensAi },
   { id: "2026-12-10-ludens-copy", note: "루덴스 클래스(v16) 강사님 요청 문구: 제목 ‘AI에게 묻지 말고 일을 맡기세요 — 메일·회의록·엑셀·문서, 코딩 없이 오늘부터’ · 부제 · 카드 큰 글씨 두 줄 · 배지 · 상세 큰 제목 · 카테고리 이름 ‘AI 업무자동화’ · 강사 소개 이력 문장 · 상세 이미지 4장(새 문구) · 결제 가격표 제목 + 색은 다른 강사 배너와 같은 톤(거의 검정 + 파랑) · AI 코딩 꾸밈(fx) 지움 — 두 번째 값 그대로인 칸만", run: ludensCopy },
   { id: "2026-12-10-moon-tprof", note: "문대표 강사 페이지(마스터 › 강사 소개 값): 강사 경력 10줄 · 출연 영상 3개(채널 이름 글 · 시작 시각 그대로) · 수강생 인터뷰 2개(영상만) — 비어 있는 칸만 채움 · 마스터가 이미 넣은 칸 · 사진 · 태그 · 소개 글은 그대로", run: moonTprof },
-  { id: "2026-12-10-thumb-old", note: "썸네일 · 상세 배너를 모두 예전 모양(바탕색 + 강사 사진)으로: 마스터 › 클래스 세팅 › ‘썸네일 그림’에 고른 3D 테마 값(p.thArt)이 있는 강의만 비움 · 결과에 강의 번호와 지운 값 · 비어 있으면 그대로 · 이 작업 뒤에 마스터가 다시 고른 그림은 그대로 보여요", run: thArtOld }
+  { id: "2026-12-10-thumb-old", note: "썸네일 · 상세 배너를 모두 예전 모양(바탕색 + 강사 사진)으로: 마스터 › 클래스 세팅 › ‘썸네일 그림’에 고른 3D 테마 값(p.thArt)이 있는 강의만 비움 · 결과에 강의 번호와 지운 값 · 비어 있으면 그대로 · 이 작업 뒤에 마스터가 다시 고른 그림은 그대로 보여요", run: thArtOld },
+  { id: "2026-12-13-self-cat", note: "새 분야 ‘자기개발’(key self · 아이콘 sprout · 맨 뒤 · 없을 때만 — 같은 key 나 같은 이름이 있으면 그대로) + 문대표 종이책(b1) 분야 부업 · 창업 → 자기개발 (처음 분야 biz 일 때만 · 마스터가 바꿨으면 그대로) · 화면 v25 표시", run: selfCat }
 ];
 
-module.exports = { OPS, thArtOld, moonTprof, MOON_TPROF, ludensVod, ludensTeachPhoto, ludensAi, ludensCopy, planRateAll, PLAN_RATE, lcPlanB, LC_PLAN_B, moonCard, MOON_CARD, vbankBookOnly, vbankFix, livePhotos, LIVE_PH, liveSoon, moonLinks, MOON_LINKS, liveCommerce, farmerEbookOff, heroArt3d, HERO_ART_BY, farmer2eok, FARM_RE, bestShiba, bualBlog, BUAL_KEYS, shibaCopy, SSAM_COPY, shibaSsam, SHIBA_RE, sellerToShiba, SHIBA, moonDesignChannel, MOON_DESIGN_CH, moonPtInqClear, progRestore, progDiag, progDiag2, storePopOn, storeHomeOrder, STORE_PINS, choiHomeOff, choiStoreOff, choiStoreOn,moonSeniorCats, moonSeniorDropBb, SENIOR_CATS, launchOrdersClean, TEST_NOS, moonLibItems, moonLibFiles, LIB_FILES, pgFee75, partnersTabLinks, familyDemo, bookCoupon, moon3W5Online, MOON3_W5, moonBookFinal, BOOK_OLD_TXT, moonW2Title3, demoResetNow, moonW2Benchmark, W2B_DESC, W2B_FILE, moonAciPartners, MOON_ACI_CH, MOON_PARTNERS_1109, menuOrder, menuSeq, moon3CurMain, v2Teaser, V2_TEASER, liveLectures, MOON3_LEC, moonCalV2, moonCohortDates, launchTestClean, demoPartnerClear, demoInqClear, moonCoachesLive, plans612, demoStaffStop, mediaDoogomd, mediaDoogomdChannel, storeChoiToYuna, fullProgress, docsGuideSix, motivationVideos, moonDemoAccounts, moonProfile, billingVatIncluded, menuNamesV15, logicToBualnam, foodQuickLinkDesc, farmerToGodFarmer, vodDemoMember, hanaSecondCourse, moonBook, storeBank, STORE_BANK, launchReset, moon4th, moonApplyLink, MOON_APPLY, moonFree1117, MOON_FREE, moonFreeMission, MOON_MISSION };
+module.exports = { OPS, selfCat, SELF_CAT, thArtOld, moonTprof, MOON_TPROF, ludensVod, ludensTeachPhoto, ludensAi, ludensCopy, planRateAll, PLAN_RATE, lcPlanB, LC_PLAN_B, moonCard, MOON_CARD, vbankBookOnly, vbankFix, livePhotos, LIVE_PH, liveSoon, moonLinks, MOON_LINKS, liveCommerce, farmerEbookOff, heroArt3d, HERO_ART_BY, farmer2eok, FARM_RE, bestShiba, bualBlog, BUAL_KEYS, shibaCopy, SSAM_COPY, shibaSsam, SHIBA_RE, sellerToShiba, SHIBA, moonDesignChannel, MOON_DESIGN_CH, moonPtInqClear, progRestore, progDiag, progDiag2, storePopOn, storeHomeOrder, STORE_PINS, choiHomeOff, choiStoreOff, choiStoreOn,moonSeniorCats, moonSeniorDropBb, SENIOR_CATS, launchOrdersClean, TEST_NOS, moonLibItems, moonLibFiles, LIB_FILES, pgFee75, partnersTabLinks, familyDemo, bookCoupon, moon3W5Online, MOON3_W5, moonBookFinal, BOOK_OLD_TXT, moonW2Title3, demoResetNow, moonW2Benchmark, W2B_DESC, W2B_FILE, moonAciPartners, MOON_ACI_CH, MOON_PARTNERS_1109, menuOrder, menuSeq, moon3CurMain, v2Teaser, V2_TEASER, liveLectures, MOON3_LEC, moonCalV2, moonCohortDates, launchTestClean, demoPartnerClear, demoInqClear, moonCoachesLive, plans612, demoStaffStop, mediaDoogomd, mediaDoogomdChannel, storeChoiToYuna, fullProgress, docsGuideSix, motivationVideos, moonDemoAccounts, moonProfile, billingVatIncluded, menuNamesV15, logicToBualnam, foodQuickLinkDesc, farmerToGodFarmer, vodDemoMember, hanaSecondCourse, moonBook, storeBank, STORE_BANK, launchReset, moon4th, moonApplyLink, MOON_APPLY, moonFree1117, MOON_FREE, moonFreeMission, MOON_MISSION };
