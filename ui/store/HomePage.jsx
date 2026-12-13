@@ -123,7 +123,7 @@ function Why({ r }) {
 }
 // 분야별: 탭을 누르면 그 분야의 판매 중인 클래스만 (줄은 새로 — 넘기던 자리는 처음으로)
 //  맨 앞 ‘전체’ 탭(2026-12-13): 모든 강의 · 정한 강사 순서가 먼저 (VOD.catTabs · allTabItems) · 줄에 그릴 강의는 VOD.hcatRow(분야 탭 6개 · 전체 탭은 모두)
-//  · 아래 글자는 VOD.hcatMore (예전 화면과 같이 씀)
+//  · 아래 글자는 VOD.hcatMore · 그 옆 숫자는 VOD.hcatNum(누르면 가는 화면의 클래스 수 · 2026-12-13) (예전 화면과 같이 씀)
 function CatSec({ r, onLike }) {
   const X = VOD(), cs = X.catTabs(r).filter((t) => t.on && t.items.length).map((t) => [t.c, t.items]);
   const [k, setK] = useState(() => X.homeUi().hcat);
@@ -134,7 +134,7 @@ function CatSec({ r, onLike }) {
     <section className="vd-sec vd-hcat"><div className="vd-sec-h"><div className="vd-sec-t"><Tag r={r} /><Eg as="h2" t={r.t} /></div><div className="vd-sec-r"><a className="vd-more" href={r.more || "#/vod/c/all"}>전체 클래스<Icon n="chevRight" c="xs" /></a></div></div>
       <div id="vd-hcat"><div className="vd-hcat-tabs" role="tablist" aria-label="분야">{cs.map((x) => <button key={x[0].key} type="button" role="tab" aria-selected={String(x === cur)} className={x === cur ? "on" : ""} data-v="hcat" data-k={x[0].key} onClick={() => pick(x[0].key)}>{x[0].label}<small>{x[1].length}</small></button>)}</div>
         <div key={cur[0].key} className="vd-row" id="vd-r-cat">{X.hcatRow(cur[0], cur[1]).map((p) => <Card key={p.id} p={p} onLike={onLike} />)}</div>
-        <div className="vd-hcat-f"><a className="vd-hcat-all" href={"#/vod/c/" + cur[0].key}>{X.hcatMore(cur[0])} <b>{cur[1].length}</b><Icon n="chevRight" c="xs" /></a><Pager key={cur[0].key} id="vd-r-cat" /></div></div></section>
+        <div className="vd-hcat-f"><a className="vd-hcat-all" href={"#/vod/c/" + cur[0].key}>{X.hcatMore(cur[0])} <b>{X.hcatNum(cur[0])}</b><Icon n="chevRight" c="xs" /></a><Pager key={cur[0].key} id="vd-r-cat" /></div></div></section>
   );
 }
 // 다루는 부업: 세 줄로 흘러가는 칩 (같은 칩을 한 번 더 이어 붙여 끊김 없이) · ♡ 로 찜

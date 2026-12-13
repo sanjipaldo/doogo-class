@@ -45,7 +45,7 @@ E2E_AREAS=all:only node scripts/e2e/run.js           # 문서 종류마다 제 �
 | 주소 | 화면 |
 | --- | --- |
 | `/` · `/vod` | DOOGO CLASS 스토어 |
-| `/vod/c/<all · soon · biz · commerce · marketing · ai · money · career>` · `/vod/teachers[/<강사>]` · `/vod/search?q=` · `/vod/about` · `/vod/partners` | 카테고리 · 강사진 · 검색 · 소개 · 두고 파트너스 |
+| `/vod/c/<all · soon · biz · commerce · marketing · ai · money · self>` · `/vod/teachers[/<강사>]` · `/vod/search?q=` · `/vod/about` · `/vod/partners` | 카테고리 · 강사진 · 검색 · 소개 · 두고 파트너스 |
 | `/vod/p/<클래스>` (`?rs=` · `?by=` · `utm_*`) | 클래스 상세 (VOD · 전자책 · LIVE · 오프라인 · 종이책) |
 | `/vod/login` · `/vod/signup` (`?next=`) | 스토어 로그인 · 회원가입 |
 | `/vod/checkout/<클래스>` (`?plan=180·365` · `coach=1` · `item=coach·tea·extend` · `qty=`) · `/vod/order/<주문번호>` | 결제 · 주문 완료 |

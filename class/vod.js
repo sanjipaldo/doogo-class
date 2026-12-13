@@ -190,7 +190,8 @@
     { key: "marketing", label: "마케팅 · 브랜딩", icon: "megaphone", color: "#ff5c70" },
     { key: "ai", label: "AI · 콘텐츠", icon: "sparkles", color: "#3b3b3b" },
     { key: "money", label: "재테크", icon: "calculator", color: "#ff0037" },
-    { key: "career", label: "커리어 · 자기계발", icon: "award", color: "#111111" },
+    // 2026-12-13 대표님 요청: ‘커리어 · 자기계발’은 처음부터 꺼 둬요(지우지 않음 · 마스터 › 카테고리에서 켜요) — 운영 데이터는 일회성 작업 2026-12-13-career-off · 예전 브라우저 데이터는 seedV26
+    { key: "career", label: "커리어 · 자기계발", icon: "award", color: "#111111", on: false },
     // 2026-12-13 대표님 요청: 새 분야 ‘자기개발’ (문대표 종이책 b1 을 여기로 · 운영 데이터는 일회성 작업 2026-12-13-self-cat · 예전 브라우저 데이터는 seedV25)
     { key: "self", label: "자기개발", icon: "sprout", color: "#ff5c70" }
   ];
@@ -428,9 +429,11 @@
   function seedV9(v) { seedMat(v); v.products.forEach((p) => { const add = WHO_ADD[p.id]; if (!add) return; p.who = Array.isArray(p.who) ? p.who : []; if (p.who.length >= 4) return; add.forEach((x) => { if (p.who.indexOf(x) < 0) p.who.push(x); }); }); }
   /* v10: 이미지 배너 견본 한 장 (PC · 모바일 이미지를 따로) — 마스터 › VOD 전시 · 쿠폰 · 설정 › 첫 화면 배너에서 끄거나 바꿔요 */
   const TILES = [["all", "전체", "#/vod/c/all"], ["vod", "VOD 강의", "#/vod/c/all?tab=vod"], ["biz", "부업·창업", "#/vod/c/biz"], ["commerce", "쇼핑몰·커머스", "#/vod/c/commerce"], ["marketing", "마케팅·브랜딩", "#/vod/c/marketing"], ["ai", "AI·콘텐츠", "#/vod/c/ai"],
-    ["money", "재테크", "#/vod/c/money"], ["career", "커리어·자기계발", "#/vod/c/career"], ["ebook", "전자책", "#/vod/c/all?tab=ebook"], ["live", "LIVE·오프라인", "#/vod/c/all?tab=premium"], ["free", "무료 강의", "#/vod/c/all?tab=free"], ["soon", "오픈 예정", "#/vod/c/soon", "NEW"]];
+    ["money", "재테크", "#/vod/c/money"], ["self", "자기개발", "#/vod/c/self"], ["ebook", "전자책", "#/vod/c/all?tab=ebook"], ["live", "LIVE·오프라인", "#/vod/c/all?tab=premium"], ["free", "무료 강의", "#/vod/c/all?tab=free"], ["soon", "오픈 예정", "#/vod/c/soon", "NEW"]];
+  // (2026-12-13) 커리어 · 자기계발(career) 아이콘 자리는 자기개발(self) — 분야를 꺼서 꺼진 분야로 가는 아이콘을 두지 않아요 (seedV26 · 일회성 작업 career-off 와 같은 자리)
   const tileImg = (k) => "assets/vod/cat/" + k + ".webp";
-  const seedTiles = () => TILES.map((t) => ({ id: "vt-" + t[0], key: t[0], label: t[1], href: t[2], img: tileImg(t[0]), badge: t[3] || "", on: true }));
+  const tileRow = (t) => ({ id: "vt-" + t[0], key: t[0], label: t[1], href: t[2], img: tileImg(t[0]), badge: t[3] || "", on: true });
+  const seedTiles = () => TILES.map(tileRow);
   function seedV10(v) { if (!Array.isArray(v.tiles)) v.tiles = seedTiles(); if (!Array.isArray(v.banners) || v.banners.some((b) => b.id === "vb-img1")) return; v.banners.splice(Math.min(1, v.banners.length), 0, { id: "vb-img1", kind: "img", pc: "assets/vod/banner-class-pc.jpg", m: "assets/vod/banner-class-m.jpg", alt: "두잉고 VOD 강의실 — 영상 보면서 적고, 자료는 바로 받기", href: "#/vod/about", pid: "", newTab: false, fit: "cover", bg: "#141418", from: "", to: "", on: true }); }
   /* v11: 전자책 · 수강 선물 PDF (비어 있던 파일만 채워요 — 마스터가 올린 파일은 그대로) */
   function seedV11(v) {
@@ -721,6 +724,19 @@
     if (!has) v.cats.push(Object.assign({}, C, { on: true }));
     (v.products || []).forEach((p) => { if (p && p.id === MOON_BOOK.id && p.cat === "biz") p.cat = has ? has.key : C.key; });
   }
+  /* v26 (2026-12-13 · 대표님 요청): ‘커리어 · 자기계발’ 분야 끄기 + 첫 화면 바로가기의 커리어 아이콘 자리에 ‘자기개발’ — 예전 브라우저 데이터
+   *  (운영 데이터는 서버 일회성 작업 2026-12-13-career-off(api/_lib/oneoff.js careerOff)가 같은 규칙으로 같은 일을 하고 v26 표시를 남겨요)
+   *  끄기만 해요(지우지 않음 · 마스터가 다시 켜요) · 아이콘이 이미 꺼져 있으면 그대로 · 자기개발 아이콘은 없을 때만(자기개발 분야가 켜져 있을 때) */
+  function seedV26(v) {
+    const c = Array.isArray(v.cats) ? v.cats.find((x) => x && x.key === "career") : null;
+    if (c) c.on = false;
+    const ts = Array.isArray(v.tiles) ? v.tiles : null, go = (t) => String((t && t.href) || "").replace(/\?.*$/, "");
+    const i = ts ? ts.findIndex((t) => t && (t.key === "career" || go(t) === "#/vod/c/career")) : -1;
+    if (i < 0 || ts[i].on === false) return;
+    ts[i].on = false;
+    const s = (v.cats || []).find((x) => x && x.key === "self");
+    if (s && s.on !== false && !ts.some((t) => t && (t.id === "vt-self" || t.key === "self" || go(t) === "#/vod/c/self"))) ts.splice(i + 1, 0, tileRow(TILES.find((t) => t[0] === "self")));
+  }
   function sellerHoon() {
     // 2026-11-30 셀러훈 → 시바쌤 (중국 구매대행 셀러 · 마진 40% 이상 소싱 · 아무도 모르는 소싱 비법 · 초보 입문 코스 — 서버 일회성 작업 seller-to-shiba · shiba-ssam · shiba-copy 와 같은 값 · 구호 ‘늦긴 뭐가 늦어, 시바!’는 그대로 · 매출 숫자 문구는 쓰지 않아요)
     return ids({ id: "v14", status: "on", type: "vod", title: "중국 구매대행, 상품 찾기부터 첫 판매까지", sub: "타오바오 · 1688 소싱 · 스마트스토어 등록 · 배송 · CS까지 한 번에", cat: "commerce", iid: "", creator: "시바쌤", creatorPhoto: "assets/home/shiba-profile.webp",
@@ -744,7 +760,7 @@
     if (!DB.freeOf) return;
     V().products.forEach((p) => { if (!p.fromFree) return; const f = DB.freeOf(p.fromFree); if (f && f.liveAt && p.eventAt !== f.liveAt) { p.eventAt = f.liveAt; save(); } });
   }
-  function V() { const d = DB.data, fresh = !d.vod || !Array.isArray(d.vod.products), keep = fresh && d.vod && typeof d.vod === "object" ? d.vod : null; if (fresh) { d.vod = seed(); DB.save(); } else if (d.vod.ver !== 4) { migrate(d.vod); DB.save(); } if (!d.vod.v8) { d.vod.v8 = 1; seedV8(d.vod); DB.save(); } if (!d.vod.v9) { d.vod.v9 = 1; seedV9(d.vod); DB.save(); } if (!d.vod.v10) { d.vod.v10 = 1; seedV10(d.vod); DB.save(); } if (!d.vod.v11) { d.vod.v11 = 1; seedV11(d.vod); DB.save(); } if (!d.vod.v12) { d.vod.v12 = 1; seedV12(d.vod); DB.save(); } if (!d.vod.v13) { d.vod.v13 = 1; seedV13(d.vod); DB.save(); } if (!d.vod.v14) { d.vod.v14 = 1; seedV14(d.vod); DB.save(); } if (!d.vod.v15) { d.vod.v15 = 1; seedV15(d.vod); DB.save(); } if (!d.vod.v16) { d.vod.v16 = 1; seedV16(d.vod); DB.save(); } if (!d.vod.v17) { d.vod.v17 = 1; seedV17(d.vod); DB.save(); } if (!d.vod.v18) { d.vod.v18 = 1; seedV18(d.vod); DB.save(); } if (!d.vod.v19) { d.vod.v19 = 1; seedV19(d.vod); DB.save(); } if (!d.vod.v20) { d.vod.v20 = 1; seedV20(d.vod); DB.save(); } if (!d.vod.v21) { d.vod.v21 = 1; seedV21(d.vod); DB.save(); } if (!d.vod.v22) { d.vod.v22 = 1; seedV22(d.vod); DB.save(); } if (!d.vod.v23) { d.vod.v23 = 1; seedV23(d.vod); DB.save(); } if (!d.vod.v24 && !SRV()) { d.vod.v24 = 1; seedV24(d.vod); DB.save(); } if (!d.vod.v25 && !SRV()) { d.vod.v25 = 1; seedV25(d.vod); DB.save(); } if (fresh && SRV()) srvClean(d.vod, keep); if (SRV()) srvShape(d.vod); return d.vod; }
+  function V() { const d = DB.data, fresh = !d.vod || !Array.isArray(d.vod.products), keep = fresh && d.vod && typeof d.vod === "object" ? d.vod : null; if (fresh) { d.vod = seed(); DB.save(); } else if (d.vod.ver !== 4) { migrate(d.vod); DB.save(); } if (!d.vod.v8) { d.vod.v8 = 1; seedV8(d.vod); DB.save(); } if (!d.vod.v9) { d.vod.v9 = 1; seedV9(d.vod); DB.save(); } if (!d.vod.v10) { d.vod.v10 = 1; seedV10(d.vod); DB.save(); } if (!d.vod.v11) { d.vod.v11 = 1; seedV11(d.vod); DB.save(); } if (!d.vod.v12) { d.vod.v12 = 1; seedV12(d.vod); DB.save(); } if (!d.vod.v13) { d.vod.v13 = 1; seedV13(d.vod); DB.save(); } if (!d.vod.v14) { d.vod.v14 = 1; seedV14(d.vod); DB.save(); } if (!d.vod.v15) { d.vod.v15 = 1; seedV15(d.vod); DB.save(); } if (!d.vod.v16) { d.vod.v16 = 1; seedV16(d.vod); DB.save(); } if (!d.vod.v17) { d.vod.v17 = 1; seedV17(d.vod); DB.save(); } if (!d.vod.v18) { d.vod.v18 = 1; seedV18(d.vod); DB.save(); } if (!d.vod.v19) { d.vod.v19 = 1; seedV19(d.vod); DB.save(); } if (!d.vod.v20) { d.vod.v20 = 1; seedV20(d.vod); DB.save(); } if (!d.vod.v21) { d.vod.v21 = 1; seedV21(d.vod); DB.save(); } if (!d.vod.v22) { d.vod.v22 = 1; seedV22(d.vod); DB.save(); } if (!d.vod.v23) { d.vod.v23 = 1; seedV23(d.vod); DB.save(); } if (!d.vod.v24 && !SRV()) { d.vod.v24 = 1; seedV24(d.vod); DB.save(); } if (!d.vod.v25 && !SRV()) { d.vod.v25 = 1; seedV25(d.vod); DB.save(); } if (!d.vod.v26 && !SRV()) { d.vod.v26 = 1; seedV26(d.vod); DB.save(); } if (fresh && SRV()) srvClean(d.vod, keep); if (SRV()) srvShape(d.vod); return d.vod; }
   /** 정식 서버: 회원 · 주문 · 후기 등은 따로 와서(볼 수 있는 것만) 비어 있을 수 있어요 → 빈 목록으로 */
   function srvShape(v) {
     if (!Array.isArray(v.members)) v.members = []; if (!Array.isArray(v.orders)) v.orders = []; if (!Array.isArray(v.reviews)) v.reviews = []; if (!Array.isArray(v.pledges)) v.pledges = []; if (!Array.isArray(v.inquiries)) v.inquiries = []; if (!Array.isArray(v.payouts)) v.payouts = [];
@@ -2035,10 +2051,12 @@
     const cur = cs.find((x) => x[0].key === ui.hcat) || cs[0]; ui.hcat = cur[0].key;
     return '<div class="vd-hcat-tabs" role="tablist" aria-label="분야">' + cs.map((x) => '<button type="button" role="tab" aria-selected="' + (x === cur) + '" class="' + (x === cur ? "on" : "") + '" data-v="hcat" data-k="' + esc(x[0].key) + '">' + esc(x[0].label) + "<small>" + x[1].length + "</small></button>").join("") + "</div>" +
       '<div class="vd-row" id="vd-r-cat">' + hcatRow(cur[0], cur[1]).map((p) => card(p)).join("") + "</div>" +
-      '<div class="vd-hcat-f"><a class="vd-hcat-all" href="#/vod/c/' + esc(cur[0].key) + '">' + esc(hcatMore(cur[0])) + " <b>" + cur[1].length + "</b>" + icon("chevRight", "xs") + "</a>" + pager("vd-r-cat") + "</div>";
+      '<div class="vd-hcat-f"><a class="vd-hcat-all" href="#/vod/c/' + esc(cur[0].key) + '">' + esc(hcatMore(cur[0])) + " <b>" + hcatNum(cur[0]) + "</b>" + icon("chevRight", "xs") + "</a>" + pager("vd-r-cat") + "</div>";
   }
   // 탭 아래 ‘전체보기’ 글자 — ‘전체’ 탭은 ‘전체 클래스 보기’ (주소는 둘 다 #/vod/c/<탭> · 전체 = #/vod/c/all) · React 화면 ui/store/HomePage.jsx 도 같이 씀
   const hcatMore = (c) => (c.key === CAT_ALL.key ? "전체 클래스 보기" : c.label + " 클래스 전체보기");
+  // 그 옆 숫자 = 누르면 가는 화면의 클래스 수 (2026-12-13 대표님 요청 — ‘전체’ 탭 줄에는 오픈 예정도 있지만 전체 클래스 화면에는 없어서 화면에 맞춰요 · 탭 글자 옆 숫자는 줄에 보이는 개수 그대로)
+  const hcatNum = (c) => allPageN(c.key === CAT_ALL.key ? "" : c.key);
   // 탭 줄에 그리는 강의 — 분야 탭은 앞 6개(나머지는 ‘전체보기’에서) · ‘전체’ 탭은 모든 강의를 다 (0 = 자르지 않음) · React 화면 · 마스터 홈 꾸미기도 같이 씀
   const hcatCut = (k) => (k === CAT_ALL.key ? 0 : 6);
   const hcatRow = (c, items) => (hcatCut(c.key) ? items.slice(0, hcatCut(c.key)) : items);
@@ -2284,10 +2302,15 @@
   const ALL_TABN = { vod: "VOD 강의", ebook: "전자책", flive: "무료 LIVE", eb: "얼리버드", premium: "LIVE · 오프라인", free: "무료강의" };
   const allUrl = (t, c, srt) => "#/vod/c/" + (c || "all") + (t && t !== "all" ? "?tab=" + t : "") + (srt ? (t && t !== "all" ? "&" : "?") + "sort=" + srt : "");
   const SORTS = [["pop", "인기순"], ["like", "찜 많은 순"], ["new", "최신순"], ["sale", "할인율순"], ["low", "낮은 가격순"]];
+  // 전체 클래스 화면의 종류 탭 (꺼진 판매 영역은 빼요 · 얼리버드는 강의가 있거나 그 탭을 열었을 때만) — want: 주소의 ?tab=
+  const allAvail = (want) => ["vod", "ebook", "flive", "eb", "premium", "free"].filter((k) => (!GBIZ[k] || bizOn(GBIZ[k])) && (k !== "eb" || want === "eb" || ebItems().length));
+  /** 전체 클래스 화면(#/vod/c/all · 분야는 #/vod/c/<분야> · 종류 탭 없이)에 보이는 클래스 수 — allView 의 total 과 같은 셈 (2026-12-13 대표님 요청)
+   *  홈 ‘분야별’ 탭 아래 ‘전체보기’ 숫자가 누르면 가는 화면의 개수와 같게 (오픈 예정은 그 화면에 없어 세지 않아요) */
+  const allPageN = (ck) => { const cat = ck && cats().some((c) => c.key === ck) ? ck : ""; return allAvail(null).reduce((n, k) => n + gItems(k).filter((x) => !cat || (!x.ext && x.p.cat === cat)).length, 0); };
   // 전체 클래스 · 분야 화면에 쓰는 값 (예전 화면 · React 화면 ui/store/ListPage.jsx 같이 씀) — secs: 종류별 [키, 카드 목록]
   function allView(ck) {
     const qs = route().qs, cat = ck && cats().some((c) => c.key === ck) ? ck : "", want = qs.get("tab");
-    const avail = ["vod", "ebook", "flive", "eb", "premium", "free"].filter((k) => (!GBIZ[k] || bizOn(GBIZ[k])) && (k !== "eb" || want === "eb" || ebItems().length));
+    const avail = allAvail(want);
     const tab = avail.indexOf(want) >= 0 ? want : "all", keys = tab === "all" ? avail : [tab], s = qs.get("sort") || "pop";
     const off = !!(want && GSEC[want] && avail.indexOf(want) < 0);
     let total = 0;
@@ -5227,7 +5250,7 @@
   /** 두잉고 강의실(VOD 버전)에서 쓰는 강의장 기능: 같은 진도 기록을 쓰므로 DOOGO CLASS 마이페이지 · 환불 계산과 진도가 맞아요 */
   function markDone(mid, pid, lid) { if (!mid || !owns(mid, pid)) return false; const pr = prog(mid, pid); pr.done[lid] = true; pr.last = lid; pr.seen = pr.seen || {}; if (!pr.seen[lid]) pr.seen[lid] = now(); logStudy(mid); save(); srvTrack(pid, lid, "done"); return true; }
   function markLast(mid, pid, lid) { if (!mid || !owns(mid, pid)) return; const pr = prog(mid, pid); pr.seen = pr.seen || {}; const fresh = !pr.seen[lid]; if (fresh) { pr.seen[lid] = now(); srvTrack(pid, lid, "seen"); } if (pr.last !== lid || fresh) { pr.last = lid; logStudy(mid); save(); } }
-  Object.assign(window.VOD, { WD_WHY, wdDemo, wdPw, wdInfo, doWithdraw, bookSignupCp, couponOff, isBook, BOOK_MAX, shipFeeOf, shipSet, SHIP_DEF, CARRIERS, trackUrl, SHIP_ST, shipStOf, shipDoneAt, stockLeft, CLAIM_K, claimOf, claimTxt, claimFee, MOON_BOOK, RF_DEF, rfSet, usedOf, markMat, instantOf, startGate, rfCard, rfNowNote, rfDoneMsg, gateHtml, rfApply, rfCancel, refundTbl, consentOf, CH3, chOn, HELP_FAQ_DEF, helpFaq, issueCoupon, addPoint, replayOk, isFreeEv, funnelOf, funnelTo, ebOf, gatedBy, basePrice, evEnd, eventPast, ebDayTxt, detailImgsOf, detailModeOf, insRate, rateOf, adSplitOf, adOf, shareOf, bizOn, bizShow, BIZ_DEF, teacherList, teachHome, catTabs, CAT_ALL, ALL_LEAD, allTabItems, hcatMore, hcatCut, hcatRow, railShowable, RAIL_DEF, homeRails, railAuto, railItems, viaOf, shareFor, chOf, CH_TXT, insAmt, supplyOf, baseOf, lSec, lLen, shSet, SH_DEF, launchOn, seedTiles, tileImg, imgAttr, hydrate, liveBanners, banLive, cmtOf, matPut, matOpen, markDone, markLast, videoHtml, fileList, chapOf, plansOf, defPlan, coachOf, teaOf, extendOf, extendPct, addonShare, accessEnd, daysLeft, canExtend, canRebuy, rebuyOf, rebuySet, rbPrice, plansFor, planFor, planLabel, freshOf, freshTag, freshCnt, updsOf, lastUpd, ymTxt, FRESH_DAYS, hadCourse, coachPasses, coachLeft, useCoach, giveBackCoach, teasOf, teaWhen, teaStTxt, TEA_MODE, TEA_ST, KIND, kindOf, isAccess, optTxt, icx, PLAN_DAYS, r1k });
+  Object.assign(window.VOD, { WD_WHY, wdDemo, wdPw, wdInfo, doWithdraw, bookSignupCp, couponOff, isBook, BOOK_MAX, shipFeeOf, shipSet, SHIP_DEF, CARRIERS, trackUrl, SHIP_ST, shipStOf, shipDoneAt, stockLeft, CLAIM_K, claimOf, claimTxt, claimFee, MOON_BOOK, RF_DEF, rfSet, usedOf, markMat, instantOf, startGate, rfCard, rfNowNote, rfDoneMsg, gateHtml, rfApply, rfCancel, refundTbl, consentOf, CH3, chOn, HELP_FAQ_DEF, helpFaq, issueCoupon, addPoint, replayOk, isFreeEv, funnelOf, funnelTo, ebOf, gatedBy, basePrice, evEnd, eventPast, ebDayTxt, detailImgsOf, detailModeOf, insRate, rateOf, adSplitOf, adOf, shareOf, bizOn, bizShow, BIZ_DEF, teacherList, teachHome, catTabs, CAT_ALL, ALL_LEAD, allTabItems, hcatMore, hcatNum, allPageN, hcatCut, hcatRow, railShowable, RAIL_DEF, homeRails, railAuto, railItems, viaOf, shareFor, chOf, CH_TXT, insAmt, supplyOf, baseOf, lSec, lLen, shSet, SH_DEF, launchOn, seedTiles, tileImg, imgAttr, hydrate, liveBanners, banLive, cmtOf, matPut, matOpen, markDone, markLast, videoHtml, fileList, chapOf, plansOf, defPlan, coachOf, teaOf, extendOf, extendPct, addonShare, accessEnd, daysLeft, canExtend, canRebuy, rebuyOf, rebuySet, rbPrice, plansFor, planFor, planLabel, freshOf, freshTag, freshCnt, updsOf, lastUpd, ymTxt, FRESH_DAYS, hadCourse, coachPasses, coachLeft, useCoach, giveBackCoach, teasOf, teaWhen, teaStTxt, TEA_MODE, TEA_ST, KIND, kindOf, isAccess, optTxt, icx, PLAN_DAYS, r1k });
   // 파일 크기 한도: 정식 서버는 3MB (Vercel 요청 한도), 시안은 20MB
   Object.defineProperty(window.VOD, "MAT_MAX", { get: () => (SRV() ? SRV_MAT_MAX : MAT_MAX), configurable: true });
   // 주소(경로)가 바뀌면 언제나 맨 위에서 시작 — 같은 화면 안에서 ?정렬 · 탭만 바뀔 때는 보던 자리 그대로
