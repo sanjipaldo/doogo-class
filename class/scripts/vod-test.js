@@ -5959,6 +5959,152 @@ const hookDeposit = (oid, secret) => hook({ createdAt: new Date().toISOString(),
       oc6.result.skipped === "두고클래스 데이터 없음" && !Object.keys(oc6.writes).length && oc7.result.cat === "분야 목록 없음 (그대로)" && oc7.result.tile === "바로가기 아이콘 목록 없음 (그대로)",
       "일회성 2026-12-13-career-off: ‘커리어 · 자기계발’ 분야 끔(지우지 않음 · 이름 · 다른 분야 · 홈 꾸미기 설정 그대로) · 켜진 커리어 바로가기 아이콘 끄고 바로 뒤에 자기개발 아이콘(화면과 같은 값 · 보이는 순서 그대로) · v26 표시 · 두 번째는 할 일 없음 · 마스터가 끈 아이콘 · 이미 있는 자기개발 아이콘(꺼져 있어도) · 자기개발 분야가 없으면 그대로", oc1.result);
   }
+  // ---------- 부알남 계정 하나로 (2026-12-14 대표님 요청 · 일회성 2026-12-14-bual-merge) — 지원서로 새로 만든 같은 강사 계정을 logic 에 합쳐요 ----------
+  //   시험 이름 · 번호 · 주민번호 · 계좌는 모두 가짜 (진짜 강사 이름은 저장소에 적지 않아요 — 작업은 logic 계정의 로그인 이름으로 찾아요)
+  {
+    console.log("부알남 계정 하나로 (일회성 작업)");
+    const OTT = require(path.join(TMP, "class/api/_lib/oneoff.js")), ESb = require(path.join(TMP, "class/api/_lib/esign.js")), ord = OTT.OPS.map((o) => o.id), iB = ord.indexOf("2026-12-14-bual-merge");
+    const gB = (d) => (k) => (d[k] === undefined ? null : JSON.parse(JSON.stringify(d[k]))), kB = (d) => (pre) => Object.keys(d).filter((k) => k.indexOf(pre) === 0).sort();
+    const runB = (d) => OTT.bualMerge(gB(d), kB(d));
+    const applyB = (d, w) => { const o = JSON.parse(JSON.stringify(d)); Object.keys(w).forEach((k) => { if (w[k] == null) delete o[k]; else o[k] = JSON.parse(JSON.stringify(w[k])); }); return o; };
+    const js = (x) => JSON.stringify(x), T0 = Date.parse("2026-12-12T03:00:00Z"), FN = "가짜실명", N = "i-bual1", RRN = "9001011234567";
+    // vod.js rateAt 과 같은 규칙: 적용 시작(from)이 지난 확정 가운데 가장 나중에 확정(at)한 것
+    const pickAt = (r, t) => { let u = null; (r.hist || []).concat([r]).forEach((e) => { if (e && (Number(e.from) || 0) <= t && (!u || (Number(e.at) || 0) >= (Number(u.at) || 0))) u = e; }); return u; };
+    const B0 = () => ({
+      "ins:logic": { id: "logic", name: FN, phone4: "1111", displayName: "부알남", status: "active", createdAt: "2026-09-10", pwHash: "h-old", pwAt: 5, brand: { c: 1 }, contact: { phone: "010-0000-1111", email: "" }, vodSettle: { type: "biz", bank: "가짜은행", at: 100 }, coaches: [{ id: "c1", name: "가짜코치", phone4: "2222" }] },
+      ["ins:" + N]: { id: N, name: " " + FN, phone4: "3333", displayName: FN + " 강사", status: "active", createdAt: "2026-12-12", tracks: { live: false, vod: true }, menu: { m: 1 },
+        contact: { phone: "010-0000-3333", email: "fake@example.com" }, esign: { plan: "A", course: FN + " 강사 VOD 클래스", req: T0, by: "마스터" },
+        coaches: [{ id: "c9", name: "가짜코치둘", phone4: "4444" }, { id: "c1b", name: "가짜 코치", phone4: "2222" }] },
+      ["content:" + N]: { tpl: 1 }, ["cohorts:" + N]: [],
+      "inq:q1": { id: "q1", name: FN, iid: N, status: "done", form: { nick: "부알남" } },
+      "inq:q2": { id: "q2", name: FN, addTo: N, status: "new", form: { nick: "부알남" } },
+      "inq:q0": { id: "q0", name: "가짜다른", iid: "moon", form: { nick: "다른" } },
+      "ins:moon": { id: "moon", name: "가짜다른", phone4: "3333", displayName: "문대표", status: "active" },
+      meta: { keep: 1,
+        vod: { products: [{ id: "v4", iid: "logic" }], insRates: { [N]: { vod: 50, ebook: 50, plan: "A", memo: "A 방식", at: T0, from: T0, by: "마스터", hist: [] }, logic: { vod: 40, ebook: 40, at: T0 - 9e9, from: 0, by: "마스터" } },
+          insOff: [N, "x"], homeRails: [{ k: "teach", picks: ["moon", N, "logic"], hide: [N, "y"] }], dgOrder: [N, "moon"], payouts: [{ key: N, n: 1 }, { key: "moon" }], tprof: { [N]: { t: 1 }, logic: { t: 2 } } },
+        contracts: { [N]: { start: "", memo: "새 메모", docs: { contract: { name: "전자", esign: 1, no: "DCE-1" } } }, logic: { start: "2026-09-10", memo: "", docs: { privacy: { name: "종이", at: "2026-09-10" } } } },
+        affiliates: [{ id: "p1", instructors: [{ iid: N, rs: null, since: "2026-12-12", fromInq: "q1" }] }, { id: "p2", instructors: [{ iid: "logic", rs: 25 }, { iid: N, rs: null }] }, { id: "p3", instructors: [{ iid: "moon" }] }] },
+    });
+    const t0 = Date.now(), r1 = runB(B0()), w1 = r1.writes, L1 = w1["ins:logic"] || {}, M1 = w1.meta || { vod: {} }, R1 = (M1.vod || {}).insRates || {}, rl1 = R1.logic || {};
+    ok(iB > 0 && iB === ord.indexOf("2026-12-13-career-off") + 1 && ord.length === new Set(ord).size && OTT.OPS[iB].run === OTT.bualMerge && !OTT.OPS[iB].when && OTT.BUAL.iid === "logic" && OTT.BUAL.name === "부알남",
+      "일회성 작업 2026-12-14-bual-merge: career-off 바로 뒤 · 부알남 = 계정 logic", { iB });
+    ok(L1.name === FN && L1.phone4 === "3333" && !("pwHash" in L1) && !("pwAt" in L1) && L1.displayName === "부알남" && js(L1.brand) === '{"c":1}' && L1.createdAt === "2026-09-10" && L1.status === "active" && L1.menu === undefined && L1.tracks === undefined &&
+      L1.esign.plan === "A" && L1.esign.course === "부알남 VOD 클래스" && L1.esign.req >= t0 && L1.esign.by === "마스터" && !L1.esign.signedReq &&
+      js(L1.contact) === js({ phone: "010-0000-3333", email: "fake@example.com" }) && js(L1.vodSettle) === js({ type: "biz", bank: "가짜은행", at: 100 }) && js(L1.coaches.map((c) => c.id)) === '["c1","c9"]',
+      "부알남(logic) 계정: 강사센터 로그인 = 새 계정 그대로(이름 앞뒤 띄어쓰기 빼고 · 뒷자리 · 예전 바꾼 비밀번호는 지움) · 서명 전 계약 요청(대상 강의 이름의 새 계정 보이는 이름 → 부알남 · 요청 시각 새로) · 연락처 = 새 지원서 값 · 코치는 같은 사람 빼고 더하기 · 보이는 이름 · 브랜드 · 메뉴 · 열린 영역은 부알남 그대로", { name: L1.name === FN, esign: L1.esign });
+    ok(!(N in R1) && rl1.plan === "A" && rl1.vod === 50 && rl1.from === T0 && rl1.at >= t0 && rl1.hist.length === 1 && rl1.hist[0].vod === 40 && rl1.hist[0].from === 0 &&
+      pickAt(rl1, T0 - 1000).vod === 40 && pickAt(rl1, T0 + 1000).vod === 50 && pickAt(rl1, Date.now()).vod === 50,
+      "정산 비율: 새 계정에 건 계약 비율(A)이 부알남 비율로 — 계약 보낸 때부터 · 그 전에 결제한 부알남 주문은 예전 비율(기록) 그대로", rl1);
+    ok(js(M1.vod.insOff) === '["x"]' && js(M1.vod.homeRails[0].picks) === '["moon","logic"]' && js(M1.vod.homeRails[0].hide) === '["y"]' && js(M1.vod.dgOrder) === '["logic","moon"]' && M1.vod.payouts[0].key === "logic" && M1.vod.payouts[1].key === "moon" &&
+      js(M1.vod.tprof) === '{"logic":{"t":2}}' && M1.keep === 1 && js(M1.vod.products) === '[{"id":"v4","iid":"logic"}]' &&
+      !(N in M1.contracts) && M1.contracts.logic.start === "2026-09-10" && M1.contracts.logic.memo === "새 메모" && M1.contracts.logic.docs.privacy.name === "종이" && M1.contracts.logic.docs.contract.no === "DCE-1" &&
+      js(M1.affiliates[0].instructors) === js([{ iid: "logic", rs: null, since: "2026-12-12", fromInq: "q1" }]) && js(M1.affiliates[1].instructors) === '[{"iid":"logic","rs":25}]' && js(M1.affiliates[2].instructors) === '[{"iid":"moon"}]',
+      "스토어 · 계약 · 파트너: 새 계정 id 를 부알남으로(강사진 순서 · 두잉고 순서 · 지급 기록 · 겹치면 하나) · 숨김 목록에서는 빼기만 · 강사 소개는 부알남 것 그대로 · 계약 서류는 빈 칸과 전자 서명 서류만 · 파트너 ‘내 강사’ 연결(부알남이 이미 있으면 빼기)", M1.vod.homeRails);
+    ok(w1["inq:q1"].iid === "logic" && w1["inq:q2"].addTo === "logic" && !w1["inq:q2"].iid && !("inq:q0" in w1) && w1["ins:" + N] === null && w1["content:" + N] === null && w1["cohorts:" + N] === null && !(("esign:" + N) in w1) &&
+      r1.result.iid === N && r1.result.login === "새 계정 아이디 · 전화번호 뒷자리 그대로 · 부알남 계정에 있던 바꾼 비밀번호는 지움" && r1.result.esign === "A 방식 · 서명 대기" && r1.result.course === "대상 강의 이름의 새 계정 보이는 이름 → 부알남" &&
+      r1.result.contact === "2칸 새 계정 값으로" && r1.result.coaches === 1 && r1.result.store === 6 && r1.result.contract === "부알남 칸에 합침 (빈 칸 · 전자 서명 서류)" && r1.result.partner === 2 && r1.result.inquiry === 2 &&
+      r1.result.rate === "A 방식 계약 비율을 부알남에 (계약 보낸 때부터 · 예전 부알남 비율은 기록으로)" && js(r1.result.removed) === js(["ins:" + N, "content:" + N, "cohorts:" + N]) && !r1.retry &&
+      [FN, "010-", "3333", "fake@", "가짜은행"].every((s) => js(r1.result).indexOf(s) < 0),
+      "지원서(등록한 지원 · 영역 열기 신청)는 부알남으로 · 새 계정 · 콘텐츠 · 빈 기수 문서는 지워요 · 작업 결과(빌드 기록)에 이름 · 연락처 · 뒷자리 · 계좌는 안 남겨요", r1.result);
+    const r2 = runB(applyB(B0(), w1));
+    ok(/^합칠 새 계정을 못 찾았어요/.test(r2.result.skipped) && !Object.keys(r2.writes).length && !r2.retry, "두 번째는 할 일 없음 (합친 뒤엔 새 계정이 없어요)", r2.result);
+    // 찾기 · 멈춤: 지원서로 찾기(로그인 이름이 달라도) · 후보 둘 · 쌓인 기록 · 로그인 겹침 · 빈 뒷자리 · 부알남 계정 없음 · 쓰지 않는 계정
+    const dv = (f) => { const d = B0(); f(d); return runB(d); };
+    const r3 = dv((d) => { d["ins:" + N].name = "다른로그인"; });
+    const r4 = dv((d) => { d["ins:i-bual2"] = { id: "i-bual2", name: FN, phone4: "5555", status: "active" }; });
+    const r5 = dv((d) => { d.meta.vod.products.push({ id: "v99", iid: N }); }), r5b = dv((d) => { d["stu:" + N + ":s1"] = { id: "s1" }; }), r5c = dv((d) => { d["cohorts:" + N] = [{ id: "c1" }]; });
+    const r6 = dv((d) => { d["ins:old2"] = { id: "old2", name: FN, phone4: "3333", status: "paused" }; }), r7 = dv((d) => { d["ins:" + N].phone4 = ""; });
+    const r8 = dv((d) => { delete d["ins:logic"]; }), r9 = dv((d) => { d["ins:" + N].status = "deleted"; });
+    const stop = (r, re) => re.test(String(r.result.skipped || "")) && !Object.keys(r.writes).length && !r.retry;
+    ok(r3.writes["ins:logic"].name === "다른로그인" && /로그인 이름 바뀜$/.test(r3.result.login) && r3.writes["ins:" + N] === null &&
+      stop(r4, /^합칠 후보 계정이 2개라 그대로 \(확인 필요\): i-bual1, i-bual2$/) && stop(r5, /클래스 · 수강생/) && r5.result.classes === 1 && stop(r5b, /클래스 · 수강생/) && stop(r5c, /클래스 · 수강생/) &&
+      stop(r6, /^합친 로그인\(이름 \+ 뒷자리\)이 다른 계정과 겹쳐/) && stop(r7, /뒷자리가 비어/) && stop(r8, /^부알남 계정\(logic\) 없음$/) && stop(r9, /^합칠 새 계정을 못 찾았어요/),
+      "새 계정 찾기: 로그인 이름이 같거나 활동명 ‘부알남’ 지원서로 만든 사용 중 계정 딱 하나 · 둘 이상 · 클래스 · 수강생 · 기수 기록 · 다른 계정과 로그인 겹침 · 빈 뒷자리 · 부알남 계정 없음은 그대로(다시 돌지 않게 기록 · 확인 필요)", [r4.result, r6.result]);
+    // 서명한 계약서: 보관함을 부알남으로 합치고 주민번호 암호문만 부알남 열쇠로 다시 잠가요 (계약서 글 · 서명 · 지문 그대로) · 더 나중 요청이 이겨요
+    const SIGb = "data:image/png;base64," + "A".repeat(300), boxN = ESb.seal(RRN, N);
+    const f10 = (d) => {
+      d["ins:logic"].esign = { plan: "B", req: 5, signedReq: 5, no: "DCE-OLD", n: 1 };
+      d["ins:" + N].esign = { plan: "A", course: FN + " 강사 VOD 클래스", req: T0, signedReq: T0, signedAt: T0 + 5, no: "DCE-20261212-AAAAAA", n: 1, by: "마스터" };
+      d["esign:" + N] = { list: [{ no: "DCE-20261212-AAAAAA", plan: "A", signedAt: T0 + 5, req: T0, sig: SIGb, hash: "h1", signer: { name: "가짜강사", rrnMask: "900101-1******", rrnBox: boxN } }] };
+      d["esign:logic"] = { list: [{ no: "DCE-OLD", signedAt: 10, sig: SIGb, signer: { rrnBox: ESb.seal(RRN, "logic") } }] };
+    };
+    const r10 = dv(f10);
+    const e10 = (r10.writes["esign:logic"] || { list: [] }).list, m10 = e10[1] || { signer: {} }, L10 = r10.writes["ins:logic"] || {};
+    const r11 = dv((d) => { d["esign:" + N] = { list: [{ no: "x", signer: { rrnBox: "v1.zz.AAAA.AAAA.AAAA" } }] }; });
+    const r12 = dv((d) => { d["ins:logic"].esign = { plan: "B", req: T0 + 1, by: "마스터" }; });
+    ok(e10.length === 2 && e10[0].no === "DCE-OLD" && m10.no === "DCE-20261212-AAAAAA" && m10.sig === SIGb && m10.hash === "h1" && m10.signer.rrnMask === "900101-1******" && m10.signer.rrnBox !== boxN &&
+      ESb.open(m10.signer.rrnBox, "logic") === RRN && ESb.open(m10.signer.rrnBox, N) === null && ESb.open(boxN, "logic") === null && js(e10).indexOf(RRN) < 0 &&
+      r10.writes["esign:" + N] === null && r10.result.signed === 1 && r10.result.esign === "A 방식 · 서명 완료" && !r10.result.course && L10.esign.no === "DCE-20261212-AAAAAA" && L10.esign.course === FN + " 강사 VOD 클래스" && L10.esign.n === 2 &&
+      r11.retry === true && !Object.keys(r11.writes).length && /열쇠가 없어요/.test(r11.result.skipped) &&
+      r12.result.esign === "부알남 계정 요청이 더 나중이라 그대로" && js(r12.writes["ins:logic"].esign) === js({ plan: "B", req: T0 + 1, by: "마스터" }),
+      "서명한 계약서: 새 계정 보관함 → 부알남 보관함(서명 시각 순 · 계약서 글 · 서명 그림 · 지문 그대로 · 주민번호는 부알남 열쇠로 다시 잠가 서버가 열 수 있게) · 못 열면 아무것도 안 바꾸고 다음 배포 때 다시 · 부알남 쪽 요청이 더 나중이면 그대로", { n: e10.length, r11: r11.result });
+    // 겹친 변경으로 지우기를 못 한 채(작업 기록 안 됨) 다음 배포에 다시 돌아도 같은 결과 — 서명 횟수 · 계약서 보관함 · 정산 비율 기록을 두 번 더하지 않아요
+    const d10 = B0(); f10(d10);
+    const w10 = {}; Object.keys(r10.writes).forEach((k) => { if (r10.writes[k] != null) w10[k] = r10.writes[k]; });
+    const r10b = runB(applyB(d10, w10)), L10b = r10b.writes["ins:logic"] || {}, e10b = (r10b.writes["esign:logic"] || { list: [] }).list;
+    ok(L10b.esign && L10b.esign.n === 2 && L10b.esign.no === "DCE-20261212-AAAAAA" && r10b.result.esign === "A 방식 · 이미 부알남에 옮긴 요청 그대로" && e10b.length === 2 && ESb.open(e10b[1].signer.rrnBox, "logic") === RRN &&
+      !r10b.writes.meta && js(L10b.contact) === js(L10.contact) && L10b.phone4 === "3333" && r10b.writes["ins:" + N] === null && r10b.writes["esign:" + N] === null && r10b.writes["content:" + N] === null,
+      "겹친 변경으로 지우기를 못 한 채 다음 배포에 다시 돌아도 같은 결과 — 서명 횟수 · 계약서 보관함 · 정산 비율 기록을 두 번 더하지 않고 이번엔 새 계정을 지워요", { n: L10b.esign && L10b.esign.n, len: e10b.length, esign: r10b.result.esign });
+    const r13 = dv((d) => { d["ins:" + N].vodSettle = { type: "personal", bank: "가짜은행2", at: 200 }; }), r13b = dv((d) => { d["ins:" + N].vodSettle = { type: "personal", bank: "가짜은행2", at: 50 }; });
+    const r14 = dv((d) => { Object.assign(d["ins:" + N], { pwHash: "h-new", pwAt: 9 }); });
+    const r15 = dv((d) => { Object.assign(d["ins:logic"], { tracks: { live: true, vod: false }, trackReq: { vod: 1 } }); });
+    const r16 = dv((d) => { delete d.meta.contracts.logic; delete d.meta.vod.insRates.logic; });
+    ok(js(r13.writes["ins:logic"].vodSettle) === js({ type: "personal", bank: "가짜은행2", at: 200 }) && r13.result.settle === "새 계정에 저장한 정산 받을 정보로" &&
+      js(r13b.writes["ins:logic"].vodSettle) === js({ type: "biz", bank: "가짜은행", at: 100 }) && r13b.result.settle === "부알남 계정 정산 받을 정보가 더 나중이라 그대로" &&
+      r14.writes["ins:logic"].pwHash === "h-new" && r14.writes["ins:logic"].pwAt === 9 && r14.result.login === "새 계정 아이디 · 강사님이 바꾼 비밀번호 그대로" &&
+      js(r15.writes["ins:logic"].tracks) === '{"live":true,"vod":true}' && !("trackReq" in r15.writes["ins:logic"]) && r15.result.tracks === "vod 열림" &&
+      js(r16.writes.meta.contracts.logic) === js(B0().meta.contracts[N]) && r16.result.contract === "부알남 칸으로 옮김" && js(r16.writes.meta.vod.insRates.logic.hist) === "[]" && /그 전 주문은 기본 비율 그대로/.test(r16.result.rate),
+      "정산 받을 정보는 더 나중에 저장한 쪽 하나 그대로(칸을 섞지 않아요) · 강사님이 바꾼 비밀번호도 새 계정 것 · 부알남에 잠긴 영역은 열고 열기 신청 지우기 · 부알남 계약 칸 · 비율이 없으면 그대로 옮김", [r13.result, r15.result, r16.result]);
+    // 배포 실행기 (init.runPendingOps): 지우기(null)는 다른 쓰기가 다 된 다음에만 — 그새 겹친 변경으로 못 쓰면 지우기는 미루고 기록 안 함 · 서버 전용 계약서 보관함(esign:)은 서명 그림을 파일로 빼지 않아요
+    const stB = require(path.join(TMP, "class/api/_lib/store.js")), IT = require(path.join(TMP, "class/api/_lib/init.js"));
+    await stB.writeDoc("tb:keep", { a: 1 }, null); await stB.writeDoc("tb:gone", { b: 1 }, null); await stB.writeDoc("tb:gone2", { c: 1 }, null);
+    const SIGr = "data:image/png;base64," + Buffer.concat([Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]), crypto.randomBytes(300)]).toString("base64");
+    let bump = true;
+    OTT.OPS.push({ id: "9999-test-del-order", note: "시험", run: async () => {
+      if (bump) { const r = await stB.getDoc("tb:keep"); await stB.writeDoc("tb:keep", { a: 2 }, r.ver); } // 그새 다른 곳에서 고친 것처럼
+      return { writes: { "tb:gone": null, "tb:keep": { a: 3 }, "esign:tb": { list: [{ no: "x", sig: SIGr }] }, "tb:gone2": null }, result: {} };
+    } });
+    const rr1 = await IT.runPendingOps(), g1 = await stB.getDoc("tb:gone"), k1 = await stB.getDoc("tb:keep"), e1 = await stB.getDoc("esign:tb");
+    bump = false;
+    const rr2 = await IT.runPendingOps(), g2 = await stB.getDoc("tb:gone"), g22 = await stB.getDoc("tb:gone2"), k2 = await stB.getDoc("tb:keep"), e2 = await stB.getDoc("esign:tb");
+    const rr3 = await IT.runPendingOps();
+    OTT.OPS.pop();
+    ok(rr1.length === 1 && rr1[0].ok === false && g1 && g1.v && g1.v.b === 1 && k1.v.a === 2 && e1.v.list[0].sig === SIGr &&
+      rr2.length === 1 && rr2[0].ok === true && (!g2 || g2.v == null) && (!g22 || g22.v == null) && k2.v.a === 3 && e2.v.list[0].sig === SIGr && !rr3.length,
+      "배포 실행기: 그새 겹친 변경으로 한 문서라도 못 쓰면 지우기는 미루고 기록도 안 해요(다음 배포 때 그때 데이터로 다시) · 계약서 보관함(esign:)의 서명 그림은 그대로 저장", { rr1: rr1.map((x) => x.ok), rr2: rr2.map((x) => x.ok), g1: g1 && g1.v });
+    // 시험 DB 의 logic 에 가짜 새 계정(서명한 계약서 · 지원서 · 계약 비율)을 진짜 실행기로 합치고 → 새 뒷자리로 로그인 · 계약서 보기 · 주민번호 열기
+    //   (앞의 ‘백업 파일 불러오기’ 시험이 시험 DB 를 통째로 바꿔 logic 이 없을 수 있어요 — 없으면 가짜 부알남 계정을 먼저 넣어요)
+    const lr0 = await stB.getDoc("ins:logic");
+    if (!lr0 || lr0.v == null) await stB.writeDoc("ins:logic", { id: "logic", name: "가짜로직", phone4: "1111", displayName: "부알남", status: "active", createdAt: 1 }, lr0 ? lr0.ver : null);
+    const lr = (await stB.getDoc("ins:logic")).v, NI = "t-bual", TB = Date.now();
+    await stB.writeDoc("ins:" + NI, { id: NI, name: lr.name, phone4: "5678", displayName: FN + " 강사", status: "active", createdAt: TB, tracks: { live: false, vod: true }, esign: { plan: "A", course: FN + " 강사 VOD 클래스", req: TB, signedReq: TB, signedAt: TB + 9, no: "DCE-20261214-BBBBBB", n: 1, by: "마스터" } }, null);
+    await stB.writeDoc("esign:" + NI, { list: [{ no: "DCE-20261214-BBBBBB", plan: "A", planName: "A", course: FN + " 강사 VOD 클래스", date: "2026-12-14", signedAt: TB + 9, req: TB, signer: { name: "가짜강사", phone: "010-0000-0000", addr: "가짜시 가짜로 1", rrnMask: "900101-1******", rrnBox: ESb.seal(RRN, NI) }, sig: SIGr, sigHash: "x", docs: [], hash: "y" }] }, null);
+    await stB.writeDoc("inq:t-bual-q", { id: "t-bual-q", name: FN, iid: NI, status: "done", form: { nick: "부알남" } }, null);
+    const mB = await stB.getDoc("meta"), mBv = mB.v;
+    mBv.vod = Object.assign({}, mBv.vod); mBv.vod.insRates = Object.assign({}, mBv.vod.insRates, { [NI]: { vod: 50, ebook: 50, plan: "A", at: TB, from: TB, by: "마스터" } });
+    await stB.writeDoc("meta", mBv, mB.ver);
+    OTT.OPS.push({ id: "9999-bual-merge-run", note: "시험", run: OTT.bualMerge });
+    const ranB = await IT.runPendingOps();
+    OTT.OPS.pop();
+    const lB = (await stB.getDoc("ins:logic")).v, nB = await stB.getDoc("ins:" + NI), eB = (await stB.getDoc("esign:logic")).v, eNB = await stB.getDoc("esign:" + NI), qB = (await stB.getDoc("inq:t-bual-q")).v, rB = (await stB.getDoc("meta")).v.vod.insRates;
+    const recB = ((eB && eB.list) || []).find((x) => x.no === "DCE-20261214-BBBBBB") || { signer: {} };
+    useJar({});
+    const HB = { "x-forwarded-for": "10.9.8.66" };
+    const liB = await call("auth", { headers: HB, body: { action: "admin", tab: "instructor", id: lr.name, pw: "5678" } });
+    useJar({});
+    const loB = await call("auth", { headers: HB, body: { action: "admin", tab: "instructor", id: lr.name, pw: lr.phone4 } });
+    useJar({ dc_a: auth.sign({ r: "instructor", iid: "logic" }) });
+    const geB = await call("auth", { body: { action: "esign", op: "get" } });
+    useJar({ dc_a: auth.sign({ r: "master" }) });
+    const rrB = await call("auth", { body: { action: "esign", op: "rrn", iid: "logic", no: "DCE-20261214-BBBBBB" } });
+    useJar({});
+    ok(ranB.length === 1 && ranB[0].ok && ranB[0].result.iid === NI && ranB[0].result.signed === 1 && lB.phone4 === "5678" && lB.name === lr.name && lB.displayName === lr.displayName && !lB.pwHash && (!nB || nB.v == null) && (!eNB || eNB.v == null) &&
+      recB.sig === SIGr && ESb.open(recB.signer.rrnBox, "logic") === RRN && lB.esign.no === "DCE-20261214-BBBBBB" && !ESb.pending(lB.esign) && qB.iid === "logic" && rB.logic.plan === "A" && rB.logic.from === TB && !rB[NI] &&
+      liB.json.ok && liB.json.role === "instructor" && liB.json.iid === "logic" && !(loB.json && loB.json.ok && loB.json.iid === "logic") &&
+      geB.json.ok && geB.json.iid === "logic" && geB.json.list.some((x) => x.no === "DCE-20261214-BBBBBB" && x.sig === SIGr && !x.signer.rrnBox) && js(geB.json).indexOf(RRN) < 0 && rrB.json.ok && rrB.json.rrn === "900101-1234567",
+      "진짜 배포 실행기로 합치기: 새 계정 아이디 · 뒷자리로 강사센터에 들어가면 부알남 계정(예전 뒷자리는 더는 안 써요) · 서명한 계약서가 부알남 계약서 목록에(서명 그림 그대로) · 최고 관리자는 주민번호를 열 수 있어요 · 새 계정 · 보관함은 지워짐", { ran: ranB.map((x) => [x.ok, x.result && x.result.skipped]), li: liB.json && liB.json.iid, ge: geB.json && geB.json.ok, rrn: rrB.json && rrB.json.ok });
+  }
   console.log("\n결과: " + pass + "개 통과 · " + failN + "개 실패");
   fs.rmSync(TMP, { recursive: true, force: true });
   process.exit(failN ? 1 : 0);

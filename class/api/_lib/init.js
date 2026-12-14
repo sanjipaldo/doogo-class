@@ -105,9 +105,15 @@ async function runPendingOps(log) {
   for (const op of pending) {
     const { writes, result, retry } = await op.run(get, keys, ctx);
     let ok = true;
-    for (const k of Object.keys(writes)) {
+    // 지우기(null)는 다른 쓰기가 다 된 다음에만 (2026-12-14): 그새 겹친 변경으로 하나라도 못 쓰면 지우기는 이번에 안 해요 —
+    // 작업이 기록되지 않아 다음 배포 때 그때 데이터로 다시 돌아요 (예: 계정 합치기가 옮길 정보를 다 쓰기 전에 그 계정부터 지우지 않게)
+    const wk = Object.keys(writes), order = wk.filter((k) => writes[k] != null).concat(wk.filter((k) => writes[k] == null));
+    for (const k of order) {
       let v = writes[k];
-      if (v != null) {
+      if (v == null && !ok) continue;
+      // esign: 서버 전용 전자 계약 상자(서명한 계약서)는 그대로 저장 — 서명 그림(data URL)을 파일로 빼면
+      // 계약서 PDF · 확인 화면이 서명을 못 읽어요 (2026-12-14 · 계정 합치기 작업이 서명 기록을 옮김)
+      if (v != null && k.indexOf("esign:") !== 0) {
         const v0 = v;
         const ex = extractFiles(v, (p) => access.fileScope(k, p, v0));
         for (const f of ex.files) await store.putFile(f.h, f.mime, f.b64, f.scope);

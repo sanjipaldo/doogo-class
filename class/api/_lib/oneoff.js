@@ -2569,6 +2569,178 @@ function careerOff(get) {
   return { writes: { meta: Object.assign({}, meta, { vod: v }) }, result };
 }
 
+/* ---------- 부알남 계정 하나로 — 두고 파트너스 지원서로 새로 만든 계정을 기존 부알남(logic)에 합치기 (대표님 요청 2026-12-14) ----------
+ * 부알남은 예전부터 있던 강사 계정 logic 이에요 (클래스 v4 · 무료 LIVE fl-logic · 강사 페이지 · 강사진 · 두잉고 소개 카드).
+ * 강사님이 이번에 두고 파트너스 지원부터 다시 하셔서 마스터가 ‘VOD 강사로 등록’으로 계정을 하나 더 만들었어요 (같은 사람 · 겹쳐 보여서 보이는 이름만 다르게)
+ * → 새 계정의 강사센터 로그인 · 전자 계약 · 정산 비율 · 계약 서류 · 지원서 연결을 logic 으로 옮기고 새 계정은 지워요 (같은 강사가 DB 에 둘 남지 않게)
+ * 새 계정 찾기 (실명은 저장소에 적지 않고 logic 계정에서 읽어요):
+ *   logic 이 아닌 사용 중 계정 가운데 강사센터 로그인 이름(띄어쓰기 빼고)이 logic 과 같은 계정 · 또는 활동명(또는 이름) ‘부알남’ 지원서에서 만든 계정(지원서 iid)
+ *   딱 하나일 때만 · 없거나 둘 이상이면 결과에만 적고 그대로 (배포마다 다시 돌지 않아요)
+ *   새 계정에 클래스 · LIVE 수강생 · 진도 · 이용료 · 기수 · VOD 정산 지급 기록이 있거나 · 합친 로그인(이름 + 뒷자리)이 다른 계정과 겹치면 그대로 (확인 필요)
+ * logic 으로 옮기는 것:
+ *  1) 강사센터 로그인 = 새 계정 그대로: 로그인 이름 · 전화번호 뒷자리 · 강사님이 바꾼 비밀번호(해시 — 새 계정에 없으면 logic 에 있던 것도 지워요)
+ *     → 강사님이 지금 쓰는 아이디 · 비밀번호로 부알남 계정에 들어와요 (예전 부알남 계정 비밀번호는 더는 안 써요)
+ *  2) 전자 계약 요청(ins.esign — 더 나중에 보낸 요청): 아직 서명 전이면 대상 강의 이름 속 새 계정 보이는 이름을 logic 보이는 이름으로 · 요청 시각을 새로
+ *     서명한 계약서 보관함(esign:새 계정)은 logic 보관함으로 합쳐요 — 주민등록번호 암호문만 logic 보관함 열쇠로 다시 잠가요 (계약서 글 · 서명 · 해시는 그대로)
+ *     열쇠가 없어 못 열면 아무것도 안 바꾸고 다음 배포 때 다시 (retry · 환경 변수를 기다리는 작업과 같게)
+ *  3) 정산 비율(meta.vod.insRates): 새 계정에 건 계약 비율이 logic 비율로 — 적용 시작(from)은 계약을 보낸 때 그대로 · logic 예전 비율은 기록(hist)으로 남아
+ *     그 전에 결제한 부알남 주문은 그때 비율로 정산해요 (vod.js rateAt · 확정 시각 at 은 지금이라 같은 때 비율 중 계약 비율이 먼저)
+ *  4) 계약 · 서류(meta.contracts): logic 칸이 없으면 그대로 옮기고 · 있으면 빈 칸과 전자 서명 서류만
+ *  5) 연락처(contact): 이번 지원서로 받은 새 계정 값이 먼저 · 정산 받을 정보(vodSettle): 더 나중에 저장한 쪽 하나 그대로
+ *     코치 · 열린 영역: logic 에 없는(잠긴) 것만 더해요
+ *  6) 새 계정 id → logic: 지원서(inq: iid · addTo) · 파트너 ‘내 강사’ 연결(meta.affiliates — logic 이 이미 있으면 빼요) · 강사진 순서(homeRails picks)
+ *     · 두잉고 카드 순서(dgOrder) · 지급 기록 key · 강사 소개(tprof — logic 에 없을 때만) / 스토어 숨김(insOff) · 강사진 숨김(hide)에서는 빼기만
+ * 그대로: logic 보이는 이름(부알남) · 브랜드 · 강사 페이지 · 메뉴 · 클래스 · 주문
+ * 지우는 것: 새 계정 문서(ins:) · 콘텐츠(content:) · 빈 기수 문서(cohorts:) · 옮긴 계약서 보관함 — 배포 전 백업에 남아요 */
+const BUAL = { iid: "logic", name: "부알남" };
+function bualMerge(get, keys) {
+  const L = BUAL.iid, lo = get("ins:" + L);
+  if (!isObj(lo)) return { writes: {}, result: { skipped: "부알남 계정(logic) 없음" } };
+  const idOf = (k, x) => String(x.id || k.slice(4)), want = nameKey(lo.name), nick = nameKey(BUAL.name), found = [];
+  const add = (id) => { if (id && id !== L && found.indexOf(id) < 0) found.push(id); };
+  keys("ins:").forEach((k) => { const x = get(k); if (isObj(x) && x.status === "active" && want && nameKey(x.name) === want) add(idOf(k, x)); });
+  keys("inq:").forEach((k) => {
+    const q = get(k), F = isObj(q) && isObj(q.form) ? q.form : {};
+    if (!isObj(q) || !q.iid || q.addTo || (nameKey(F.nick) !== nick && nameKey(q.name) !== nick)) return;
+    const x = get("ins:" + q.iid);
+    if (isObj(x) && x.status === "active") add(String(x.id || q.iid));
+  });
+  if (!found.length) return { writes: {}, result: { skipped: "합칠 새 계정을 못 찾았어요 (부알남 계정과 로그인 이름이 같거나 활동명 부알남 지원서에서 만든 사용 중 계정 없음 · 그대로)" } };
+  if (found.length > 1) return { writes: {}, result: { skipped: "합칠 후보 계정이 " + found.length + "개라 그대로 (확인 필요): " + found.join(", ") } };
+  const N = found[0], no = get("ins:" + N), meta = get("meta");
+  // 새 계정에 쌓인 기록이 있으면 손대지 않아요 (클래스 · LIVE 수강생 · 진도 · 이용료 · 기수 · VOD 정산 지급)
+  const co = get("cohorts:" + N), coN = Array.isArray(co) ? co.length : isObj(co) ? Object.keys(co).length : 0;
+  const ps = isObj(meta) && isObj(meta.vod) && Array.isArray(meta.vod.products) ? meta.vod.products.filter((p) => isObj(p) && p.iid === N).length : 0;
+  const busy = ["stu:", "prog:", "bill:"].reduce((a, p) => a + keys(p + N + ":").filter((k) => get(k) != null).length, 0) + coN + ps + (get("vpo:" + N) != null ? 1 : 0);
+  if (busy) return { writes: {}, result: { skipped: "새 계정에 클래스 · 수강생 · 기수 · 이용료 · 정산 기록이 있어 그대로 (확인 필요)", iid: N, classes: ps } };
+  const name = String(no.name || "").trim(), ph = String(no.phone4 || "");
+  if (!name || !/^\d{4}$/.test(ph)) return { writes: {}, result: { skipped: "새 계정 로그인 이름 · 전화번호 뒷자리가 비어 있어 그대로 (확인 필요)", iid: N } };
+  const clash = keys("ins:").some((k) => { const x = get(k); return isObj(x) && idOf(k, x) !== L && idOf(k, x) !== N && nameKey(x.name) === nameKey(name) && String(x.phone4) === ph; });
+  if (clash) return { writes: {}, result: { skipped: "합친 로그인(이름 + 뒷자리)이 다른 계정과 겹쳐 그대로 (확인 필요)", iid: N } };
+  const ins = clone(lo), writes = {}, result = { iid: N };
+  // 1) 강사센터 로그인 = 새 계정 그대로
+  ins.name = name; ins.phone4 = ph;
+  if (no.pwHash) { ins.pwHash = no.pwHash; if (no.pwAt) ins.pwAt = no.pwAt; else delete ins.pwAt; } else { delete ins.pwHash; delete ins.pwAt; }
+  result.login = "새 계정 아이디 · " + (no.pwHash ? "강사님이 바꾼 비밀번호" : "전화번호 뒷자리") + " 그대로" + (lo.pwHash && !no.pwHash ? " · 부알남 계정에 있던 바꾼 비밀번호는 지움" : "") + (nameKey(lo.name) !== nameKey(name) ? " · 로그인 이름 바뀜" : "");
+  // 2) 전자 계약 요청 — 더 나중에 보낸 요청
+  const eL = isObj(lo.esign) ? lo.esign : null, eN = isObj(no.esign) ? no.esign : null, reqOf = (e) => Number(e && e.req) || 0;
+  // 부알남 요청이 새 계정 요청과 같으면 이미 옮긴 것 (겹친 변경으로 지우기를 못 해 다음 배포에 다시 도는 때) — 서명 횟수를 두 번 더하지 않게 그대로
+  if (eN && eL && reqOf(eN) > 0 && reqOf(eL) === reqOf(eN)) result.esign = (eL.plan || "?") + " 방식 · 이미 부알남에 옮긴 요청 그대로";
+  else if (eN && (!eL || reqOf(eN) >= reqOf(eL))) {
+    const e = clone(eN), wait = reqOf(e) > 0 && reqOf(e) !== Number(e.signedReq);
+    const nd = String(no.displayName || "").trim(), ld = String(lo.displayName || BUAL.name).trim();
+    if (wait && nd && nd !== ld && String(e.course || "").indexOf(nd) >= 0) { e.course = String(e.course).split(nd).join(ld).slice(0, 80); e.req = Date.now(); result.course = "대상 강의 이름의 새 계정 보이는 이름 → " + ld; }
+    if (eL && eL.n) e.n = (Number(e.n) || 0) + (Number(eL.n) || 0);
+    ins.esign = e;
+    result.esign = (e.plan || "?") + " 방식 · " + (wait ? "서명 대기" : "서명 완료");
+  } else if (eN) result.esign = "부알남 계정 요청이 더 나중이라 그대로";
+  // 서명한 계약서 보관함 — 주민등록번호 암호문은 logic 보관함 열쇠로 다시 잠가요 (api/_lib/esign.js · 보관함 열쇠 이름이 암호문에 묶여 있어요)
+  const bN = get("esign:" + N), listN = isObj(bN) && Array.isArray(bN.list) ? bN.list.filter(isObj) : [];
+  if (listN.length) {
+    let moved;
+    try {
+      const E = require("./esign");
+      moved = listN.map((r0) => {
+        const r = clone(r0);
+        if (isObj(r.signer) && r.signer.rrnBox) { const plain = E.open(r.signer.rrnBox, N); if (!plain) throw new Error("rrn-open"); r.signer.rrnBox = E.seal(plain, L); }
+        return r;
+      });
+    } catch (err) {
+      return { writes: {}, result: { skipped: "서명한 계약서의 주민등록번호를 열거나 다시 잠글 열쇠가 없어요 — 아무것도 안 바꾸고 다음 배포 때 다시", iid: N }, retry: true };
+    }
+    const bL = get("esign:" + L), listL = isObj(bL) && Array.isArray(bL.list) ? bL.list.filter(isObj) : [], had = new Set(listL.map((r) => r.no));
+    const list = listL.concat(moved.filter((r) => !had.has(r.no))).sort((a, b) => (Number(a.signedAt) || 0) - (Number(b.signedAt) || 0)).slice(-20);
+    writes["esign:" + L] = Object.assign({}, isObj(bL) ? bL : {}, { list });
+    result.signed = moved.length;
+  }
+  if (bN != null) writes["esign:" + N] = null;
+  // 5) 연락처 = 이번 지원서로 받은 새 계정 값이 먼저 (새 계정에 빈 칸은 부알남 값 그대로)
+  //    정산 받을 정보(vodSettle) = 더 나중에 저장한 쪽 하나 그대로 (은행 · 계좌 · 예금주가 섞이지 않게 칸별로 섞지 않아요)
+  //    코치 · 열린 영역 = 부알남에 없는 것만 더해요
+  const ct = Object.assign({}, isObj(lo.contact) ? lo.contact : {});
+  let ctn = 0;
+  if (isObj(no.contact)) Object.keys(no.contact).forEach((k) => { const b = no.contact[k]; if (b != null && b !== "" && JSON.stringify(ct[k]) !== JSON.stringify(b)) { ct[k] = clone(b); ctn++; } });
+  if (ctn) { ins.contact = ct; result.contact = ctn + "칸 새 계정 값으로"; }
+  const sL = isObj(lo.vodSettle) ? lo.vodSettle : null, sN = isObj(no.vodSettle) ? no.vodSettle : null;
+  if (sN && (!sL || (Number(sN.at) || 0) >= (Number(sL.at) || 0))) { if (JSON.stringify(sN) !== JSON.stringify(sL)) { ins.vodSettle = clone(sN); result.settle = "새 계정에 저장한 정산 받을 정보로"; } }
+  else if (sN) result.settle = "부알남 계정 정산 받을 정보가 더 나중이라 그대로";
+  const cl = Array.isArray(lo.coaches) ? lo.coaches : [];
+  const cAdd = (Array.isArray(no.coaches) ? no.coaches : []).filter((c) => isObj(c) && !cl.some((x) => isObj(x) && (x.id === c.id || (nameKey(x.name) === nameKey(c.name) && x.phone4 === c.phone4))));
+  if (cAdd.length) { ins.coaches = cl.concat(clone(cAdd)); result.coaches = cAdd.length; }
+  const trOf = (x) => { const t = x.tracks; return { live: !t || t.live !== false, vod: !t || t.vod !== false }; };
+  const tN = trOf(no), tL = trOf(lo), opened = ["live", "vod"].filter((k) => tN[k] && !tL[k]);
+  if (opened.length) {
+    ins.tracks = Object.assign({}, isObj(lo.tracks) ? lo.tracks : {});
+    opened.forEach((k) => { ins.tracks[k] = true; if (isObj(ins.trackReq)) delete ins.trackReq[k]; });
+    if (isObj(ins.trackReq) && !Object.keys(ins.trackReq).length) delete ins.trackReq;
+    result.tracks = opened.join(" · ") + " 열림";
+  }
+  writes["ins:" + L] = ins;
+  // 3) 정산 비율 · 6) 스토어 목록의 새 계정 id · 4) 계약 · 서류 · 파트너 연결 (meta)
+  if (isObj(meta)) {
+    const m = clone(meta), v = isObj(m.vod) ? m.vod : null;
+    if (v) {
+      const R = isObj(v.insRates) ? v.insRates : null;
+      if (R && isObj(R[N])) {
+        const rN = R[N], rL = isObj(R[L]) ? R[L] : null, r = Object.assign({}, rN, { at: Date.now(), hist: rL ? rateHist(rL) : [] });
+        if (!r.from) r.from = Number(rN.at) || Date.now();
+        R[L] = r; delete R[N];
+        result.rate = (rN.plan ? rN.plan + " 방식 " : "") + "계약 비율을 부알남에 (계약 보낸 때부터 · " + (rL ? "예전 부알남 비율은 기록으로" : "그 전 주문은 기본 비율 그대로") + ")";
+      } else if (R && R[N] !== undefined) delete R[N];
+      const swap = (a) => { const out = []; a.forEach((k) => { const y = k === N ? L : k; if (out.indexOf(y) < 0) out.push(y); }); return out; };
+      let idn = 0;
+      if (Array.isArray(v.insOff) && v.insOff.indexOf(N) >= 0) { v.insOff = v.insOff.filter((k) => k !== N); idn++; }
+      (Array.isArray(v.homeRails) ? v.homeRails : []).forEach((rl) => {
+        if (!isObj(rl)) return;
+        if (Array.isArray(rl.picks) && rl.picks.indexOf(N) >= 0) { rl.picks = swap(rl.picks); idn++; }
+        if (Array.isArray(rl.hide) && rl.hide.indexOf(N) >= 0) { rl.hide = rl.hide.filter((k) => k !== N); idn++; }
+      });
+      if (Array.isArray(v.dgOrder) && v.dgOrder.indexOf(N) >= 0) { v.dgOrder = swap(v.dgOrder); idn++; }
+      (Array.isArray(v.payouts) ? v.payouts : []).forEach((x) => { if (isObj(x) && x.key === N) { x.key = L; idn++; } });
+      if (isObj(v.tprof) && v.tprof[N] !== undefined) { if (!isObj(v.tprof[L]) && isObj(v.tprof[N])) v.tprof[L] = v.tprof[N]; delete v.tprof[N]; idn++; }
+      if (idn) result.store = idn;
+    }
+    if (isObj(m.contracts) && m.contracts[N] !== undefined) {
+      const cN = m.contracts[N], cL = m.contracts[L];
+      if (isObj(cN) && !isObj(cL)) { m.contracts[L] = cN; result.contract = "부알남 칸으로 옮김"; }
+      else if (isObj(cN)) {
+        const c = Object.assign({}, cL), d = Object.assign({}, isObj(cL.docs) ? cL.docs : {}), dN = isObj(cN.docs) ? cN.docs : {};
+        ["start", "end", "feeNote", "contact", "phone", "email", "memo"].forEach((k) => { if (!c[k] && cN[k]) c[k] = cN[k]; });
+        Object.keys(dN).forEach((k) => { if (isObj(dN[k]) && (!d[k] || dN[k].esign)) d[k] = dN[k]; });
+        c.docs = d; m.contracts[L] = c; result.contract = "부알남 칸에 합침 (빈 칸 · 전자 서명 서류)";
+      }
+      delete m.contracts[N];
+    }
+    if (Array.isArray(m.affiliates)) {
+      let an = 0;
+      m.affiliates.forEach((p) => {
+        if (!isObj(p) || !Array.isArray(p.instructors) || !p.instructors.some((x) => isObj(x) && x.iid === N)) return;
+        const hasL = p.instructors.some((x) => isObj(x) && x.iid === L);
+        p.instructors = hasL ? p.instructors.filter((x) => !(isObj(x) && x.iid === N)) : p.instructors.map((x) => (isObj(x) && x.iid === N ? Object.assign({}, x, { iid: L }) : x));
+        an++;
+      });
+      if (an) result.partner = an;
+    }
+    if (JSON.stringify(m) !== JSON.stringify(meta)) writes.meta = m;
+  }
+  // 6) 지원서: 이 계정으로 등록한 지원(iid) · 이 계정이 낸 영역 열기 신청(addTo) → logic
+  let qn = 0;
+  keys("inq:").forEach((k) => {
+    const q = get(k);
+    if (!isObj(q) || (q.iid !== N && q.addTo !== N)) return;
+    if (q.iid === N) q.iid = L;
+    if (q.addTo === N) q.addTo = L;
+    writes[k] = q; qn++;
+  });
+  result.inquiry = qn;
+  // 새 계정 지우기 (강사 삭제 · 플랫폼 삭제와 같게 계정 · 콘텐츠 · 빈 기수 문서)
+  writes["ins:" + N] = null;
+  if (get("content:" + N) != null) writes["content:" + N] = null;
+  if (co != null) writes["cohorts:" + N] = null;
+  result.removed = Object.keys(writes).filter((k) => writes[k] === null);
+  return { writes, result };
+}
+
 const OPS = [
   { id: "2026-10-08-docs-guide-6", note: "문대표 서류 준비 가이드를 6단계로", run: docsGuideSix },
   { id: "2026-10-08-motivation-videos", note: "문대표 동기부여 채널에 유튜브 영상 6개", run: motivationVideos },
@@ -2654,7 +2826,8 @@ const OPS = [
   { id: "2026-12-10-moon-tprof", note: "문대표 강사 페이지(마스터 › 강사 소개 값): 강사 경력 10줄 · 출연 영상 3개(채널 이름 글 · 시작 시각 그대로) · 수강생 인터뷰 2개(영상만) — 비어 있는 칸만 채움 · 마스터가 이미 넣은 칸 · 사진 · 태그 · 소개 글은 그대로", run: moonTprof },
   { id: "2026-12-10-thumb-old", note: "썸네일 · 상세 배너를 모두 예전 모양(바탕색 + 강사 사진)으로: 마스터 › 클래스 세팅 › ‘썸네일 그림’에 고른 3D 테마 값(p.thArt)이 있는 강의만 비움 · 결과에 강의 번호와 지운 값 · 비어 있으면 그대로 · 이 작업 뒤에 마스터가 다시 고른 그림은 그대로 보여요", run: thArtOld },
   { id: "2026-12-13-self-cat", note: "새 분야 ‘자기개발’(key self · 아이콘 sprout · 맨 뒤 · 없을 때만 — 같은 key 나 같은 이름이 있으면 그대로) + 문대표 종이책(b1) 분야 부업 · 창업 → 자기개발 (처음 분야 biz 일 때만 · 마스터가 바꿨으면 그대로) · 화면 v25 표시", run: selfCat },
-  { id: "2026-12-13-career-off", note: "‘커리어 · 자기계발’ 분야 끄기(지우지 않음 · 메가 메뉴 · 전체 메뉴 · 분야 칸 · 홈 분야별에서 빠짐 · 마스터가 다시 켤 수 있어요) + 첫 화면 카테고리 바로가기의 커리어 아이콘 끄고 그 자리에 ‘자기개발’ 아이콘(없을 때만 · 아이콘이 이미 꺼져 있으면 그대로) · 화면 v26 표시", run: careerOff }
+  { id: "2026-12-13-career-off", note: "‘커리어 · 자기계발’ 분야 끄기(지우지 않음 · 메가 메뉴 · 전체 메뉴 · 분야 칸 · 홈 분야별에서 빠짐 · 마스터가 다시 켤 수 있어요) + 첫 화면 카테고리 바로가기의 커리어 아이콘 끄고 그 자리에 ‘자기개발’ 아이콘(없을 때만 · 아이콘이 이미 꺼져 있으면 그대로) · 화면 v26 표시", run: careerOff },
+  { id: "2026-12-14-bual-merge", note: "부알남 계정 하나로: 두고 파트너스 지원서로 새로 만든 같은 강사 계정(부알남 계정과 로그인 이름이 같거나 활동명 부알남 지원서에서 만든 사용 중 계정 · 딱 하나일 때만)의 강사센터 로그인(이름 · 뒷자리 · 바꾼 비밀번호) · 전자 계약 요청과 서명한 계약서(주민번호 암호문은 다시 잠금) · 정산 비율(계약 보낸 때부터 · 예전 비율은 기록) · 계약 서류 · 연락처 · 지원서 · 파트너 연결을 부알남(logic)으로 옮기고 새 계정 지우기 — 부알남 보이는 이름 · 강사 페이지 · 클래스 · 열린 영역은 그대로 · 새 계정에 클래스 · 수강생 · 정산 기록이 있으면 그대로(확인 필요)", run: bualMerge }
 ];
 
-module.exports = { OPS, careerOff, SELF_TILE, selfCat, SELF_CAT, thArtOld, moonTprof, MOON_TPROF, ludensVod, ludensTeachPhoto, ludensAi, ludensCopy, planRateAll, PLAN_RATE, lcPlanB, LC_PLAN_B, moonCard, MOON_CARD, vbankBookOnly, vbankFix, livePhotos, LIVE_PH, liveSoon, moonLinks, MOON_LINKS, liveCommerce, farmerEbookOff, heroArt3d, HERO_ART_BY, farmer2eok, FARM_RE, bestShiba, bualBlog, BUAL_KEYS, shibaCopy, SSAM_COPY, shibaSsam, SHIBA_RE, sellerToShiba, SHIBA, moonDesignChannel, MOON_DESIGN_CH, moonPtInqClear, progRestore, progDiag, progDiag2, storePopOn, storeHomeOrder, STORE_PINS, choiHomeOff, choiStoreOff, choiStoreOn,moonSeniorCats, moonSeniorDropBb, SENIOR_CATS, launchOrdersClean, TEST_NOS, moonLibItems, moonLibFiles, LIB_FILES, pgFee75, partnersTabLinks, familyDemo, bookCoupon, moon3W5Online, MOON3_W5, moonBookFinal, BOOK_OLD_TXT, moonW2Title3, demoResetNow, moonW2Benchmark, W2B_DESC, W2B_FILE, moonAciPartners, MOON_ACI_CH, MOON_PARTNERS_1109, menuOrder, menuSeq, moon3CurMain, v2Teaser, V2_TEASER, liveLectures, MOON3_LEC, moonCalV2, moonCohortDates, launchTestClean, demoPartnerClear, demoInqClear, moonCoachesLive, plans612, demoStaffStop, mediaDoogomd, mediaDoogomdChannel, storeChoiToYuna, fullProgress, docsGuideSix, motivationVideos, moonDemoAccounts, moonProfile, billingVatIncluded, menuNamesV15, logicToBualnam, foodQuickLinkDesc, farmerToGodFarmer, vodDemoMember, hanaSecondCourse, moonBook, storeBank, STORE_BANK, launchReset, moon4th, moonApplyLink, MOON_APPLY, moonFree1117, MOON_FREE, moonFreeMission, MOON_MISSION };
+module.exports = { OPS, bualMerge, BUAL, careerOff, SELF_TILE, selfCat, SELF_CAT, thArtOld, moonTprof, MOON_TPROF, ludensVod, ludensTeachPhoto, ludensAi, ludensCopy, planRateAll, PLAN_RATE, lcPlanB, LC_PLAN_B, moonCard, MOON_CARD, vbankBookOnly, vbankFix, livePhotos, LIVE_PH, liveSoon, moonLinks, MOON_LINKS, liveCommerce, farmerEbookOff, heroArt3d, HERO_ART_BY, farmer2eok, FARM_RE, bestShiba, bualBlog, BUAL_KEYS, shibaCopy, SSAM_COPY, shibaSsam, SHIBA_RE, sellerToShiba, SHIBA, moonDesignChannel, MOON_DESIGN_CH, moonPtInqClear, progRestore, progDiag, progDiag2, storePopOn, storeHomeOrder, STORE_PINS, choiHomeOff, choiStoreOff, choiStoreOn,moonSeniorCats, moonSeniorDropBb, SENIOR_CATS, launchOrdersClean, TEST_NOS, moonLibItems, moonLibFiles, LIB_FILES, pgFee75, partnersTabLinks, familyDemo, bookCoupon, moon3W5Online, MOON3_W5, moonBookFinal, BOOK_OLD_TXT, moonW2Title3, demoResetNow, moonW2Benchmark, W2B_DESC, W2B_FILE, moonAciPartners, MOON_ACI_CH, MOON_PARTNERS_1109, menuOrder, menuSeq, moon3CurMain, v2Teaser, V2_TEASER, liveLectures, MOON3_LEC, moonCalV2, moonCohortDates, launchTestClean, demoPartnerClear, demoInqClear, moonCoachesLive, plans612, demoStaffStop, mediaDoogomd, mediaDoogomdChannel, storeChoiToYuna, fullProgress, docsGuideSix, motivationVideos, moonDemoAccounts, moonProfile, billingVatIncluded, menuNamesV15, logicToBualnam, foodQuickLinkDesc, farmerToGodFarmer, vodDemoMember, hanaSecondCourse, moonBook, storeBank, STORE_BANK, launchReset, moon4th, moonApplyLink, MOON_APPLY, moonFree1117, MOON_FREE, moonFreeMission, MOON_MISSION };
