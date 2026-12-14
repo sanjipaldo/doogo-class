@@ -1349,6 +1349,8 @@
   const PAY_OPT = { transfer: ["transfer", "", "퀵계좌이체"], toss: ["toss", "tsp", "토스페이"], naver: ["naver", "np", "네이버페이"], kakao: ["kakao", "kp", "카카오페이"], card: ["card", "", "신용 · 체크카드"], vbank: ["vbank", "", "가상계좌 입금"], tp: ["tp", "", "카드 · 간편결제 · 가상계좌"] };
   const PAY_ORD = ["transfer", "toss", "naver", "kakao", "card", "vbank", "tp"], PAY_ALL = ["transfer", "toss", "naver", "kakao", "card", "vbank"];
   // 토스에 추가 신청해 둔 간편결제 (2026-11-24 대표님 신청) — 서버 TOSS_METHODS 에 아직 없으면 목록 맨 아래에 ‘준비 중’으로 보여 줘요 (누를 수 없어요) · 승인돼 열리면 제자리(토스페이 다음)로
+  // 2026-12-14 토스 ‘승인’ 연락 — 하지만 같은 날 라이브 결제창은 아직 ‘지원되지 않는 간편결제 수단’이라 운영은 ‘준비 중’ 그대로 (scripts/toss-pay-check.js 로 열리는 걸 본 뒤
+  //   TOSS_METHODS 에 naver,kakao 를 넣으면 ‘준비 중’ 칸이 없어지고 제자리에서 바로 골라요 · 코드는 그대로)
   const PAY_SOON = ["naver", "kakao"];
   function payOpts(p) {
     // 종이책(배송 상품)을 퀵계좌이체로 받으려면 구매안전서비스(에스크로)가 있어야 해요 — 서버 TOSS_ESCROW 가 켜져 있을 때만(toss.escrow) 열어요 (서버 prepare 도 같게)
