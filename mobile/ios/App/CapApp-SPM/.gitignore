@@ -1,0 +1,12 @@
+.DS_Store
+/.build
+/Packages
+/*.xcodeproj
+xcuserdata/
+DerivedData/
+.swiftpm/config/registries.json
+.swiftpm/xcode/package.xcworkspace/contents.xcworkspacedata
+.netrc
+
+# cap sync 가 node_modules 를 가리키는 절대 경로 링크를 만들어요 (기기마다 달라서 저장소에 안 넣어요)
+symlinks/

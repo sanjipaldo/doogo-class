@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- 알림 아이콘 색 (두고클래스 빨강) -->
+    <color name="dc_notify">#FF0037</color>
+</resources>

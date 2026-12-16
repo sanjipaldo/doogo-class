@@ -20,6 +20,11 @@
             </intent-filter>
         </activity>
 
+        <!-- 푸시 알림 (Firebase · 2026-12-16): 상단 바 작은 아이콘 · 색 · 기본 채널 -->
+        <meta-data android:name="com.google.firebase.messaging.default_notification_icon" android:resource="@drawable/ic_stat_doogo" />
+        <meta-data android:name="com.google.firebase.messaging.default_notification_color" android:resource="@color/dc_notify" />
+        <meta-data android:name="com.google.firebase.messaging.default_notification_channel_id" android:value="dc_default" />
+
         <provider
             android:name="androidx.core.content.FileProvider"
             android:authorities="${applicationId}.fileprovider"

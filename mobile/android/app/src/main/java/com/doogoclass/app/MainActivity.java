@@ -1,8 +1,11 @@
 package com.doogoclass.app;
 
+import android.app.NotificationChannel;
+import android.app.NotificationManager;
 import android.content.ActivityNotFoundException;
 import android.content.Intent;
 import android.net.Uri;
+import android.os.Build;
 import android.os.Bundle;
 import android.webkit.URLUtil;
 import android.webkit.WebResourceRequest;
@@ -18,11 +21,13 @@ import java.net.URISyntaxException;
  * 웹뷰가 직접 열 수 없어서, 여기서 그 앱을 열어 줘요. 앱이 없으면 Play 스토어의 그 앱 화면으로 보내요.
  * (토스페이먼츠 문서 ‘웹뷰(WebView) 연동하기’의 안드로이드 방법 그대로 · 2026-11-24)
  * 보통 웹 주소(http · https)는 Capacitor 기본 처리 그대로예요 — 우리 도메인 · 결제창은 앱 안에서, 그 밖은 바깥 브라우저로.
+ * 푸시 알림(2026-12-16): 앱을 열 때 알림 채널 ‘두고클래스 알림’(dc_default)을 만들어 둬요 — Firebase 가 이 채널로 알림을 띄워요.
  */
 public class MainActivity extends BridgeActivity {
     @Override
     public void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
+        createNotifyChannel();
         bridge.setWebViewClient(new BridgeWebViewClient(bridge) {
             @Override
             public boolean shouldOverrideUrlLoading(WebView view, WebResourceRequest request) {
@@ -31,6 +36,16 @@ public class MainActivity extends BridgeActivity {
                 return super.shouldOverrideUrlLoading(view, request);
             }
         });
+    }
+
+    /** 알림 채널 (안드로이드 8 이상) — 휴대폰 설정 › 앱 › 알림에 ‘두고클래스 알림’으로 보여요. 이미 있으면 그대로 둬요(사용자가 바꾼 설정 유지). */
+    private void createNotifyChannel() {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O) return;
+        NotificationManager nm = getSystemService(NotificationManager.class);
+        if (nm == null || nm.getNotificationChannel("dc_default") != null) return;
+        NotificationChannel ch = new NotificationChannel("dc_default", getString(R.string.dc_notify_channel), NotificationManager.IMPORTANCE_HIGH);
+        ch.setDescription(getString(R.string.dc_notify_channel_desc));
+        nm.createNotificationChannel(ch);
     }
 
     /** 웹 주소가 아닌 앱 주소인지 (http · https · javascript · data · blob · about 는 아니에요) */

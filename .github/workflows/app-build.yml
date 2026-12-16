@@ -1,0 +1,78 @@
+# 두고클래스 앱 빌드 확인 (2026-12-16)
+#  - 안드로이드: 시험용(디버그) APK 를 만들어 ‘Artifacts’ 에 올려요 → 안드로이드 폰에 내려받아 바로 설치해 볼 수 있어요.
+#  - iOS: 서명 없이 시뮬레이터용으로 빌드만 해 봐요 (맥 없이도 iOS 프로젝트가 깨지지 않았는지 확인).
+# mobile/ 이 바뀐 커밋에서만 돌아요. 비밀 값은 쓰지 않아요(공개 저장소). 스토어에 올리는 서명 빌드는 계정이 생기면 따로 붙여요.
+name: app-build
+
+on:
+  push:
+    branches: [next, main]
+    paths: ["mobile/**", ".github/workflows/app-build.yml"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: app-build-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  android:
+    name: 안드로이드 시험용 APK
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    defaults:
+      run:
+        working-directory: mobile
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: mobile/package-lock.json
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+      - run: npm ci --no-audit --no-fund
+      - run: npx cap sync android
+      - name: 디버그 APK 만들기
+        working-directory: mobile/android
+        run: ./gradlew assembleDebug --no-daemon --stacktrace
+      - uses: actions/upload-artifact@v4
+        with:
+          name: doogoclass-android-debug-apk
+          path: mobile/android/app/build/outputs/apk/debug/app-debug.apk
+          retention-days: 14
+          if-no-files-found: error
+
+  ios:
+    name: iOS 시뮬레이터 빌드 (서명 없이)
+    runs-on: macos-latest
+    timeout-minutes: 45
+    defaults:
+      run:
+        working-directory: mobile
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: mobile/package-lock.json
+      - name: Xcode 고르기 (26 이 있으면 26 — App Store 는 Xcode 26 빌드만 받아요)
+        run: |
+          XC=$(ls -d /Applications/Xcode_26*.app 2>/dev/null | grep -vi beta | sort -V | tail -1)
+          if [ -n "$XC" ]; then sudo xcode-select -s "$XC"; fi
+          xcodebuild -version
+      - run: npm ci --no-audit --no-fund
+      - run: npx cap sync ios
+      - name: 시뮬레이터용 빌드
+        working-directory: mobile/ios/App
+        run: |
+          xcodebuild -project App.xcodeproj -scheme App -configuration Debug \
+            -sdk iphonesimulator -destination 'generic/platform=iOS Simulator' \
+            -derivedDataPath build -skipPackagePluginValidation \
+            CODE_SIGNING_ALLOWED=NO build

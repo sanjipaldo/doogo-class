@@ -4,4 +4,8 @@
     <string name="title_activity_main">두고클래스</string>
     <string name="package_name">com.doogoclass.app</string>
     <string name="custom_url_scheme">com.doogoclass.app</string>
+    <!-- 푸시 알림 채널 이름 (휴대폰 설정 › 앱 › 알림에 보여요) -->
+    <string name="dc_notify_channel">두고클래스 알림</string>
+    <string name="dc_notify_channel_desc">강의 · 1:1 답변 · 주문 소식</string>
+    <string name="fcm_fallback_notification_channel_label">두고클래스 알림</string>
 </resources>
