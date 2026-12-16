@@ -3,6 +3,9 @@
  *  POST { action: "signup", email, pw, pw2, name, phone, agree, mkt, src, ts }
  *  POST { action: "login", email, pw, ts }
  *  POST { action: "me" } · { action: "logout" } · { action: "withdraw", pw? } · { action: "pw", pw0, pw1 } (비밀번호 바꾸기)
+ *  POST { action: "push-reg", token, platform, ver } · "push-off" { token } · "push-state" { token? } · "push-set" { off } · "push-test"
+ *       앱 푸시 알림 (2026-12-16 · _lib/push.js): 앱 기기 등록 · 이 기기 끄기 · 설정 보기 · 알림 종류 켜고 끄기 · 시험 알림 (로그인한 회원만)
+ *       logout 에 push(이 기기 토큰)를 주면 로그아웃하면서 이 기기 알림도 꺼요 · 탈퇴하면 기기 · 설정을 모두 지워요
  * 15분 안에 여러 번 틀리면 잠시 막아요 (IP · 이메일). Turnstile 비밀 키가 있으면 사람 확인 토큰(ts)도 확인해요. */
 "use strict";
 const crypto = require("crypto");
@@ -13,6 +16,7 @@ const edge = require("./_lib/edge");
 const kakao = require("./_lib/kakao");
 const V = require("./_lib/vod");
 const DEMO = require("./_lib/demoorders");
+const PUSH = require("./_lib/push");
 
 const on = () => process.env.VOD_SERVER_AUTH === "1";
 const pwOk = (s) => typeof s === "string" && s.length >= 8 && s.length <= 64 && /[A-Za-z]/.test(s) && /\d/.test(s);
@@ -87,9 +91,32 @@ async function withdraw(req, res, b) {
   await V.update(V.K.member(m.id), (cur) => cur && { id: cur.id, via: cur.via, name: "탈퇴 회원", email: "", phone: "", withdrawnAt: Date.now(), withdrawWhy: why, createdAt: cur.createdAt, points: 0, coupons: [] });
   if (m.email) await V.update(V.K.email(m.email), () => null);
   if (m.kakaoId) await V.update(V.K.kakao(m.kakaoId), () => null);
+  // 앱 푸시 기기 · 알림 설정도 지워요 (2026-12-16)
+  await PUSH.forget(m.id).catch((e) => console.error("[vod-auth] push forget", e && e.message));
   V.logout(req, res);
   send(res, 200, { ok: true });
 }
+/* 앱 푸시 알림 (2026-12-16 · _lib/push.js) — 앱이 받은 기기 토큰(FCM)을 이 회원 기기로 · 알림 설정 · 시험 알림
+ *  기기 등록은 잘못된 요청만 세요(15분에 30번 틀리면 잠시 막음) · 시험 알림은 15분에 5번까지 */
+async function push(req, res, a, b) {
+  const m = await V.current(req); if (!m) return send(res, 401, { ok: false, message: "로그인이 필요해요." });
+  if (a === "push-reg") {
+    if (await store.rlCheck(["vpr:" + m.id], 30)) return send(res, 429, { ok: false, message: "잠시 후 다시 시도해 주세요." });
+    const r = await PUSH.register(m.id, b);
+    if (!r.ok) { await store.rlFail(["vpr:" + m.id]); return send(res, 400, r); }
+    return send(res, 200, { ok: true, on: PUSH.on() });
+  }
+  if (a === "push-off") return send(res, 200, await PUSH.unregister(m.id, b.token));
+  if (a === "push-state") return send(res, 200, await PUSH.state(m.id, b.token));
+  if (a === "push-set") return send(res, 200, await PUSH.setOff(m.id, b.off));
+  // push-test
+  if (await store.rlCheck(["vpt:" + m.id], 5)) return send(res, 429, { ok: false, message: "시험 알림은 15분에 5번까지 보낼 수 있어요. 잠시 후 다시 눌러 주세요." });
+  if (!PUSH.on()) return send(res, 200, { ok: false, off: true, message: "알림을 보내는 서버를 준비하고 있어요. 준비되면 바로 알려 드릴게요." });
+  await store.rlFail(["vpt:" + m.id]);
+  const r = await PUSH.notify(m.id, { kind: "test", title: "두고클래스 알림이 잘 와요", body: "이 알림이 보이면 알림 받을 준비가 끝났어요.", link: "#/vod/my/push" });
+  send(res, 200, { ok: r.sent > 0, sent: r.sent || 0, message: r.sent ? "" : "이 계정에 등록된 앱 기기가 없거나 보내지 못했어요. 앱을 다시 열어 주세요." });
+}
+const PUSH_ACTIONS = ["push-reg", "push-off", "push-state", "push-set", "push-test"];
 
 module.exports = handler(["GET", "POST"], async (req, res) => {
   if (!edge.originOk(req)) return send(res, 403, { ok: false, message: "forbidden" });
@@ -110,7 +137,12 @@ module.exports = handler(["GET", "POST"], async (req, res) => {
   const b = await body(req), a = String(b.action || "");
   if (a === "signup") return signup(req, res, b, ip);
   if (a === "login") return login(req, res, b, ip);
-  if (a === "logout") { V.logout(req, res); return send(res, 200, { ok: true }); }
+  if (a === "logout") {
+    // 앱에서 로그아웃: 이 기기 알림도 꺼요 (다음 사람이 이 폰에서 내 알림을 받지 않게)
+    if (b.push) { const m = await V.current(req); if (m) await PUSH.unregister(m.id, b.push).catch((e) => console.error("[vod-auth] push off", e && e.message)); }
+    V.logout(req, res); return send(res, 200, { ok: true });
+  }
+  if (PUSH_ACTIONS.indexOf(a) >= 0) return push(req, res, a, b);
   if (a === "withdraw") return withdraw(req, res, b);
   if (a === "pw") return changePw(req, res, b);
   if (a === "kakao-off") return kakaoOff(req, res);

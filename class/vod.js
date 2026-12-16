@@ -3660,7 +3660,8 @@
   const MYNAV = [["강의장", [["classes", "내 강의실", "monitorPlay"], ["free", "무료강의", "sparkles"], ["vod", "VOD 강의", "video"], ["addons", "1:1 코칭 · TEA TIME", "message"], ["ebooks", "전자책", "book"], ["live", "LIVE · 오프라인", "calendar"], ["alarm", "오픈 알림", "bell"], ["likes", "찜 · 관심 부업", "heart"]]],
     ["구매", [["pending", "결제 대기", "clock"], ["orders", "주문 · 결제 내역", "file"], ["ship", "종이책 · 배송 조회", "truck"], ["coupons", "쿠폰", "coins"], ["points", "포인트", "award"]]],
     ["활동", [["reviews", "내 수강 후기", "star"], ["posts", "다짐 한마디", "message"], ["badges", "내 배지", "trophy"]]],
-    ["계정", [["account", "회원 정보 수정", "user"], ["devices", "기기 관리", "monitorPlay"], ["help", "고객센터 · 1:1 문의", "headset"], ["withdraw", "회원 탈퇴", "userX"]]]];
+    // 알림 설정(push · 2026-12-16): 앱(window.DC_APP)에서만 — 웹에는 앱 알림이 없어요 (app-push.js 가 칸을 채워요)
+    ["계정", [["account", "회원 정보 수정", "user"], ["devices", "기기 관리", "monitorPlay"]].concat(window.DC_APP ? [["push", "알림 설정", "bell"]] : []).concat([["help", "고객센터 · 1:1 문의", "headset"], ["withdraw", "회원 탈퇴", "userX"]])]];
   const MYT = { "": "홈" }; MYNAV.forEach((g) => g[1].forEach((x) => { MYT[x[0]] = x[1]; }));
   const BADGES = [["start", "첫 수강", "강의를 처음 시작했어요", "play", "VOD 강의를 시작하면 받아요"], ["clip10", "클립 10개", "강의 10개를 끝까지 봤어요", "check", "강의 10개를 끝까지 보면 받아요"], ["done", "첫 완강", "클래스 하나를 끝까지 들었어요", "trophy", "클래스 하나를 완강하면 받아요"], ["streak3", "3일 연속", "3일 연속으로 공부했어요", "flame", "3일 연속 공부하면 받아요"], ["review", "첫 후기", "수강 후기를 남겼어요", "star", "수강 후기를 쓰면 받아요"], ["pledge", "다짐 한마디", "다짐을 남겼어요", "message", "다짐 한마디를 남기면 받아요"], ["ebook", "첫 전자책", "전자책을 처음 받았어요", "book", "전자책을 사면 받아요"], ["live", "현장 출석", "LIVE · 오프라인 강의를 신청했어요", "users", "LIVE · 오프라인 강의를 신청하면 받아요"]];
   const myBlk = (title, more, body, cls) => '<section class="vd-my-blk' + (cls ? " " + cls : "") + '"><div class="vd-my-blk-h"><h3>' + title + "</h3>" + (more ? '<a href="' + more + '">전체보기' + icon("chevRight", "xs") + "</a>" : "") + "</div>" + body + "</section>";
@@ -3857,6 +3858,8 @@
         '<ul class="vd-devs">' + dv.map((x) => '<li class="' + (x.id === cur ? "me" : "") + '"><span class="vd-dev-ic">' + icon(x.kind === "모바일" ? "message" : "monitorPlay", "sm") + "</span><div><b>" + esc(x.name) + (x.id === cur ? ' <em>지금 이 기기</em>' : "") + "</b><small>" + esc(x.kind) + " · 처음 등록 " + esc(DB.date.fmtFull(DB.date.toStr(new Date(x.first)))) + " · 마지막 접속 " + esc(DB.date.fmtFull(DB.date.toStr(new Date(x.last)))) + "</small></div>" + (x.id === cur ? '<span class="vd-st vd-st-ok">사용 중</span>' : '<button type="button" class="vd-btn vd-btn-o vd-btn-sm" data-v="dev-del" data-id="' + esc(x.id) + '">기기 해제</button>') + "</li>").join("") + "</ul>" +
         '<p class="vd-muted vd-my-note">' + icon("alert", "xs") + " 기기 해제는 한 달에 3번까지 할 수 있어요. 모르는 기기가 있다면 비밀번호를 바꾸고 고객센터에 알려 주세요.</p>";
     }
+    // 알림 설정 (앱에서만 · 2026-12-16): 안은 app-push.js 가 채워요 (React MyTabs2 Push 와 같은 칸)
+    else if (sub === "push") body = '<p class="vd-my-lead">두고클래스 앱 알림을 켜고 끄고, 받을 알림을 골라요. 휴대폰마다 따로 켜요.</p><div class="dcp-mount" data-dcp-mount></div>';
     else if (sub === "pending" || sub === "orders") {
       const ot = sub === "orders" && route().qs.get("t") === "refund" ? "refund" : "pay", isRf = (o) => o.status === "refunded" || o.status === "canceled";
       const list = sub === "pending" ? d.pending : d.orders.filter((o) => (ot === "refund") === isRf(o)), b = bankInfo();
@@ -4630,7 +4633,8 @@
   function likeFlip(m, id) { const L2 = (V().likes[m.id] = V().likes[m.id] || []), i = L2.indexOf(id), p = product(id); if (i >= 0) L2.splice(i, 1); else L2.push(id); likeBump(id, i < 0); save(); return { added: i < 0, soon: !!(p && p.status === "soon"), p }; }
   function topicFlip(k) { const mine = myTopics().slice(), i = mine.indexOf(k), tv = (V().topicVotes = V().topicVotes || {}); if (i >= 0) { mine.splice(i, 1); if (!SRV()) tv[k] = Math.max(0, (tv[k] || 1) - 1); } else { mine.push(k); if (!SRV()) tv[k] = (tv[k] || 0) + 1; } setTopics(mine); return i < 0; }
   function logoutAll() {
-    if (SRV()) return Promise.resolve(DB.remote.flush && DB.remote.flush()).catch(() => {}).then(() => authApi("logout")).then(() => DB.remote.logout("all")).catch(() => {}).then(() => { try { DB.session.setStudent(null); DB.session.setAdmin(null); } catch (e) {} return DB.remote.refresh(); });
+    // 앱: 로그아웃하면서 이 기기 알림도 꺼요 (app-push.js logoutBody — 다음 사람이 이 폰으로 내 알림을 받지 않게 · 2026-12-16)
+    if (SRV()) return Promise.resolve(DB.remote.flush && DB.remote.flush()).catch(() => {}).then(() => authApi("logout", window.DCPush ? window.DCPush.logoutBody() : {})).then(() => DB.remote.logout("all")).catch(() => {}).then(() => { try { DB.session.setStudent(null); DB.session.setAdmin(null); } catch (e) {} return DB.remote.refresh(); });
     setMe(null); return Promise.resolve();
   }
   /** 약관 팝업 내용 { href(바깥 주소면) · title · html } */

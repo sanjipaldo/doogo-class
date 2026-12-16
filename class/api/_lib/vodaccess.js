@@ -15,6 +15,7 @@ const store = require("./store");
 const COACH = require("../../coach-perms");
 const PR = require("../../shared/price"); // 다짐 쿠폰 규칙 (화면과 같은 공용 모듈 · 2026-11-08)
 const RF = require("../../shared/refund"); // 환불 계좌 은행 코드 (토스페이먼츠 · 2026-11)
+const PUSH = require("./push"); // 앱 푸시 알림 (2026-12-16 · 1:1 답변 · 입금 확인 · 발송 · TEA TIME 확정)
 
 const clone = (o) => (o == null ? o : JSON.parse(JSON.stringify(o)));
 const mask = (n) => { n = String(n || ""); return n ? n.slice(0, 1) + "OO" : "회원"; };
@@ -347,6 +348,8 @@ function soldDelta(prev, next) {
 async function afterOrder(prev, next) {
   const s = soldDelta(prev, next);
   if (s) await bumpStat((v) => { inc(v.sold, s.pid, s.d); });
+  // 앱 푸시 (2026-12-16 · push.js): 입금 확인(가상계좌 · 무통장) · 종이책 발송 · TEA TIME 일정 확정 — 열쇠(FIREBASE_SA)가 없으면 아무것도 안 해요
+  await PUSH.onOrder(prev, next).catch((e) => console.error("[push] order", e && e.message));
 }
 async function after(K, prev, next, ids) {
   if (K.type === "vm" && prev && next) {
@@ -355,6 +358,8 @@ async function after(K, prev, next, ids) {
     if (l.add.length || l.del.length || t.add.length || t.del.length) await bumpStat((v) => { l.add.forEach((x) => inc(v.likes, x, 1)); l.del.forEach((x) => inc(v.likes, x, -1)); t.add.forEach((x) => inc(v.topics, x, 1)); t.del.forEach((x) => inc(v.topics, x, -1)); });
   }
   if (K.type === "vo") await afterOrder(prev, next);
+  // 1:1 문의에 답변이 처음 달리면 앱 푸시 (2026-12-16 · push.js — 잠금 화면에는 문의 내용 없이 ‘답변이 왔어요’만)
+  if (K.type === "vq") await PUSH.onInquiry(K, prev, next).catch((e) => console.error("[push] answer", e && e.message));
   // 후기 포인트: 클래스마다 한 번 (마스터 설정 reviewPoint)
   if (K.type === "vr" && !prev && next && ids.vod && next.mid === ids.vod.mid) {
     const d = await store.getDocs(["meta", "vcat"]), rp = Number(((((d.meta || {}).v || {}).vod || {}).settings || {}).reviewPoint) || 0;

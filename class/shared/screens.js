@@ -14,7 +14,7 @@
   // [키, 주소 규칙, 설명, { pub: 검색 · 공유용 공개 화면 — 서버가 미리보기 정보(제목 · 설명 · 사진 · 검색용 안내 글)를 넣어요 }]
   const LIST = [
     // 마이페이지: 메뉴 전부 (홈 · 강의장 · 구매 · 활동 · 계정)
-    ["vod-my", /^\/vod\/my(\/(classes|free|vod|addons|ebooks|live|alarm|likes|pending|orders|ship|coupons|points|reviews|posts|badges|account|devices|help))?\/?$/, "두고클래스 마이페이지 (메뉴 전부)"],
+    ["vod-my", /^\/vod\/my(\/(classes|free|vod|addons|ebooks|live|alarm|likes|pending|orders|ship|coupons|points|reviews|posts|badges|account|devices|push|help))?\/?$/, "두고클래스 마이페이지 (메뉴 전부 · push 알림 설정은 앱에서만 보여요)"],
     // 두고클래스 로그인 · 회원가입 · 두잉고 VOD 강의실 고르기
     ["vod-auth", /^\/vod\/(login|signup|dg)\/?$/, "두고클래스 로그인 · 회원가입 · 두잉고 VOD 강의실 고르기"],
     // 주문 확인 (결제 · 신청 · 입금 대기 완료)

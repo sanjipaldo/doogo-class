@@ -2,7 +2,7 @@
 /* 마이페이지 메뉴 (입력 · 버튼이 있는 것) — 예전 vod.js pageMy 의 coupons · ebooks · live · devices · reviews · help · account 를 React 로 (Next.js 전환 4-4)
  * 모양 · 글자 · 칸 이름은 예전과 같아요. 저장 · 서버 요청은 예전 처리 함수(window.VOD.doCoupon · doInquiry · doAcct · kakaoLink …)를 그대로 불러요 —
  * 그 함수들이 끝에 부르는 ‘다시 그리기’는 React 가 받아서 다시 그려요 (vod.js render · closeModal). */
-import { useState, useRef } from "react";
+import { useState, useRef, useEffect } from "react";
 import Icon from "../lib/Icon.jsx";
 import { RawOne } from "../lib/Raw.jsx";
 import Modal from "../lib/Modal.jsx";
@@ -100,6 +100,19 @@ export function Devices({ m, act }) {
       <ul className="vd-devs">{dv.map((x) => <li key={x.id} className={x.id === cur ? "me" : ""}><span className="vd-dev-ic"><Icon n={x.kind === "모바일" ? "message" : "monitorPlay"} c="sm" /></span><div><b>{x.name}{x.id === cur ? <> <em>지금 이 기기</em></> : null}</b><small>{x.kind + " · 처음 등록 " + fmtFull(x.first) + " · 마지막 접속 " + fmtFull(x.last)}</small></div>
         {x.id === cur ? <span className="vd-st vd-st-ok">사용 중</span> : <ArmBtn cls="vd-btn vd-btn-o vd-btn-sm" v="dev-del" id={x.id} label="기기 해제" armed="한 번 더 누르면 해제" onGo={() => del(x.id)} />}</li>)}</ul>
       <p className="vd-muted vd-my-note"><Icon n="alert" c="xs" /> 기기 해제는 한 달에 3번까지 할 수 있어요. 모르는 기기가 있다면 비밀번호를 바꾸고 고객센터에 알려 주세요.</p>
+    </>
+  );
+}
+
+/* ---------- 알림 설정 (앱에서만 · 2026-12-16) — 칸만 그리고 안은 app-push.js(window.DCPush)가 채워요 (예전 화면 pageMy push 와 같은 칸) ----------
+ *  칸 안에는 React 자식이 없어서 다시 그려도 React 가 안을 지우지 않아요 (mount 는 data-dcp-on 으로 한 번만) */
+export function Push() {
+  const ref = useRef(null);
+  useEffect(() => { if (ref.current && window.DCPush) window.DCPush.mount(ref.current); }, []);
+  return (
+    <>
+      <p className="vd-my-lead">두고클래스 앱 알림을 켜고 끄고, 받을 알림을 골라요. 휴대폰마다 따로 켜요.</p>
+      <div ref={ref} className="dcp-mount" data-dcp-mount="" />
     </>
   );
 }

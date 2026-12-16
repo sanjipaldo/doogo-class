@@ -22,6 +22,8 @@ const auth = require(path.join(TMP, "class/api/_lib/auth.js"));
 
 // ---------- 가짜 외부 서버 ----------
 const PG = {}, TIDEM = {}, AMT = {}, ESC = {}, calls = [], PAY = [], AI = { reqs: [], next: null }, SOL = [], RES = [], VDC = [];
+// 앱 푸시 (2026-12-16): 가짜 구글 OAuth · FCM HTTP v1 — oauth(접근 토큰 요청) · sent(보낸 알림) · dead(앱을 지운 기기 토큰 → UNREGISTERED) · f401(접근 토큰 끝남 401 을 몇 번)
+const FCM = { oauth: [], sent: [], dead: [], f401: 0 };
 // 2부 B1: 가짜 Supabase Storage (새 키 sb_secret_… · 예전 service_role JWT 키 둘 다)
 const FAKE_ST = require(path.join(ROOT, "scripts/fake-storage.js")), FS38 = FAKE_ST.make("sb_secret_test38"), FSJ = FAKE_ST.make("eyJhbGciOi.legacy.jwt38");
 let kakaoUser = null;
@@ -110,6 +112,18 @@ global.fetch = async (url, opt) => {
     AI.reqs.push({ path: u.pathname, h, body: JSON.parse(opt.body || "{}") });
     const n = AI.next || { status: 200, body: { id: "msg_t", type: "message", role: "assistant", content: [{ type: "text", text: "운송료는 1kg까지 $16이에요." }], stop_reason: "end_turn", usage: { input_tokens: 10, output_tokens: 5 } } };
     return new Response(JSON.stringify(n.body), { status: n.status, headers: { "content-type": "application/json" } });
+  }
+  if (u.host === "oauth2.googleapis.com" && u.pathname === "/token") {
+    const q = new URLSearchParams(String(opt.body || ""));
+    FCM.oauth.push({ host: u.host, grant: q.get("grant_type"), assertion: q.get("assertion") || "" });
+    return J(200, { access_token: "ya29.test-" + FCM.oauth.length, expires_in: 3599, token_type: "Bearer" });
+  }
+  if (u.host === "fcm.googleapis.com") {
+    const h = opt.headers || {}, b = JSON.parse(opt.body || "{}"), t = (b.message || {}).token;
+    if (FCM.f401 > 0) { FCM.f401--; return J(401, { error: { code: 401, status: "UNAUTHENTICATED", message: "Request had invalid authentication credentials." } }); }
+    if (FCM.dead.indexOf(t) >= 0) return J(404, { error: { code: 404, status: "NOT_FOUND", message: "Requested entity was not found.", details: [{ "@type": "type.googleapis.com/google.firebase.fcm.v1.FcmError", errorCode: "UNREGISTERED" }] } });
+    FCM.sent.push({ path: u.pathname, auth: h.Authorization || "", msg: b.message });
+    return J(200, { name: "projects/x/messages/" + FCM.sent.length });
   }
   if (u.host === "api.payaction.app") { const h = opt.headers || {}; PAY.push({ path: u.pathname, body: JSON.parse(opt.body || "{}"), key: h["x-api-key"], mall: h["x-mall-id"] }); return J(200, h["x-api-key"] === "pa-key" ? { status: "success", response: {} } : { status: "error", response: { message: "bad key" } }); }
   return J(404, {});
@@ -2017,7 +2031,7 @@ const hookDeposit = (oid, secret) => hook({ createdAt: new Date().toISOString(),
       "자동 로그아웃: 편집 창이 열려 있거나 칸에 적고 저장 전이면 미뤄요(작업이 날아가지 않게) · 강의 영상을 틀어 둔 동안은 창을 내려 두어도 수강생 · 회원 그대로");
     ok(/!\/\^#\\\/center\/\.test\(ROUTE\.hash\)/.test(mj24) && !/\.test\(location\.hash\)\) o\.admin = false/.test(mj24), "자동 로그아웃: 강사센터 화면인지는 ROUTE.hash 로 봐요 (운영의 깨끗한 주소 /center/… 에서도 켜 둔 화면이 60분 뒤 로그아웃)");
     const vj24 = fs.readFileSync(path.join(ROOT, "vod.js"), "utf8"), dbb = fs.readFileSync(path.join(ROOT, "scripts/db-build.js"), "utf8");
-    ok(/DB\.remote\.flush\(\)\)\.catch\(\(\) => \{\}\)\.then\(\(\) => authApi\("logout"\)\)/.test(vj24), "DOOGO CLASS 회원 로그아웃: 보내지 못한 기록을 먼저 보내고 로그아웃 (로그아웃 뒤에 보내면 서버가 거절)");
+    ok(/DB\.remote\.flush\(\)\)\.catch\(\(\) => \{\}\)\.then\(\(\) => authApi\("logout"(, window\.DCPush \? window\.DCPush\.logoutBody\(\) : \{\})?\)\)/.test(vj24), "DOOGO CLASS 회원 로그아웃: 보내지 못한 기록을 먼저 보내고 로그아웃 (로그아웃 뒤에 보내면 서버가 거절 · 앱은 이 기기 알림 토큰도 함께)");
     ok(/DB_ROLE === "staging"/.test(dbb) && /__staging-db__/.test(dbb) && /process\.exit\(1\)/.test(dbb), "빌드: 시험용 미리보기(DB_ROLE=staging)는 시험용 표시가 있는 DB에서만 바꾸고, 표시 없는 DB면 멈춰요");
     // 문대표 전용 색(뉴질랜드)은 강사센터 · 코치센터에도
     const dbsrc = fs.readFileSync(path.join(ROOT, "db.js"), "utf8"), adsrc = fs.readFileSync(path.join(ROOT, "admin.js"), "utf8"), css = fs.readFileSync(path.join(ROOT, "admin.css"), "utf8");
@@ -2108,7 +2122,7 @@ const hookDeposit = (oid, secret) => hook({ createdAt: new Date().toISOString(),
     su = await call("auth", { body: { action: "logout", which: "admin" } });
     ok(su.json.ok && !jar.dc_a && !!jar.dc_v, "which admin 은 예전처럼 강사센터만 (자동 로그아웃 등)", Object.keys(jar));
     const lgs = ["app.js", "admin.js", "vod.js"].map((f) => fs.readFileSync(path.join(ROOT, f), "utf8"));
-    ok(/DB\.remote\.logout\("all"\)/.test(lgs[0]) && /DB\.remote\.logout\("all"\)/.test(lgs[1]) && /authApi\("logout"\)\)\.then\(\(\) => DB\.remote\.logout\("all"\)\)/.test(lgs[2]),
+    ok(/DB\.remote\.logout\("all"\)/.test(lgs[0]) && /DB\.remote\.logout\("all"\)/.test(lgs[1]) && /authApi\("logout"(, window\.DCPush \? window\.DCPush\.logoutBody\(\) : \{\})?\)\)\.then\(\(\) => DB\.remote\.logout\("all"\)\)/.test(lgs[2]),
       "화면: 두잉고 강의실 · 강사센터 · 스토어 로그아웃 버튼이 모두 which all (React 화면도 같은 함수)");
     useJar({});
   }
@@ -6184,6 +6198,168 @@ const hookDeposit = (oid, secret) => hook({ createdAt: new Date().toISOString(),
       liB.json.ok && liB.json.role === "instructor" && liB.json.iid === "logic" && !(loB.json && loB.json.ok && loB.json.iid === "logic") &&
       geB.json.ok && geB.json.iid === "logic" && geB.json.list.some((x) => x.no === "DCE-20261214-BBBBBB" && x.sig === SIGr && !x.signer.rrnBox) && js(geB.json).indexOf(RRN) < 0 && rrB.json.ok && rrB.json.rrn === "900101-1234567",
       "진짜 배포 실행기로 합치기: 새 계정 아이디 · 뒷자리로 강사센터에 들어가면 부알남 계정(예전 뒷자리는 더는 안 써요) · 서명한 계약서가 부알남 계약서 목록에(서명 그림 그대로) · 최고 관리자는 주민번호를 열 수 있어요 · 새 계정 · 보관함은 지워짐", { ran: ranB.map((x) => [x.ok, x.result && x.result.skipped]), li: liB.json && liB.json.iid, ge: geB.json && geB.json.ok, rrn: rrB.json && rrB.json.ok });
+  }
+  // ---------- 앱 푸시 알림 (2026-12-16 · 앱 출시 준비 · api/_lib/push.js) — 구글 OAuth · FCM 은 가짜 서버 · 회원 · 토큰 · 서비스 계정 키는 모두 시험용 ----------
+  {
+    console.log("앱 푸시 알림 (기기 등록 · 알림 설정 · FCM 발송 · 1:1 답변 · 입금 확인 · 발송 · TEA TIME)");
+    const PS = require(path.join(TMP, "class/api/_lib/push.js")), stP = require(path.join(TMP, "class/api/_lib/store.js")), VAp = require(path.join(TMP, "class/api/_lib/vodaccess.js"));
+    const hP = (t) => crypto.createHash("sha256").update(String(t)).digest("hex").slice(0, 40), TX = (i) => "fcmTokX" + i + "_" + "x".repeat(30), T1 = "fcmTok1_" + "a".repeat(40);
+    const dev = async (mid) => { const d = await stP.getDoc("vpush:" + mid); return d && d.v != null ? d.v : null; };
+    const asM = (mid) => useJar({ dc_v: auth.sign({ r: "vod", mid }) });
+    const ce = console.error, grab = (arr) => { console.error = (...a) => arr.push(a.map(String).join(" ")); };
+    for (const id of ["vm-push1", "vm-push2", "vm-push3"]) await stP.writeDoc("vm:" + id, { id, createdAt: Date.now() }, null);
+    delete process.env.FIREBASE_SA; PS._reset(); FCM.oauth.length = 0; FCM.sent.length = 0;
+    let rp;
+
+    // 로그인 · 열쇠(FIREBASE_SA) 없음
+    useJar({});
+    rp = await call("vod-auth", { body: { action: "push-state" } });
+    ok(rp.status === 401, "앱 알림: 로그인 안 하면 막아요", rp.json);
+    asM("vm-push1");
+    const bad = await call("vod-auth", { body: { action: "push-reg", token: "짧은 토큰", platform: "android" } });
+    const reg1 = await call("vod-auth", { body: { action: "push-reg", token: T1, platform: "android", ver: "1.0-1" } });
+    const st1 = (await call("vod-auth", { body: { action: "push-state", token: T1 } })).json;
+    rp = await call("vod-auth", { body: { action: "push-test" } });
+    ok(bad.status === 400 && reg1.json.ok && reg1.json.on === false && st1.ok && st1.on === false && st1.n === 1 && st1.mine === true && st1.kinds.join() === "answer,order" && rp.json.off === true && !FCM.oauth.length && !FCM.sent.length,
+      "알림 열쇠(FIREBASE_SA)가 없으면: 기기 등록 · 설정은 받아 두고 · 시험 알림은 ‘준비 중’ · 구글에는 아무것도 안 보내요", { bad: bad.status, reg1: reg1.json, st1, t: rp.json });
+
+    // 기기 문서는 bootstrap · sync 로 안 보이고 못 고쳐요 (마스터도)
+    useJar({ dc_a: auth.sign({ r: "master" }) });
+    const leakM = ((await boot()).docs || []).some((d) => /^vpush/.test(d[0]));
+    asM("vm-push1");
+    const leakS = ((await boot()).docs || []).some((d) => /^vpush/.test(d[0]));
+    await sync([{ k: "vpush:vm-push1", base: 0, put: { list: [{ t: TX(9) }], off: ["answer"] } }, { k: "vpusht:" + hP(TX(9)), base: 0, put: { mid: "vm-push1" } }]);
+    const dSy = await dev("vm-push1"), iSy = await stP.getDoc("vpusht:" + hP(TX(9)));
+    ok(!leakM && !leakS && dSy.list.length === 1 && dSy.list[0].t === T1 && !dSy.off.length && (!iSy || iSy.v == null), "알림 기기 문서(vpush · vpusht)는 bootstrap · sync 로 안 보이고 못 고쳐요 (마스터도)", { leakM, leakS, dSy });
+
+    // 열쇠 넣기 — 서비스 계정 키는 시험 중에 새로 만들어요 (token_uri 는 엉뚱한 주소: 쓰면 안 돼요)
+    const kp = crypto.generateKeyPairSync("rsa", { modulusLength: 2048 });
+    const SAJ = { type: "service_account", project_id: "doogo-test", client_email: "push@doogo-test.iam.gserviceaccount.com", private_key: kp.privateKey.export({ type: "pkcs8", format: "pem" }), token_uri: "https://evil.example.com/token" };
+    process.env.FIREBASE_SA = JSON.stringify(SAJ); PS._reset();
+    rp = await call("vod-auth", { body: { action: "push-test" } });
+    const o1 = FCM.oauth[0] || {}, s1 = FCM.sent[0] || {}, m1 = s1.msg || {};
+    const jwtOk = (() => { try { const [hh, cc, sg] = o1.assertion.split("."), hd = JSON.parse(Buffer.from(hh, "base64url")), cl = JSON.parse(Buffer.from(cc, "base64url"));
+      return crypto.verify("RSA-SHA256", Buffer.from(hh + "." + cc), kp.publicKey, Buffer.from(sg, "base64url")) && hd.alg === "RS256" && cl.iss === SAJ.client_email && cl.scope === "https://www.googleapis.com/auth/firebase.messaging" && cl.aud === "https://oauth2.googleapis.com/token" && cl.exp - cl.iat === 3600; } catch (e) { return false; } })();
+    ok(rp.json.ok && rp.json.sent === 1 && FCM.oauth.length === 1 && o1.grant === "urn:ietf:params:oauth:grant-type:jwt-bearer" && jwtOk && s1.path === "/v1/projects/doogo-test/messages:send" && s1.auth === "Bearer ya29.test-1" &&
+      m1.token === T1 && m1.notification.title === "두고클래스 알림이 잘 와요" && m1.data.kind === "test" && m1.data.link === "#/vod/my/push" && m1.android.priority === "HIGH" && m1.android.notification.channel_id === "dc_default" && m1.apns.payload.aps.sound === "default" && !calls.some((c) => /evil\.example/.test(c)),
+      "열쇠를 넣으면: 서비스 계정 서명(RS256 · FCM 범위)으로 구글 접근 토큰을 받아 이 회원 기기로 시험 알림 (안드로이드 채널 dc_default · 누르면 알림 설정) · 서비스 계정의 token_uri 는 안 써요", { r: rp.json, grant: o1.grant, jwtOk, path: s1.path });
+
+    // 접근 토큰 다시 쓰기 · 같은 기기 다시 등록 · 5대까지
+    await call("vod-auth", { body: { action: "push-test" } });
+    const reuse = FCM.oauth.length === 1 && FCM.sent.length === 2;
+    await call("vod-auth", { body: { action: "push-reg", token: T1, platform: "android", ver: "1.0-2" } });
+    const dRe = await dev("vm-push1");
+    ok(reuse && dRe.list.length === 1 && dRe.list[0].v === "1.0-2" && dRe.list[0].p === "android", "구글 접근 토큰은 1시간 동안 다시 써요 · 같은 기기를 다시 등록해도 하나 (앱 버전만 새로)", { oauth: FCM.oauth.length, sent: FCM.sent.length, dRe });
+    for (let i = 0; i < 6; i++) await call("vod-auth", { body: { action: "push-reg", token: TX(i), platform: i % 2 ? "ios" : "android", ver: "<b>1.0</b>" } });
+    const d5 = await dev("vm-push1"), iT1 = await stP.getDoc("vpusht:" + hP(T1)), iX0 = await stP.getDoc("vpusht:" + hP(TX(0))), iX5 = await stP.getDoc("vpusht:" + hP(TX(5)));
+    ok(d5.list.length === 5 && d5.list.map((x) => x.t).join() === [5, 4, 3, 2, 1].map(TX).join() && (!iT1 || iT1.v == null) && (!iX0 || iX0.v == null) && iX5.v.mid === "vm-push1" && d5.list[0].v === "b1.0b" && d5.list[0].p === "ios",
+      "기기는 5대까지 — 넘으면 가장 오래 안 쓴 기기부터 빼요 (토큰 색인도) · 앱 버전 글자는 걸러요", d5.list.map((x) => [x.t.slice(0, 8), x.p, x.v]));
+
+    // 같은 폰에서 다른 계정으로 로그인 → 그 기기는 새 계정 알림만
+    asM("vm-push2");
+    await call("vod-auth", { body: { action: "push-reg", token: TX(5), platform: "ios" } });
+    const dA = await dev("vm-push1"), dB = await dev("vm-push2"), iMv = await stP.getDoc("vpusht:" + hP(TX(5)));
+    ok(dA.list.length === 4 && !dA.list.some((x) => x.t === TX(5)) && dB.list.length === 1 && dB.list[0].t === TX(5) && iMv.v.mid === "vm-push2", "같은 폰에서 다른 계정으로 로그인하면 그 기기는 새 계정 알림만 받아요 (예전 계정에서 빼요)", { a: dA.list.length, b: dB.list.length });
+
+    // 1:1 문의 답변 → ‘답변이 왔어요’ (잠금 화면에 문의 제목 · 내용 · 답변 글 없이)
+    await sync([{ k: "vq:vm-push2:qp1", base: 0, put: { id: "qp1", mid: "vm-push2", cat: "결제", title: "비밀 제목", text: "비밀 문의 내용", answer: "" } }]);
+    const noSelf = FCM.sent.length;
+    useJar({ dc_a: auth.sign({ r: "master" }) });
+    rp = await sync([{ k: "vq:vm-push2:qp1", base: (await stP.getDoc("vq:vm-push2:qp1")).ver, ops: [{ p: ["answer"], v: "비밀 답변" }, { p: ["answeredAt"], v: Date.now() }] }]);
+    const sA = FCM.sent.slice(noSelf), mA = (sA[0] || {}).msg || {};
+    ok(noSelf === 2 && rp.results && !rp.results[0].error && sA.length === 1 && mA.token === TX(5) && mA.notification.title === "1:1 문의에 답변이 왔어요" && mA.data.kind === "answer" && mA.data.link === "#/vod/my/help" && !/비밀/.test(JSON.stringify(mA)) && mA.android.collapse_key && mA.apns.headers["apns-collapse-id"] === mA.android.collapse_key,
+      "1:1 문의에 답변이 달리면 그 회원 앱으로 ‘답변이 왔어요’ (문의 제목 · 내용 · 답변 글은 알림에 없어요 · 누르면 고객센터)", { noSelf, n: sA.length, t: mA.notification });
+    await sync([{ k: "vq:vm-push2:qp1", base: (await stP.getDoc("vq:vm-push2:qp1")).ver, ops: [{ p: ["answer"], v: "비밀 답변 (고침)" }] }]);
+    ok(FCM.sent.length === noSelf + 1, "답변을 고쳐도 알림은 한 번만 (처음 답변이 달릴 때만)", FCM.sent.length - noSelf);
+
+    // 알림 종류 끄기
+    asM("vm-push2");
+    const setR = (await call("vod-auth", { body: { action: "push-set", off: ["answer", "ad", "answer", 3] } })).json;
+    await sync([{ k: "vq:vm-push2:qp2", base: 0, put: { id: "qp2", mid: "vm-push2", cat: "기타", title: "두 번째", text: "두 번째 문의", answer: "" } }]);
+    useJar({ dc_a: auth.sign({ r: "master" }) });
+    await sync([{ k: "vq:vm-push2:qp2", base: (await stP.getDoc("vq:vm-push2:qp2")).ver, ops: [{ p: ["answer"], v: "답" }] }]);
+    asM("vm-push2");
+    const stM = (await call("vod-auth", { body: { action: "push-state", token: TX(5) } })).json, stX = (await call("vod-auth", { body: { action: "push-state", token: T1 } })).json;
+    ok(setR.ok && setR.off.join() === "answer" && FCM.sent.length === noSelf + 1 && stM.off.join() === "answer" && stM.mine && stM.n === 1 && !stX.mine, "회원이 ‘1:1 문의 답변’ 알림을 끄면 보내지 않아요 (모르는 종류는 버려요 · 다른 기기 토큰은 ‘이 기기’가 아니에요)", { setR, stM, stX });
+    await call("vod-auth", { body: { action: "push-set", off: [] } });
+
+    // 주문: 입금 확인 · 종이책 발송 · TEA TIME 확정 (카드처럼 화면에서 바로 끝나는 결제는 안 보내요)
+    const n0 = FCM.sent.length, oP = { id: "vo-DCP1", no: "DCP1", mid: "vm-push2", pid: "v5", title: "비밀 상품명", status: "pending", paymentId: "pay-p1", amount: 65000 };
+    await VAp.afterOrder(oP, Object.assign({}, oP, { status: "paid", paidAt: Date.now() }));
+    await VAp.afterOrder(Object.assign({}, oP, { status: "ready" }), Object.assign({}, oP, { status: "paid" }));
+    const bk = Object.assign({}, oP, { status: "paid", ship: { st: "prep" } });
+    await VAp.afterOrder(bk, Object.assign({}, bk, { ship: { st: "ship", carrier: "CJ대한통운", inv: "640012345678" } }));
+    await VAp.afterOrder(Object.assign({}, bk, { ship: { st: "ship" } }), Object.assign({}, bk, { ship: { st: "ship", inv: "640012345679" } }));
+    const te = Object.assign({}, oP, { kind: "tea", status: "paid", tea: { st: "req" } });
+    await VAp.afterOrder(te, Object.assign({}, te, { tea: { st: "ok", when: "2026-12-20T15:00" } }));
+    const sO = FCM.sent.slice(n0).map((x) => x.msg);
+    ok(sO.length === 3 && sO[0].notification.title === "입금이 확인됐어요" && sO[0].data.link === "#/vod/my/orders" && sO[1].notification.title === "주문하신 책이 출발했어요" && sO[1].data.link === "#/vod/my/ship" && sO[2].notification.title === "TEA TIME 일정이 확정됐어요" && sO[2].data.link === "#/vod/my/addons" &&
+      sO.every((x) => x.data.kind === "order") && !/비밀|65000|DCP1|pay-p1|6400/.test(JSON.stringify(sO)),
+      "주문 알림: 입금 확인(입금 대기 → 결제 완료) · 종이책 발송 · TEA TIME 일정 확정 — 카드처럼 바로 끝나는 결제 · 송장만 고친 것은 안 보내요 · 상품 이름 · 금액 · 주문 번호는 알림에 없어요", sO.map((x) => x.notification.title));
+    ok(PS.orderMsg(null, oP) === null && PS.orderMsg(oP, Object.assign({}, oP, { mid: "" })) === null && PS.orderMsg(oP, Object.assign({}, oP, { status: "canceled" })) === null && PS.orderMsg(Object.assign({}, oP, { ship: {} }), Object.assign({}, oP, { status: "paid", ship: {} })).body === "주문하신 책을 곧 보내 드릴게요.",
+      "주문 알림 규칙: 새 주문 · 회원 없음 · 취소는 안 보내요 · 종이책 입금 확인은 ‘곧 보내 드릴게요’");
+
+    // 앱을 지운 기기(UNREGISTERED)는 빼요 · 기록에는 토큰 앞 6자만
+    FCM.dead.push(TX(5));
+    const er1 = []; grab(er1);
+    rp = await call("vod-auth", { body: { action: "push-test" } });
+    console.error = ce;
+    const dD = await dev("vm-push2"), iD = await stP.getDoc("vpusht:" + hP(TX(5)));
+    ok(rp.json.ok === false && rp.json.sent === 0 && /등록된 앱 기기가 없거나/.test(rp.json.message) && dD.list.length === 0 && (!iD || iD.v == null) && er1.some((x) => /\[push\] fcm test UNREGISTERED fcmTok…/.test(x)) && !er1.some((x) => x.indexOf(TX(5)) >= 0 || x.indexOf("xxxxxxxx") >= 0),
+      "앱을 지운 기기(UNREGISTERED)는 바로 빼요 · 기록(로그)에는 토큰 앞 6자만", { r: rp.json, er1 });
+
+    // 접근 토큰 끝남(401) → 한 번 새로 받아 그 기기만 다시
+    asM("vm-push1");
+    const oN = FCM.oauth.length, sN = FCM.sent.length; FCM.f401 = 1;
+    rp = await call("vod-auth", { body: { action: "push-test" } });
+    ok(rp.json.ok && rp.json.sent === 4 && FCM.oauth.length === oN + 1 && FCM.sent.length === sN + 4 && FCM.sent[FCM.sent.length - 1].auth === "Bearer ya29.test-" + (oN + 1), "구글 접근 토큰이 끝났으면(401) 한 번 새로 받아 그 기기만 다시 보내요", { r: rp.json, oauth: FCM.oauth.length - oN, sent: FCM.sent.length - sN });
+    for (let i = 0; i < 2; i++) await call("vod-auth", { body: { action: "push-test" } });
+    rp = await call("vod-auth", { body: { action: "push-test" } });
+    ok(rp.status === 429 && /15분에 5번/.test(rp.json.message), "시험 알림은 15분에 5번까지", rp.json);
+
+    // 이 기기 끄기 · 로그아웃(앱이 이 기기 토큰을 함께) · 다른 회원 기기는 못 꺼요
+    rp = await call("vod-auth", { body: { action: "push-off", token: TX(4) } });
+    const offOk = rp.json.ok && !(await dev("vm-push1")).list.some((x) => x.t === TX(4));
+    asM("vm-push3");
+    await call("vod-auth", { body: { action: "push-off", token: TX(3) } });
+    const notMine = (await dev("vm-push1")).list.some((x) => x.t === TX(3));
+    asM("vm-push1");
+    rp = await call("vod-auth", { body: { action: "logout", push: TX(3) } });
+    const dL = await dev("vm-push1");
+    ok(offOk && notMine && rp.json.ok && !jar.dc_v && dL.list.map((x) => x.t).join() === [2, 1].map(TX).join(), "‘이 기기 알림 끄기’ · 로그아웃(앱이 이 기기 토큰을 함께 보내요) → 그 기기만 빼요 · 다른 회원 기기는 못 꺼요", dL.list.map((x) => x.t.slice(0, 8)));
+
+    // 탈퇴하면 기기 · 설정 모두 지워요
+    asM("vm-push1");
+    await call("vod-auth", { body: { action: "push-set", off: ["order"] } });
+    rp = await call("vod-auth", { body: { action: "withdraw", why: "기타" } });
+    const dW = await dev("vm-push1"), iW = await stP.getDoc("vpusht:" + hP(TX(2)));
+    ok(rp.json.ok && dW === null && (!iW || iW.v == null), "회원 탈퇴: 앱 알림 기기 · 알림 설정도 지워요", { r: rp.json, dW });
+
+    // FIREBASE_SA 모양: base64 도 · 틀리면 꺼짐 (값은 기록에 안 남겨요)
+    process.env.FIREBASE_SA = Buffer.from(JSON.stringify(SAJ)).toString("base64"); PS._reset();
+    const b64 = PS.status();
+    process.env.FIREBASE_SA = JSON.stringify(Object.assign({}, SAJ, { private_key: SAJ.private_key.replace(/\n/g, "\\n") })); PS._reset();
+    const esc = PS.status();
+    const er2 = []; grab(er2);
+    process.env.FIREBASE_SA = '{"project_id":"x","client_email":"a-b","private_key":"not-a-key-SECRETVALUE"}'; PS._reset();
+    const badOn = PS.on(), badSent = await PS.notify("vm-push2", { kind: "answer", title: "t", body: "b", link: "#/vod" });
+    process.env.FIREBASE_SA = "@@@"; PS._reset(); PS.on();
+    console.error = ce;
+    ok(b64.on && b64.project === "doogo-test" && esc.on && !badOn && badSent.off && er2.length === 2 && !/SECRETVALUE|@@@/.test(er2.join(" ")), "FIREBASE_SA: JSON 그대로 · base64 · 줄바꿈이 \\n 글자여도 읽어요 · 모양이 틀리면 꺼짐 (값은 기록에 안 남겨요)", { b64, esc, badOn, er2 });
+
+    // 알림 글 확인
+    const c1 = PS.clean({ kind: "ad", title: "광고" }), c2 = PS.clean({ kind: "answer", title: "t", link: "https://evil.example.com" }), c3 = PS.clean({ kind: "order", title: "x".repeat(99), body: "y".repeat(999), link: "#/vod/my/orders", tag: "a b<c>" }), c4 = PS.clean({ kind: "answer", title: "" });
+    ok(c1 === null && c2.link === "" && c3.title.length === 60 && c3.body.length === 160 && c3.link === "#/vod/my/orders" && c3.tag === "abc" && c4 === null, "알림 글 확인: 광고처럼 모르는 종류 · 제목 없는 알림은 안 보내요 · 앱 밖 주소는 빼요 · 길이 제한", { c1, c2, c3 });
+    delete process.env.FIREBASE_SA; PS._reset();
+
+    // 화면: 앱에서만 ‘알림 설정’ 메뉴 · 두 화면(예전 · React)이 같은 칸 · 로그아웃이 이 기기 토큰을 함께 · 앱 밖(웹)에서는 아무것도 안 해요
+    const vP = fs.readFileSync(path.join(ROOT, "vod.js"), "utf8"), aP = fs.readFileSync(path.join(ROOT, "app-push.js"), "utf8"), xP = fs.readFileSync(path.join(ROOT, "index.html"), "utf8");
+    const mP = fs.readFileSync(path.join(ROOT, "../ui/store/MyPage.jsx"), "utf8"), tP = fs.readFileSync(path.join(ROOT, "../ui/store/MyTabs2.jsx"), "utf8"), scP = fs.readFileSync(path.join(ROOT, "shared/screens.js"), "utf8");
+    ok(/\["devices", "기기 관리", "monitorPlay"\]\]\.concat\(window\.DC_APP \? \[\["push", "알림 설정", "bell"\]\] : \[\]\)/.test(vP) && /sub === "push"\) body = [^;]*data-dcp-mount/.test(vP) && /authApi\("logout", window\.DCPush \? window\.DCPush\.logoutBody\(\) : \{\}\)/.test(vP) &&
+      /push: Push/.test(mP) && /export function Push\(\)/.test(tP) && /data-dcp-mount=""/.test(tP) && /window\.DCPush\.mount\(ref\.current\)/.test(tP) && /\|push\|help/.test(scP) &&
+      xP.indexOf('<script src="app-push.js"></script>') > 0 && xP.indexOf('<script src="app-push.js"></script>') < xP.indexOf('<script src="main.js"></script>') &&
+      /W\.DCPush = \{[^}]*logoutBody[^}]*\};\n  if \(!W\.DC_APP\) return;/.test(aP) && /b\.textContent = /.test(aP) && !/innerHTML = [^;]*n\.(title|body)/.test(aP) && /const LINK = \/\^#\\\/\[\\w\\-\/\?=&%\.\]\{0,200\}\$\/;/.test(aP),
+      "화면: 앱에서만 ‘알림 설정’ 메뉴(기기 관리 다음) · 예전 화면 · React 모두 같은 칸(app-push.js 가 채움) · 로그아웃이 이 기기 토큰을 함께 보내요 · 웹에서는 아무것도 안 해요 · 알림 글은 글자로만(textContent) · 앱 안 주소(#/…)만 열어요");
   }
   console.log("\n결과: " + pass + "개 통과 · " + failN + "개 실패");
   fs.rmSync(TMP, { recursive: true, force: true });
