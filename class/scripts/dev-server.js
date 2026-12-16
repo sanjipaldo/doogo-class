@@ -41,7 +41,7 @@ http.createServer(async (req, res) => {
     if (p === "/index.html") buf = Buffer.from(require("./index-abs")(buf.toString("utf8"))); // 배포(site.js)와 같게
     res.setHeader("Content-Type", TYPES[path.extname(file)] || "application/octet-stream");
     // 클래스 상세 /vod/p/<클래스> · 강사 소개 /p/<강사> · 무료강의 /free/<강사> · 스토어 홈 / · /doinggo · 약관: 배포(Next.js app/…/route.js)처럼 미리보기 정보를 넣어요 (3단계)
-    if (p === "/index.html" && /^\/((vod\/p|p|free)\/|(doinggo|terms|privacy|refund)?\/?$)/.test(u.pathname)) return require("../api/_lib/pagemeta").render(u.pathname, buf.toString("utf8")).then((h) => res.end(h));
+    if (p === "/index.html" && /^\/((vod\/p|p|free)\/|(doinggo|terms|privacy|refund|delete-account)?\/?$)/.test(u.pathname)) return require("../api/_lib/pagemeta").render(u.pathname, buf.toString("utf8")).then((h) => res.end(h));
     res.end(buf);
   });
 }).listen(PORT, () => console.log("doogo class dev server → http://localhost:" + PORT + " (" + (process.env.CLASS_SQLITE ? "SQLite " + process.env.CLASS_SQLITE : "Supabase") + ")"));

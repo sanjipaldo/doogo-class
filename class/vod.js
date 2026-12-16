@@ -1714,8 +1714,8 @@
   /* ================= 화면 ================= */
   const root = document.getElementById("root");
   const ui = { slide: 0, timer: null, paused: false };
-  // 약관 주소(/terms · /privacy · /refund)는 스토어 안 legal 화면으로
-  const route = () => { const h = ROUTE.hash.replace(/^#\/(?=(terms|privacy|refund)(\/|\?|$))/, "#/vod/legal/").replace(/^#\/vod\/?/, ""), q = h.indexOf("?"); const path = (q >= 0 ? h.slice(0, q) : h).split("/").filter(Boolean), qs = new URLSearchParams(q >= 0 ? h.slice(q + 1) : ""); return { path, qs }; };
+  // 약관 주소(/terms · /privacy · /refund · /delete-account)는 스토어 안 legal 화면으로
+  const route = () => { const h = ROUTE.hash.replace(/^#\/(?=(terms|privacy|refund|delete-account)(\/|\?|$))/, "#/vod/legal/").replace(/^#\/vod\/?/, ""), q = h.indexOf("?"); const path = (q >= 0 ? h.slice(0, q) : h).split("/").filter(Boolean), qs = new URLSearchParams(q >= 0 ? h.slice(q + 1) : ""); return { path, qs }; };
   const toast = (msg, kind) => { const t = document.createElement("div"); t.className = "toast" + (kind === "warn" ? " warn" : ""); t.innerHTML = icon(kind === "warn" ? "alert" : "check", "sm") + "<span>" + esc(msg) + "</span>"; const box = document.getElementById("toast-root"); box.appendChild(t); const all = box.querySelectorAll(".toast"); for (let i = 0; i < all.length - 1; i++) all[i].remove(); setTimeout(() => t.remove(), 2600); };
   // 맨 위(머리글) 로고는 어느 화면에서나 처음 보이는 그림이라 먼저 받아요 (fetchpriority) — 바닥 · 다른 곳은 그대로
   const logoImg = '<img class="vd-logo-img" src="assets/brand/doogo-class-word.svg" alt="DOOGO CLASS">';
@@ -1798,7 +1798,7 @@
         // 약관 개정 공지 (약관 제3조 · 개인정보처리방침 13번: 시행 7일 전부터 화면에 공지) — 눈에 띄는 빨간 배지 대신 조용한 한 줄. 시행일(legal.js NEW_FROM)이 되면 저절로 사라져요
         (window.CLASS_LEGAL_NOTICE ? '<p class="vd-gf-lnote">' + esc(window.CLASS_LEGAL_NOTICE.date) + '부터 <a href="#/terms">이용약관</a> · <a href="#/privacy">개인정보처리방침</a>이 일부 바뀌어요. 바뀌는 내용은 각 페이지 맨 위 개정 안내에서 볼 수 있어요.</p>' : "") +
         '<p class="vd-gf-copy">© 2026 ' + esc(S.company || "(주)두고홀딩스") + ". All rights reserved.</p></div>" +
-        '<nav class="vd-gf-links" aria-label="약관"><a href="#/terms">이용약관</a><a href="#/privacy"><strong>개인정보처리방침</strong></a>' + '<a href="#/refund">환불정책</a>' + lg("oss", "오픈소스 라이선스") + (bizDigits.length === 10 ? ext("https://www.ftc.go.kr/bizCommPop.do?wrkr_no=" + bizDigits, "사업자정보확인") : "") + '<a href="#/vod/partners">두고 파트너스 · 입점 문의</a></nav></div></div></footer>';
+        '<nav class="vd-gf-links" aria-label="약관"><a href="#/terms">이용약관</a><a href="#/privacy"><strong>개인정보처리방침</strong></a>' + '<a href="#/refund">환불정책</a><a href="#/delete-account">계정 삭제</a>' + lg("oss", "오픈소스 라이선스") + (bizDigits.length === 10 ? ext("https://www.ftc.go.kr/bizCommPop.do?wrkr_no=" + bizDigits, "사업자정보확인") : "") + '<a href="#/vod/partners">두고 파트너스 · 입점 문의</a></nav></div></div></footer>';
   }
   // 휴대폰 아래 메뉴: 왼쪽 ‘메뉴’(전체 메뉴 · 검색) · 찜 · 가운데 ‘홈’ · 내 강의실 · 마이
   //  · 앱(2026-11-24 · 결정 2 ‘앱 1개 + 두잉고 탭’): ‘찜’ 자리에 ‘두잉고’(두잉고 수강생 강의실 · 로그인 전이면 로그인) — 찜은 마이페이지에 그대로 있어요 (React Shell.jsx 도 이 목록)
@@ -2572,9 +2572,13 @@
   const refundHtml = () => '<div class="vd-rf-all">' + [["VOD 강의 (수강권 · 재수강)", "vod"], ["1:1 코칭권", "coach"], ["강사님과 TEA TIME", "tea"], ["전자책", "ebook"], ["종이책 (택배 배송)", "book"], ["LIVE · 오프라인 강의", "event"]].map((x) => "<h4>" + x[0] + '</h4><table class="vd-rf"><tbody>' + refundTbl()[x[1]].map((r) => "<tr><td>" + r[0] + "</td><td>" + r[1] + "</td></tr>").join("") + "</tbody></table>").join("") + '<p class="vd-muted">VOD ‘정상 수강기간’은 결제할 때 고른 수강권 기간(6개월 180일 · 12개월 365일)이에요. 환불 금액은 정가가 아닌 실제 결제 금액 기준이고, 결제에 쓴 쿠폰은 다시 돌려드리지 않아요. 환불 문의: 마이페이지 › 주문 · 결제 내역 또는 고객센터 1:1 문의.</p></div>';
   /* 약관 및 정책 — 이용약관 /terms · 개인정보처리방침 /privacy · 환불정책 /refund (PG 심사 · 공유용으로 탭마다 따로 주소)
    * 글은 legal.js, 환불정책의 상품별 표 · 쿠폰 문구는 마스터 › 환불 · 취소 관리 설정을 그대로 보여 줘요 */
-  const LEGAL_TABS = [["terms", "이용약관", "file"], ["privacy", "개인정보처리방침", "shieldCheck"], ["refund", "환불정책", "refresh"]];
+  // 계정 삭제 안내(2026-12-16 · 앱 출시 — Google Play ‘계정 삭제 URL’ www.doogoclass.com/delete-account)도 같은 화면의 탭이에요
+  const LEGAL_TABS = [["terms", "이용약관", "file"], ["privacy", "개인정보처리방침", "shieldCheck"], ["refund", "환불정책", "refresh"], ["delete-account", "계정 삭제", "userX"]];
+  const LG_WD_GO = () => '<p class="vd-lg-go"><a class="vd-btn vd-btn-p" href="#/vod/my/withdraw">' + icon("userX", "sm") + "<span>회원 탈퇴 화면으로 가기</span></a><small>로그인하지 않았다면 로그인부터 해요.</small></p>";
   function legalBody(k, text) {
     const H = window.CLASS_LEGAL_HTML || ((x) => "<p>" + esc(x) + "</p>");
+    // 계정 삭제 안내: 글의 [[탈퇴하기]] 자리에 회원 탈퇴 화면 버튼
+    if (k === "delete-account") return text.split(/^[ \t]*\[\[탈퇴하기\]\][ \t]*$/m).map((x, i) => (i ? LG_WD_GO() : "") + (x.trim() ? H(x) : "")).join("");
     if (k !== "refund") return H(text);
     const r = rfSet(), T = refundTbl();
     const tables = '<div class="vd-rf-all vd-lg-rf">' + [["VOD 강의 (수강권 · 재수강)", "vod"], ["1:1 코칭권", "coach"], ["강사님과 TEA TIME", "tea"], ["전자책", "ebook"], ["종이책 (택배 배송)", "book"], ["LIVE · 오프라인 강의", "event"]].filter((x) => T[x[1]]).map((x) => "<h5>" + x[0] + '</h5><table class="vd-rf"><thead><tr><th>신청 시점</th><th>환불 금액</th></tr></thead><tbody>' + T[x[1]].map((row) => "<tr><td>" + row[0] + "</td><td>" + row[1] + "</td></tr>").join("") + "</tbody></table>").join("") +
@@ -5205,16 +5209,19 @@
   /* ---------- 회원 탈퇴 (2026-11-24 · 대표님 요청: 카카오로 1초 가입한 회원도 직접 탈퇴) ----------
    *  마이페이지 › 계정 › 회원 탈퇴 (회원 정보 수정 맨 아래 링크도) — 서버 api/vod-auth.js withdraw:
    *  이름 · 이메일 · 휴대폰 · 쿠폰 · 포인트는 바로 지우고 카카오 연결도 끊어요 · 결제 · 환불 기록은 전자상거래법대로 5년 보관 · 같은 이메일 · 카카오로 다시 가입할 수 있어요
+   *  (2026-12-16 · 앱 출시) 진도 · 찜 · 후기 · 수강 다짐 · 두잉고 강의실 기록(코칭 질문 · 노트 · AI 조교 대화)도 바로 지워요 · 1:1 문의는 3년 보관 — 공개 안내 /delete-account
    *  예전 화면 · React(ui/store/MyTabs2.jsx Withdraw)가 같은 안내 · 같은 처리(doWithdraw) */
   const WD_WHY = ["원하는 강의가 없어요", "가격이 부담돼요", "강의 · 사이트 이용이 불편해요", "다른 서비스를 이용할게요", "개인정보가 걱정돼요", "기타"];
   const wdDemo = (m) => !!(m && (m.demo || m.id === "vm-demo"));
   const wdPw = (m) => !(m.via === "kakao" && !m.pw); // 카카오로 가입한 계정은 비밀번호가 없어요 (회원 정보 수정의 비밀번호 칸과 같은 기준)
   function wdInfo(m, d) {
     const owned = d.mine.length, cps = d.cpOk.length, pt = Number(m.points) || 0, kk = !!(m.kakaoId || m.via === "kakao");
-    return [["monitorPlay", "수강 중인 강의 " + owned + "개", owned ? "탈퇴하면 내 강의실 · 강의 영상 · 자료 · 진도 기록을 더 볼 수 없어요." : "탈퇴하면 진도 · 찜 · 후기 기록도 함께 사라져요."],
+    // 2026-12-16 (앱 출시 ‘계정 삭제’ 안내 /delete-account 와 같게): 진도 · 찜 · 후기 · 수강 다짐 · 강의실 코칭 질문은 서버가 바로 지워요 (api/vod-auth.js forgetKeys) · 1:1 문의는 3년 보관
+    return [["monitorPlay", "수강 중인 강의 " + owned + "개", (owned ? "탈퇴하면 내 강의실 · 강의 영상 · 자료를 더 볼 수 없어요. " : "") + "진도 · 찜 · 후기 · 수강 다짐 · 강의실 코칭 질문 기록도 함께 지워져요."],
       ["coins", "쿠폰 " + cps + "장 · 포인트 " + pt.toLocaleString() + "P", "모두 사라지고, 다시 가입해도 되살릴 수 없어요."],
-      ["file", "결제 · 환불 기록", "전자상거래법에 따라 5년 동안 보관한 뒤 지워요. 이름 · 이메일 · 휴대폰 번호는 바로 지워요."]]
-      .concat(kk ? [["message", "카카오 로그인", "카카오 계정 연결도 함께 끊어요."]] : [])
+      ["file", "결제 · 환불 기록 · 1:1 문의", "결제 · 환불 기록은 5년, 1:1 문의는 3년 동안 법에 따라 보관한 뒤 지워요. 이름 · 이메일 · 휴대폰 번호는 바로 지워요."]]
+      // 카카오 쪽 ‘연결된 서비스’까지 끊는 건 서버에 카카오 Admin 키(KAKAO_ADMIN_KEY)가 있을 때만이라, 화면은 늘 맞는 말만 (2026-12-16)
+      .concat(kk ? [["message", "카카오 로그인", "두고클래스에 저장한 카카오 연결 정보를 지워요."]] : [])
       .concat([["user", "다시 가입", "같은 이메일 · 카카오 계정으로 언제든 새로 가입할 수 있어요. 지금 기록은 이어지지 않아요."]]);
   }
   function wdBody(m, d) {
@@ -5236,7 +5243,11 @@
     if (f.pw && !f.pw.value) { err.textContent = "비밀번호를 적어 주세요."; return; }
     const why = WD_WHY.indexOf(f.why.value) >= 0 ? f.why.value : "", btn = f.querySelector("button[type=submit]");
     const bye = () => { setMe(null); try { DB.session.setStudent(null); } catch (e) { /* 두잉고 로그인은 없어도 돼요 */ } ROUTE.hash = "#/vod"; render(); toast("탈퇴했어요. 그동안 DOOGO CLASS를 이용해 주셔서 고마워요."); };
-    if (!SRV()) { Object.assign(m, { name: "탈퇴 회원", email: "", phone: "", withdrawnAt: now(), withdrawWhy: why, points: 0 }); save(); bye(); return; }
+    if (!SRV()) { // 서버 없이 쓰는 화면: 후기 · 수강 다짐 · 찜 · 진도 · 학습 기록도 같이 지워요 (서버는 vod-auth.js forgetKeys)
+      const v = V(); v.reviews = (v.reviews || []).filter((x) => !x || x.mid !== m.id); v.pledges = (v.pledges || []).filter((x) => !x || x.mid !== m.id);
+      ["likes", "progress", "studyLog"].forEach((x) => { if (v[x]) delete v[x][m.id]; });
+      Object.assign(m, { name: "탈퇴 회원", email: "", phone: "", withdrawnAt: now(), withdrawWhy: why, points: 0 }); save(); bye(); return;
+    }
     wdBusy = true; if (btn) btn.disabled = true; err.textContent = "";
     Promise.resolve(DB.remote.flush && DB.remote.flush()).catch(() => {}).then(() => authApi("withdraw", { pw: f.pw ? f.pw.value : "", why })).then((r) => {
       wdBusy = false;
@@ -5279,6 +5290,8 @@
   }
   // 마이페이지에 처음 들어오면(다른 화면 · 계정 메뉴에서) 고른 메뉴가 휴대폰 메뉴 줄 안에 보이게 가운데로
   function myNavFocus() { const n = root.querySelector(".vd-my-nav"), on = n && n.querySelector("a.on"); if (!on || n.scrollWidth <= n.clientWidth + 1) return; n.scrollLeft = Math.max(0, on.offsetLeft - (n.clientWidth - on.offsetWidth) / 2); }
+  // 약관 탭 줄이 휴대폰 폭을 넘으면 지금 탭이 보이게 가운데로 (2026-12-16 · 4번째 ‘계정 삭제’ 탭이 오른쪽 밖에 숨던 것) — React LegalPage.jsx 도 같게
+  function lgTabFocus() { const n = root.querySelector(".vd-lg-tabs"), on = n && n.querySelector("a.on"); if (!on || n.scrollWidth <= n.clientWidth + 1) return; const nr = n.getBoundingClientRect(), or = on.getBoundingClientRect(); if (or.left < nr.left || or.right > nr.right) n.scrollLeft += or.left - nr.left - (nr.width - or.width) / 2; }
   // React 화면(ui/store/…)이 쓰는 계산 · 데이터 — 화면 그리기는 React 가 해요 (Next.js 전환 4-4 · 화면을 다 옮기면 공용 모듈로)
   Object.assign(window.VOD, { me, myData, MYNAV, MYT, BADGES, myTopics, setTopics, streakOf, myCoupons, DOWK, today, now, liked, likersOf, saleEndOf, y365, aboutTxt, placeShort, shipFeeTxt, fmtLive, fmtOpen, cardInfo, xcardInfo, NAV, opsKk, cats, listed, sortList, mgKind, MG_KINDS, MG_IMG, tileImg, drawerSecs, heroOf, heroPh, heroWire, heroSnd, heroPause, heroToggle, tStart, bestOf, rvPlN, likeNum, STORE_TITLE, STORE_TAG, headView, cmtHtml, plgView, plPct, plHint, plKeep, SW_KEY, ss, ls, KEY_TOPIC, devTopics, isMyPath: isMy, likeFlip, topicFlip, logoutAll, legalDoc, LEGAL_TABS, acctCounts: (m) => ({ d: myData(m), cps: myCoupons(m.id).filter((x) => x.st === "ok").length }), likeTxt, crPhoto: phOf, liveBanners, avOf: (nick) => ({ c: AV_C[hash(String(nick)) % AV_C.length], t: String(nick).split(" ").pop().slice(0, 1) }), lSec, shipStOf, claimOf, SHIP_ST, CHIP, ownOrder, download, stars, doCoupon, doInquiry, doAcct, kakaoLink, kakaoUnlink, myDevices, devId, DEV_MAX,
     // React 화면이 처음 그리기 전에 한 번: 예전 VodApp.mount 와 같은 일 (결제 · 로그인 설정 받기 → 카카오 · 결제에서 돌아온 것 처리 · 봇 막기)
@@ -5317,5 +5330,5 @@
     const have = Array.from(box.querySelectorAll("input[name=method]")).map((x) => x.value + (x.disabled ? "!" : "")).join(), want = payOpts(product(f.dataset.vdPay)).map((z) => z[0] + (z[3] ? "!" : "")).join();
     if (have !== want) render();
   }
-  window.VodApp = { mount() { loadCfg().then(() => { kkReturn(); pgReturn(); tsMount(); payReflow(); }); root.innerHTML = ""; ui.anim = true; ui.path = pathOf(); render(); if (ui.booted) toTop(); else window.scrollTo(0, 0); ui.booted = true; if (isMy(ui.path)) myNavFocus(); }, render() { const p = pathOf(), moved = p !== ui.path, keep = moved && isMy(p) && isMy(ui.path) ? myKeep() : null; ui.path = p; ui.anim = true; render(); if (keep) myRestore(keep); else { if (moved) toTop(); if (moved && isMy(p)) myNavFocus(); } if (CFG) tsMount(); } };
+  window.VodApp = { mount() { loadCfg().then(() => { kkReturn(); pgReturn(); tsMount(); payReflow(); }); root.innerHTML = ""; ui.anim = true; ui.path = pathOf(); render(); if (ui.booted) toTop(); else window.scrollTo(0, 0); ui.booted = true; if (isMy(ui.path)) myNavFocus(); lgTabFocus(); }, render() { const p = pathOf(), moved = p !== ui.path, keep = moved && isMy(p) && isMy(ui.path) ? myKeep() : null; ui.path = p; ui.anim = true; render(); if (keep) myRestore(keep); else { if (moved) toTop(); if (moved && isMy(p)) myNavFocus(); } lgTabFocus(); if (CFG) tsMount(); } };
 })();

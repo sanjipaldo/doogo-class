@@ -6,6 +6,7 @@
  *  POST { action: "push-reg", token, platform, ver } · "push-off" { token } · "push-state" { token? } · "push-set" { off } · "push-test"
  *       앱 푸시 알림 (2026-12-16 · _lib/push.js): 앱 기기 등록 · 이 기기 끄기 · 설정 보기 · 알림 종류 켜고 끄기 · 시험 알림 (로그인한 회원만)
  *       logout 에 push(이 기기 토큰)를 주면 로그아웃하면서 이 기기 알림도 꺼요 · 탈퇴하면 기기 · 설정을 모두 지워요
+ *  withdraw: 회원 정보와 진도 · 찜 · 후기 · 수강 다짐 · 두잉고 강의실 기록을 지우고, 주문 · 결제(5년) · 1:1 문의(3년)만 남겨요 (2026-12-16 · 공개 안내 /delete-account)
  * 15분 안에 여러 번 틀리면 잠시 막아요 (IP · 이메일). Turnstile 비밀 키가 있으면 사람 확인 토큰(ts)도 확인해요. */
 "use strict";
 const crypto = require("crypto");
@@ -17,6 +18,7 @@ const kakao = require("./_lib/kakao");
 const V = require("./_lib/vod");
 const DEMO = require("./_lib/demoorders");
 const PUSH = require("./_lib/push");
+const ACC = require("./_lib/vodaccess");
 
 const on = () => process.env.VOD_SERVER_AUTH === "1";
 const pwOk = (s) => typeof s === "string" && s.length >= 8 && s.length <= 64 && /[A-Za-z]/.test(s) && /\d/.test(s);
@@ -81,16 +83,36 @@ async function kakaoOff(req, res) {
 }
 // 떠나는 이유: 정해 둔 보기 중 하나만 남겨요 (자유 글 · 개인정보 없이 — 화면 vod.js WD_WHY 와 같은 목록 · 2026-11-24)
 const WD_WHY = ["원하는 강의가 없어요", "가격이 부담돼요", "강의 · 사이트 이용이 불편해요", "다른 서비스를 이용할게요", "개인정보가 걱정돼요", "기타"];
+/** 탈퇴하면 이 회원이 남긴 기록도 지워요 (2026-12-16 · 앱 출시 ‘계정 삭제’ 안내 /delete-account · 탈퇴 화면 안내와 같게)
+ *  진도(vp:) · 후기(vr:) · 수강 다짐(vpl:) · VOD 를 사고 들어간 두잉고 강의실의 수강생 기록(stu: · prog: — 1:1 코칭 질문과 붙인 사진 · 실습 체크 · 학습 노트 · AI 조교 대화)
+ *  남기는 것: 주문 · 결제(vo: · vpay: 전자상거래법 5년) · 1:1 문의(vq: 소비자 불만 · 분쟁 처리 기록 3년) → 지울 문서 열쇠 목록 */
+async function forgetKeys(mid) {
+  const keys = [V.K.prog(mid)];
+  (await store.listDocs({ prefixes: ["vr:%", "vpl:%", "stu:%"] })).forEach((r) => {
+    const v = r.v || {};
+    if (r.k.indexOf("stu:") !== 0) { if (v.mid === mid) keys.push(r.k); return; }
+    const p = r.k.split(":"); // stu:<강사>:<수강생> — VOD 를 산 회원이 강의실에 들어갈 때 만든 계정만 (vodMid · api/vod-pay.js enterDg)
+    if (v.vodMid === mid && p.length === 3) keys.push(r.k, "prog:" + p[1] + ":" + p[2]);
+  });
+  return keys;
+}
 async function withdraw(req, res, b) {
   const m = await V.current(req); if (!m) return send(res, 401, { ok: false, message: "로그인이 필요해요." });
   if (m.demo) return send(res, 403, { ok: false, message: "체험 계정은 탈퇴할 수 없어요." });
   if (m.pwHash && !V.checkPw(String(b.pw || ""), m.pwHash)) return send(res, 401, { ok: false, message: "비밀번호가 맞지 않아요." });
+  // 기록부터 지워요 — 다 못 지우면 탈퇴도 멈춰서, 다시 눌렀을 때 마저 지워요 (없는 문서는 건너뛰어요)
+  try { for (const k of await forgetKeys(m.id)) await V.update(k, (cur) => (cur == null ? undefined : null)); }
+  catch (e) { console.error("[vod-auth] withdraw forget", e && e.message); return send(res, 503, { ok: false, message: "탈퇴하지 못했어요. 잠시 뒤 다시 해 주세요." }); }
   if (m.kakaoId && process.env.KAKAO_ADMIN_KEY) { try { await kakao.unlink(m.kakaoId); } catch (e) { console.error("[vod-auth] kakao unlink", e.message); } }
   // 결제 · 환불 기록은 전자상거래법에 따라 5년 보관 — 회원 정보만 지우고 주문의 회원번호는 남겨요
   const why = WD_WHY.indexOf(String(b.why || "")) >= 0 ? String(b.why) : "";
   await V.update(V.K.member(m.id), (cur) => cur && { id: cur.id, via: cur.via, name: "탈퇴 회원", email: "", phone: "", withdrawnAt: Date.now(), withdrawWhy: why, createdAt: cur.createdAt, points: 0, coupons: [] });
   if (m.email) await V.update(V.K.email(m.email), () => null);
   if (m.kakaoId) await V.update(V.K.kakao(m.kakaoId), () => null);
+  // 찜 수 · 관심 부업 표(vstat)에서도 빼요 — 회원 정보를 지운 뒤에 한 번만 (다시 눌러도 두 번 빼지 않게)
+  const likes = Array.isArray(m.likes) ? m.likes : [], topics = Array.isArray(m.topics) ? m.topics : [];
+  const dec = (map, k) => { map[k] = Math.max(0, (Number(map[k]) || 0) - 1); };
+  if (likes.length || topics.length) await ACC.bumpStat((s) => { likes.forEach((x) => dec(s.likes, x)); topics.forEach((x) => dec(s.topics, x)); }).catch((e) => console.error("[vod-auth] withdraw stat", e && e.message));
   // 앱 푸시 기기 · 알림 설정도 지워요 (2026-12-16)
   await PUSH.forget(m.id).catch((e) => console.error("[vod-auth] push forget", e && e.message));
   V.logout(req, res);

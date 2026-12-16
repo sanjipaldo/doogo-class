@@ -3430,6 +3430,10 @@ a.vd-fln:not(.is-after):hover { border-color: #e2c050; }
 .vd-lg-rf .vd-rf { font-size: 14px; }
 .vd-lg-rf .vd-rf td:first-child { width: 58%; }
 .vd-lg-rf .vd-muted { margin-top: 8px; font-size: 13px; line-height: 1.6; }
+/* 계정 삭제 안내(/delete-account) — 본문 안 '회원 탈퇴 화면으로 가기' 버튼 (vod.js LG_WD_GO) */
+.vd-lg-go { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; margin: 14px 0 26px; }
+.vd-lg-go .vd-btn { height: 46px; padding: 0 20px; border-radius: 10px; }
+.vd-lg-go small { font-size: 13px; color: var(--on3); }
 .vd-lg-side { position: sticky; top: 130px; display: grid; gap: 16px; }
 .vd-lg-toc, .vd-lg-biz { padding: 20px; border-radius: 14px; background: var(--s1); }
 .vd-lg-toc b, .vd-lg-biz b { display: block; margin-bottom: 10px; font-size: 14px; font-weight: 800; color: var(--on1); }

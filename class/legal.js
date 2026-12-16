@@ -1,5 +1,5 @@
-/* 두고클래스(www.doogoclass.com) 이용약관 · 개인정보처리방침 · 환불정책 · 오픈소스 라이선스
- * 약관 페이지(/terms · /privacy · /refund — vod.js pageLegal) · 첫 화면 바닥 · 로그인 화면 · 결제 화면의 약관 팝업이 모두 이 내용을 쓴다.
+/* 두고클래스(www.doogoclass.com) 이용약관 · 개인정보처리방침 · 환불정책 · 계정 삭제 안내 · 오픈소스 라이선스
+ * 약관 페이지(/terms · /privacy · /refund · /delete-account — vod.js pageLegal) · 첫 화면 바닥 · 로그인 화면 · 결제 화면의 약관 팝업이 모두 이 내용을 쓴다.
  * 글 형식: "## 제목" = 소제목, "- " = 점 목록, 빈 줄 = 문단 나눔 (window.CLASS_LEGAL_HTML 이 화면용으로 바꿈)
  * 사업자 정보가 바뀌면 여기와 마스터 → 첫 화면 · 사업자 정보를 같이 고친다. */
 (function () {
@@ -464,7 +464,50 @@ Permission is hereby granted, free of charge, to any person obtaining a copy of 
 
 THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.`;
 
-  window.CLASS_LEGAL = { terms: ["이용약관", TERMS_SHOW], privacy: ["개인정보처리방침", PRIVACY_SHOW], refund: ["환불정책", REFUND], oss: ["오픈소스 라이선스", OSS] };
+  // 계정 삭제 안내 /delete-account (2026-12-16 · 앱 출시: Google Play ‘계정 삭제 URL’ · App Store 계정 삭제 안내) — 화면 vod.js · React · 서버 글(pagemeta.js)이 같은 글
+  //   [[탈퇴하기]] 자리는 화면이 ‘회원 탈퇴 화면으로’ 버튼으로, 서버 글은 링크로 채워요
+  //   ‘바로 삭제’ · ‘보관 후 삭제’ 목록은 서버 api/vod-auth.js withdraw(forgetKeys)와 같아야 해요 — 하나를 바꾸면 둘 다 (scripts/vod-test.js 가 확인)
+  const DELETE = `두고클래스(DOOGO CLASS) 앱과 웹사이트(www.doogoclass.com)는 ${CO}가 운영합니다. 두고클래스 회원은 앱이나 웹사이트에서 언제든지 직접 계정과 데이터를 삭제(회원 탈퇴)할 수 있고, 로그인할 수 없으면 이메일로 삭제를 요청할 수 있습니다.
+
+## 1. 앱 · 웹사이트에서 직접 삭제하기 (회원 탈퇴)
+- 두고클래스 앱 또는 웹사이트에 로그인합니다.
+- 휴대폰은 아래 메뉴의 ‘마이’, PC는 오른쪽 위 내 이름 › ‘마이페이지 전체’를 누르고 계정 › 회원 탈퇴로 들어갑니다. 회원 정보 수정 화면 맨 아래 ‘회원 탈퇴’로도 갈 수 있습니다.
+- 안내를 확인하고, 이메일로 가입한 계정은 비밀번호를 한 번 더 입력합니다. 카카오로 가입한 계정은 비밀번호 없이 진행합니다.
+- 동의에 체크하고 ‘회원 탈퇴’를 누르면 바로 삭제되고 로그아웃됩니다.
+[[탈퇴하기]]
+
+## 2. 로그인할 수 없을 때 (이메일로 요청)
+- doogobiz@gmail.com 으로 ‘계정 삭제 요청’과 함께 가입한 이메일 주소(카카오로 가입했다면 카카오 계정 이메일), 이름, 휴대전화번호를 보내 주세요.
+- 본인 확인 후 지체 없이(요청을 받은 날부터 10일 안에) 삭제하고 결과를 알려 드립니다.
+
+## 3. 바로 삭제되는 데이터
+- 회원 정보: 이름, 이메일, 휴대전화번호, 비밀번호, 배송지, 관심 분야, 마케팅 수신 동의, 기기 관리 목록
+- 카카오 로그인 연결 정보(카카오 회원번호). 카카오 계정 쪽에 남는 ‘연결된 서비스’ 기록은 카카오 계정 설정에서 직접 끊을 수 있습니다.
+- 학습 기록: 수강 진도, 학습 기록, 찜
+- 작성한 글: 수강 후기, 수강 다짐
+- 두잉고 강의실 기록: 1:1 코칭 질문과 첨부 사진, 실습 체크리스트, 학습 노트, AI 조교 대화
+- 쿠폰 · 포인트 (다시 가입해도 되살릴 수 없습니다)
+- 앱 알림: 기기 알림 토큰과 알림 설정
+
+## 4. 법에 따라 보관한 뒤 삭제하는 데이터
+- 주문 · 결제 · 환불 기록(주문 상품 · 금액 · 결제 정보, 주문할 때 적은 구매자 · 배송 정보): 5년 (전자상거래 등에서의 소비자보호에 관한 법률)
+- 1:1 문의(소비자의 불만 또는 분쟁 처리에 관한 기록): 3년 (전자상거래 등에서의 소비자보호에 관한 법률)
+- 웹사이트 방문 기록(접속 로그): 3개월 (통신비밀보호법)
+- 탈퇴 기록(회원번호 · 가입일 · 탈퇴일, 고른 경우 탈퇴 이유): 이름 · 이메일 · 연락처 없이 남겨, 보관하는 주문 기록 관리와 탈퇴 통계에만 씁니다.
+- 보관하는 기록은 법에서 정한 목적(분쟁 해결 · 세무 등)으로만 쓰고, 기간이 끝나면 지체 없이 파기합니다.
+- 장애 대비용 서버 자동 백업에 남은 정보는 백업 보관 주기에 따라 순차적으로 삭제됩니다.
+
+## 5. 삭제하기 전에 알아 두세요
+- 삭제하면 구매한 강의 · 전자책 · 내 강의실을 더 이용할 수 없고, 되돌릴 수 없습니다. 환불이 필요하면 먼저 마이페이지 › 주문 · 결제 내역에서 신청해 주세요.
+- 같은 이메일 · 카카오 계정으로 다시 가입할 수 있지만, 예전 기록은 이어지지 않습니다.
+- 체험 계정은 삭제할 수 없습니다.
+
+## 6. 두잉고 수강생 · 강사 계정
+- 두잉고 강의실 수강생 계정은 수강 중인 강사에게 요청하거나 위 이메일로 요청하면 본인 확인 후 지체 없이 삭제합니다.
+- 강사 · 코치 계정은 위 이메일로 요청해 주세요. 계약 · 정산 기록과 세금 신고 자료는 관련 법령(국세기본법 등)에 따라 정해진 기간 동안 보관한 뒤 파기합니다.
+- 자세한 내용은 개인정보처리방침(www.doogoclass.com/privacy)에서 확인할 수 있습니다.`;
+
+  window.CLASS_LEGAL = { terms: ["이용약관", TERMS_SHOW], privacy: ["개인정보처리방침", PRIVACY_SHOW], refund: ["환불정책", REFUND], "delete-account": ["계정 삭제", DELETE], oss: ["오픈소스 라이선스", OSS] };
   // 개정 예고 중이면 바닥 저작권 줄 위에 조용한 개정 안내 한 줄 (시행일이 되면 저절로 사라져요)
   window.CLASS_LEGAL_NOTICE = !NEW_ON ? { date: NEW_DATE, from: NEW_FROM, docs: ["terms", "privacy"] } : !R2_ON ? { date: R2_DATE, from: R2_FROM, docs: ["privacy"] } : R3_PRE ? { date: R3_DATE, from: R3_FROM, docs: ["privacy"] } : null;
   window.CLASS_LEGAL_MISS = MISS;
@@ -476,7 +519,7 @@ THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLI
   const TOOLS_DEFAULT = "- 광고나 행태 분석 목적의 제3자 쿠키는 사용하지 않습니다.";
   const tools = () => { try { return window.SiteTags ? window.SiteTags.lines().join("\n") : TOOLS_DEFAULT; } catch (e) { return TOOLS_DEFAULT; } };
   window.CLASS_LEGAL_HTML = function (text) {
-    text = String(text || "").replace(/^[ \t]*\[\[분석도구\]\][ \t]*$/m, () => tools());
+    text = String(text || "").replace(/^[ \t]*\[\[분석도구\]\][ \t]*$/m, () => tools()).replace(/^[ \t]*\[\[탈퇴하기\]\][ \t]*$/gm, ""); // 탈퇴 버튼 자리는 약관 화면(vod.js legalBody)만 채워요
     const out = [];
     let list = null, para = [];
     const flushPara = () => { if (para.length) { out.push("<p>" + para.map(link).join("<br>") + "</p>"); para = []; } };

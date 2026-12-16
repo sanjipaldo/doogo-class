@@ -1,5 +1,5 @@
 /* 주소 — 정식 주소(www.doogoclass.com · *.vercel.app)에서는 ‘#’ 없는 깨끗한 주소를 써요.
- *   /vod/p/v5 · /doinggo · /center/master · /login · /terms · /privacy · /refund
+ *   /vod/p/v5 · /doinggo · /center/master · /login · /terms · /privacy · /refund · /delete-account
  * 화면 코드는 예전처럼 ROUTE.hash 로 ‘#/vod/p/v5’ 모양을 읽고 쓰면 돼요 (안에서 주소창 경로로 바꿔 줘요).
  *   읽기  ROUTE.hash            → "#/vod/p/v5" (대표 주소 / 는 "")
  *   이동  ROUTE.hash = "#/vod"   → 주소창 /vod (기록 남김) + hashchange 알림 — 화면 코드가 듣던 그대로

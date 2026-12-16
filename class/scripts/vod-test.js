@@ -748,6 +748,53 @@ const hookDeposit = (oid, secret) => hook({ createdAt: new Date().toISOString(),
     useJar({ dc_a: auth.sign({ r: "master" }) });
     const wm2 = (await boot()).docs.filter((d) => /^vm:/.test(d[0]) && d[1].withdrawnAt && d[0] !== "vm:" + wid).map((d) => d[1])[0] || {};
     ok(r.json.ok && wm2.withdrawWhy === "", "보기에 없는 이유(자유 글 · 개인정보)는 남기지 않아요", wm2.withdrawWhy);
+    // 탈퇴 = 기록까지 지우기 (2026-12-16 · 앱 출시 · 공개 안내 /delete-account): 진도(vp:) · 후기(vr:) · 수강 다짐(vpl:) ·
+    //   두잉고 강의실 기록(VOD 를 산 회원이 들어갈 때 만든 stu: · prog: — 코칭 질문 · 노트 · AI 조교 대화)은 바로 지우고
+    //   1:1 문의(vq: 3년) · 주문(vo: 5년)은 남겨요 · 찜 수 · 관심 부업 표(vstat)에서는 한 번만 빼요 · 다른 회원 기록은 그대로
+    //   하나라도 못 지우면 탈퇴를 멈춰요(503 · 회원 정보 그대로) — 다시 누르면 마저 지워요
+    {
+      const st93 = require(path.join(TMP, "class/api/_lib/store.js"));
+      useJar({});
+      r = await call("vod-auth", { body: { action: "signup", email: "wd3@example.com", pw: "test1234w", name: "탈OO", phone: "010-0000-7778", agree: true } });
+      const w3 = r.json.member && r.json.member.id;
+      const j93 = await boot();
+      r = await sync([{ k: "vm:" + w3, base: verOf(j93, "vm:" + w3), ops: [{ p: ["likes"], v: ["v5", "v6"] }, { p: ["topics"], v: ["wd-topic"] }] }]);
+      ok(w3 && r.results && !r.results[0].error, "탈퇴 시험 회원: 찜 2개 · 관심 부업 1개", r.results);
+      const seed = {};
+      seed["vp:" + w3] = { v5: { seen: { "v5-l1-1": 1 }, last: "v5-l1-1" } };
+      seed["vr:wd3-rv"] = { id: "wd3-rv", pid: "v5", mid: w3, name: "탈OO", rating: 5, text: "좋았어요" };
+      seed["vpl:wd3-pl"] = { id: "wd3-pl", pid: "v6", mid: w3, nick: "탈OO", text: "끝까지 들을게요" };
+      seed["stu:moon:wd3s"] = { id: "wd3s", instructorId: "moon", name: "탈OO", phone4: "7778", vodMid: w3, track: "vod" };
+      seed["prog:moon:wd3s"] = { questions: [{ id: "q1", text: "질문이에요", images: ["data:image/png;base64,AAAA"] }], chat: [{ role: "user", text: "안녕하세요" }], notes: { n1: "메모" } };
+      seed["vr:wd3-keep"] = { id: "wd3-keep", pid: "v5", mid: "wd3-other", name: "다OO", rating: 4, text: "남아요" };
+      seed["stu:moon:wd3k"] = { id: "wd3k", instructorId: "moon", name: "다OO", phone4: "1234", vodMid: "wd3-other", track: "vod" };
+      seed["prog:moon:wd3k"] = { notes: { n1: "남아요" } };
+      seed["vq:" + w3 + ":wd3q"] = { id: "wd3q", mid: w3, title: "환불 문의", text: "문의해요" };
+      seed["vo:WD3TEST0001"] = { no: "WD3TEST0001", mid: w3, pid: "v6", status: "canceled", amount: 0 };
+      for (const k of Object.keys(seed)) await st93.writeDoc(k, seed[k]);
+      const gone = ["vp:" + w3, "vr:wd3-rv", "vpl:wd3-pl", "stu:moon:wd3s", "prog:moon:wd3s"], kept = ["vr:wd3-keep", "stu:moon:wd3k", "prog:moon:wd3k", "vq:" + w3 + ":wd3q", "vo:WD3TEST0001"];
+      const live = async () => { const g = await st93.getDocs(Object.keys(seed)); return Object.keys(seed).filter((k) => g[k] && g[k].v); };
+      const stat = async () => { const s = ((await st93.getDoc("vstat")) || {}).v || {}; return { v5: (s.likes || {}).v5 || 0, v6: (s.likes || {}).v6 || 0, t: (s.topics || {})["wd-topic"] || 0 }; };
+      const s0 = await stat();
+      // 지우다 멈추면(저장소 오류) 탈퇴도 멈춰요 — 회원 정보 · 기록 · 찜 수 그대로 · 로그인 유지
+      const ld0 = st93.listDocs;
+      st93.listDocs = async () => { throw new Error("시험: 목록 오류"); };
+      try { r = await call("vod-auth", { body: { action: "withdraw", pw: "test1234w", why: "기타" } }); } finally { st93.listDocs = ld0; }
+      const me1 = await call("vod-auth", { body: { action: "me" } }), l1 = await live(), s1 = await stat();
+      ok(r.status === 503 && /잠시 뒤 다시/.test(r.json.message) && me1.json.member && me1.json.member.id === w3 && l1.length === Object.keys(seed).length && JSON.stringify(s1) === JSON.stringify(s0),
+        "지우다 멈추면 탈퇴도 멈춰요 (503 · 회원 정보 · 기록 · 찜 수 그대로 · 로그인 유지)", { status: r.status, live: l1.length, s0, s1 });
+      r = await call("vod-auth", { body: { action: "withdraw", pw: "test1234w", why: "기타" } });
+      const l2 = await live(), s2 = await stat(), wm3 = (await st93.getDoc("vm:" + w3)).v;
+      ok(r.json.ok && gone.every((k) => l2.indexOf(k) < 0), "탈퇴하면 진도 · 후기 · 수강 다짐 · 두잉고 강의실 기록(코칭 질문 · 사진 · AI 조교 대화 · 노트)을 바로 지워요", l2);
+      ok(kept.every((k) => l2.indexOf(k) >= 0), "다른 회원 기록 · 1:1 문의(3년 보관) · 주문(5년 보관)은 남겨요", l2);
+      ok(s2.v5 === Math.max(0, s0.v5 - 1) && s2.v6 === Math.max(0, s0.v6 - 1) && s2.t === Math.max(0, s0.t - 1) && s0.t === 1,
+        "찜 수 · 관심 부업 표(vstat)에서도 한 번 빼요", { s0, s2 });
+      ok(wm3.withdrawnAt && !wm3.likes && !wm3.topics && !wm3.prog && !wm3.study && !wm3.addr && !wm3.devices && wm3.name === "탈퇴 회원" && !wm3.email && !wm3.phone,
+        "회원 문서에는 탈퇴 기록만 (찜 · 관심 부업 · 진도 · 학습 기록 · 배송지 · 기기 목록 없음)", Object.keys(wm3));
+      // 시험에서 만든 남는 기록은 치워요 (다음 시험 숫자에 섞이지 않게)
+      const g93 = await st93.getDocs(kept);
+      for (const k of kept) if (g93[k] && g93[k].v) await st93.writeDoc(k, null, g93[k].ver);
+    }
     useJar(jarDemo); BS.pubReset();
   }
   const ran2 = await require(path.join(TMP, "class/api/_lib/init.js")).runPendingOps();
@@ -2340,7 +2387,7 @@ const hookDeposit = (oid, secret) => hook({ createdAt: new Date().toISOString(),
       "두잉고 소개 /doinggo: 화면과 같은 제목 · 대표 주소 /doinggo(예전엔 / 로 겹침) · 두잉고 소개 배너 · 로봇용 소개 글 · 화면 쪽 그대로");
     // 약관: 화면(vod.js LEGAL_TABS)과 같은 이름 · 제목 · 주소 · 시행일 · 목차 — 마스터 설정으로 바뀌는 표 · 분석 도구 목록 자리는 넣지 않아요
     const vj29 = fs.readFileSync(path.join(ROOT, "vod.js"), "utf8"), tabs = (vj29.match(/const LEGAL_TABS = (\[\[[^;]+\]\]);/) || [])[1], L29 = PM.legalText();
-    const tabOk = tabs && JSON.parse(tabs).every((x) => PM.LEGAL[x[0]] === x[1]) && Object.keys(PM.LEGAL).length === 3 && /\[1\] \+ " \| 두고클래스 DOOGO CLASS"\)/.test(vj29);
+    const tabOk = tabs && JSON.parse(tabs).every((x) => PM.LEGAL[x[0]] === x[1]) && Object.keys(PM.LEGAL).length === 4 &&/\[1\] \+ " \| 두고클래스 DOOGO CLASS"\)/.test(vj29);
     const lp = ["terms", "privacy", "refund"].map((k) => [k, PM.legalPage(html, k, L29)]);
     ok(tabOk && lp.every(([k, h]) => h && h.indexOf("<title>" + PM.LEGAL[k] + " | 두고클래스 DOOGO CLASS</title>") >= 0 && h.indexOf('<link rel="canonical" href="https://www.doogoclass.com/' + k + '" />') >= 0 && h.indexOf('<meta property="og:url" content="https://www.doogoclass.com/' + k + '" />') >= 0 && noMain(h) === app0),
       "약관 /terms · /privacy · /refund: 화면과 같은 이름 · 제목 · 탭마다 대표 주소(예전엔 / 로 겹침) · 화면 쪽 그대로");
@@ -2384,8 +2431,40 @@ const hookDeposit = (oid, secret) => hook({ createdAt: new Date().toISOString(),
     // 배포: app/ 주소 파일 · 함수에 들어가는 파일 · 빌드 때 public/ 으로 사이트맵을 복사하지 않기 · 로컬 개발 서버도 같은 규칙
     const rd = (f) => fs.readFileSync(path.join(ROOT, "..", f), "utf8");
     const pages29 = ["app/route.js", "app/doinggo/route.js", "app/terms/route.js", "app/privacy/route.js", "app/refund/route.js"].map(rd), smr = rd("app/sitemap.xml/route.js"), rt29 = rd("nextlib/page-route.js"), nc29 = rd("next.config.js"), st29 = fs.readFileSync(path.join(ROOT, "scripts/site.js"), "utf8"), ds29 = fs.readFileSync(path.join(ROOT, "scripts/dev-server.js"), "utf8");
-    ok(pages29.every((r) => /export const GET = pageGET;/.test(r) && /force-dynamic/.test(r)) && /export const GET = sitemapGET;/.test(smr) && /legacyLib\("api\/_lib\/pagemeta\.js"\)\.sitemap\(\)/.test(rt29) && /s-maxage=3600/.test(rt29) && /"class\/legal\.js", "class\/sitemap\.xml"/.test(nc29) && /"\/": PAGE/.test(nc29) && /SKIP\.add\("sitemap\.xml"\)/.test(st29) && /\(doinggo\|terms\|privacy\|refund\)\?\\\/\?\$/.test(ds29) && /pagemeta"\)\.sitemap\(\)/.test(ds29),
+    ok(pages29.every((r) => /export const GET = pageGET;/.test(r) && /force-dynamic/.test(r)) && /export const GET = sitemapGET;/.test(smr) && /legacyLib\("api\/_lib\/pagemeta\.js"\)\.sitemap\(\)/.test(rt29) && /s-maxage=3600/.test(rt29) && /"class\/legal\.js", "class\/sitemap\.xml"/.test(nc29) && /"\/": PAGE/.test(nc29) && /SKIP\.add\("sitemap\.xml"\)/.test(st29) && /\(doinggo\|terms\|privacy\|refund\|delete-account\)\?\\\/\?\$/.test(ds29) && /pagemeta"\)\.sitemap\(\)/.test(ds29),
       "배포(app/route.js 스토어 홈 · app/doinggo · 약관 3개 · app/sitemap.xml) · 함수에 약관 글 · 고정 주소 목록 · public/ 에는 사이트맵 복사 안 함 · 로컬 개발 서버도 같은 규칙");
+    // 계정 삭제 안내 /delete-account (2026-12-16 · 앱 출시 — Google Play ‘계정 삭제 URL’): 자바스크립트 없이 여는 검토 · 로봇도
+    //   삭제 방법 · 바로 지우는 데이터 · 보관 기간을 바로 읽게 목차 대신 글 전체 · [[탈퇴하기]] 자리는 회원 탈퇴 화면 링크
+    {
+      const da = PM.legalPage(html, "delete-account", L29), daB = da ? body29(da) : "", daT = L29["delete-account"][1];
+      const r93 = {};
+      for (const u of ["/delete-account", "/delete-account/", "/delete-accountx", "/vod/legal/delete-account"]) r93[u] = await PM.render(u, html);
+      ok(da && da.indexOf("<title>계정 삭제 | 두고클래스 DOOGO CLASS</title>") >= 0 && da.indexOf('<link rel="canonical" href="https://www.doogoclass.com/delete-account" />') >= 0 && noMain(da) === app0 &&
+        r93["/delete-account"] === da && r93["/delete-account/"] === da && r93["/delete-accountx"] === html && r93["/vod/legal/delete-account"] === html,
+        "계정 삭제 안내 /delete-account: 화면과 같은 제목 · 대표 주소 · 화면 쪽 그대로 (끝 빗금 하나 같은 주소 · 비슷한 다른 주소는 예전 그대로)");
+      ok(/<h2>1\. 앱 · 웹사이트에서 직접 삭제하기 \(회원 탈퇴\)<\/h2>/.test(daB) && /<h2>3\. 바로 삭제되는 데이터<\/h2>/.test(daB) && /<h2>4\. 법에 따라 보관한 뒤 삭제하는 데이터<\/h2>/.test(daB) &&
+        daB.indexOf('<a href="https://www.doogoclass.com/vod/my/withdraw">회원 탈퇴 화면으로 가기 (로그인 필요)</a>') > 0 && daB.indexOf("[[") < 0 && daB.indexOf("<h2>목차</h2>") < 0 && /두고클래스\(DOOGO CLASS\) 앱과 웹사이트/.test(daB) &&
+        (daB.match(/<h2>/g) || []).length === daT.split("\n").filter((x) => x.indexOf("## ") === 0).length && /<li>[^<]*수강 진도/.test(daB) && /<li>[^<]*1:1 문의[^<]*3년/.test(daB) && /<li>[^<]*5년/.test(daB),
+        "계정 삭제 안내: 목차 대신 글 전체(방법 · 바로 지우는 데이터 · 보관 기간) · [[탈퇴하기]] 자리는 회원 탈퇴 화면 링크 · 앱 · 웹사이트 이름");
+      const sb93 = {}; sb93.window = sb93;
+      require("vm").runInNewContext(fs.readFileSync(path.join(ROOT, "legal.js"), "utf8"), sb93, { filename: "legal.js" });
+      const h93 = sb93.CLASS_LEGAL_HTML(daT);
+      ok(h93.indexOf("[[") < 0 && h93.indexOf("<h4>3. 바로 삭제되는 데이터</h4>") > 0 && sb93.CLASS_LEGAL["delete-account"][0] === "계정 삭제",
+        "글만 바꾸는 곳(약관 팝업 등)에서는 [[탈퇴하기]] 자리를 지워요 · 약관 목록에 ‘계정 삭제’");
+      const va93 = fs.readFileSync(path.join(ROOT, "api/vod-auth.js"), "utf8"), css93 = fs.readFileSync(path.join(ROOT, "vod.css"), "utf8"), sm93 = fs.readFileSync(path.join(ROOT, "sitemap.xml"), "utf8"), S93 = require(path.join(ROOT, "shared/screens.js"));
+      ok(vj29.indexOf('["delete-account", "계정 삭제", "userX"]') > 0 && vj29.indexOf('<a class="vd-btn vd-btn-p" href="#/vod/my/withdraw">\' + icon("userX", "sm") + "<span>회원 탈퇴 화면으로 가기</span></a>') > 0 && /\.vd-lg-go \{/.test(css93) &&
+        vj29.indexOf("(terms|privacy|refund|delete-account)") > 0 && rd("ui/lib/legacy.js").indexOf("(terms|privacy|refund|delete-account)(\\/|\\?|$)") > 0 && S93.match("/delete-account") === "vod-legal" && S93.match("/vod/legal/delete-account") === "vod-legal" && S93.match("/delete-accountx") === null,
+        "화면: 약관 탭 ‘계정 삭제’ · 본문 안 ‘회원 탈퇴 화면으로 가기’ 버튼 · 예전 화면 · React 주소 규칙에 /delete-account");
+      ok(/function lgTabFocus\(\) \{ const n = root\.querySelector\("\.vd-lg-tabs"\)/.test(vj29) && (vj29.match(/lgTabFocus\(\);/g) || []).length === 2 && /useRef\(null\)/.test(rd("ui/store/LegalPage.jsx")) && rd("ui/store/LegalPage.jsx").indexOf('<nav ref={tabsRef} className="vd-lg-tabs"') > 0,
+        "휴대폰: 약관 탭 줄(4개)이 화면 폭을 넘으면 지금 탭(예: 계정 삭제)이 보이게 가운데로 — 예전 화면 · React");
+      ok(/export const GET = pageGET;/.test(rd("app/delete-account/route.js")) && sm93.indexOf("<loc>https://www.doogoclass.com/delete-account</loc>") > 0 && PM.sitemapBase().indexOf("/delete-account</loc>") > 0 &&
+        rd("ui/store/Shell.jsx").indexOf('<a href="#/refund">환불정책</a><a href="#/delete-account">계정 삭제</a>') > 0 && vj29.indexOf('<a href="#/delete-account">계정 삭제</a>') > 0 && /<a href="https:\/\/www\.doogoclass\.com\/delete-account">계정 삭제<\/a>/.test(html),
+        "배포 주소 app/delete-account · 사이트맵 · 바닥 링크(예전 화면 · React · 로봇용 글)에 ‘계정 삭제’");
+      ok(va93.indexOf('prefixes: ["vr:%", "vpl:%", "stu:%"]') > 0 && va93.indexOf("const keys = [V.K.prog(mid)];") > 0 && /v\.vodMid === mid && p\.length === 3\) keys\.push\(r\.k, "prog:" \+ p\[1\] \+ ":" \+ p\[2\]\)/.test(va93) &&
+        /수강 진도, 학습 기록, 찜/.test(daT) && /수강 후기, 수강 다짐/.test(daT) && /두잉고 강의실 기록: 1:1 코칭 질문과 첨부 사진, 실습 체크리스트, 학습 노트, AI 조교 대화/.test(daT) &&
+        vj29.indexOf("진도 · 찜 · 후기 · 수강 다짐 · 강의실 코칭 질문 기록도 함께 지워져요.") > 0 && vj29.indexOf("결제 · 환불 기록은 5년, 1:1 문의는 3년 동안 법에 따라 보관한 뒤 지워요.") > 0,
+        "안내 글 · 탈퇴 화면 문구 = 서버가 실제로 지우는 것 (진도 vp: · 후기 vr: · 다짐 vpl: · 두잉고 강의실 stu: · prog:)");
+    }
   }
 
   {
@@ -2455,6 +2534,8 @@ const hookDeposit = (oid, secret) => hook({ createdAt: new Date().toISOString(),
     const hs = ["", "#", "#/", "#/vod", "#/vod/p/v5", "#/vod?x=1", "#/vodclass", "#/terms", "#/privacy?a", "#/refund/x", "#/termsx", "#/center", "#/center/master/vod", "#/centerx", "#/p/moon", "#/free/moon?rs=1", "#/pp", "#/doinggo", "#/doinggo/guide", "#/partner", "#/login", "#/login?tab=vod", "#/home", "#/missions/1", "#/library", "#/about", "#/x"];
     ok(hs.every((h) => A.of(h) === oldOf(h)) && Object.keys(A.NEED).sort().join() === "admin,home,landing,student,vod",
       "영역 규칙이 예전 main.js 와 같아요 (" + hs.length + "개 주소) · 영역 5개");
+    ok(A.of("#/delete-account") === "vod" && A.of("#/delete-account?x=1") === "vod" && A.of("#/delete-account/") === "vod" && A.of("#/delete-accountx") === "student",
+      "계정 삭제 안내 #/delete-account (2026-12-16) 도 약관처럼 스토어 영역");
     ok(A.NEED.vod.js.join() === "vod.js,app.js" && A.NEED.student.js.join() === "vod.js,app.js" && A.NEED.admin.js.join() === "vod.js,admin.js" && A.NEED.admin.css.join() === "admin.css" && A.NEED.landing.js.join() === "landing.js" && A.NEED.landing.css.join() === "landing.css,doogo-free.css" && A.NEED.home.js.join() === "vod.js,guide-data.js,guide.js,home.js" && A.NEED.home.css.join() === "guide.css",
       "영역별 파일: 스토어 · 강의실 vod + app / 강사센터 vod + admin(+css) / 강사 소개 landing(+css 2) / 두잉고 소개 vod + 사용법 + home(+css)");
     ok(A.ready("vod") === false && A.ready("landing") === false && A.off() === false && A.guess() === "vod",

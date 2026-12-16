@@ -32,7 +32,7 @@
   function of(h) {
     h = String(h || "");
     if (/^#\/center/.test(h)) return "admin";
-    if (isRoot(h) || /^#\/(vod|terms|privacy|refund)(\/|\?|$)/.test(h)) return "vod";
+    if (isRoot(h) || /^#\/(vod|terms|privacy|refund|delete-account)(\/|\?|$)/.test(h)) return "vod";
     if (/^#\/(p|free)(\/|\?|$)/.test(h)) return "landing";
     if (/^#\/(doinggo|partner)(\/|\?|$)/.test(h)) return "home";
     return "student";

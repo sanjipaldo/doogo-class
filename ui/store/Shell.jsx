@@ -205,7 +205,7 @@ function Footer({ open }) {
       <div className="vd-gf-bot"><div className="vd-gf-biz"><strong>{S.company || "(주)두고홀딩스"}</strong><dl>{biz.map((x) => <div key={x[0]}><dt>{x[0]}</dt><dd>{x[1]}</dd></div>)}</dl>{S.notice ? <p>{S.notice}</p> : null}
         {LN ? <p className="vd-gf-lnote">{LN.date}부터 <a href="#/terms">이용약관</a> · <a href="#/privacy">개인정보처리방침</a>이 일부 바뀌어요. 바뀌는 내용은 각 페이지 맨 위 개정 안내에서 볼 수 있어요.</p> : null}
         <p className="vd-gf-copy">© 2026 {S.company || "(주)두고홀딩스"}. All rights reserved.</p></div>
-        <nav className="vd-gf-links" aria-label="약관"><a href="#/terms">이용약관</a><a href="#/privacy"><strong>개인정보처리방침</strong></a><a href="#/refund">환불정책</a><button type="button" data-v="legal" data-k="oss" onClick={() => open("legal:oss")}>오픈소스 라이선스</button>{bizDigits.length === 10 ? <a href={"https://www.ftc.go.kr/bizCommPop.do?wrkr_no=" + bizDigits} target="_blank" rel="noopener">사업자정보확인</a> : null}<a href="#/vod/partners">두고 파트너스 · 입점 문의</a></nav></div></div></footer>
+        <nav className="vd-gf-links" aria-label="약관"><a href="#/terms">이용약관</a><a href="#/privacy"><strong>개인정보처리방침</strong></a><a href="#/refund">환불정책</a><a href="#/delete-account">계정 삭제</a><button type="button" data-v="legal" data-k="oss" onClick={() => open("legal:oss")}>오픈소스 라이선스</button>{bizDigits.length === 10 ? <a href={"https://www.ftc.go.kr/bizCommPop.do?wrkr_no=" + bizDigits} target="_blank" rel="noopener">사업자정보확인</a> : null}<a href="#/vod/partners">두고 파트너스 · 입점 문의</a></nav></div></div></footer>
   );
 }
 

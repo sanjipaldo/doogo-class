@@ -12,7 +12,7 @@ export const hash = () => window.ROUTE.hash;
 export const go = (h) => { window.ROUTE.hash = h; };
 /** 스토어 주소 → { path: ["my", "classes"], qs } (vod.js route() 와 같음 — 약관 주소는 스토어 안 legal 로) */
 export function storeRoute() {
-  const h = String(window.ROUTE.hash || "").replace(/^#\/(?=(terms|privacy|refund)(\/|\?|$))/, "#/vod/legal/").replace(/^#\/vod\/?/, ""), q = h.indexOf("?");
+  const h = String(window.ROUTE.hash || "").replace(/^#\/(?=(terms|privacy|refund|delete-account)(\/|\?|$))/, "#/vod/legal/").replace(/^#\/vod\/?/, ""), q = h.indexOf("?");
   const path = (q >= 0 ? h.slice(0, q) : h).split("/").filter(Boolean), qs = new URLSearchParams(q >= 0 ? h.slice(q + 1) : "");
   return { path, qs };
 }

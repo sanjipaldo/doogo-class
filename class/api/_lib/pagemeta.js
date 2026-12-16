@@ -5,7 +5,7 @@
  *   /free/<강사>      무료강의 — 강의 제목 · 일시 · 포스터(썸네일)
  *   /                 스토어 홈 — 제목 · 설명은 index.html 그대로, 로봇용 안내 글에 지금 보이는 클래스 목록(상세 주소 링크)
  *   /doinggo          두잉고 소개 — 두잉고 제목 · 설명 · 소개 배너(og-doinggo.jpg) · 대표 주소
- *   /terms · /privacy · /refund  약관 — 화면과 같은 제목 · 대표 주소 · 시행일 · 목차 (바뀌는 표 · 분석 도구 목록은 화면에서만)
+ *   /terms · /privacy · /refund  약관 — 화면과 같은 제목 · 대표 주소 · 시행일 · 목차 (바뀌는 표 · 분석 도구 목록은 화면에서만) · /delete-account 계정 삭제 안내는 목차 대신 글 전체
  *   /sitemap.xml      검색 로봇용 주소 목록 — class/sitemap.xml 에 보이는 클래스 · 공개한 강사 소개 · 무료강의 주소를 더해요
  *  · 화면(그리는 것)은 그대로예요 — 들어온 뒤에는 예전과 같은 화면(vod.js · landing.js)이 그려요. 바뀌는 건 <head> 의 미리보기 정보와
  *    자바스크립트를 못 읽는 로봇용 안내 글(.seo-static)뿐이에요.
@@ -249,13 +249,29 @@ function doinggoPage(html) {
   return dgHead(inject(html, { docTitle: DG.title, title: DG.title, desc: DG.desc, url, img: DG.img, imgAlt: DG.imgAlt, sameSize: true, ld, body }));
 }
 
-/* ---------- 약관 /terms · /privacy · /refund ---------- */
-const LEGAL = { terms: "이용약관", privacy: "개인정보처리방침", refund: "환불정책" }; // 화면 vod.js LEGAL_TABS 와 같은 이름 · 주소
+/* ---------- 약관 /terms · /privacy · /refund · 계정 삭제 안내 /delete-account ---------- */
+const LEGAL = { terms: "이용약관", privacy: "개인정보처리방침", refund: "환불정책", "delete-account": "계정 삭제" }; // 화면 vod.js LEGAL_TABS 와 같은 이름 · 주소
 const LEGAL_DESC = {
   terms: "두고클래스(주식회사 두고홀딩스) 이용약관 — 회원 가입, 클래스 구매 · 수강권, 강사 · 두잉고 이용 조건을 안내해요.",
   privacy: "두고클래스(주식회사 두고홀딩스) 개인정보처리방침 — 처리하는 개인정보와 목적, 보유 기간, 위탁, 정보주체의 권리를 안내해요.",
-  refund: "두고클래스(주식회사 두고홀딩스) 환불정책 — 7일 청약철회와 상품별 환불 기준, 쿠폰 · 포인트 처리를 안내해요."
+  refund: "두고클래스(주식회사 두고홀딩스) 환불정책 — 7일 청약철회와 상품별 환불 기준, 쿠폰 · 포인트 처리를 안내해요.",
+  "delete-account": "두고클래스(DOOGO CLASS · 주식회사 두고홀딩스) 계정 삭제 안내 — 앱 · 웹사이트에서 회원 탈퇴하는 방법, 바로 지우는 데이터와 법에 따라 보관하는 데이터를 안내해요."
 };
+/** 글 전체 → 로봇용 HTML (계정 삭제 안내 — 자바스크립트 없이 여는 앱 마켓 검토 · 검색 로봇도 삭제 방법을 바로 읽게 · 2026-12-16) */
+function legalFull(text) {
+  const out = []; let list = null;
+  const flush = () => { if (list) { out.push("        <ul>" + list.join("") + "</ul>\n"); list = null; } };
+  String(text || "").split("\n").forEach((line) => {
+    const t = line.trim();
+    if (!t) return flush();
+    if (t === "[[탈퇴하기]]") { flush(); out.push('        <p><a href="' + ORIGIN + '/vod/my/withdraw">회원 탈퇴 화면으로 가기 (로그인 필요)</a></p>\n'); return; }
+    if (t.indexOf("## ") === 0) { flush(); out.push("        <h2>" + esc(flat(t.slice(3))) + "</h2>\n"); return; }
+    if (t.indexOf("- ") === 0) { (list = list || []).push("<li>" + esc(flat(t.slice(2))) + "</li>"); return; }
+    flush(); out.push("        <p>" + esc(flat(t)) + "</p>\n");
+  });
+  flush();
+  return out.join("");
+}
 let legal0 = null;
 /** 약관 글(class/legal.js · 화면과 같은 글) — data.js 처럼 글만 담은 파일이라 빈 window 에서 읽어요.
  *  legal.js 는 읽는 날(한국 날짜)에 따라 개정 글로 바뀌어서, 날짜가 바뀌면 다시 읽어요 */
@@ -279,7 +295,7 @@ function legalPage(html, k, L) {
   const title = name + " | 두고클래스 DOOGO CLASS"; // 화면 vod.js 와 같은 제목
   const desc = LEGAL_DESC[k] + (m ? " 시행일 " + flat(m[1]) + "." : notice ? " " + notice : "");
   const body = "        <h1>" + esc(name) + "</h1>\n" + (m ? "        <p>시행일: " + esc(flat(m[1])) + "</p>\n" : "") + para(notice) + para(LEGAL_DESC[k]) +
-    (heads.length ? "        <h2>목차</h2><ul>" + heads.slice(0, 80).map((h) => "<li>" + esc(h) + "</li>").join("") + "</ul>\n" : "") +
+    (k === "delete-account" ? legalFull(lines.join("\n")) : heads.length ? "        <h2>목차</h2><ul>" + heads.slice(0, 80).map((h) => "<li>" + esc(h) + "</li>").join("") + "</ul>\n" : "") +
     "        <p>" + Object.keys(LEGAL).map((x) => '<a href="' + ORIGIN + "/" + x + '">' + LEGAL[x] + "</a>").join(" · ") + ' · <a href="' + ORIGIN + '/">두고클래스</a></p>\n';
   return inject(html, { docTitle: title, title, desc, url, body });
 }
@@ -348,7 +364,7 @@ async function render(pathname, html) {
     const p = String(pathname || "");
     if (HIDDEN.test(p)) return noindex(html);
     // 스토어 홈 · 두잉고 소개 · 약관 (끝 빗금 하나는 같은 주소로)
-    const one = /^\/(doinggo|terms|privacy|refund)?\/?$/.exec(p);
+    const one = /^\/(doinggo|terms|privacy|refund|delete-account)?\/?$/.exec(p);
     if (one) {
       const k = one[1] || "";
       if (!k) {

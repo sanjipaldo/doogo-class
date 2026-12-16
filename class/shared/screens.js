@@ -24,7 +24,7 @@
     // VOD 강의실 · 전자책 · LIVE · 오프라인 입장 안내
     ["vod-learn", /^\/vod\/learn\/[^/]+(\/[^/]+)?\/?$/, "두고클래스 VOD 강의실 · 전자책 · 입장 안내"],
     // 약관 · 정책 (공개 화면)
-    ["vod-legal", /^\/((terms|privacy|refund)|vod\/legal\/(terms|privacy|refund))\/?$/, "약관 및 정책 (이용약관 · 개인정보처리방침 · 환불정책)", { pub: true }],
+    ["vod-legal", /^\/((terms|privacy|refund|delete-account)|vod\/legal\/(terms|privacy|refund|delete-account))\/?$/, "약관 및 정책 (이용약관 · 개인정보처리방침 · 환불정책 · 계정 삭제 안내)", { pub: true }],
     // 강사진 · 강사 페이지 (공개 화면)
     ["vod-teachers", /^\/vod\/teachers(\/[^/]+)?\/?$/, "강사진 · 강사 페이지", { pub: true }],
     // 클래스 목록: 전체 클래스 · 분야 · 오픈 예정 · BEST · 새로 열린 · 무료 특강 · 검색 (공개 화면)
