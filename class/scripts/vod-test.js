@@ -6441,6 +6441,47 @@ const hookDeposit = (oid, secret) => hook({ createdAt: new Date().toISOString(),
       xP.indexOf('<script src="app-push.js"></script>') > 0 && xP.indexOf('<script src="app-push.js"></script>') < xP.indexOf('<script src="main.js"></script>') &&
       /W\.DCPush = \{[^}]*logoutBody[^}]*\};\n  if \(!W\.DC_APP\) return;/.test(aP) && /b\.textContent = /.test(aP) && !/innerHTML = [^;]*n\.(title|body)/.test(aP) && /const LINK = \/\^#\\\/\[\\w\\-\/\?=&%\.\]\{0,200\}\$\/;/.test(aP),
       "화면: 앱에서만 ‘알림 설정’ 메뉴(기기 관리 다음) · 예전 화면 · React 모두 같은 칸(app-push.js 가 채움) · 로그아웃이 이 기기 토큰을 함께 보내요 · 웹에서는 아무것도 안 해요 · 알림 글은 글자로만(textContent) · 앱 안 주소(#/…)만 열어요");
+
+    // 앱 판에 Firebase 설정 파일이 없을 때 (2026-12-16 · Play 내부 테스트 v5) — 첫 안내 · 휴대폰 권한 창을 띄우지 않고 ‘다음 앱 업데이트부터’
+    //  가짜 앱 화면(vm)에서 app-push.js 를 그대로 돌려요: 로그인한 회원 · 권한은 아직 안 물음 · getToken 이 어떻게 거절하는지만 바꿔요
+    const runPush = async (tokenErr, platform) => {
+      const vmP = require("vm"), calls = [], added = [], mem = {};
+      const node = () => ({ setAttribute() {}, getAttribute() { return null; }, appendChild() {}, parentNode: null, style: {} });
+      let pm = "prompt";
+      const plugin = {
+        addListener() {},
+        checkPermissions: async () => { calls.push("check"); return { receive: pm }; },
+        requestPermissions: async () => { calls.push("request"); pm = "granted"; return { receive: pm }; },
+        getToken: async () => { calls.push("token"); if (tokenErr) throw tokenErr; return { token: "tok-test-1" }; }
+      };
+      const sb = {
+        DC_APP: 1, console,
+        Capacitor: { isNativePlatform: () => true, getPlatform: () => platform || "android", Plugins: { FirebaseMessaging: plugin } },
+        DB: { remote: { me: { vod: { mid: "vm-push-ui" } }, listen() {} } },
+        ROUTE: { hash: "#/vod" }, location: { hash: "#/vod" },
+        localStorage: { getItem: (k) => (k in mem ? mem[k] : null), setItem: (k, v) => { mem[k] = String(v); }, removeItem: (k) => { delete mem[k]; } },
+        fetch: async (u, o) => { calls.push("api:" + JSON.parse(o.body).action); return { status: 200, json: async () => ({ ok: true, on: true, mine: false, n: 0, off: [] }) }; },
+        setTimeout: (f) => setTimeout(f, 0), requestAnimationFrame: (f) => setTimeout(f, 0),
+        MutationObserver: function () { this.observe = () => {}; },
+        document: { readyState: "complete", documentElement: {}, head: { appendChild() {} }, body: { appendChild: (n) => added.push(n) },
+          createElement: () => node(), getElementById: () => null, querySelector: () => null, querySelectorAll: () => [], addEventListener() {} }
+      };
+      sb.window = sb;
+      vmP.runInNewContext(aP, sb);
+      await new Promise((r) => setTimeout(r, 80));
+      const sheet = added.some((n) => n.className === "dcp-bg"), boot = calls.slice();
+      const en = await sb.DCPush.enable(), st = await sb.DCPush.state(true);
+      return { sheet, boot, en, st: { ready: st.ready, on: st.on, perm: st.perm }, calls };
+    };
+    const pNoA = await runPush(new Error("Default FirebaseApp is not initialized in this process com.doogoclass.app. Make sure to call FirebaseApp.initializeApp(Context) first."));
+    const pNoI = await runPush(Object.assign(new Error("Firebase is not configured: GoogleService-Info.plist is missing from the app bundle."), { code: "UNAVAILABLE" }), "ios");
+    const pYes = await runPush(null), pApns = await runPush(new Error("No APNS token specified before fetching FCM Token"), "ios");
+    ok(!pNoA.sheet && !pNoI.sheet && pNoA.calls.indexOf("request") < 0 && pNoI.calls.indexOf("request") < 0 && pNoA.en.notready && /다음 앱 업데이트부터/.test(pNoA.en.message) && pNoA.st.ready === false && pNoI.st.ready === false &&
+      !pNoA.calls.some((c) => c === "api:push-reg") && pNoA.calls.filter((c) => c === "token").length === 1 &&
+      pYes.sheet && pYes.st.ready === true && pYes.en.ok === true && pYes.calls.indexOf("request") > 0 && pYes.calls.indexOf("api:push-reg") > 0 && pApns.sheet && pApns.st.ready === true &&
+      /!s\.ready \? NOTREADY/.test(aP) && /s\.app && s\.ready && s\.perm !== "denied"/.test(aP),
+      "앱 알림: Firebase 설정 파일이 없는 앱 판(안드로이드 · 아이폰)은 ‘알림을 켜 둘까요?’ · 휴대폰 권한 창을 띄우지 않고 ‘다음 앱 업데이트부터’ — 설정 파일이 있으면(아이폰 기기 주소가 늦어도) 그대로 안내 · 켜기 · 등록",
+      { noA: { sheet: pNoA.sheet, calls: pNoA.calls, en: pNoA.en }, noI: { sheet: pNoI.sheet, calls: pNoI.calls }, yes: { sheet: pYes.sheet, en: pYes.en, calls: pYes.calls }, apns: { sheet: pApns.sheet, st: pApns.st } });
   }
   console.log("\n결과: " + pass + "개 통과 · " + failN + "개 실패");
   fs.rmSync(TMP, { recursive: true, force: true });

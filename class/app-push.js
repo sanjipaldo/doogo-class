@@ -5,6 +5,7 @@
  *  흐름
  *   1) 로그인한 회원이 앱을 열면 — 알림 권한이 이미 ‘허용’이면 조용히 이 기기를 서버에 등록 (하루 한 번 · 토큰이 바뀌면 바로)
  *   2) 권한을 아직 안 물었으면 — 홈 · 마이페이지에서 한 번만 ‘알림을 켜 둘까요?’ 안내 (‘알림 받기’를 누를 때만 휴대폰 권한 창) · ‘나중에’면 30일 뒤 다시
+ *      알림을 받을 수 없는 앱 판(Firebase 설정 파일을 넣기 전 판 — Play 내부 테스트 v5)이면 묻지도 않고, 알림 설정 칸에 ‘다음 앱 업데이트부터’라고만 보여요 (ready)
  *   3) 알림을 누르면 그 화면(data.link · #/… 만)으로 · 앱을 보고 있을 때 온 알림은 화면 위에 잠깐 (안드로이드 — 아이폰은 휴대폰이 띄워요)
  *   4) 로그아웃하면 이 기기 알림도 꺼요 (vod.js logoutAll 이 logoutBody() 를 함께 보내요)
  *   5) 마이 › 알림 설정(#/vod/my/push · 앱에서만 보이는 메뉴): 예전 화면 · React 둘 다 [data-dcp-mount] 칸만 그리고, 안은 이 파일이 채워요 */
@@ -41,6 +42,17 @@
     }
     return "";
   }
+  /** 이 앱 판이 알림을 받을 수 있는지 (2026-12-16) — Firebase 설정 파일(google-services.json · GoogleService-Info.plist)이 없는 판은
+   *  getToken 이 바로 거절해요 (안드로이드 ‘FirebaseApp is not initialized’ · 아이폰 UNAVAILABLE). 그런 판에서는 첫 안내 · 휴대폰 권한 창을 띄우지 않아요.
+   *  다른 거절(아이폰이 애플 기기 주소를 아직 못 받음 · 잠깐 끊김)은 ‘받을 수 있음’으로 봐요 · 앱을 켤 때마다 한 번만 물어요 (토큰은 서버에 안 보내요) */
+  const NOFB = (e) => /^UN(AVAILABLE|IMPLEMENTED)$/.test(String((e && e.code) || "")) || /FirebaseApp|not configured|GoogleService/i.test(String((e && (e.message || e.errorMessage)) || e || ""));
+  const NOTREADY = "이 앱 버전은 아직 알림을 받을 수 없어요. 다음 앱 업데이트부터 켤 수 있어요.";
+  let READY = null;
+  function ready(P) {
+    if (!P) return Promise.resolve(false);
+    if (!READY) READY = Promise.resolve().then(() => P.getToken()).then(() => true, (e) => !NOFB(e));
+    return READY;
+  }
   async function ver() { try { const a = W.Capacitor.Plugins.App, i = a && (await a.getInfo()); return i ? i.version + "-" + i.build : ""; } catch (e) { return ""; } }
 
   /** 이 기기를 서버에 등록 (권한이 ‘허용’일 때만 · 하루 한 번 · force 면 바로) */
@@ -53,6 +65,7 @@
       const pm = await perm(P);
       if (pm !== "granted") return { ok: false, perm: pm };
       if (ls.get(KEY.off) === m) return { ok: false, off: true };
+      if (!(await ready(P))) return { ok: false, notready: true };
       const t = await token(P);
       if (!t) return { ok: false, notoken: true };
       if (!force && ls.get(KEY.tok) === t && ls.get(KEY.mid) === m && Date.now() - Number(ls.get(KEY.at) || 0) < 864e5) return { ok: true, cached: true };
@@ -67,6 +80,7 @@
     const P = plug();
     if (!P) return { ok: false, message: "앱 알림은 두고클래스 앱에서 켤 수 있어요." };
     if (!mid()) return { ok: false, message: "로그인한 뒤 켤 수 있어요." };
+    if (!(await ready(P))) return { ok: false, notready: true, message: NOTREADY }; // 휴대폰 권한 창도 띄우지 않아요
     let pm = await perm(P);
     if (pm !== "granted") { try { pm = ((await P.requestPermissions()) || {}).receive || "denied"; } catch (e) { pm = "denied"; } }
     if (pm !== "granted") return { ok: false, denied: true, message: DENY() };
@@ -93,13 +107,13 @@
   /** 알림 설정 화면에 그릴 상태 (15초 동안 기억 — 예전 화면은 서버 변경마다 다시 그려서 칸이 새로 생겨요 · fresh 면 다시 물어요) */
   let SC = null;
   async function state(fresh) {
-    const P = plug(), m = mid(), s = { app: !!P, login: !!m, perm: "", server: false, mine: false, n: 0, off: [], kinds: ["answer", "order"] };
+    const P = plug(), m = mid(), s = { app: !!P, login: !!m, perm: "", ready: false, server: false, mine: false, n: 0, off: [], kinds: ["answer", "order"] };
     if (!m) return s;
     if (!fresh && SC && SC.m === m && Date.now() - SC.at < 15000) return Object.assign({}, SC.s, { off: SC.s.off.slice() });
-    if (P) s.perm = await perm(P);
+    if (P) { s.perm = await perm(P); s.ready = await ready(P); }
     const r = await api("push-state", { token: ls.get(KEY.tok) || "" });
     if (r.ok) Object.assign(s, { server: !!r.on, mine: !!r.mine, n: r.n || 0, off: r.off || [], kinds: r.kinds || s.kinds });
-    s.on = s.app && s.perm === "granted" && s.mine && ls.get(KEY.off) !== m;
+    s.on = s.app && s.ready && s.perm === "granted" && s.mine && ls.get(KEY.off) !== m;
     SC = r.ok ? { m, at: Date.now(), s: Object.assign({}, s, { off: s.off.slice() }) } : null;
     return s;
   }
@@ -160,9 +174,9 @@
     el.innerHTML = '<p class="vd-muted">알림 설정을 불러오고 있어요…</p>';
     let s = await state(), msg = "", ok = false;
     const draw = () => {
-      const stTxt = !s.app ? "앱 알림은 두고클래스 앱에서 켤 수 있어요." : s.perm === "denied" ? DENY() : s.on ? "이 기기에서 두고클래스 알림을 받고 있어요." + (s.server ? "" : " 알림을 보내는 서버를 준비하고 있어서, 준비되는 대로 받기 시작해요.") : "지금은 이 기기에서 알림을 받지 않아요.";
+      const stTxt = !s.app ? "앱 알림은 두고클래스 앱에서 켤 수 있어요." : !s.ready ? NOTREADY : s.perm === "denied" ? DENY() : s.on ? "이 기기에서 두고클래스 알림을 받고 있어요." + (s.server ? "" : " 알림을 보내는 서버를 준비하고 있어서, 준비되는 대로 받기 시작해요.") : "지금은 이 기기에서 알림을 받지 않아요.";
       el.innerHTML = '<div class="dcp-card"><h4>이 기기 알림 <span class="vd-st vd-st-' + (s.on ? "ok" : "mute") + '">' + (s.on ? "켜짐" : "꺼짐") + "</span></h4><p>" + esc(stTxt) + "</p>" +
-        (s.app && s.perm !== "denied" ? (s.on ? '<button type="button" class="vd-btn vd-btn-o vd-btn-sm" data-dcp="off">이 기기 알림 끄기</button>' : '<button type="button" class="vd-btn vd-btn-p vd-btn-sm" data-dcp="on">알림 켜기</button>') : "") +
+        (s.app && s.ready && s.perm !== "denied" ? (s.on ? '<button type="button" class="vd-btn vd-btn-o vd-btn-sm" data-dcp="off">이 기기 알림 끄기</button>' : '<button type="button" class="vd-btn vd-btn-p vd-btn-sm" data-dcp="on">알림 켜기</button>') : "") +
         (s.on && s.server ? ' <button type="button" class="vd-btn vd-btn-line vd-btn-sm" data-dcp="test">시험 알림 보내기</button>' : "") +
         (msg ? '<p class="dcp-msg' + (ok ? " ok" : "") + '" role="status">' + esc(msg) + "</p>" : "") + "</div>" +
         '<div class="dcp-card"><h4>받을 알림</h4>' + s.kinds.filter((k) => KIND_TXT[k]).map((k) => '<label class="dcp-k"><input type="checkbox" data-dcp-k="' + k + '"' + (s.off.indexOf(k) < 0 ? " checked" : "") + "><span><b>" + KIND_TXT[k][0] + "</b><small>" + KIND_TXT[k][1] + "</small></span></label>").join("") + "</div>" +
@@ -208,7 +222,7 @@
       const m = mid();
       if (m === last) return;
       last = m;
-      if (m && plug()) sync(false).then((r) => { if (r && PROMPT(r.perm)) ask(); });
+      if (m && plug()) sync(false).then((r) => { if (r && PROMPT(r.perm)) ready(plug()).then((y) => { if (y) ask(); }); });
     };
     try { if (W.DB && W.DB.remote && W.DB.remote.listen) W.DB.remote.listen((t) => { if (t === "change") check(); }); } catch (e) { /* 그대로 */ }
     setTimeout(check, 1500);

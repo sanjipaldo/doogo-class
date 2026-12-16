@@ -5,6 +5,7 @@
  *  · 알림을 누르면 그 화면으로 (앱 안 주소 #/… 만) · 앱을 보는 중 온 알림은 화면 위에 잠깐 (안드로이드) → 누르면 그 화면
  *  · 로그아웃하면 이 기기 토큰을 함께 보내 서버에서 빼요
  *  · 예전 화면(dc_next=off) = React 화면(dc_next=all) 같은 모양 (Next.js 서버에서만)
+ *  · 알림을 받을 수 없는 앱 판(Firebase 설정 파일 전 · Play 내부 테스트 v5 — getToken 이 ‘설정 없음’으로 거절): 첫 안내 · 권한 창 · 등록 없이 ‘다음 앱 업데이트부터’
  *  알림을 실제로 보내는 열쇠(FIREBASE_SA)는 시험 서버에 없어요 — 보내기는 서버 시험(vod-test 20)이 가짜 FCM 으로 확인해요 */
 "use strict";
 const F = require("./_flows.js");
@@ -27,6 +28,23 @@ function bridge(tok) {
         requestPermissions: async () => { window.__fcm.asked++; localStorage.setItem("e2e:perm", "granted"); return { receive: "granted" }; },
         getToken: async () => ({ token: tok }),
         addListener: (ev, cb) => { (L[ev] = L[ev] || []).push(cb); return Promise.resolve({ remove() {} }); }
+      }
+    }
+  };
+}
+/** 알림을 받을 수 없는 앱 판 (Firebase 설정 파일을 넣기 전 — Play 내부 테스트 v5): getToken 이 안드로이드 모양 그대로 거절 */
+function bridgeNoFb() {
+  window.__fcm = { asked: 0 };
+  window.Capacitor = {
+    isNativePlatform: () => true,
+    getPlatform: () => "android",
+    Plugins: {
+      App: { getInfo: async () => ({ version: "1.0", build: "5" }) },
+      FirebaseMessaging: {
+        checkPermissions: async () => ({ receive: "prompt" }),
+        requestPermissions: async () => { window.__fcm.asked++; return { receive: "granted" }; },
+        getToken: async () => { throw new Error("Default FirebaseApp is not initialized in this process com.doogoclass.app. Make sure to call FirebaseApp.initializeApp(Context) first."); },
+        addListener: () => Promise.resolve({ remove() {} })
       }
     }
   };
@@ -163,5 +181,28 @@ module.exports = {
     const out = sent("logout").slice(-1)[0] || {};
     await run.check(out.push === TOK && !(await F.serverMe(page) || {}).vod, "로그아웃: 이 기기 알림 토큰을 함께 보내 서버에서 빼요 (다음 사람이 이 폰으로 내 알림을 받지 않게)", { push: out.push ? "있음" : "없음" }, page);
     await page.context().close();
+
+    // 4) 알림을 받을 수 없는 앱 판 (Firebase 설정 파일 전 · Play 내부 테스트 v5): 첫 안내 · 권한 창 · 등록 없이 ‘다음 앱 업데이트부터’
+    {
+      const p4 = await L.newPage(browser, { viewport: PHONE, userAgent: UA });
+      await p4.context().addInitScript(bridgeNoFb);
+      run.watch(p4, "앱 v5");
+      const sent4 = authLog(p4);
+      await F.member(p4, base, em, pw);
+      await L.reactCookie(p4, base, "off");
+      await L.open(p4, base, "/vod");
+      await p4.waitForTimeout(2600);
+      const noSheet = !(await p4.$(".dcp-bg")), txt = {};
+      for (const mode of next ? ["off", "all"] : ["off"]) {
+        await L.reactCookie(p4, base, mode);
+        await L.open(p4, base, "/vod/my/push");
+        await waitCard(p4, /다음 앱 업데이트부터/);
+        txt[mode] = { ct: await cardTxt(p4), on: !!(await p4.$('[data-dcp="on"]')) };
+      }
+      await run.check(noSheet && (await p4.evaluate(() => window.__fcm.asked)) === 0 && !sent4("push-reg").length && Object.keys(txt).every((k) => /이 앱 버전은 아직 알림을 받을 수 없어요\. 다음 앱 업데이트부터 켤 수 있어요\./.test(txt[k].ct) && !txt[k].on),
+        "알림을 받을 수 없는 앱 판(Firebase 설정 파일 전 · Play 내부 테스트 v5): ‘알림을 켜 둘까요?’ · 휴대폰 권한 창 · 등록 없음 · 알림 설정은 ‘다음 앱 업데이트부터’(켜기 단추 없음) — 예전 화면 · React", { noSheet, txt }, p4);
+      await L.reactCookie(p4, base, "off");
+      await p4.context().close();
+    }
   }
 };
