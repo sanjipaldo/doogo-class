@@ -38,10 +38,15 @@
    *  — 강사가 답한 뒤 코치 · 다른 운영자가 한 번 더 답글을 달 수 있어요. 강사센터 · 코치센터 · 수강생 화면이 같이 써요 (누가 · 언제 썼는지 함께) */
   const qThread = (q) => {
     if (!q) return [];
-    const out = q.answer ? [{ id: "a", body: q.answer, at: q.answeredAt || 0, by: q.answeredBy || "", byId: q.answeredById || "", editedAt: q.answerEditedAt || 0, editedBy: q.answerEditedBy || "" }] : [];
+    const out = q.answer ? [{ id: "a", body: q.answer, at: q.answeredAt || 0, by: q.answeredBy || "", byId: q.answeredById || "", editedAt: q.answerEditedAt || 0, editedBy: q.answerEditedBy || "", images: q.answerImages || [] }] : [];
     (Array.isArray(q.replies) ? q.replies : []).forEach((r) => { if (r && r.id && r.body) out.push(r); });
     return out;
   };
+  /* 답변 · 답글에 붙인 사진 (2026-12-16 · 대표님 요청): 강사 · 코치가 PNG · JPG(1장 3MB 미만)를 답과 함께 — 첫 답변은 q.answerImages · 답글은 reply.images
+   *  [{ name, data }] — data 는 서버 파일 주소(/api/file?h=… · 그 수강생 기록 범위라 그 수강생 · 운영자만 열려요) 또는 서버 없이 쓰는 화면의 사진 데이터.
+   *  화면에는 이 두 모양만 그려요 (다른 주소 · 스크립트는 버려요) */
+  const QIMG_RE = /^(\/api\/file\?h=[0-9a-f]{16,64}|data:image\/(png|jpeg);base64,[a-z0-9+\/=]+)$/i;
+  const qImages = (e) => (e && Array.isArray(e.images) ? e.images : []).filter((im) => im && typeof im.data === "string" && QIMG_RE.test(im.data)).slice(0, 5);
   /** 마지막으로 답이 달리거나 고쳐진 시각 — 수강생 ‘새 답변’ 표시에 써요 */
   const qLastAt = (q) => qThread(q).reduce((m, e) => Math.max(m, e.at || 1, e.editedAt || 0), 0);
   const studyMode = (s) => { const m = String((s && s.memo) || "").replace(/\s+/g, ""), a = m.lastIndexOf("오프라인"), b = m.lastIndexOf("온라인"); return a < 0 && b < 0 ? "" : a > b ? "offline" : "online"; };
@@ -1285,7 +1290,7 @@
   };
 
   window.DB = {
-    load, save, reset, store, clone, uid, esc, linkify, brief, youtubeId, ytThumb, libCatsOf, addMonths, accessUntil, accessExpired, ACCESS_MAX, untilPassed, replayLocked, studyMode, STUDY_MODE_LABEL, qThread, qLastAt, vimeoUrl, vimeoSrc, vidVal, vidOk, vidShow, extUrl, extSite, vdur, rich, libNoticeOf, CHANNEL_TYPES, CHANNEL_ICONS, CHANNEL_COLORS, channelType, channelLook, defaultChannels, channelsOf, PARTNER_GROUPS, PARTNER_ICONS, defaultPartners, partnersOf, linkOf, inkOn, coachesOf, coach, findCoachLogin, findCoachLogins, QL_ICONS, defaultQuickLinks, quickLinksOf, csvData, MISSION_KINDS, missionKind, classDate, template, templateFromMoon, moonMenu, normalizeContent, LANDING_SECTIONS, landingOf, FREE_SECTIONS, freeOf,
+    load, save, reset, store, clone, uid, esc, linkify, brief, youtubeId, ytThumb, libCatsOf, addMonths, accessUntil, accessExpired, ACCESS_MAX, untilPassed, replayLocked, studyMode, STUDY_MODE_LABEL, qThread, qLastAt, qImages, vimeoUrl, vimeoSrc, vidVal, vidOk, vidShow, extUrl, extSite, vdur, rich, libNoticeOf, CHANNEL_TYPES, CHANNEL_ICONS, CHANNEL_COLORS, channelType, channelLook, defaultChannels, channelsOf, PARTNER_GROUPS, PARTNER_ICONS, defaultPartners, partnersOf, linkOf, inkOn, coachesOf, coach, findCoachLogin, findCoachLogins, QL_ICONS, defaultQuickLinks, quickLinksOf, csvData, MISSION_KINDS, missionKind, classDate, template, templateFromMoon, moonMenu, normalizeContent, LANDING_SECTIONS, landingOf, FREE_SECTIONS, freeOf,
     get data() { return db; },
     instructor, activeInstructors, liveInstructors, tracksOf, content, cohort, cohortsOf, studentsOf, student, certNo,
     VOD_MENUS, VOD_LIVE_ONLY, VOD_KEYS, vodContent, vodView, vodOwn, vodEnsure, vodCopy, vodCohortId, vodStudentsOf, isVodStudent, splitMid,

@@ -1745,6 +1745,15 @@
     ROUTE.hash = "#/qna/requests"; toast(qq.coach ? "질문을 취소하고 코칭권을 돌려드렸어요." : "요청을 취소했어요.");
     return true;
   }
+  /* 답 아래 사진 (2026-12-16 · 대표님 요청): 강사 · 코치가 답에 붙인 PNG · JPG — 글 바로 아래 그대로 보이고, 누르면 이 화면 안에서 크게 (React ui/dg/Board.jsx 와 같게)
+   *  새 창으로 열지 않아요 — 두잉고 앱 · 다른 브라우저 창에서는 로그인이 이어지지 않아 사진이 안 열릴 수 있어서. 주소는 DB.qImages 로 걸러요 */
+  const reqAnsShots = (qid, e) => { const L = DB.qImages(e); return L.length ? '<div class="req-a-shots">' + L.map((im, j) => '<button type="button" class="req-a-shot" data-action="req-a-zoom" data-q="' + esc(qid) + '" data-e="' + esc(e.id) + '" data-i="' + j + '" aria-label="사진 ' + (j + 1) + " 크게 보기" + '"><img src="' + esc(im.data) + '" alt="' + esc(im.name || "답변 사진 " + (j + 1)) + '" loading="lazy"></button>').join("") + '</div><p class="req-a-tip">' + icon("image", "xs") + "사진을 누르면 크게 볼 수 있어요</p>" : ""; };
+  function reqAnsZoom(qid, eid, i) {
+    const x = myRequests().find((r) => r.q.id === qid), e = x && DB.qThread(x.q).find((y) => y.id === eid), L = DB.qImages(e);
+    if (!L.length) return;
+    openModal((e.id === "a" ? "답변" : "답글") + " 사진 " + L.length + "장", '<div class="sc-zoom">' + L.map((im, k) => '<img src="' + esc(im.data) + '" alt="' + esc(im.name || "답변 사진 " + (k + 1)) + '"' + (k === Number(i) ? ' id="sc-zoom-at"' : "") + ">").join("") + "</div>", '<button class="btn btn-primary" data-action="modal-close">닫기</button>', true);
+    const at = document.getElementById("sc-zoom-at"); if (at) at.scrollIntoView({ block: "start" });
+  }
   function pageRequestDetail(id) {
     const x = myRequests().find((r) => r.q.id === id);
     if (!x || x.s.id !== me.id) {
@@ -1765,7 +1774,7 @@
       // 답변 스레드 (2026-11-24): 첫 답변 + 이어진 답글 — 누가(강사 · 코치 · 운영팀) · 언제 썼는지 함께 (React ui/dg/Board.jsx 와 같게)
       '<div class="section-head"><h2>' + (th.length > 1 ? "답변 " + th.length + "개" : "답변") + "</h2></div>" +
       (th.length
-        ? '<div class="req-thread">' + th.map((e, k) => { const t = new Date(e.at || q.at); return '<section class="card req-answer' + (k ? " is-re" : "") + '"><div class="req-answer-top"><b>' + (k ? '<span class="req-re">답글</span>' : "") + esc(e.by || D.brand.instructor + " · 운영자") + "</b><span>" + (e.at ? DB.date.toStr(t) + " " + String(t.getHours()).padStart(2, "0") + ":" + String(t.getMinutes()).padStart(2, "0") : "") + (e.editedAt ? " · 수정됨" : "") + '</span></div><div class="body">' + DB.linkify(e.body) + "</div></section>"; }).join("") + "</div>"
+        ? '<div class="req-thread">' + th.map((e, k) => { const t = new Date(e.at || q.at); return '<section class="card req-answer' + (k ? " is-re" : "") + '"><div class="req-answer-top"><b>' + (k ? '<span class="req-re">답글</span>' : "") + esc(e.by || D.brand.instructor + " · 운영자") + "</b><span>" + (e.at ? DB.date.toStr(t) + " " + String(t.getHours()).padStart(2, "0") + ":" + String(t.getMinutes()).padStart(2, "0") : "") + (e.editedAt ? " · 수정됨" : "") + '</span></div><div class="body">' + DB.linkify(e.body) + "</div>" + reqAnsShots(q.id, e) + "</section>"; }).join("") + "</div>"
         : '<section class="card empty">' + icon("clock") + "<div>강사님이 확인하고 있어요. 답변이 달리면 여기에 바로 보여요.</div>" + (preview ? "" : '<button type="button" class="btn btn-secondary btn-sm" data-action="req-cancel" data-id="' + esc(q.id) + '">' + (vq && q.coach ? "질문 취소하고 코칭권 돌려받기" : "요청 취소하기") + "</button>") + "</section>") +
       "</div>";
   }
@@ -2861,6 +2870,7 @@
       case "sc-week": scWeek = a.dataset.k; { const y = window.scrollY; render(); window.scrollTo(0, y); } break;
       case "toggle-replay": if (replayFlip(a.dataset.id)) { render(); toast("다 본 영상으로 표시했어요."); } else render(); break;
       case "sc-zoom": showcaseZoom(a.dataset.id, a.dataset.i); break;
+      case "req-a-zoom": reqAnsZoom(a.dataset.q, a.dataset.e, a.dataset.i); break; // 1:1 요청 답 사진 크게 (2026-12-16)
       case "notes-export": exportNotes(); break;
       case "gl-cat": glCat = a.dataset.cat; { const i = document.getElementById("gl-search"); document.getElementById("gl-list").innerHTML = glossaryList(i ? i.value : ""); document.querySelectorAll("[data-action=gl-cat]").forEach((b) => b.classList.toggle("on", b.dataset.cat === glCat)); } break;
       case "gl-jump": { e.preventDefault(); const g = document.getElementById("gl-" + encodeURIComponent(a.dataset.k)); if (g) g.scrollIntoView({ behavior: "smooth", block: "start" }); break; }

@@ -202,6 +202,82 @@ module.exports = {
       await run.check(okNv(nv.off) && okNv(nv.all), "1:1 요청: 제목을 누르면 크게 보기 창 · ‹ › · 키보드 → 로 다음 요청 · ‘1 / N’ · 답글 칸도 창 안에 (예전 화면 = React)", nv, page);
       await page.context().clearCookies({ name: "dc_next" });
     }
+    // 1-3f) 1:1 요청 답변 사진 (2026-12-16 · 대표님 요청): 답변 칸 아래 안내(PNG · JPG · 1장 3MB 미만 · 3장까지)가 고르기 전부터 보이고, 안 맞는 파일은 올리기 전에 막아요
+    //       강사가 예전 화면에서 사진과 함께 답변 → 마스터가 React 화면(강의실 1:1 문의 내역)에서 사진 답글 → 수강생 화면에 답 · 답글 아래 사진 · 누르면 크게 (예전 화면 = React)
+    {
+      const stu = await L.newPage(browser); run.watch(stu, "수강생 · 답변 사진");
+      await FL.student(stu, base, info); await L.open(stu, base, "/home");
+      await stu.evaluate(() => { window.ROUTE.hash = "#/qna/requests/new"; }); await stu.waitForTimeout(600);
+      await stu.fill("#q-title", "E2E 답변 사진 요청"); await stu.fill("#q-body", "어디를 눌러야 하는지 사진으로 알려 주세요.");
+      await stu.click("#request-form button[type='submit']"); await stu.waitForTimeout(700); await L.flushed(stu);
+      const F = (id) => '.a-q-form[data-qid="' + id + '"]', IN = (id) => F(id) + " input[data-qatt-file]";
+      const toAll = async (path) => { await L.open(page, base, path); await page.click('[data-action="q-tab"][data-k="all"]').catch(() => {}); await page.waitForTimeout(400); };
+      await FL.instructor(page, base, info); await L.reactCookie(page, base, "off"); await toAll("/center/questions");
+      const qid = await page.evaluate(() => { const a = Array.from(document.querySelectorAll("article.a-q")).find((x) => /E2E 답변 사진 요청/.test(x.textContent)), f = a && a.querySelector(".a-q-form"); return f ? f.dataset.qid : ""; });
+      // 시험 사진: 화면 캡처처럼 그린 PNG · JPG (브라우저 canvas)
+      const draw = (t) => page.evaluate((t) => { const c = document.createElement("canvas"); c.width = 640; c.height = 400; const g = c.getContext("2d"); g.fillStyle = "#f4f6fb"; g.fillRect(0, 0, 640, 400); g.fillStyle = "#2b59ff"; g.fillRect(40, 40, 560, 56); g.fillStyle = "#fff"; g.font = "bold 24px sans-serif"; g.fillText(t === "image/png" ? "1. 파란 버튼을 누르세요" : "2. 그다음 저장", 60, 77); g.strokeStyle = "#e5484d"; g.lineWidth = 6; g.strokeRect(380, 180, 200, 90); g.fillStyle = "#333"; g.font = "20px sans-serif"; g.fillText("E2E 답변 사진", 60, 330); return c.toDataURL(t, 0.9).split(",")[1]; }, t).then((b) => Buffer.from(b, "base64"));
+      const items = (sel) => page.$$eval(sel + " .a-q-att-it", (xs) => xs.map((x) => { const im = x.querySelector("img"); return { up: x.classList.contains("is-up"), src: im ? im.getAttribute("src") || "" : "" }; }));
+      const upDone = (sel, n) => page.waitForFunction(([s, n]) => { const xs = document.querySelectorAll(s + " .a-q-att-it"); return xs.length === n && !document.querySelector(s + " .a-q-att-it.is-up"); }, [sel, n], { timeout: 10000 }).catch(() => {});
+      const pick = async (sel, f) => { await page.setInputFiles(sel, f); await page.waitForTimeout(500); return { toast: await L.toasts(page), n: (await items(sel.replace(/ input\[data-qatt-file\]$/, ""))).length }; };
+      let r = null;
+      if (qid) {
+        const png = await draw("image/png"), jpg = await draw("image/jpeg");
+        const before = await page.evaluate((s) => { const f = document.querySelector(s), tip = f && f.querySelector(".a-q-att-tip"), inp = f && f.querySelector("input[data-qatt-file]"), btns = f ? Array.from(f.querySelectorAll(".a-q-side > *")).map((x) => x.textContent.trim()) : [];
+          return { tip: tip ? tip.textContent.trim() : "", vis: !!tip && tip.getBoundingClientRect().height > 0, accept: inp ? inp.getAttribute("accept") : "", side: btns }; }, F(qid));
+        await page.fill(F(qid) + ' textarea[name="answer"]', "사진처럼 파란 버튼을 누르면 돼요.");
+        const gif = await pick(IN(qid), [{ name: "move.gif", mimeType: "image/gif", buffer: Buffer.from("GIF89a" + "x".repeat(60)) }]);
+        const big = await pick(IN(qid), [{ name: "big.png", mimeType: "image/png", buffer: Buffer.concat([png.slice(0, 8), Buffer.alloc(3 * 1024 * 1024)]) }]);
+        const fake = await pick(IN(qid), [{ name: "fake.png", mimeType: "image/png", buffer: Buffer.from("그냥 글자 파일이에요 " + "x".repeat(80)) }]);
+        await pick(IN(qid), [{ name: "step1.png", mimeType: "image/png", buffer: png }]); await upDone(F(qid), 1);
+        const pre = await items(F(qid)), ta = await page.inputValue(F(qid) + ' textarea[name="answer"]');
+        await page.click(F(qid) + " button[type=submit]"); await page.waitForTimeout(500); await L.flushed(page);
+        // 마스터: React 화면 강의실 1:1 문의 내역에서 사진 답글 (JPG) → 고치기 창에 붙은 사진 · 빼고 취소하면 그대로
+        await FL.master(page, base, info); await L.reactCookie(page, base, "all"); await toAll("/center/master/reports");
+        await page.fill(F(qid) + ' textarea[name="answer"]', "운영팀이 두 번째 화면도 붙여요.");
+        await pick(IN(qid), [{ name: "step2.jpg", mimeType: "image/jpeg", buffer: jpg }]); await upDone(F(qid), 1);
+        const preR = await items(F(qid)), taR = await page.inputValue(F(qid) + ' textarea[name="answer"]');
+        await page.click(F(qid) + " button[type=submit]"); await page.waitForTimeout(500); await L.flushed(page);
+        await toAll("/center/master/reports");
+        const ed = await page.$('.a-qt-act [data-action="q-edit"][data-qid="' + qid + '"]:not([data-rid="a"])'), em = {};
+        if (ed) {
+          await ed.click(); await page.waitForSelector("#q-edit-form"); em.a = (await items("#q-edit-form")).length;
+          await page.click('#q-edit-form [data-action="q-att-del"]'); await page.waitForTimeout(200); em.b = (await items("#q-edit-form")).length;
+          await page.click('#modal-root .a-modal-foot [data-action="modal-close"], #modal-root [data-action="modal-close"]'); await page.waitForTimeout(300);
+          await (await page.$('.a-qt-act [data-action="q-edit"][data-qid="' + qid + '"]:not([data-rid="a"])')).click(); await page.waitForSelector("#q-edit-form"); em.c = (await items("#q-edit-form")).length;
+          await page.click('#modal-root [data-action="modal-close"]'); await page.waitForTimeout(300);
+        }
+        const shotsOf = () => page.evaluate((id) => { const f = document.querySelector('.a-q-form[data-qid="' + id + '"]'), a = f && f.closest(".a-q"); return a ? Array.from(a.querySelectorAll(".a-qt-it")).map((li) => Array.from(li.querySelectorAll(".a-qt-shots img")).map((im) => (im.getAttribute("src") || "").replace(/=[0-9a-f]+$/, "=…"))) : null; }, qid);
+        const cv = {};
+        for (const mode of ["off", "all"]) { await L.reactCookie(page, base, mode); await toAll("/center/master/reports"); cv[mode] = await shotsOf(); }
+        const url = (pre[0] || {}).src || "";
+        // 수강생: 답 · 답글 아래 사진 · 열려요(그 수강생 쿠키) · 누르면 화면 안에서 크게
+        const sv = {};
+        for (const mode of ["off", "all"]) {
+          await L.reactCookie(stu, base, mode); await L.open(stu, base, "/home");
+          await stu.evaluate((id) => { window.ROUTE.hash = "#/qna/requests/" + id; }, qid); await stu.waitForTimeout(900);
+          const v = await stu.evaluate(() => ({ cards: Array.from(document.querySelectorAll(".req-thread .req-answer")).map((c) => Array.from(c.querySelectorAll(".req-a-shot img")).map((im) => (im.getAttribute("src") || "").replace(/=[0-9a-f]+$/, "=…"))),
+            tip: (document.querySelector(".req-thread .req-a-tip") || {}).textContent || "", blank: !!document.querySelector('.req-thread a[target="_blank"]') }));
+          v.get = await stu.evaluate((u) => fetch(u, { credentials: "same-origin" }).then((x) => x.status + "|" + x.headers.get("content-type")), url).catch(() => "x");
+          await stu.click(".req-thread .req-answer.is-re .req-a-shot"); await stu.waitForTimeout(600);
+          v.zoom = await stu.evaluate(() => { const m = document.querySelector("#modal-root .modal"), im = m && m.querySelector(".sc-zoom img"); return m ? { t: (m.querySelector("#modal-title") || {}).textContent || "", n: m.querySelectorAll(".sc-zoom img").length, w: im ? im.naturalWidth : 0 } : null; });
+          await stu.click('#modal-root .modal-actions [data-action="modal-close"]').catch(() => {}); await stu.waitForTimeout(300);
+          v.closed = !(await stu.$("#modal-root .modal"));
+          sv[mode] = v;
+        }
+        await page.context().clearCookies({ name: "dc_next" });
+        r = { before, gif, big, fake, pre: pre.map((x) => [x.up, x.src.replace(/=[0-9a-f]+$/, "=…")]), ta, preR: preR.map((x) => [x.up, x.src.slice(0, 12)]), taR, em, cv, sv };
+      }
+      await stu.context().close();
+      const okB = (b) => !!b && /PNG · JPG 이미지만 · 1장 3MB 미만 · 답 하나에 3장까지/.test(b.tip) && b.vis && /image\/png,image\/jpeg/.test(b.accept) && b.side.join("|") === "사진 첨부|답변 등록";
+      const okS = (v) => !!v && JSON.stringify(v.cards) === JSON.stringify([["/api/file?h=…"], ["/api/file?h=…"]]) && /사진을 누르면 크게/.test(v.tip) && !v.blank && v.get === "200|image/png" && !!v.zoom && v.zoom.t === "답글 사진 1장" && v.zoom.n === 1 && v.zoom.w === 640 && v.closed;
+      await run.check(!!r && okB(r.before) && /PNG · JPG 이미지만 돼요/.test(r.gif.toast) && r.gif.n === 0 && /3MB 미만만/.test(r.big.toast) && r.big.n === 0 && /PNG · JPG 이미지가 아니에요/.test(r.fake.toast) && r.fake.n === 0 &&
+        JSON.stringify(r.pre) === JSON.stringify([[false, "/api/file?h=…"]]) && r.ta === "사진처럼 파란 버튼을 누르면 돼요." && JSON.stringify(r.preR) === JSON.stringify([[false, "/api/file?h="]]) && r.taR === "운영팀이 두 번째 화면도 붙여요.",
+        "답변 사진 붙이기: 칸 아래 안내(PNG · JPG · 1장 3MB 미만 · 3장까지)가 고르기 전부터 · GIF · 3MB 이상 · 가짜 PNG 는 올리기 전에 이유와 함께 막아요 · 사진을 붙여도 적던 글 그대로 (강사 예전 화면 · 마스터 React)", r && { before: r.before, gif: r.gif, big: r.big, fake: r.fake, pre: r.pre, ta: r.ta.length, preR: r.preR, taR: r.taR.length }, page);
+      await run.check(!!r && JSON.stringify(r.cv.off) === JSON.stringify([["/api/file?h=…"], ["/api/file?h=…"]]) && JSON.stringify(r.cv.all) === JSON.stringify(r.cv.off) && r.em.a === 1 && r.em.b === 0 && r.em.c === 1,
+        "강사센터: 답변 · 답글 아래 붙인 사진 (예전 화면 = React) · 고치기 창에 붙은 사진이 보이고, 빼고 취소하면 그대로", r && { cv: r.cv, em: r.em }, page);
+      await run.check(!!r && okS(r.sv.off) && JSON.stringify(r.sv.all) === JSON.stringify(r.sv.off),
+        "수강생 화면: 답 · 답글 아래 사진(그 수강생은 열려요) · ‘사진을 누르면 크게’ · 누르면 화면 안 창에서 크게(새 창 아님) · 닫기 (예전 화면 = React)", r && r.sv, page);
+    }
     // 1-4) 두잉고 소개 목록 OFF 강사 (시험 DB 의 choi — 일회성 작업 homeOff): 강사 소개 · 무료강의는 방문자에게 ‘준비 중인 페이지예요’ · 마스터는 OFF 안내 띠와 함께 그대로 (지우지 않음)
     const pv = await L.newPage(browser), vis = {}, mas = {};
     for (const u of ["/p/choi", "/free/choi"]) { await L.open(pv, base, u); await pv.waitForTimeout(500); vis[u] = /준비 중인 페이지예요/.test(await L.bodyText(pv)); }

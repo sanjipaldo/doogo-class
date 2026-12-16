@@ -903,6 +903,14 @@ a.res-card:hover { border-color: var(--ink); transform: translateY(-2px); }
 .req-answer.is-re::before { content: ""; position: absolute; left: -22px; top: -12px; width: 14px; height: 34px; border-left: 2px solid var(--line); border-bottom: 2px solid var(--line); border-bottom-left-radius: 10px; }
 .req-re { display: inline-flex; align-items: center; margin-right: 6px; padding: 2px 8px; border-radius: var(--r-pill); background: var(--primary-pale); color: var(--primary); font-size: 11px; font-weight: 800; vertical-align: 1px; }
 @media (max-width: 720px) { .req-answer.is-re { margin-left: 16px; } .req-answer.is-re::before { left: -14px; width: 9px; } }
+/* 답 아래 사진 (2026-12-16 · 대표님 요청): 강사 · 코치가 붙인 PNG · JPG — 화면 캡처 글씨가 잘리지 않게 통째로(contain) · 누르면 화면 안에서 크게 (.sc-zoom 창) */
+.req-a-shots { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 14px; }
+.req-a-shot { flex: 1 1 200px; max-width: 100%; height: 220px; padding: 0; border: 1px solid var(--line); border-radius: var(--r-md); overflow: hidden; background: var(--canvas-soft); cursor: zoom-in; }
+.req-a-shot:only-child { height: 320px; }
+.req-a-shot img { display: block; width: 100%; height: 100%; object-fit: contain; }
+.req-a-shot:focus-visible { outline: 2px solid var(--primary); outline-offset: 2px; }
+.req-a-tip { display: flex; align-items: center; gap: 5px; margin: 8px 0 0; font-size: 12.5px; color: var(--mute); }
+@media (max-width: 720px) { .req-a-shot { flex-basis: 140px; height: 180px; } .req-a-shot:only-child { height: 240px; } }
 @media (max-width: 720px) {
   /* 휴대폰: 번호 · 답변 수는 숨기고 상태 · 제목 · 작성자 · 작성일 (2026-11-26 작성자 칸 보이게) */
   .req-table .c-no, .req-table .c-an { display: none; }

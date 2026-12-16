@@ -215,8 +215,8 @@ function prefixesFor(ids) {
 }
 
 /* ---------------- 쓰기 권한 ---------------- */
-// 수강생은 못 고치는 답변 칸 — 답글(replies)과 첫 답변 고친 기록도 (2026-11-24 · 1:1 요청 답글)
-const ANSWER_KEYS = ["answer", "answeredAt", "answeredBy", "answeredById", "answerEditedAt", "answerEditedBy", "replies"];
+// 수강생은 못 고치는 답변 칸 — 답글(replies)과 첫 답변 고친 기록도 (2026-11-24 · 1:1 요청 답글) · 첫 답변에 붙인 사진(answerImages · 2026-12-16 · 답글 사진은 replies 안에)
+const ANSWER_KEYS = ["answer", "answeredAt", "answeredBy", "answeredById", "answerEditedAt", "answerEditedBy", "answerImages", "replies"];
 /** 쓸 수 있으면 { fix(old, next) → 저장할 값 } 를, 아니면 null */
 function writer(k, ids, creating) {
   const K = parseKey(k);
@@ -349,6 +349,17 @@ function fileScope(k, path, doc) {
   if (k === "meta") return VA.metaFileScope(path, doc) || k;
   return k;
 }
+/** 운영자가 /api/file 로 파일 하나를 바로 올릴 수 있는 범위인지
+ *  · content:<강사> — 그 콘텐츠를 저장할 수 있는 사람 (다른 강사 자료함에 몰래 올리지 못하게 · 2026-11-15)
+ *  · prog:<강사>:<수강생> — 1:1 요청 · 1:1 코칭 답변 사진 (2026-12-16): 그 강사 · 1:1 요청을 맡은 코치 · 마스터만 (수강생 본인 · 다른 강사는 못 올려요)
+ *    올린 사진은 그 수강생 기록 범위라 그 수강생과 그 강사 쪽 운영자 · 마스터만 볼 수 있어요 (canReadFile) */
+function canUploadFile(scope, ids) {
+  const K = parseKey(scope);
+  if (!K || !ids || !ids.admin) return false;
+  if (K.type === "content") return !!writer(scope, ids, false);
+  if (K.type === "prog") return instructorOf(ids, K.iid) || coachWrites(ids, K.iid, "prog");
+  return false;
+}
 function canReadFile(scopes, ids) {
   if (isMaster(ids)) return true;
   return scopes.some((s) => {
@@ -363,4 +374,4 @@ function canReadFile(scopes, ids) {
   });
 }
 
-module.exports = { parseKey, view, prefixesFor, writer, fileScope, canReadFile, isMaster, mask, clone };
+module.exports = { parseKey, view, prefixesFor, writer, fileScope, canUploadFile, canReadFile, isMaster, mask, clone };

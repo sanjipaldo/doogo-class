@@ -1274,32 +1274,104 @@
    *  강사센터 1:1 요청 · 마스터 강의실 1:1 문의 내역 · 1:1 코칭 답변이 같이 쓰고, React 화면도 이 HTML 을 그대로 써요 (ui/center Questions · Master2 · VodPages2) */
   const Q_PH = "예: 확인해 보니 ○○ 문제였어요. 지금 고쳤으니 새로고침 후 다시 해 주세요.", Q_PH_CO = "예: 샘플 요청 메일에 단가를 같이 물어봐도 괜찮아요. ‘검토용’이라고 밝혀 두면 답장이 더 빨라요.";
   const qCanEdit = (e) => { const ac = actor(); return ac.role === "coach" ? !!e.byId && e.byId === ac.byId : true; }; // 코치는 자기 글만 · 강사 · 운영팀은 모두
+
+  /* 답변 · 답글 사진 (2026-12-16 · 대표님 요청): 강사 · 코치 · 마스터가 답에 PNG · JPG 사진을 붙여요 (1장 3MB 미만 · 답 하나에 3장까지)
+   *  · 칸 아래 안내(형식 · 크기 · 장수)는 고르기 전부터 늘 보이고, 안 맞는 파일은 올리기 전에 이유와 함께 막아요 (서버 /api/file 도 한 번 더 확인)
+   *  · 서버 모드: 고르는 즉시 원본 그대로 파일 저장소에 올려요 (범위 prog:<강사>:<수강생> = 그 수강생 · 그 강사 쪽 운영자 · 마스터만 열려요) — 기록에는 주소만
+   *    서버 없이 쓰는 화면(체험 · 미리보기 수강생)은 줄인 사진을 기록에 바로 넣어요
+   *  · 붙이는 중인 사진은 답변 칸마다(qAtt · 키 q|강사|수강생|요청 · 고치기 창은 e|…|글) 들고 있어요 — 화면을 다시 그려도 남고, 등록하면 첫 답변(answerImages) · 답글(images)로
+   *  · 수강생 화면은 답 아래 사진 · 누르면 화면 안에서 크게 보기 (app.js · ui/dg/Board.jsx · DB.qImages 로 안전한 주소만) */
+  const Q_IMG_N = 3, Q_IMG_MAX = 3 * 1024 * 1024, Q_IMG_TIP = "PNG · JPG 이미지만 · 1장 3MB 미만 · 답 하나에 3장까지 — 수강생 화면에 답과 함께 보여요";
+  const qAtt = {};
+  const qAttKey = (kind, iid, sid, qid, rid) => [kind, iid, sid, qid].concat(rid ? [rid] : []).join("|");
+  const qAttFree = (it) => { if (it && it.prev) { try { URL.revokeObjectURL(it.prev); } catch (e) { /* 이미 풀림 */ } it.prev = ""; } };
+  const qAttDrop = (key) => { (qAtt[key] || []).forEach(qAttFree); delete qAtt[key]; };
+  const qAttBusy = (key) => (qAtt[key] || []).some((im) => im.up);
+  const qAttOut = (key) => (qAtt[key] || []).filter((im) => !im.up && im.data).map((im) => ({ name: im.name, data: im.data }));
+  function qAttListHtml(key) {
+    return '<div class="a-q-att" data-qatt="' + esc(key) + '">' + (qAtt[key] || []).map((im, i) => '<span class="a-q-att-it' + (im.up ? " is-up" : "") + '"><img src="' + esc(im.data || im.prev || "") + '" alt="' + esc(im.name) + '">' +
+      (im.up ? '<em class="a-q-att-up">올리는 중…</em>' : "") + '<button type="button" class="a-q-att-x" data-action="q-att-del" data-k="' + esc(key) + '" data-i="' + i + '" aria-label="사진 빼기 · ' + esc(im.name) + '">' + icon("x", "xs") + "</button></span>").join("") + "</div>";
+  }
+  const qAttPick = (key) => '<label class="a-btn a-btn-outline a-btn-sm a-q-pick" title="' + esc(Q_IMG_TIP) + '">' + icon("image", "sm") + '사진 첨부<input type="file" class="sr-only" accept="image/png,image/jpeg,.png,.jpg,.jpeg" multiple data-qatt-file="' + esc(key) + '"></label>';
+  const qAttTip = () => '<p class="a-q-att-tip">' + icon("image", "xs") + esc(Q_IMG_TIP) + "</p>";
+  const qAttPaint = (key) => document.querySelectorAll(".a-q-att").forEach((el) => { if (el.dataset.qatt === key) el.outerHTML = qAttListHtml(key); });
+  // 서버 없이 쓰는 화면: 기록(브라우저 저장소)이 넘치지 않게 긴 변 1280px JPEG 로 줄여요 (공지 사진과 같은 크기)
+  function qAttShrink(data, done, bad) {
+    const img = new Image();
+    img.onload = () => { const k = Math.min(1, 1280 / Math.max(img.width, img.height)), cv = document.createElement("canvas"); cv.width = Math.round(img.width * k); cv.height = Math.round(img.height * k); const g = cv.getContext("2d"); g.fillStyle = "#fff"; g.fillRect(0, 0, cv.width, cv.height); g.drawImage(img, 0, 0, cv.width, cv.height); done(cv.toDataURL("image/jpeg", 0.82)); };
+    img.onerror = bad; img.src = data;
+  }
+  function qAttAdd(key, files) {
+    const L = qAtt[key] || (qAtt[key] = []), part = key.split("|"), scope = "prog:" + part[1] + ":" + part[2];
+    const srv = !!(DB.remote && DB.remote.on) && !/^preview-/.test(part[2]);
+    let full = false;
+    Array.from(files || []).forEach((file) => {
+      const nm = String(file.name || "사진").slice(0, 80);
+      if (L.length >= Q_IMG_N) { if (!full) toast("사진은 답 하나에 " + Q_IMG_N + "장까지 붙일 수 있어요.", "warn"); full = true; return; }
+      if (!/^image\/(png|jpeg)$/i.test(file.type || "") && !(!file.type && /\.(png|jpe?g)$/i.test(nm))) { toast("‘" + nm + "’은(는) 올릴 수 없어요 — PNG · JPG 이미지만 돼요.", "warn"); return; }
+      if (file.size >= Q_IMG_MAX) { toast("‘" + nm + "’은(는) " + fsize(file.size) + "예요 — 1장 3MB 미만만 올릴 수 있어요.", "warn"); return; }
+      const it = { name: nm, up: true, prev: window.URL && URL.createObjectURL ? URL.createObjectURL(file) : "" };
+      L.push(it); qAttPaint(key);
+      const fail = (msg) => { const i = L.indexOf(it); if (i >= 0) L.splice(i, 1); qAttFree(it); qAttPaint(key); toast(msg, "warn"); };
+      const done = (url) => { if (L.indexOf(it) < 0) return; delete it.up; it.data = url; qAttFree(it); qAttPaint(key); };
+      const r = new FileReader();
+      r.onerror = () => fail("‘" + nm + "’을(를) 읽지 못했어요. 다시 골라 주세요.");
+      r.onload = () => {
+        if (L.indexOf(it) < 0) return; // 올리는 사이에 뺐어요
+        // 이름표(확장자)가 아니라 파일 앞부분으로 PNG · JPG 인지 봐요 (서버도 같은 확인)
+        const s = String(r.result || ""), b64 = s.slice(s.indexOf(",") + 1);
+        let h = ""; try { h = atob(b64.slice(0, 12)); } catch (e) { h = ""; }
+        const mime = h.charCodeAt(0) === 0x89 && h.slice(1, 4) === "PNG" ? "image/png" : h.charCodeAt(0) === 0xff && h.charCodeAt(1) === 0xd8 && h.charCodeAt(2) === 0xff ? "image/jpeg" : "";
+        if (!mime) { fail("‘" + nm + "’은(는) PNG · JPG 이미지가 아니에요. 다른 파일을 골라 주세요."); return; }
+        const data = "data:" + mime + ";base64," + b64;
+        if (!srv) { qAttShrink(data, done, () => fail("‘" + nm + "’은(는) 열 수 없는 사진이에요.")); return; }
+        fetch("/api/file", { method: "POST", credentials: "same-origin", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ data, scope }) })
+          .then((x) => x.json().catch(() => null).then((j) => ({ ok: x.ok, j })))
+          .then((o) => { if (!o.ok || !o.j || !o.j.url) { const er = new Error("upload"); er.msg = o.j && o.j.message; throw er; } done(o.j.url); })
+          .catch((er) => fail("‘" + nm + "’을(를) 올리지 못했어요. " + ((er && er.msg) || "다시 올려 주세요.")));
+      };
+      r.readAsDataURL(file);
+    });
+  }
+  /** 답 아래 사진 (강사센터 · 마스터 · 코치 화면 — 누르면 새 창에서 원본 · 서버 없이 쓰는 화면의 줄인 사진은 새 창이 막혀서 그림만) */
+  const qShotsHtml = (e) => {
+    const L = DB.qImages(e);
+    return L.length ? '<div class="a-qt-shots">' + L.map((im) => { const img = '<img src="' + esc(im.data) + '" alt="' + esc(im.name || "답변 사진") + '" loading="lazy">';
+      return /^data:/.test(im.data) ? '<span class="a-qt-shot">' + img + "</span>" : '<a class="a-qt-shot" href="' + esc(im.data) + '" target="_blank" rel="noopener" title="' + esc(im.name || "사진") + '">' + img + "</a>"; }).join("") + "</div>" : "";
+  };
   function qThreadHtml(x, rows, ph) {
-    const q = x.q, list = DB.qThread(q), dd = ' data-sid="' + esc(x.s.id) + '" data-qid="' + esc(q.id) + '"';
+    const q = x.q, list = DB.qThread(q), iid = x.s.instructorId || "", dd = ' data-iid="' + esc(iid) + '" data-sid="' + esc(x.s.id) + '" data-qid="' + esc(q.id) + '"', key = qAttKey("q", iid, x.s.id, q.id);
     const items = list.map((e, i) => '<li class="a-qt-it' + (i ? " is-re" : "") + '"><div class="a-qt-top"><span class="a-by">' + icon(i ? "message" : "user", "xs") + esc(e.by || "강사") + "</span><small>" + (i ? "답글" : "답변") + (e.at ? " · " + fmtStamp(e.at) : "") + (e.editedAt ? " · 수정됨" : "") + "</small>" +
       (qCanEdit(e) ? '<span class="a-qt-act"><button type="button" class="a-link" data-action="q-edit"' + dd + ' data-rid="' + esc(e.id) + '">수정</button>' + (i ? '<button type="button" class="a-link danger" data-action="q-del"' + dd + ' data-rid="' + esc(e.id) + '">지우기</button>' : "") + "</span>" : "") +
-      '</div><div class="a-qt-body">' + DB.linkify(e.body) + "</div></li>").join("");
+      '</div><div class="a-qt-body">' + DB.linkify(e.body) + "</div>" + qShotsHtml(e) + "</li>").join("");
     return (items ? '<ol class="a-qt" aria-label="답변 ' + list.length + '개">' + items + "</ol>" : "") +
-      '<form class="a-q-form"' + dd + '><textarea class="a-input" name="answer" rows="' + (q.answer ? 2 : rows || 3) + '" placeholder="' + esc(q.answer ? "답글을 달면 위 답변 아래에 이어서 보여요 (수강생 화면에도 함께 · 이름과 시각이 같이 보여요)" : ph || "") + '" aria-label="' + (q.answer ? "답글" : "답변") + '"></textarea>' +
-      '<button class="a-btn a-btn-primary a-btn-sm" type="submit">' + (q.answer ? "답글 달기" : "답변 등록") + "</button></form>";
+      '<form class="a-q-form"' + dd + '><div class="a-q-main"><textarea class="a-input" name="answer" rows="' + (q.answer ? 2 : rows || 3) + '" placeholder="' + esc(q.answer ? "답글을 달면 위 답변 아래에 이어서 보여요 (수강생 화면에도 함께 · 이름과 시각이 같이 보여요)" : ph || "") + '" aria-label="' + (q.answer ? "답글" : "답변") + '"></textarea>' +
+      qAttListHtml(key) + qAttTip() + '</div><div class="a-q-side">' + qAttPick(key) +
+      '<button class="a-btn a-btn-primary a-btn-sm" type="submit">' + (q.answer ? "답글 달기" : "답변 등록") + "</button></div></form>";
   }
   const growTa = (t) => { t.style.height = "auto"; t.style.height = Math.min(t.scrollHeight + 2, Math.round(window.innerHeight * 0.6)) + "px"; };
   const qFind = (sid, qid) => { const p = DB.progress(sid), q = p && (p.questions || []).find((y) => y.id === qid); return q ? { p, q } : null; };
-  const qEntry = (q, rid) => (rid === "a" ? (q.answer ? { id: "a", body: q.answer, byId: q.answeredById || "" } : null) : (q.replies || []).find((r) => r.id === rid) || null);
-  function qEditModal(sid, qid, rid) {
+  const qEntry = (q, rid) => (rid === "a" ? (q.answer ? { id: "a", body: q.answer, byId: q.answeredById || "", images: q.answerImages || [] } : null) : (q.replies || []).find((r) => r.id === rid) || null);
+  function qEditModal(sid, qid, rid, iid) {
     const f = qFind(sid, qid), e = f && qEntry(f.q, rid);
     if (!e || !qCanEdit(e)) { toast("이 글은 고칠 수 없어요.", "warn"); return; }
-    openModal(rid === "a" ? "답변 고치기" : "답글 고치기", '<form id="q-edit-form" class="a-form" novalidate data-sid="' + esc(sid) + '" data-qid="' + esc(qid) + '" data-rid="' + esc(rid) + '"><textarea class="a-input" name="body" rows="' + taRows(e.body, 5, 18) + '" aria-label="내용">' + esc(e.body) + '</textarea><p class="a-hint">고치면 수강생 화면에도 바로 바뀌고 ‘수정됨’이 붙어요.</p></form>',
+    // 고치기 창의 사진: 지금 붙어 있는 사진에서 시작해 빼거나 더할 수 있어요 (저장해야 바뀌어요)
+    const st = DB.student ? DB.student(sid) : null, key = qAttKey("e", iid || (st && st.instructorId) || "", sid, qid, rid);
+    qAttDrop(key); qAtt[key] = DB.qImages(e).map((im) => ({ name: im.name || "사진", data: im.data }));
+    openModal(rid === "a" ? "답변 고치기" : "답글 고치기", '<form id="q-edit-form" class="a-form" novalidate data-sid="' + esc(sid) + '" data-qid="' + esc(qid) + '" data-rid="' + esc(rid) + '" data-qatt="' + esc(key) + '"><textarea class="a-input" name="body" rows="' + taRows(e.body, 5, 18) + '" aria-label="내용">' + esc(e.body) + "</textarea>" +
+      '<div class="a-q-edit-att">' + qAttListHtml(key) + '<div class="a-q-edit-pick">' + qAttPick(key) + qAttTip() + "</div></div>" +
+      '<p class="a-hint">고치면 수강생 화면에도 바로 바뀌고 ‘수정됨’이 붙어요.</p></form>',
       btn("취소", "modal-close") + '<button class="a-btn a-btn-primary" type="submit" form="q-edit-form">저장</button>', "md");
   }
   function saveQEdit(fm) {
-    const f = qFind(fm.dataset.sid, fm.dataset.qid), rid = fm.dataset.rid, body = fm.body.value.replace(/\r/g, "").trim();
+    const f = qFind(fm.dataset.sid, fm.dataset.qid), rid = fm.dataset.rid, body = fm.body.value.replace(/\r/g, "").trim(), key = fm.dataset.qatt || "";
     if (!f) { closeModal(); return; }
     if (!body) { toast("내용을 적어 주세요.", "warn"); return; }
-    const ac = actor(), now = Date.now();
-    if (rid === "a") { if (!f.q.answer || !qCanEdit({ byId: f.q.answeredById || "" })) return; f.q.answer = body; f.q.answerEditedAt = now; f.q.answerEditedBy = ac.by; }
-    else { const r = (f.q.replies || []).find((y) => y.id === rid); if (!r || !qCanEdit(r)) return; r.body = body; r.editedAt = now; r.editedBy = ac.by; }
-    DB.saveProgress(fm.dataset.sid, f.p); closeModal(); render(); toast(rid === "a" ? "답변을 고쳤어요." : "답글을 고쳤어요.");
+    if (qAttBusy(key)) { toast("사진을 올리는 중이에요. 다 올라가면 다시 눌러 주세요.", "warn"); return; }
+    const ac = actor(), now = Date.now(), imgs = qAttOut(key);
+    if (rid === "a") { if (!f.q.answer || !qCanEdit({ byId: f.q.answeredById || "" })) return; f.q.answer = body; f.q.answerEditedAt = now; f.q.answerEditedBy = ac.by; if (imgs.length) f.q.answerImages = imgs; else delete f.q.answerImages; }
+    else { const r = (f.q.replies || []).find((y) => y.id === rid); if (!r || !qCanEdit(r)) return; r.body = body; r.editedAt = now; r.editedBy = ac.by; if (imgs.length) r.images = imgs; else delete r.images; }
+    qAttDrop(key); DB.saveProgress(fm.dataset.sid, f.p); closeModal(); render(); toast(rid === "a" ? "답변을 고쳤어요." : "답글을 고쳤어요.");
   }
 
   /* 1:1 요청 크게 보기 (2026-11-30) — 목록 카드와 같은 내용(요청 글 · 사진 · 답변 스레드 · 답글 칸)을 창으로 · ‹ › 로 다음 요청 */
@@ -9846,7 +9918,8 @@
         break;
       }
       case "q-tab": ui.qFilter = d.k; render(); break;
-      case "q-edit": qEditModal(d.sid, d.qid, d.rid); break;
+      case "q-edit": qEditModal(d.sid, d.qid, d.rid, d.iid); break;
+      case "q-att-del": { const L = qAtt[d.k], i = Number(d.i); if (L && L[i]) { qAttFree(L[i]); L.splice(i, 1); qAttPaint(d.k); } break; } // 붙이던 사진 빼기 (답변 칸 · 고치기 창)
       case "q-del": { const fq = qFind(d.sid, d.qid), r = fq && (fq.q.replies || []).find((y) => y.id === d.rid); if (!r || !qCanEdit(r)) break; confirmModal("답글 지우기", "이 답글을 지울까요? 수강생 화면에서도 사라져요.", "지우기", true, () => { fq.q.replies = fq.q.replies.filter((y) => y.id !== d.rid); DB.saveProgress(d.sid, fq.p); closeModal(); render(); toast("답글을 지웠어요."); }); break; }
       // 콘텐츠
       case "lib-tab": ui.libTab = d.k; render(); break;
@@ -10102,18 +10175,21 @@
     if (f.classList.contains("vda-price")) { e.preventDefault(); saveVodPrice(f); return; }
     if (f.classList.contains("a-q-form")) {
       e.preventDefault();
-      const ans = f.answer.value.trim();
-      if (!ans) { toast("답변을 적어 주세요.", "warn"); return; }
+      const ans = f.answer.value.trim(), key = qAttKey("q", f.dataset.iid || "", f.dataset.sid, f.dataset.qid);
+      // 붙인 사진은 다 올라간 뒤에 · 사진만 보내지는 않아요 (수강생 화면은 답 글 아래에 사진)
+      if (qAttBusy(key)) { toast("사진을 올리는 중이에요. 다 올라가면 다시 눌러 주세요.", "warn"); return; }
+      if (!ans) { toast((qAtt[key] || []).length ? "사진과 함께 보낼 답변 글을 적어 주세요." : "답변을 적어 주세요.", "warn"); return; }
       const fq = qFind(f.dataset.sid, f.dataset.qid); if (!fq) return;
-      const q = fq.q, ac = actor(), now = Date.now();
+      const q = fq.q, ac = actor(), now = Date.now(), imgs = qAttOut(key);
       // 첫 답변이 없으면 답변으로, 이미 있으면 그 아래 답글로 (다른 사람이 먼저 답했어도 덮어쓰지 않아요)
-      if (!q.answer) { q.answer = ans; q.answeredAt = now; q.answeredBy = ac.by; q.answeredById = ac.byId; }
-      else (q.replies || (q.replies = [])).push({ id: DB.uid("r"), body: ans, at: now, by: ac.by, byId: ac.byId, role: ac.role });
+      if (!q.answer) { q.answer = ans; q.answeredAt = now; q.answeredBy = ac.by; q.answeredById = ac.byId; if (imgs.length) q.answerImages = imgs; }
+      else (q.replies || (q.replies = [])).push(Object.assign({ id: DB.uid("r"), body: ans, at: now, by: ac.by, byId: ac.byId, role: ac.role }, imgs.length ? { images: imgs } : {}));
       DB.saveProgress(f.dataset.sid, fq.p);
+      qAttDrop(key);
       mDraftDrop("q:" + f.dataset.sid + "|" + f.dataset.qid);
       const inModal = !!f.closest(".a-q-modal");
       render(); if (inModal) qModal(f.dataset.sid, f.dataset.qid);
-      toast(q.replies && q.replies.length && q.replies[q.replies.length - 1].at === now ? "답글을 달았어요." : "답변을 등록했어요.");
+      toast((imgs.length ? "사진 " + imgs.length + "장과 함께 " : "") + (q.replies && q.replies.length && q.replies[q.replies.length - 1].at === now ? "답글을 달았어요." : "답변을 등록했어요."));
     }
   });
   document.addEventListener("change", (e) => {
@@ -10159,6 +10235,7 @@
     }
     else if (t.id === "att-file") { addAttFiles(t.files); t.value = ""; }
     else if (t.id === "img-file") { addImgFiles(t.files); t.value = ""; }
+    else if (t.dataset && t.dataset.qattFile) { qAttAdd(t.dataset.qattFile, t.files); t.value = ""; } // 1:1 요청 · 코칭 답변 사진 (2026-12-16)
     else if (t.dataset && t.dataset.inqStatus) inqApplyStatus(findInq(t.dataset.inqStatus), t.value);
     else if (t.dataset && t.dataset.certCo) { ui.certCo = t.value; render(); }
     else if (t.matches && t.matches("[data-split-sel]")) dgSplit(t.value);

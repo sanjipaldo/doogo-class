@@ -3528,7 +3528,9 @@ const hookDeposit = (oid, secret) => hook({ createdAt: new Date().toISOString(),
       /const resLinks = \(it\) => \(it\.url \? \[\{ name: "", url: it\.url \}\] : \[\]\)\.concat/.test(ap61) && /function resTagHtml\(it\)/.test(ap61) && /\{tag \? <RawOne html=\{tag\} \/> : null\}/.test(lb61) && /X\.isDrive\(it\.url\) \? "Google Drive에서 받기"/.test(lb61) &&
       !/파일을 곧 올려 드릴게요[^;]*바로가기/.test(ap61),
       "수강생 자료 화면: Google Drive 링크 = 드라이브 로고 + ‘Google Drive에서 받기’(새 창) · 다른 링크 = ‘다운로드 링크 열기’ · 목록 칩 ‘Google Drive’ · 링크가 있으면 ‘곧 올려 드릴게요’ 대신 받기 줄 (예전 화면 = React)");
-    ok(/content:\[\\w-\]\{1,40\}\)\$\/\.test\(scope\)/.test(fa61) && /if \(\/\^content:\/\.test\(scope\) && !access\.writer\(scope, ids, false\)\) return send\(res, 403/.test(fa61),
+    // 2026-12-16: 답 사진(prog:강사:수강생) 범위가 붙어 확인 자리가 access.canUploadFile 로 — content: 는 그대로 writer 기준 (실제 권한은 83b 에서도)
+    ok(/content:\[\\w-\]\{1,40\}\|prog:\[\\w-\]\{1,60\}:\[\\w-\]\{1,60\}\)\$\/\.test\(scope\)/.test(fa61) && /if \(\/\^\(content\|prog\):\/\.test\(scope\) && !access\.canUploadFile\(scope, ids\)\) return send\(res, 403/.test(fa61) &&
+      /if \(K\.type === "content"\) return !!writer\(scope, ids, false\);/.test(fs.readFileSync(path.join(ROOT, "api/_lib/access.js"), "utf8")),
       "파일 올리기 API: content:<강사> 범위는 그 강사 콘텐츠를 고칠 수 있는 사람만");
     // 잠근 묶음: 공개 저장소의 파일은 열쇠 없이는 못 읽어요 (PDF · 엑셀 머리가 그대로 보이지 않음)
     const FP = require(path.join(ROOT, "api/_lib/filepack.js")), enc = fs.readFileSync(path.join(ROOT, "api/_lib/packs/moon-lib-2026-11-15.enc"));
@@ -4321,13 +4323,91 @@ const hookDeposit = (oid, secret) => hook({ createdAt: new Date().toISOString(),
     const ui83 = ["Questions.jsx", "Master2.jsx", "VodPages2.jsx"].map((f) => fs.readFileSync(path.join(ROOT, "../ui/center", f), "utf8"));
     ok((ad83.match(/qThreadHtml\(x, [34], Q_PH(_CO)?\)/g) || []).length === 4 && /function qModal\(sid, qid\)[\s\S]{0,900}qThreadHtml\(x, 4, Q_PH\)/.test(ad83) && // 세 곳 + 1:1 요청 크게 보기 창(2026-11-30)
  !/name="answer" rows="[34]"[^>]*>' \+ esc\(x\.q\.answer/.test(ad83) && !/a-q-by/.test(ad83) &&
-      /else \(q\.replies \|\| \(q\.replies = \[\]\)\)\.push\(\{ id: DB\.uid\("r"\), body: ans, at: now, by: ac\.by, byId: ac\.byId, role: ac\.role \}\)/.test(ad83) &&
+      /else \(q\.replies \|\| \(q\.replies = \[\]\)\)\.push\(Object\.assign\(\{ id: DB\.uid\("r"\), body: ans, at: now, by: ac\.by, byId: ac\.byId, role: ac\.role \}, imgs\.length \? \{ images: imgs \} : \{\}\)\)/.test(ad83) && // 답글 사진(2026-12-16)
       /"q-edit-form": saveQEdit/.test(ad83) && /case "q-edit":/.test(ad83) && /case "q-del":/.test(ad83) && /return ac\.role === "coach" \? !!e\.byId && e\.byId === ac\.byId : true;/.test(ad83) &&
       ui83.every((t) => /<Isl key=\{x\.q\.id \+ ":" \+ n\} html=\{A\.qThreadHtml\(x, [34], A\.Q_PH(_CO)?\)\} \/>/.test(t) && !/a-q-by|defaultValue=\{x\.q\.answer/.test(t)),
       "강사센터: 1:1 요청 · 강의실 1:1 문의 내역 · 1:1 코칭 답변 세 곳이 같은 스레드(글 전체 · 누가 · 언제 · 수정/지우기) — 첫 답변이 있으면 ‘답글 달기’ · 코치는 자기 글만 고쳐요 (예전 화면 = React)");
     ok(/th = DB\.qThread\(q\)/.test(ap83) && /th = DB\.qThread\(q\)/.test(bd83) && /req-answer' \+ \(k \? " is-re" : ""\)/.test(ap83) && /"card req-answer" \+ \(k \? " is-re" : ""\)/.test(bd83) && !/\.req-answer\.re\b|\.a-qt-it\.re\b/.test(fs.readFileSync(path.join(ROOT, "styles.css"), "utf8") + fs.readFileSync(path.join(ROOT, "admin.css"), "utf8")) &&
       /esc\(e\.by \|\| D\.brand\.instructor \+ " · 운영자"\)/.test(ap83) && /\{e\.by \|\| D\.brand\.instructor \+ " · 운영자"\}/.test(bd83) && (ap83.match(/DB\.qLastAt\(/g) || []).length === 3 && !/<h2>강사 답변<\/h2>/.test(ap83 + bd83),
       "수강생 화면: 답변 · 답글을 쓴 사람 이름(강사 · 코치 · 운영팀)과 시각까지 차례로 · 답글은 들여서 · 새 답글도 ‘새 답변’ 표시 (예전 화면 = React)");
+
+    console.log("83b) 1:1 요청 · 코칭 답변 사진 — 강사 · 코치가 PNG · JPG(1장 3MB 미만)를 붙이면 그 수강생 화면에 답과 함께 · 크게 보기 (2026-12-16)");
+    for (const f of ["admin.js", "app.js", "db.js"]) { let er = ""; try { new vm83.Script(fs.readFileSync(path.join(ROOT, f), "utf8"), { filename: f }); } catch (e) { er = String(e.message); } ok(!er, f + ": 문법 오류 없음", er); }
+    const QI83 = sb83.DB.qImages, F83 = (h) => ({ name: "a.png", data: "/api/file?h=" + h });
+    const okI = [F83("0123456789abcdef0123"), { name: "b.jpg", data: "data:image/jpeg;base64,/9j/4AAQSkZJRg==" }, { name: "c.png", data: "data:image/png;base64,iVBORw0KGgo=" }];
+    const badI = [{ name: "x", data: "javascript:alert(1)" }, { name: "s", data: "data:image/svg+xml;base64,PHN2Zz4=" }, { name: "u", data: "https://evil.example/a.png" }, { name: "g", data: "data:image/gif;base64,R0lGODlh" },
+      { name: "q", data: "/api/file?h=0123456789abcdef\" onerror=\"x" }, { name: "t", data: "/api/file?h=0123456789abcdef&x=1" }, { name: "h", data: "data:text/html;base64,PGI+" }, null, "str", { name: "n" }];
+    const got83 = QI83({ images: [okI[0]].concat(badI, okI.slice(1)) });
+    const th83b = T83({ id: "qi", answer: "사진 답", answeredAt: 1, answerImages: [okI[0]], replies: [{ id: "r1", body: "답글", at: 2, images: [okI[1]] }] });
+    ok(got83.length === 3 && got83.map((im) => im.name).join() === "a.png,b.jpg,c.png" && QI83(null).length === 0 && QI83({ images: "x" }).length === 0 && QI83({}).length === 0 &&
+      QI83({ images: Array.from({ length: 7 }, (_, i) => F83("0123456789abcde" + i)) }).length === 5 && th83b[0].images.length === 1 && QI83(th83b[0])[0].data === okI[0].data && QI83(th83b[1])[0].name === "b.jpg",
+      "DB.qImages: 답 사진은 파일 주소(/api/file?h=) · PNG · JPG 사진만 (javascript: · SVG · GIF · 다른 사이트 주소 · 이상한 글자는 빼요 · 5장까지) · 첫 답변 사진(answerImages)도 스레드에", { got: got83.map((im) => im && im.name) });
+    const fakeI = { name: "f.png", data: "/api/file?h=ffffffffffffffffffff" }, oldI83 = { questions: [Object.assign(clone83(q83), { answerImages: [okI[0]] }), { id: "q9", title: "아직", at: 1 }] };
+    const forgedI83 = { questions: [Object.assign(clone83(q83), { answerImages: [fakeI], replies: [Object.assign(clone83(q83.replies[0]), { images: [fakeI] })] }), { id: "q9", title: "아직", at: 1, answerImages: [fakeI] }] };
+    const fxS83 = wS.fix(clone83(oldI83), clone83(forgedI83)), fxI83 = wI.fix(clone83(oldI83), clone83(forgedI83));
+    ok(fxS83.questions[0].answerImages.length === 1 && fxS83.questions[0].answerImages[0].data === okI[0].data && !fxS83.questions[0].replies[0].images && !("answerImages" in fxS83.questions[1]) &&
+      fxI83.questions[0].answerImages[0].data === fakeI.data && fxI83.questions[0].replies[0].images[0].data === fakeI.data,
+      "서버: 수강생은 답 사진(첫 답변 · 답글)을 붙이거나 바꾸지 못해요 (서버 값 그대로) · 강사는 저장돼요", { s: fxS83.questions.map((q) => q.answerImages), i: fxI83.questions[0].answerImages });
+    const CU83 = AC83.canUploadFile, A83 = (o) => ({ admin: o });
+    ok(CU83("prog:moon:s1", A83({ role: "instructor", iid: "moon" })) && CU83("prog:moon:s1", A83({ role: "master" })) &&
+      CU83("prog:moon:s1", A83({ role: "coach", iid: "moon", cid: "c1", perms: ["questions"] })) && CU83("prog:moon:s1", A83({ role: "coach", iid: "moon", cid: "c1", perms: ["coaching"] })) &&
+      !CU83("prog:moon:s1", A83({ role: "coach", iid: "moon", cid: "c1", perms: ["vod-settle"] })) && !CU83("prog:moon:s1", A83({ role: "instructor", iid: "choi" })) &&
+      !CU83("prog:moon:s1", A83({ role: "coach", iid: "choi", cid: "c1", perms: ["questions"] })) && !CU83("prog:moon:s1", { student: { sid: "s1", iid: "moon" } }) && !CU83("prog:moon:s1", {}) && !CU83("prog:moon:s1", null) &&
+      CU83("content:moon", A83({ role: "instructor", iid: "moon" })) && !CU83("content:moon", A83({ role: "instructor", iid: "choi" })),
+      "올리기 권한(답 사진 prog:강사:수강생): 그 강사 · 마스터 · 1:1 요청 · 코칭을 맡은 그 강사 코치만 (다른 강사 · 다른 강사 코치 · 매출만 맡은 코치 · 수강생은 안 돼요) · 강의실 자료(content:)는 예전 그대로");
+    // 실제 /api/file 로: 올리기 · 보기 권한 · 형식 · 크기
+    const st83 = require(path.join(TMP, "class/api/_lib/store.js")), jar83 = saveJar();
+    for (const [iid, sid] of [["moon", "s83a"], ["moon", "s83b"], ["choi", "s83c"]]) await st83.writeDoc("stu:" + iid + ":" + sid, { id: sid, instructorId: iid, name: "가OO", phone4: "8383", status: "approved", appliedAt: "2026-12-16" }, null);
+    const png83 = (n) => { const b = Buffer.alloc(n, 7); Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]).copy(b); return b; };
+    const jpg83 = (n) => { const b = Buffer.alloc(n, 9); Buffer.from([0xff, 0xd8, 0xff, 0xe0]).copy(b); return b; };
+    const du83 = (mime, buf) => "data:" + mime + ";base64," + buf.toString("base64");
+    const up83 = async (tok, data, scope) => { useJar(tok); return call("file", { body: { data, scope } }); };
+    const get83 = async (tok, url) => { useJar(tok); return call("file", { method: "GET", query: { h: String(url || "").split("h=")[1] || "x" } }); };
+    const TI = { dc_a: auth.sign({ r: "instructor", iid: "moon" }) }, TC = { dc_a: auth.sign({ r: "instructor", iid: "choi" }) }, TM = { dc_a: auth.sign({ r: "master" }) };
+    const TH = { dc_a: auth.sign({ r: "coach", iid: "choi", cid: "coach-hana" }) }, TV = { dc_a: auth.sign({ r: "coach", iid: "choi", cid: "coach-vod" }) }, TS = (sid, iid) => ({ dc_s: auth.sign({ r: "student", sid, iid: iid || "moon" }) });
+    const img83 = png83(2048), u83 = await up83(TI, du83("image/png", img83), "prog:moon:s83a"), url83 = u83.json && u83.json.url;
+    const gS = await get83(TS("s83a"), url83), gO = await get83(TS("s83b"), url83), gC = await get83(TC, url83), gM = await get83(TM, url83), gV = await get83({}, url83);
+    ok(u83.status === 200 && /^\/api\/file\?h=[0-9a-f]{40}$/.test(url83 || "") && gS.status === 200 && Buffer.isBuffer(gS.body) && gS.body.equals(img83) && gS.headers["content-type"] === "image/png" && !gS.headers["content-disposition"] && /^private/.test(gS.headers["cache-control"] || "") &&
+      gO.status === 403 && gC.status === 403 && gM.status === 200 && gV.status === 403,
+      "강사가 올린 답 사진: 그 수강생 · 마스터만 열려요 (같은 강사의 다른 수강생 · 다른 강사 · 로그인 안 한 사람은 403) · 원본 그대로 · 사진으로 보여요(내려받기 아님)", { u: u83.status, s: gS.status, o: gO.status, c: gC.status, m: gM.status, v: gV.status });
+    const hC = await up83(TH, du83("image/jpeg", jpg83(1500)), "prog:choi:s83c"), hM = await up83(TH, du83("image/jpeg", jpg83(1500)), "prog:moon:s83a"), vC = await up83(TV, du83("image/png", png83(900)), "prog:choi:s83c");
+    const iX = await up83(TC, du83("image/png", png83(900)), "prog:moon:s83a"), sX = await up83(TS("s83a"), du83("image/png", png83(900)), "prog:moon:s83a"), gH = await get83(TS("s83c", "choi"), hC.json && hC.json.url);
+    ok(hC.status === 200 && vC.status === 200 && gH.status === 200 && hM.status === 403 && iX.status === 403 && sX.status === 403,
+      "올리기: 1:1 요청을 맡은 코치 · 1:1 코칭 코치는 자기 강사 수강생에만 (다른 강사 수강생은 403) · 다른 강사 · 수강생은 못 올려요 (403)", { hC: hC.status, vC: vC.status, gH: gH.status, hM: hM.status, iX: iX.status, sX: sX.status });
+    const gif83 = "data:image/gif;base64," + Buffer.from("GIF89a" + "x".repeat(40)).toString("base64"), svg83 = "data:image/svg+xml;base64," + Buffer.from('<svg xmlns="http://www.w3.org/2000/svg"><script>alert(1)</script></svg>').toString("base64");
+    const ty83 = [await up83(TI, gif83, "prog:moon:s83a"), await up83(TI, svg83, "prog:moon:s83a"), await up83(TI, du83("image/png", jpg83(900)), "prog:moon:s83a"), await up83(TI, du83("image/jpeg", Buffer.from("그냥 글자 파일입니다 " + "x".repeat(50))), "prog:moon:s83a")];
+    const t5 = await up83(TI, du83("IMAGE/PNG", png83(600)), "prog:moon:s83a");
+    ok(ty83.every((t) => t.status === 400 && t.json.error === "type" && /PNG · JPG/.test(t.json.message || "")) && t5.status === 200,
+      "형식: GIF · SVG · 이름표만 PNG인 JPG · 글자 파일은 거절 (파일 앞부분까지 확인 · 안내 문구) · 대문자 IMAGE/PNG 도 진짜 PNG면 받아요", ty83.concat([t5]).map((t) => [t.status, t.json && t.json.error]));
+    const MB3 = 3 * 1024 * 1024, z83 = [await up83(TI, du83("image/png", png83(MB3)), "prog:moon:s83a"), await up83(TI, du83("image/png", png83(MB3 + 1)), "prog:moon:s83a")];
+    const z3 = await up83(TI, du83("image/jpeg", jpg83(MB3 - 1)), "prog:moon:s83a");
+    ok(z83.every((t) => t.status === 413 && t.json.error === "too-large" && /3MB 미만/.test(t.json.message || "")) && z3.status === 200,
+      "크기: 딱 3MB · 그보다 크면 거절(413 · 안내 문구) · 3MB 미만(1바이트 모자란 것)은 받아요", z83.concat([z3]).map((t) => [t.status, t.json && t.json.error]));
+    const sc83 = [await up83(TI, du83("image/png", png83(600)), "prog:moon"), await up83(TI, du83("image/png", png83(600)), "prog:moon:s1/../x")];
+    ok(sc83.every((t) => t.status === 400 && t.json.error === "scope"), "범위: prog:강사:수강생 모양이 아니면 거절", sc83.map((t) => t.status));
+    // 끝까지: 수강생 요청 → 강사가 사진과 함께 답(서버 저장) → 수강생에게 사진 주소 · 수강생이 사진을 바꿔 보내도 서버 값 그대로
+    await st83.writeDoc("prog:moon:s83a", { questions: [{ id: "q83", category: "기타", title: "사진으로 알려 주세요", body: "어디를 누르나요?", at: Date.now() - 1000 }] }, null);
+    useJar(TI); let j83 = await boot();
+    const p83 = docOf(j83, "prog:moon:s83a");
+    if (p83) Object.assign(p83.questions[0], { answer: "여기를 누르세요", answeredAt: Date.now(), answeredBy: "가 강사", answeredById: "moon", answerImages: [{ name: "a.png", data: url83 }] });
+    const rs83 = p83 ? await sync([{ k: "prog:moon:s83a", base: verOf(j83, "prog:moon:s83a"), put: p83 }]) : { results: [{ error: "no-doc" }] };
+    useJar(TS("s83a")); j83 = await boot();
+    const ps83 = docOf(j83, "prog:moon:s83a"), ps83b = clone83(ps83 || {});
+    if (ps83b.questions) ps83b.questions[0].answerImages = [fakeI];
+    const rs83b = await sync([{ k: "prog:moon:s83a", base: verOf(j83, "prog:moon:s83a"), put: ps83b }]), sv83 = (await st83.getDoc("prog:moon:s83a")).v;
+    ok(!rs83.results[0].error && !!ps83 && ps83.questions[0].answerImages[0].data === url83 && sv83.questions[0].answerImages.length === 1 && sv83.questions[0].answerImages[0].data === url83 && sv83.questions[0].answer === "여기를 누르세요",
+      "끝까지: 강사가 사진과 함께 답 → 서버 저장 → 수강생에게 내려가요 · 수강생이 사진을 바꿔 보내도 서버 값 그대로", { r: rs83.results, ps: ps83 && ps83.questions[0].answerImages, sv: sv83.questions[0].answerImages, rb: rs83b.results });
+    useJar(jar83);
+    // 화면 코드: 강사센터 답변 칸 (예전 화면 = React 섬) · 수강생 화면 (예전 = React)
+    const css83 = fs.readFileSync(path.join(ROOT, "admin.css"), "utf8"), sty83 = fs.readFileSync(path.join(ROOT, "styles.css"), "utf8"), qth83 = ad83.slice(ad83.indexOf("function qThreadHtml("), ad83.indexOf("const growTa ="));
+    ok(/Q_IMG_N = 3, Q_IMG_MAX = 3 \* 1024 \* 1024, Q_IMG_TIP = "PNG · JPG 이미지만 · 1장 3MB 미만 · 답 하나에 3장까지/.test(ad83) && /accept="image\/png,image\/jpeg,\.png,\.jpg,\.jpeg"/.test(ad83) &&
+      /qAttListHtml\(key\) \+ qAttTip\(\) \+ '<\/div><div class="a-q-side">' \+ qAttPick\(key\)/.test(qth83) && /qShotsHtml\(e\)/.test(qth83) && qth83.indexOf("qAttPick(key)") < qth83.indexOf('type="submit"') &&
+      /if \(file\.size >= Q_IMG_MAX\)/.test(ad83) && /scope = "prog:" \+ part\[1\] \+ ":" \+ part\[2\]/.test(ad83) && /case "q-att-del":/.test(ad83) && /t\.dataset\.qattFile\) \{ qAttAdd\(t\.dataset\.qattFile, t\.files\); t\.value = ""; \}/.test(ad83) &&
+      /if \(!q\.answer\) \{[^\n]*if \(imgs\.length\) q\.answerImages = imgs; \}/.test(ad83) && /if \(qAttBusy\(key\)\)/.test(ad83) && /\.a-q-att-tip \{/.test(css83) && /\.a-qt-shots \{/.test(css83),
+      "강사센터 답변 칸: ‘사진 첨부’(PNG · JPG만 고르게) + 고르기 전부터 보이는 안내(형식 · 1장 3MB 미만 · 3장까지) · 3MB 이상은 올리기 전에 막아요 · 올리는 중엔 등록을 기다려요 · 붙인 사진은 답 아래 (1:1 요청 · 문의 내역 · 코칭 같은 칸)");
+    ok(/reqAnsShots\(q\.id, e\)/.test(ap83) && /case "req-a-zoom": reqAnsZoom\(a\.dataset\.q, a\.dataset\.e, a\.dataset\.i\)/.test(ap83) && !/target="_blank"/.test(ap83.slice(ap83.indexOf("const reqAnsShots"), ap83.indexOf("function pageRequestDetail"))) &&
+      /<AnsShots e=\{e\} onZoom=\{setZ\} \/>/.test(bd83) && /<DgModal title=\{\(z\.e\.id === "a" \? "답변" : "답글"\) \+ " 사진 "/.test(bd83) && /className="sc-zoom"/.test(bd83) && /\.req-a-shots \{/.test(sty83) && /\.req-a-shot \{/.test(sty83),
+      "수강생 화면: 답 · 답글 아래 사진 · 누르면 화면 안에서 크게(새 창 아님 — 두잉고 앱에서도 열려요) · ‘사진을 누르면 크게 볼 수 있어요’ (예전 화면 = React)");
 
     console.log("84) 회원 탈퇴 (마이페이지 › 회원 탈퇴) · 소개 화면 개편 — ‘회원’ 숫자 · 사진 슬라이드 · ‘강의를 듣고 나면’ 사진 · 강사진 한 줄 슬라이드 (2026-11-24)");
     const vj84 = fs.readFileSync(path.join(ROOT, "vod.js"), "utf8"), va84 = fs.readFileSync(path.join(ROOT, "api/vod-auth.js"), "utf8"), bs84 = fs.readFileSync(path.join(ROOT, "api/bootstrap.js"), "utf8");

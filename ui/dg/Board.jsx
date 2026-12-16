@@ -8,6 +8,7 @@ import { RawOne } from "../lib/Raw.jsx";
 import { DGA, DBX, st, fmtFull, todayStr, LiveBtn, NewBadge, Empty, PageHead, Crumb, playDelegate } from "./bits.jsx";
 import { NotFound, MainBtn } from "./Learn.jsx";
 import { CoachCard } from "./HomePage.jsx";
+import { DgModal } from "./More.jsx";
 
 const redraw = () => window.ReactApp.redraw();
 
@@ -150,11 +151,19 @@ function RequestNew() {
   );
 }
 const hm = (d) => String(d.getHours()).padStart(2, "0") + ":" + String(d.getMinutes()).padStart(2, "0");
+/* 답 아래 사진 (2026-12-16 · 대표님 요청): 강사 · 코치가 붙인 PNG · JPG — 글 바로 아래 · 누르면 이 화면 안에서 크게 (예전 app.js reqAnsShots 와 같게 · 새 창으로는 안 열어요) */
+function AnsShots({ e, onZoom }) {
+  const L = window.DB.qImages(e);
+  if (!L.length) return null;
+  return <><div className="req-a-shots">{L.map((im, j) => <button key={j} type="button" className="req-a-shot" data-action="req-a-zoom" data-e={e.id} data-i={j} aria-label={"사진 " + (j + 1) + " 크게 보기"} onClick={() => onZoom({ e, L, i: j })}><img src={im.data} alt={im.name || "답변 사진 " + (j + 1)} loading="lazy" /></button>)}</div>
+    <p className="req-a-tip"><Icon n="image" c="xs" />사진을 누르면 크게 볼 수 있어요</p></>;
+}
 function RequestDetail({ id }) {
   const X = DGA(), S = st(), D = S.D, DB = DBX(), x = X.myRequests().find((r) => r.q.id === id), vq = S.TRACK === "vod";
-  const [arm, setArm] = useState(false);
+  const [arm, setArm] = useState(false), [z, setZ] = useState(null);
   useEffect(() => { if (x && x.s.id === S.me.id && X.qSeen(id)) redraw(); });
   useEffect(() => { if (!arm) return undefined; const t = setTimeout(() => setArm(false), 3000); return () => clearTimeout(t); }, [arm]);
+  useEffect(() => { if (z) { const at = document.getElementById("sc-zoom-at"); if (at) at.scrollIntoView({ block: "start" }); } }, [z]);
   if (!x || x.s.id !== S.me.id) return (
     <div className="page"><PageHead title={X.ML("qna")} /><QnaTabs on="req" /><section className="card empty"><Icon n="lock" /><p style={{ fontSize: "18px", fontWeight: "800", color: "var(--ink)", margin: "0 0 6px" }}>비공개 글이에요</p><p style={{ margin: "0 0 18px" }}>1:1 요청은 작성자와 강사님만 볼 수 있어요.</p><a className="btn btn-primary" href="#/qna/requests">목록으로</a></section></div>
   );
@@ -167,8 +176,10 @@ function RequestDetail({ id }) {
         {(q.images || []).length ? <div className="req-shots">{q.images.map((im, i) => <a key={i} href={im.data} target="_blank" rel="noopener"><img src={im.data} alt={im.name} /></a>)}</div> : null}</article>
       {/* 답변 스레드 (2026-11-24): 첫 답변 + 이어진 답글 — 누가 · 언제 (예전 app.js 와 같게) */}
       <div className="section-head"><h2>{th.length > 1 ? "답변 " + th.length + "개" : "답변"}</h2></div>
-      {th.length ? <div className="req-thread">{th.map((e, k) => <section key={e.id} className={"card req-answer" + (k ? " is-re" : "")}><div className="req-answer-top"><b>{k ? <span className="req-re">답글</span> : null}{e.by || D.brand.instructor + " · 운영자"}</b><span>{(e.at ? DB.date.toStr(new Date(e.at)) + " " + hm(new Date(e.at)) : "") + (e.editedAt ? " · 수정됨" : "")}</span></div><div className="body" dangerouslySetInnerHTML={{ __html: window.DB.linkify(e.body) }} /></section>)}</div>
+      {th.length ? <div className="req-thread">{th.map((e, k) => <section key={e.id} className={"card req-answer" + (k ? " is-re" : "")}><div className="req-answer-top"><b>{k ? <span className="req-re">답글</span> : null}{e.by || D.brand.instructor + " · 운영자"}</b><span>{(e.at ? DB.date.toStr(new Date(e.at)) + " " + hm(new Date(e.at)) : "") + (e.editedAt ? " · 수정됨" : "")}</span></div><div className="body" dangerouslySetInnerHTML={{ __html: window.DB.linkify(e.body) }} /><AnsShots e={e} onZoom={setZ} /></section>)}</div>
         : <section className="card empty"><Icon n="clock" /><div>강사님이 확인하고 있어요. 답변이 달리면 여기에 바로 보여요.</div>{S.preview ? null : <button type="button" className="btn btn-secondary btn-sm" data-action="req-cancel" data-id={q.id} data-arm={arm ? "1" : undefined} onClick={cancel}>{arm ? "한 번 더 누르면 취소돼요" : vq && q.coach ? "질문 취소하고 코칭권 돌려받기" : "요청 취소하기"}</button>}</section>}
+      {z ? <DgModal title={(z.e.id === "a" ? "답변" : "답글") + " 사진 " + z.L.length + "장"} wide onClose={() => setZ(null)} actions={<button className="btn btn-primary" data-action="modal-close" onClick={() => setZ(null)}>닫기</button>}>
+        <div className="sc-zoom">{z.L.map((im, k) => <img key={k} src={im.data} alt={im.name || "답변 사진 " + (k + 1)} id={k === z.i ? "sc-zoom-at" : undefined} />)}</div></DgModal> : null}
     </div>
   );
 }

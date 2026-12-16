@@ -312,8 +312,30 @@ textarea.a-input { min-height: 0; resize: vertical; line-height: 1.6; }
 .a-q-body { margin: 10px 0 12px 48px; font-size: 15px; line-height: 1.65; color: var(--m-charcoal); white-space: pre-line; }
 .a-q-by { margin: 8px 0 0 48px; font-size: 12px; color: var(--m-steel); }
 @media (max-width: 720px) { .a-q-by { margin-left: 0; } }
-.a-q-form { display: flex; gap: 8px; align-items: flex-end; margin-left: 48px; }
+.a-q-form { display: flex; gap: 8px; align-items: flex-start; margin-left: 48px; }
 .a-q-form textarea { flex: 1; }
+/* 답변 · 답글 사진 (2026-12-16 · 대표님 요청): 글 칸 오른쪽 ‘사진 첨부’(답변 등록 위) · 칸 아래 안내(고르기 전부터) · 붙인 사진 작은 그림(올리는 중 · 빼기) */
+.a-q-main { flex: 1; min-width: 0; display: grid; gap: 6px; }
+.a-q-side { flex: none; display: flex; flex-direction: column; align-items: stretch; gap: 6px; }
+.a-q-pick { gap: 6px; cursor: pointer; }
+.a-q-pick:focus-within { outline: 2px solid var(--m-primary); outline-offset: 2px; }
+.a-q-att-tip { margin: 0; display: flex; align-items: flex-start; gap: 5px; font-size: 12px; line-height: 1.5; color: var(--m-steel); }
+.a-q-att-tip svg { flex: none; margin-top: 2px; }
+.a-q-att { display: flex; flex-wrap: wrap; gap: 8px; }
+.a-q-att:empty { display: none; }
+.a-q-att-it { position: relative; width: 120px; height: 84px; border-radius: 10px; overflow: hidden; background: var(--m-canvas); border: 1px solid var(--m-hairline-soft); }
+.a-q-att-it img { width: 100%; height: 100%; object-fit: contain; display: block; } /* 화면 캡처가 잘리지 않게 통째로 */
+.a-q-att-it.is-up img { opacity: 0.45; }
+.a-q-att-up { position: absolute; left: 0; right: 0; bottom: 0; padding: 3px 0; text-align: center; font-size: 11px; font-style: normal; font-weight: 700; color: #fff; background: rgba(0, 0, 0, 0.55); }
+.a-q-att-x { position: absolute; top: 4px; right: 4px; width: 24px; height: 24px; display: grid; place-items: center; padding: 0; border: 0; border-radius: 50%; background: rgba(0, 0, 0, 0.6); color: #fff; cursor: pointer; }
+.a-q-edit-att { display: grid; gap: 8px; margin-top: 10px; }
+.a-q-edit-pick { display: flex; align-items: center; gap: 6px 10px; flex-wrap: wrap; }
+/* 스레드의 사진 — 누르면 새 창에서 원본 */
+.a-qt-shots { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+.a-qt-shot { display: block; width: 168px; height: 112px; cursor: zoom-in; border-radius: 10px; overflow: hidden; background: var(--m-canvas); border: 1px solid var(--m-hairline-soft); }
+.a-qt-shot img { width: 100%; height: 100%; object-fit: contain; display: block; }
+span.a-qt-shot { cursor: default; } /* 서버 없이 쓰는 화면의 줄인 사진 — 새 창으로 안 열려요 */
+@media (max-width: 720px) { .a-q-side { flex-direction: row; } .a-q-side > * { flex: 1; } .a-qt-shot { width: 132px; height: 88px; } }
 /* 1:1 요청 답변 스레드 (2026-11-24): 답을 글 그대로 다 보여 주고 · 글마다 누가 · 언제 · 답글은 들여서 이어지게 */
 .a-qt { list-style: none; margin: 0 0 12px 48px; padding: 0; display: grid; gap: 8px; }
 .a-qt-it { padding: 12px 14px; border-radius: 12px; background: var(--m-success-soft); border: 1px solid var(--m-hairline-soft); }
