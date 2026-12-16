@@ -1,7 +1,13 @@
-# 두고클래스 앱 빌드 확인 (2026-12-16)
-#  - 안드로이드: 시험용(디버그) APK 를 만들어 ‘Artifacts’ 에 올려요 → 안드로이드 폰에 내려받아 바로 설치해 볼 수 있어요.
+# 두고클래스 앱 빌드 (2026-12-16 · 출시용 AAB 추가)
+#  - 안드로이드 시험용(디버그) APK 를 만들어 ‘Artifacts’ 에 올려요 → 안드로이드 폰에 내려받아 바로 설치해 볼 수 있어요.
+#  - 안드로이드 출시용 AAB: GitHub 비밀값 ANDROID_UPLOAD_KEY_PEM(업로드 키 · GitHub 화면에서 사람이 직접 넣어요)으로 서명해서
+#    ‘Artifacts’ 에 올려요 → Play Console 에 올리는 파일이에요. 비밀값이 없으면 임시 키로 빌드 확인만 하고 파일은 안 올려요.
+#    키는 실행 중 임시 폴더에만 잠깐 있다가 지워져요. 로그 · 저장소 · Artifacts 에는 남지 않아요.
 #  - iOS: 서명 없이 시뮬레이터용으로 빌드만 해 봐요 (맥 없이도 iOS 프로젝트가 깨지지 않았는지 확인).
-# mobile/ 이 바뀐 커밋에서만 돌아요. 비밀 값은 쓰지 않아요(공개 저장소). 스토어에 올리는 서명 빌드는 계정이 생기면 따로 붙여요.
+#  - versionCode 는 이 워크플로의 실행 번호(github.run_number)예요. Play 는 올릴 때마다 더 큰 번호만 받아요.
+#    이 파일 이름을 바꾸거나 워크플로를 새로 만들면 번호가 1부터 다시 시작하니, 그때는 DC_VERSION_CODE 를 지난 번호보다 크게 맞춰 주세요.
+# mobile/ 이 바뀐 커밋에서 돌아요. 직접 돌리려면 Actions › app-build › Run workflow.
+# pull_request 로는 돌지 않아요(공개 저장소라 다른 사람 코드가 비밀값에 닿지 않게).
 name: app-build
 
 on:
@@ -25,6 +31,8 @@ jobs:
     defaults:
       run:
         working-directory: mobile
+    env:
+      DC_VERSION_CODE: ${{ github.run_number }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -47,6 +55,107 @@ jobs:
           path: mobile/android/app/build/outputs/apk/debug/app-debug.apk
           retention-days: 14
           if-no-files-found: error
+
+  android-release:
+    name: 안드로이드 출시용 AAB (Play 업로드용)
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    defaults:
+      run:
+        working-directory: mobile
+    env:
+      DC_VERSION_CODE: ${{ github.run_number }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: mobile/package-lock.json
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+      - run: npm ci --no-audit --no-fund
+      - run: npx cap sync android
+      - name: 업로드 키 준비 (비밀값이 없으면 빌드 확인용 임시 키)
+        id: key
+        env:
+          DC_UPLOAD_KEY_PEM: ${{ secrets.ANDROID_UPLOAD_KEY_PEM }}
+        run: |
+          set -euo pipefail
+          umask 077
+          K="$RUNNER_TEMP/dc-upload"
+          mkdir -p "$K"
+          if [ -n "${DC_UPLOAD_KEY_PEM:-}" ]; then
+            printf '%s\n' "$DC_UPLOAD_KEY_PEM" | tr -d '\r' > "$K/key.pem"
+            echo "real=1" >> "$GITHUB_OUTPUT"
+          else
+            echo "::notice::ANDROID_UPLOAD_KEY_PEM 비밀값이 아직 없어요. 빌드 확인용 임시 키로 서명하고 AAB는 올리지 않아요."
+            openssl req -x509 -newkey rsa:2048 -nodes -days 2 -subj "/CN=temp build check" -keyout "$K/k.pem" -out "$K/c.pem" 2>/dev/null
+            cat "$K/k.pem" "$K/c.pem" > "$K/key.pem"
+            rm -f "$K/k.pem" "$K/c.pem"
+            echo "real=0" >> "$GITHUB_OUTPUT"
+          fi
+          pa=$(openssl pkey -in "$K/key.pem" -pubout 2>/dev/null) || pa=""
+          pb=$(openssl x509 -in "$K/key.pem" -pubkey -noout 2>/dev/null) || pb=""
+          if [ -z "$pa" ] || [ -z "$pb" ]; then
+            echo "::error::업로드 키 비밀값에 개인 키와 인증서가 함께 들어 있지 않아요. 키 만들기 페이지에서 복사한 내용 전체(-----BEGIN PRIVATE KEY----- 부터 -----END CERTIFICATE----- 까지)를 다시 넣어 주세요."
+            exit 1
+          fi
+          if [ "$pa" != "$pb" ]; then
+            echo "::error::업로드 키 비밀값의 개인 키와 인증서가 짝이 맞지 않아요. 키 만들기 페이지에서 한 번에 만든 내용 전체를 다시 넣어 주세요."
+            exit 1
+          fi
+          DC_UPLOAD_PASSWORD=$(openssl rand -hex 24)
+          echo "::add-mask::$DC_UPLOAD_PASSWORD"
+          export DC_UPLOAD_PASSWORD
+          openssl pkcs12 -export -in "$K/key.pem" -name upload -passout env:DC_UPLOAD_PASSWORD -out "$K/upload.p12"
+          rm -f "$K/key.pem"
+          { echo "DC_UPLOAD_KEYSTORE=$K/upload.p12"; echo "DC_UPLOAD_PASSWORD=$DC_UPLOAD_PASSWORD"; } >> "$GITHUB_ENV"
+          echo "업로드 키 준비 완료 (keystore: PKCS12, alias: upload)"
+      - name: 출시용 AAB 만들기
+        working-directory: mobile/android
+        run: ./gradlew bundleRelease --no-daemon --stacktrace
+      - name: AAB 확인 (서명 · 버전 · 권한 · 네이티브 라이브러리)
+        working-directory: mobile/android
+        run: |
+          set -euo pipefail
+          AAB=app/build/outputs/bundle/release/app-release.aab
+          ls -l "$AAB"
+          jarsigner -verify -certs "$AAB" > "$RUNNER_TEMP/jv.txt" 2>&1 || { tail -20 "$RUNNER_TEMP/jv.txt"; exit 1; }
+          grep -q 'jar verified' "$RUNNER_TEMP/jv.txt" || { echo "::error::AAB 서명이 확인되지 않아요."; tail -20 "$RUNNER_TEMP/jv.txt"; exit 1; }
+          echo "서명 확인: jar verified"
+          keytool -printcert -jarfile "$AAB" | grep -E 'Owner:|SHA256:' || true
+          M=$(find app/build/intermediates -name AndroidManifest.xml -path '*release*' | grep -E 'bundle_manifest|merged_manifest' | sort | head -1 || true)
+          if [ -z "$M" ]; then
+            echo "::warning::합쳐진 매니페스트를 못 찾았어요."
+            find app/build/intermediates -name AndroidManifest.xml | head -20
+          else
+            echo "매니페스트: $M"
+            grep -oE 'package="[^"]+"|android:versionCode="[^"]+"|android:versionName="[^"]+"|android:minSdkVersion="[^"]+"|android:targetSdkVersion="[^"]+"' "$M" | sort -u
+            if grep -q 'android:debuggable="true"' "$M"; then echo "::error::출시용인데 debuggable 이 켜져 있어요."; exit 1; fi
+            if grep -q 'com.google.android.gms.permission.AD_ID' "$M"; then
+              echo "::warning::광고 ID(AD_ID) 권한이 들어 있어요. Play Console ‘광고 ID’ 답을 다시 봐야 해요."
+            else
+              echo "광고 ID(AD_ID) 권한 없음"
+            fi
+            echo "권한 목록:"
+            grep -oE '<uses-permission[^>]*android:name="[^"]+"' "$M" | grep -oE 'android:name="[^"]+"' | sort -u
+          fi
+          unzip -l "$AAB" | grep -E '\.so$' || echo "네이티브 라이브러리(.so) 없음"
+          mkdir -p "$RUNNER_TEMP/aab"
+          cp "$AAB" "$RUNNER_TEMP/aab/doogoclass-v${DC_VERSION_CODE}.aab"
+      - uses: actions/upload-artifact@v4
+        if: steps.key.outputs.real == '1'
+        with:
+          name: doogoclass-android-release-aab
+          path: ${{ runner.temp }}/aab/*.aab
+          retention-days: 30
+          if-no-files-found: error
+      - name: 임시 키 지우기
+        if: always()
+        run: rm -rf "$RUNNER_TEMP/dc-upload"
 
   ios:
     name: iOS 시뮬레이터 빌드 (서명 없이)

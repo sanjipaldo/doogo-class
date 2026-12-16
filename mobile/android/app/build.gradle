@@ -7,8 +7,9 @@ android {
         applicationId "com.doogoclass.app"
         minSdkVersion rootProject.ext.minSdkVersion
         targetSdkVersion rootProject.ext.targetSdkVersion
-        versionCode 1
-        versionName "1.0"
+        // 자동 빌드(.github/workflows/app-build.yml)가 실행 번호를 넣어요. Play 는 올릴 때마다 더 큰 versionCode 를 받아요.
+        versionCode = (System.getenv("DC_VERSION_CODE") ?: "1").toInteger()
+        versionName = System.getenv("DC_VERSION_NAME") ?: "1.0"
         testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
         aaptOptions {
              // Files and dirs to omit from the packaged assets dir, modified to accommodate modern web apps.
@@ -16,8 +17,25 @@ android {
             ignoreAssetsPattern = '!.svn:!.git:!.ds_store:!*.scc:.*:!CVS:!thumbs.db:!picasa.ini:!*~'
         }
     }
+    // 출시용(Play 업로드) 서명. 자동 빌드가 GitHub 비밀값 ANDROID_UPLOAD_KEY_PEM 으로 실행 중에만 임시 keystore 를 만들고
+    // 경로 · 비밀번호를 환경 변수로 넘겨요. 키 파일은 저장소에 절대 넣지 않아요. 환경 변수가 없으면 서명 없이 빌드돼요.
+    signingConfigs {
+        release {
+            def ks = System.getenv("DC_UPLOAD_KEYSTORE")
+            if (ks) {
+                storeFile = file(ks)
+                storeType = "pkcs12"
+                storePassword = System.getenv("DC_UPLOAD_PASSWORD")
+                keyAlias = "upload"
+                keyPassword = System.getenv("DC_UPLOAD_PASSWORD")
+            }
+        }
+    }
     buildTypes {
         release {
+            if (System.getenv("DC_UPLOAD_KEYSTORE")) {
+                signingConfig = signingConfigs.release
+            }
             minifyEnabled false
             proguardFiles getDefaultProguardFile('proguard-android.txt'), 'proguard-rules.pro'
         }

@@ -52,17 +52,18 @@ captures/
 # Comment next line if keeping position of elements in Navigation Editor is relevant for you
 .idea/navEditor.xml
 
-# Keystore files
-# Uncomment the following lines if you do not want to check your keystore files in.
-#*.jks
-#*.keystore
+# Keystore files — 공개 저장소라 서명 키는 절대 올리지 않아요 (출시 서명은 GitHub 비밀값으로 자동 빌드에서만)
+*.jks
+*.keystore
+*.p12
+*.pem
 
 # External native build folder generated in Android Studio 2.2 and later
 .externalNativeBuild
 .cxx/
 
-# Google Services (e.g. APIs or Firebase)
-# google-services.json
+# Google Services (e.g. APIs or Firebase) — 자동 빌드에서 GitHub 비밀값으로 넣어요
+google-services.json
 
 # Freeline
 freeline.py
