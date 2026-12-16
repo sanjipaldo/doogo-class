@@ -144,6 +144,19 @@ jobs:
             grep -oE '<uses-permission[^>]*android:name="[^"]+"' "$M" | grep -oE 'android:name="[^"]+"' | sort -u
           fi
           unzip -l "$AAB" | grep -E '\.so$' || echo "네이티브 라이브러리(.so) 없음"
+          # Play: Android 15+ 대상 앱은 64비트 네이티브 라이브러리가 16KB 페이지에 맞아야 해요(ELF LOAD 정렬 0x4000 이상).
+          SO=$(unzip -Z1 "$AAB" | grep -E '^base/lib/(arm64-v8a|x86_64)/[^/]+\.so$' || true)
+          if [ -n "$SO" ]; then
+            rm -rf "$RUNNER_TEMP/so" && mkdir -p "$RUNNER_TEMP/so"
+            unzip -q -o "$AAB" $SO -d "$RUNNER_TEMP/so"
+            bad=0
+            for f in $SO; do
+              al=$(readelf -lW "$RUNNER_TEMP/so/$f" | awk '$1=="LOAD"{print $NF}' | sort -u | tr '\n' ' ')
+              echo "$f LOAD 정렬: $al"
+              for x in $al; do [ $((x)) -ge 16384 ] || bad=1; done
+            done
+            if [ "$bad" = 0 ]; then echo "16KB 페이지 정렬 OK"; else echo "::warning::16KB 페이지에 맞지 않는 64비트 네이티브 라이브러리가 있어요(Play 의 Android 15+ 요구사항). 그 라이브러리 판을 올려야 해요."; fi
+          fi
           mkdir -p "$RUNNER_TEMP/aab"
           cp "$AAB" "$RUNNER_TEMP/aab/doogoclass-v${DC_VERSION_CODE}.aab"
       - uses: actions/upload-artifact@v4
