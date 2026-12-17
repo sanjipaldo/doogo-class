@@ -1810,6 +1810,24 @@ const hookDeposit = (oid, secret) => hook({ createdAt: new Date().toISOString(),
       /- 주민등록번호는 「소득세법」[^\n]*제127조 · 제164조[^\n]*「개인정보 보호법」 제24조의2 제1항 제1호/.test(p3) && /- 강사와 맺은 계약서\(전자 서명 기록 포함\)와 정산 · 원천징수 신고에 관한 기록[^\n]*: 5년\(국세기본법\)/.test(p3) && /- 주민등록번호는 암호화\(AES-256\)하여 저장[^\n]*최고 관리자만 전체 번호를 열람/.test(p3) &&
       /이 개인정보처리방침은 2026년 12월 15일부터 적용되며/.test(p3) && /2026년 11월 18일부터 적용하던 종전 방침/.test(p3) && /2026년 12월 15일 개정\(강사 전자 계약 항목 · 주민등록번호 처리 근거, 데이터베이스 위탁사를 Supabase로 변경\)/.test(p3) && /토스페이먼츠 주식회사\(전자결제대행사\)/.test(p3) && r3.CLASS_LEGAL.terms[1] === at && r3.CLASS_LEGAL.refund[1] === before.CLASS_LEGAL.refund[1],
       "3차 개정 시행일(12/15 0시)부터: 새 방침만 — Supabase 위탁(서울 저장) · Turso 없음 · 전자 계약 목적 · 항목 · 주민등록번호 근거(소득세법 · 개인정보 보호법 제24조의2) · 계약서 5년 보관 · 암호화 · 열람 제한 · 개정 이력 (약관 · 환불정책은 그대로)", p3.slice(0, 80));
+    // 4차 개정 — 두고클래스 앱 알림 항목 · 알림 전달 위탁 · 국외 이전 (Google FCM · iOS 는 Apple) (공지 12/17 · 시행 12/24 한국 시간 0시에 저절로)
+    const r4o = load("2026-12-16T14:59:00Z"), r4b = load("2026-12-23T14:59:00Z"), r4 = load("2026-12-23T15:00:00Z"), p4 = r4.CLASS_LEGAL.privacy[1], p4b = r4b.CLASS_LEGAL.privacy[1];
+    ok(r4o.CLASS_LEGAL_NOTICE === null && r4o.CLASS_LEGAL.privacy[1] === p3 && r4b.CLASS_LEGAL_MISS.length === 0 && r4b.CLASS_LEGAL_NOTICE && r4b.CLASS_LEGAL_NOTICE.from === "2026-12-24" && r4b.CLASS_LEGAL_NOTICE.docs.join() === "privacy" && /^## \[개정 안내\] 2026년 12월 24일부터 개인정보처리방침이 바뀝니다/.test(p4b) && p4b.indexOf("공지일: 2026년 12월 17일 · 시행일: 2026년 12월 24일") > 0 && p4b.indexOf("## 지금 개인정보처리방침 (2026년 12월 24일 전까지 적용)\n시행일: 2026년 12월 15일") > 0 && p4b.indexOf("━━ 개정 개인정보처리방침 전문 (2026년 12월 24일 시행) ━━") > 0 && /- 6번\(위탁 · 국외 이전\): 앱 알림 전달을 Google LLC/.test(p4b),
+      "4차 개정: 공지일(12/17) 전에는 3차 개정 글 그대로 · 시행 전(12/23 23:59)에는 개정 안내(공지일 · 시행일 · 사유 · 1 · 2 · 3 · 6번) + 지금 방침(12/15) + 개정 전문 (바닥 ‘개정 예정’ 표시)", p4b.slice(0, 80));
+    ok(r4.CLASS_LEGAL_NOTICE === null && /^시행일: 2026년 12월 24일/.test(p4) && p4.indexOf("개정 안내") < 0 &&
+      /쿠폰 · 포인트 지급 · 사용, 1:1 코칭 질문 · 고객 문의 응대, 두고클래스 앱 알림\(1:1 문의 답변 · 입금 확인 · 종이책 발송 · TEA TIME 일정 확정 — 광고성 알림은 보내지 않음\), 공지/.test(p4) &&
+      /- 두고클래스 앱에서 로그인하고 알림을 허용한 경우: 기기 알림 토큰[^\n]*기기 종류\(안드로이드 · iOS\), 앱 버전, 알림 설정\(끈 알림 종류\), 기기 등록 · 마지막 확인 일시\n- \(선택\) 마케팅 정보 수신 동의 여부/.test(p4) &&
+      /- 앱 알림 정보\(기기 알림 토큰 등\): 그 기기에서 로그아웃하거나 다른 계정으로 로그인한 때, 알림 서비스가 더 쓰이지 않는 토큰이라고 알린 때, 회원 탈퇴 시 지체 없이 삭제합니다\. 한 회원의 기기는 최근에 쓴 5대까지만 보관합니다\./.test(p4) &&
+      /- Google LLC \(미국 · Firebase Cloud Messaging[^\n]*\): 두고클래스 앱 알림 전달 — 기기 알림 토큰, 알림 제목 · 본문[^\n]*\(알림 글에는 이름 · 문의 내용 · 상품 이름을 넣지 않습니다\)\n- Apple Inc\. \(미국[^\n]*\): iOS 앱을 쓰는 경우[^\n]*앱 알림 전달[^\n]*\n- 이전 시기 · 방법: [^\n]*앱 알림은 알림을 보낼 때마다\) 암호화된 네트워크/.test(p4) &&
+      /AI 조교는 쓰지 않을 수 있고, 앱 알림은 휴대폰 설정이나 앱의 마이 › 알림 설정에서 끌 수 있으며\(끄면 알림만 받지 못합니다\), 호스팅/.test(p4) &&
+      /이 개인정보처리방침은 2026년 12월 24일부터 적용되며/.test(p4) && /2026년 12월 15일부터 적용하던 종전 방침/.test(p4) && /2026년 12월 15일 개정\([^)]*\) · 2026년 12월 24일 개정\(두고클래스 앱 알림 항목, 앱 알림 전달 위탁 · 국외 이전\)/.test(p4) &&
+      /- Supabase, Inc\./.test(p4) && /- 전자 계약 체결\(VOD 강의 계약\)/.test(p4) && /토스페이먼츠 주식회사\(전자결제대행사\)/.test(p4) && r4.CLASS_LEGAL.terms[1] === at && r4.CLASS_LEGAL.refund[1] === before.CLASS_LEGAL.refund[1] && r4.CLASS_LEGAL["delete-account"][1] === before.CLASS_LEGAL["delete-account"][1],
+      "4차 개정 시행일(12/24 0시)부터: 새 방침만 — 앱 알림 목적(광고 알림 없음) · 항목(토큰 · 기기 종류 · 앱 버전 · 설정 · 일시) · 삭제 때(로그아웃 · 다른 계정 · 만료 · 탈퇴 · 5대) · Google FCM · Apple 위탁 · 국외 이전 · 끄는 방법 · 개정 이력 (3차 내용 · 약관 · 환불정책 · 계정 삭제 안내는 그대로)", p4.slice(0, 80));
+    // 처리방침 글이 알림 코드가 실제로 하는 것과 같아야 해요 — 코드를 바꾸면 legal.js 4차 글(또는 다음 개정)도 같이
+    const push4 = fs.readFileSync(path.join(ROOT, "api/_lib/push.js"), "utf8");
+    ok(/const MAX_DEV = 5;/.test(push4) && /const KINDS = \["answer", "order"\];/.test(push4) && /\{ t, p, v, at: old \? old\.at : now, seen: now \}/.test(push4) && /if \(idx && idx\.mid && idx\.mid !== mid\) await drop\(idx\.mid, \[t\]\);/.test(push4) &&
+      /const dead = list\.filter\(\(d, i\) => rs\[i\]\.dead\)/.test(push4) && /async function unregister\(mid, token\)/.test(push4) && /async function forget\(mid\)/.test(push4) && /const ANSWER = \{ kind: "answer", title: "1:1 문의에 답변이 왔어요", body: "고객센터 · 1:1 문의에서 답변을 확인해 보세요\."/.test(push4),
+      "처리방침 4차 글 = 알림 코드: 기기 5대 · 알림 종류 2가지(광고 없음) · 저장 항목(토큰 · 기기 종류 · 앱 버전 · 등록 · 확인 시각) · 다른 계정 · 만료 토큰 · 로그아웃 · 탈퇴 때 삭제 · 알림 글에 이름 · 내용 없음");
   }
   {
     console.log("22) 코치 메뉴 LIVE 두잉고 / VOD 두잉고 나누기 · VOD 코치(매출 보기 · TEA TIME · 1:1 코칭) · 문대표 색");

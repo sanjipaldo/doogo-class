@@ -379,8 +379,43 @@ ${CO}(이하 "회사")는 ${SITE}(이하 "서비스")를 운영하면서 「개�
     "아래에 지금 방침과 개정 방침 전문을 차례로 실었습니다.\n\n" +
     "## 지금 개인정보처리방침 (" + R3_DATE + " 전까지 적용)\n";
   const FULL3 = "\n\n## ━━ 개정 개인정보처리방침 전문 (" + R3_DATE + " 시행) ━━\n";
+  /* 2026-12 4차 개정 — 개인정보처리방침: 두고클래스 앱 알림 (기기 알림 토큰 · 기기 종류 · 앱 버전 · 알림 설정 · 등록 · 확인 일시)과 알림 전달 위탁 · 국외 이전 (Google Firebase Cloud Messaging · iOS 는 Apple)
+   * 3차 개정(R3_*)이 시행된 방침 위에 바꿔요. 공지일(R4_NOTICE_FROM)부터 개정 안내를 보여 주고, R4_FROM(한국 시간 0시)이 되면 새 글로 저절로 바뀌어요.
+   * 운영 배포가 늦어지면 이 날짜 넷만 고쳐요 (공지일 = 운영에 올린 날 · 시행일 = 공지일 + 7일 — 13번 · 2차 · 3차 개정과 같은 방식)
+   * 글은 api/_lib/push.js · app-push.js 가 실제로 하는 것과 같아야 해요 (저장 항목 · 5대 · 로그아웃 · 다른 계정 · 토큰 만료 · 탈퇴 때 삭제 · 알림 글에 이름 · 문의 내용 · 상품 이름 없음 · 광고 알림 없음)
+   * 앱 알림 기기 등록(토큰 받기)은 Firebase 설정 파일을 넣은 앱 판부터 시작돼요 — 그 판은 시행일 뒤에 일반 사용자에게 내보내요 (README ‘개인정보처리방침 4차 개정’) */
+  const R4_DATE = "2026년 12월 24일", R4_FROM = "2026-12-24", R4_NOTICE_DATE = "2026년 12월 17일", R4_NOTICE_FROM = "2026-12-17";
+  const R4_ON = TODAY_KST >= R4_FROM, R4_PRE = !R4_ON && TODAY_KST >= R4_NOTICE_FROM; // 공지일 전에는 3차 개정 글 그대로
+  const PRIVACY_R4_CHANGES = [
+    ["시행일: " + R3_DATE, "시행일: " + R4_DATE],
+    ["쿠폰 · 포인트 지급 · 사용, 1:1 코칭 질문 · 고객 문의 응대,", "쿠폰 · 포인트 지급 · 사용, 1:1 코칭 질문 · 고객 문의 응대, 두고클래스 앱 알림(1:1 문의 답변 · 입금 확인 · 종이책 발송 · TEA TIME 일정 확정 — 광고성 알림은 보내지 않음),"],
+    ["- (선택) 마케팅 정보 수신 동의 여부, 가입 경로(광고 · 추천 링크 정보)",
+      "- 두고클래스 앱에서 로그인하고 알림을 허용한 경우: 기기 알림 토큰(알림 서비스가 기기마다 발급하는 알림 받을 주소), 기기 종류(안드로이드 · iOS), 앱 버전, 알림 설정(끈 알림 종류), 기기 등록 · 마지막 확인 일시\n- (선택) 마케팅 정보 수신 동의 여부, 가입 경로(광고 · 추천 링크 정보)"],
+    ["- 로그인 시도 제한 기록: 제한 시간이 지나면 삭제합니다.",
+      "- 로그인 시도 제한 기록: 제한 시간이 지나면 삭제합니다.\n- 앱 알림 정보(기기 알림 토큰 등): 그 기기에서 로그아웃하거나 다른 계정으로 로그인한 때, 알림 서비스가 더 쓰이지 않는 토큰이라고 알린 때, 회원 탈퇴 시 지체 없이 삭제합니다. 한 회원의 기기는 최근에 쓴 5대까지만 보관합니다."],
+    ["- 이전 시기 · 방법: 서비스를 이용할 때(AI 조교는 질문할 때마다) 암호화된 네트워크(HTTPS)를 통해 전송",
+      "- Google LLC (미국 · Firebase Cloud Messaging · firebase.google.com/support/privacy): 두고클래스 앱 알림 전달 — 기기 알림 토큰, 알림 제목 · 본문 · 알림을 누르면 열릴 앱 화면 주소 (알림 글에는 이름 · 문의 내용 · 상품 이름을 넣지 않습니다)\n" +
+      "- Apple Inc. (미국 · www.apple.com/legal/privacy/contact): iOS 앱을 쓰는 경우 아이폰 · 아이패드로 앱 알림 전달(Apple 푸시 알림 서비스) — 기기 알림 토큰, 알림 제목 · 본문\n" +
+      "- 이전 시기 · 방법: 서비스를 이용할 때(AI 조교는 질문할 때마다, 앱 알림은 알림을 보낼 때마다) 암호화된 네트워크(HTTPS)를 통해 전송"],
+    ["AI 조교는 쓰지 않을 수 있으며,", "AI 조교는 쓰지 않을 수 있고, 앱 알림은 휴대폰 설정이나 앱의 마이 › 알림 설정에서 끌 수 있으며(끄면 알림만 받지 못합니다),"],
+    ["이 개인정보처리방침은 " + R3_DATE + "부터 적용되며,", "이 개인정보처리방침은 " + R4_DATE + "부터 적용되며,"],
+    [R2_DATE + "부터 적용하던 종전 방침은 이 방침으로 대신합니다.", R3_DATE + "부터 적용하던 종전 방침은 이 방침으로 대신합니다."],
+    [R3_DATE + " 개정(강사 전자 계약 항목 · 주민등록번호 처리 근거, 데이터베이스 위탁사를 Supabase로 변경)", R3_DATE + " 개정(강사 전자 계약 항목 · 주민등록번호 처리 근거, 데이터베이스 위탁사를 Supabase로 변경) · " + R4_DATE + " 개정(두고클래스 앱 알림 항목, 앱 알림 전달 위탁 · 국외 이전)"]
+  ];
+  const PRIVACY_R4 = swap("privacy-4", PRIVACY_R3, PRIVACY_R4_CHANGES);
+  const NOTICE_P4 = "## [개정 안내] " + R4_DATE + "부터 개인정보처리방침이 바뀝니다\n" +
+    "공지일: " + R4_NOTICE_DATE + " · 시행일: " + R4_DATE + "\n" +
+    "개정 사유: 두고클래스 앱을 출시하면서 1:1 문의 답변 · 입금 확인 같은 안내를 휴대폰 앱 알림으로도 보내기 위해 처리 목적 · 항목 · 보유 기간 · 위탁 · 국외 이전 내용을 더합니다.\n" +
+    "- 1번(처리 목적): 두고클래스 회원에 앱 알림(1:1 문의 답변 · 입금 확인 · 종이책 발송 · TEA TIME 일정 확정, 광고성 알림은 보내지 않음)을 더합니다.\n" +
+    "- 2번(처리 항목): 앱에서 로그인하고 알림을 허용한 경우의 기기 알림 토큰, 기기 종류, 앱 버전, 알림 설정, 기기 등록 · 마지막 확인 일시를 더합니다.\n" +
+    "- 3번(보유 기간): 앱 알림 정보는 로그아웃 · 다른 계정 로그인 · 토큰 만료 · 회원 탈퇴 때 지체 없이 삭제하고, 기기는 최근에 쓴 5대까지만 보관한다는 내용을 더합니다.\n" +
+    "- 6번(위탁 · 국외 이전): 앱 알림 전달을 Google LLC(Firebase Cloud Messaging · 미국)에, iOS 앱 알림은 Apple Inc.(미국)에 맡기는 내용과 이전 시기 · 알림을 끄는 방법을 더합니다.\n" +
+    "아래에 지금 방침과 개정 방침 전문을 차례로 실었습니다.\n\n" +
+    "## 지금 개인정보처리방침 (" + R4_DATE + " 전까지 적용)\n";
+  const FULL4 = "\n\n## ━━ 개정 개인정보처리방침 전문 (" + R4_DATE + " 시행) ━━\n";
   const TERMS_SHOW = NEW_ON ? TERMS_NEW : NOTICE_T + TERMS + FULL("이용약관") + TERMS_NEW;
-  const PRIVACY_SHOW = !NEW_ON ? NOTICE_P + PRIVACY + FULL("개인정보처리방침") + PRIVACY_NEW : !R2_ON ? NOTICE_P2 + PRIVACY_NEW + FULL2 + PRIVACY_R2 : R3_ON ? PRIVACY_R3 : R3_PRE ? NOTICE_P3 + PRIVACY_R2 + FULL3 + PRIVACY_R3 : PRIVACY_R2;
+  const PRIVACY_SHOW = !NEW_ON ? NOTICE_P + PRIVACY + FULL("개인정보처리방침") + PRIVACY_NEW : !R2_ON ? NOTICE_P2 + PRIVACY_NEW + FULL2 + PRIVACY_R2 :
+    R4_ON ? PRIVACY_R4 : R4_PRE ? NOTICE_P4 + PRIVACY_R3 + FULL4 + PRIVACY_R4 : R3_ON ? PRIVACY_R3 : R3_PRE ? NOTICE_P3 + PRIVACY_R2 + FULL3 + PRIVACY_R3 : PRIVACY_R2;
 
   // [[환불표]] · [[쿠폰]] 자리는 화면(vod.js 환불정책)이 마스터 › 환불 · 취소 관리 설정으로 채워요
   const REFUND = `시행일: ${DATE}
@@ -509,7 +544,7 @@ THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLI
 
   window.CLASS_LEGAL = { terms: ["이용약관", TERMS_SHOW], privacy: ["개인정보처리방침", PRIVACY_SHOW], refund: ["환불정책", REFUND], "delete-account": ["계정 삭제", DELETE], oss: ["오픈소스 라이선스", OSS] };
   // 개정 예고 중이면 바닥 저작권 줄 위에 조용한 개정 안내 한 줄 (시행일이 되면 저절로 사라져요)
-  window.CLASS_LEGAL_NOTICE = !NEW_ON ? { date: NEW_DATE, from: NEW_FROM, docs: ["terms", "privacy"] } : !R2_ON ? { date: R2_DATE, from: R2_FROM, docs: ["privacy"] } : R3_PRE ? { date: R3_DATE, from: R3_FROM, docs: ["privacy"] } : null;
+  window.CLASS_LEGAL_NOTICE = !NEW_ON ? { date: NEW_DATE, from: NEW_FROM, docs: ["terms", "privacy"] } : !R2_ON ? { date: R2_DATE, from: R2_FROM, docs: ["privacy"] } : R3_PRE ? { date: R3_DATE, from: R3_FROM, docs: ["privacy"] } : R4_PRE ? { date: R4_DATE, from: R4_FROM, docs: ["privacy"] } : null;
   window.CLASS_LEGAL_MISS = MISS;
 
   // 글 → 화면: "## " 소제목 · "- " 점 목록 · 빈 줄 문단, 주소(https:// · www.)는 새 창 링크
