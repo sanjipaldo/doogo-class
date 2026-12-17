@@ -528,6 +528,14 @@ const hookDeposit = (oid, secret) => hook({ createdAt: new Date().toISOString(),
   r = await sync([{ k: "vq:" + mB + ":q1", base: 0, put: { id: "q1", mid: mB, cat: "결제", title: "문의", text: "입금했어요 확인 부탁", answer: "셀프 답변" } }]);
   j = await boot();
   ok(docOf(j, "vq:" + mB + ":q1") && docOf(j, "vq:" + mB + ":q1").answer === "", "1:1 문의 남기기 (답변 칸은 비움)", docOf(j, "vq:" + mB + ":q1"));
+  // 후기 · 다짐 신고 (2026-12-17 · 앱 출시 — Google Play UGC 정책): 신고는 1:1 문의와 같은 문서 — 분류 ‘신고 · 운영 정책’ · 제목 · 내용 그대로 · 답변 칸은 비움
+  r = await sync([{ k: "vq:" + mB + ":q2", base: 0, put: { id: "q2", mid: mB, cat: "신고 · 운영 정책", title: "[신고] 수강 후기 · 시험 강의", text: "신고할 글: 수강 후기 · 시험 강의\n작성자: 가OO · 2026-12-17\n내용: “시험 글”\n\n신고 이유: 광고 글이에요", answer: "셀프 답변" } }]);
+  j = await boot();
+  {
+    const q2 = docOf(j, "vq:" + mB + ":q2") || {};
+    ok(q2.cat === "신고 · 운영 정책" && q2.title === "[신고] 수강 후기 · 시험 강의" && /^신고할 글: 수강 후기 · 시험 강의\n[\s\S]*\n\n신고 이유: 광고 글이에요$/.test(q2.text || "") && q2.answer === "",
+      "후기 · 다짐 신고 = 1:1 문의 (분류 ‘신고 · 운영 정책’ · 제목 · 내용 그대로 · 답변 칸은 비움)", q2);
+  }
   r = await sync([{ k: "vpl:p1", base: 0, put: { id: "p1", pid: "v5", nick: "나OO", text: "매일 1편씩 꼭 보고 바로 따라 해 볼게요!" } }]);
   // 다짐 쿠폰 (2026-11-08): 20자 이상 다짐 → 그 강의에만 쓰는 5,000원 쿠폰 — 클래스마다 한 번 · 이미 산 강의 · 판매 전 강의 · 종이책 · 무료는 빼요 (서버가 줘요)
   {
@@ -6487,6 +6495,56 @@ const hookDeposit = (oid, secret) => hook({ createdAt: new Date().toISOString(),
       /!s\.ready \? NOTREADY/.test(aP) && /s\.app && s\.ready && s\.perm !== "denied"/.test(aP),
       "앱 알림: Firebase 설정 파일이 없는 앱 판(안드로이드 · 아이폰)은 ‘알림을 켜 둘까요?’ · 휴대폰 권한 창을 띄우지 않고 ‘다음 앱 업데이트부터’ — 설정 파일이 있으면(아이폰 기기 주소가 늦어도) 그대로 안내 · 켜기 · 등록",
       { noA: { sheet: pNoA.sheet, calls: pNoA.calls, en: pNoA.en }, noI: { sheet: pNoI.sheet, calls: pNoI.calls }, yes: { sheet: pYes.sheet, en: pYes.en, calls: pYes.calls }, apns: { sheet: pApns.sheet, st: pApns.st } });
+  }
+  // ---------- 후기 · 다짐 신고 (2026-12-17 · 앱 출시 — Google Play 사용자 제작 콘텐츠(UGC) 정책: 앱 안에서 부적절한 글을 신고) — 시험 이름은 모두 가짜 ----------
+  {
+    console.log("후기 · 다짐 신고 (Google Play UGC 정책)");
+    const vs = fs.readFileSync(path.join(ROOT, "vod.js"), "utf8"), css = fs.readFileSync(path.join(ROOT, "vod.css"), "utf8"), icS = fs.readFileSync(path.join(ROOT, "icons.js"), "utf8");
+    const ppR = fs.readFileSync(path.join(ROOT, "../ui/store/ProductPage.jsx"), "utf8"), mtR = fs.readFileSync(path.join(ROOT, "../ui/store/MyTabs2.jsx"), "utf8"), myR = fs.readFileSync(path.join(ROOT, "../ui/store/MyPage.jsx"), "utf8");
+    // 1) vod.js 의 REP_CAT ~ repOf 부분만 떼어 돌려요 (쓰는 도우미는 가짜)
+    const r0 = vs.indexOf("  const REP_CAT = "), r1 = vs.indexOf("  function doInquiry(f) {");
+    const at = (d) => new Date(2026, 11, d, 10).getTime();
+    const VV = {
+      reviews: [
+        { id: "rv-a", pid: "v1", mid: "m-a", name: "가OO", rating: 5, text: "  정말   좋은 강의예요\n추천해요  ", at: at(1) },
+        { id: "rv-h", pid: "v1", mid: "m-b", name: "나OO", rating: 1, text: "숨긴 후기", at: at(2), hidden: true },
+        { id: "rv-l", pid: "zz", mid: "m-b", name: "다OO", rating: 3, text: "좋아요 ".repeat(30), at: at(3) },
+        { id: "rv-t", pid: "v-long", mid: "m-b", name: "라OO", rating: 4, text: "제목이 긴 강의", at: at(5) }
+      ],
+      pledges: [{ id: "pl-a", pid: "v1", mid: "m-c", nick: "가짜닉네임", text: "매일 1편씩 <b>볼게요</b>", at: at(4) }]
+    };
+    const box = {
+      V: () => VV, product: (id) => (id === "v1" ? { id, title: "가짜 강의 제목" } : id === "v-long" ? { id, title: "긴".repeat(100) } : null),
+      esc: (s) => String(s == null ? "" : s).replace(/[&<>"]/g, (c) => "&#" + c.charCodeAt(0) + ";"),
+      DB: { date: { toStr: (d) => d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0") } }
+    };
+    require("vm").runInNewContext((r0 > 0 && r1 > r0 ? vs.slice(r0, r1) : "") + "; this.r = { REP_CAT, repHref, repLink, repOf };", box);
+    const R = box.r || {}, of = (s) => (R.repOf ? R.repOf(s) : undefined);
+    const a = of("rv:rv-a") || {}, p = of("pl:pl-a") || {}, l = of("rv:rv-l") || {}, t = of("rv:rv-t") || {}, ex80 = "좋아요 ".repeat(30).trim().slice(0, 80);
+    ok(r0 > 0 && r1 > r0 && a.k === "rv" && a.id === "rv-a" && a.title === "[신고] 수강 후기 · 가짜 강의 제목" &&
+      a.text === "신고할 글: 수강 후기 · 가짜 강의 제목\n작성자: 가OO · 2026-12-01\n내용: “정말 좋은 강의예요 추천해요”\n\n신고 이유: " &&
+      p.k === "pl" && p.id === "pl-a" && p.title === "[신고] 다짐 한마디 · 가짜 강의 제목" && p.text === "신고할 글: 다짐 한마디 · 가짜 강의 제목\n작성자: 가짜닉네임 · 2026-12-04\n내용: “매일 1편씩 <b>볼게요</b>”\n\n신고 이유: " &&
+      l.title === "[신고] 수강 후기" && String(l.text).indexOf("\n내용: “" + ex80 + "…”\n") > 0 && String(t.title).length === 60 && String(t.title).indexOf("[신고] 수강 후기 · 긴") === 0,
+      "신고 폼 채우기: 어떤 글인지(후기 · 다짐 · 강의 이름 · 작성자 가린 이름 · 날짜 · 내용 80자) + ‘신고 이유: ’ — 제목은 60자까지(제목 칸 maxlength)", { a, p, l: l.title, t: t.title });
+    ok([of("rv:rv-h"), of("rv:없는글"), of("pl:rv-a"), of("rv:pl-a"), of("xx:rv-a"), of(""), of(null), of("rv:"), of("rv:" + "x".repeat(81))].every((x) => x === null),
+      "숨긴 글 · 없는 글 · 종류가 다른 글 · 이상한 주소는 신고 폼을 채우지 않아요 (보통 문의 폼 + ‘찾지 못했어요’ 안내)");
+    const own = R.repLink ? R.repLink("rv", VV.reviews[0], { id: "m-a" }) : "x", other = R.repLink ? R.repLink("rv", VV.reviews[0], { id: "m-z" }) : "", out = R.repLink ? R.repLink("pl", VV.pledges[0], null) : "";
+    ok(!!R.REP_CAT && R.REP_CAT[0] === "신고 · 운영 정책" && R.REP_CAT[0].length <= 20 && R.REP_CAT[1] === "shield" && /\n    shield: '/.test(icS) && R.repHref("rv", "rv-a") === "#/vod/my/help?rep=rv%3Arv-a" &&
+      own === "" && other === '<a class="vd-rep" href="#/vod/my/help?rep=rv%3Arv-a" rel="nofollow">신고</a>' && out === '<a class="vd-rep" href="#/vod/my/help?rep=pl%3Apl-a" rel="nofollow">신고</a>',
+      "‘신고’ 링크: 남의 글 · 로그인 전에는 보이고(고객센터 1:1 문의로) · 내 글에는 없어요 — 분류 이름은 서버 분류 칸(20자) 안", { own, other, out });
+    // 2) 화면 자리 · 예전 화면 = React
+    ok(vs.indexOf('"</time>" + repLink("rv", r, m) + "</div><p>"') > 0 && vs.indexOf('+ repLink("pl", x, m) + "</div></div></li>"') > 0 &&
+      vs.indexOf('const repQ = ht === "new" ? route().qs.get("rep") : "", rep = repQ ? repOf(repQ) : null, cats = rep ? [REP_CAT] : CAT;') > 0 &&
+      vs.indexOf("? repNote + '<form class=\"vd-iq2\" data-vd-iq novalidate>'") > 0 && vs.indexOf("cats.map((c, i) =>") > 0 &&
+      vs.indexOf('value="\' + esc(rep ? rep.title : "") + \'"') > 0 && vs.indexOf('esc(rep ? rep.text : "")') > 0 && vs.indexOf("(rep ? rep.text.length : 0) + ' / 1000</small>") > 0 &&
+      /Object\.assign\(window\.VOD, \{ REP_CAT, repHref, repOf,/.test(vs) && /const m = me\(\); if \(!m\) \{ ROUTE\.redirect\("#\/vod\/login\?next=" \+ encodeURIComponent\(ROUTE\.hash\)\)/.test(vs),
+      "예전 화면: 상세 후기(날짜 옆) · 다짐(공감 줄 끝)에 ‘신고’ · 고객센터 1:1 문의 폼이 신고 분류 하나 · 제목 · 내용을 채워 열려요(로그인 전이면 로그인한 뒤 같은 주소)");
+    ok(ppR.indexOf('function RepLink({ k, x, m }) { return m && x.mid === m.id ? null : <a className="vd-rep" href={VOD().repHref(k, x.id)} rel="nofollow">신고</a>; }') > 0 &&
+      ppR.indexOf('<time>{fmtDay(r.at)}</time><RepLink k="rv" x={r} m={m} /></div>') > 0 && ppR.indexOf('<RepLink k="pl" x={x} m={m} /></div>') > 0 && ppR.indexOf("const X = VOD(), rs = v.rs, rt = v.rt, bk = v.bk, m = X.me();") > 0 &&
+      mtR.indexOf("rep = repQ ? X.repOf(repQ) : null, cats = rep ? [X.REP_CAT] : CAT") > 0 && mtR.indexOf("<form key={fk} ") > 0 && mtR.indexOf('defaultValue={rep ? rep.title : ""}') > 0 && mtR.indexOf('defaultValue={rep ? rep.text : ""}') > 0 &&
+      mtR.indexOf("{cats.map((c, i) =>") > 0 && (mtR.match(/className="vd-rep-note"/g) || []).length === 2 && /const away = !m \? "#\/vod\/login\?next=" \+ encodeURIComponent\(hash\(\)\)/.test(myR) &&
+      /\n\.vd-rep \{/.test(css) && /\n\.vd-pl-a \.vd-rep \{ margin-left: auto; \}/.test(css) && /\n\.vd-rep-note \{/.test(css),
+      "React 화면도 같게: 상세 후기 · 다짐 ‘신고’(내 글 빼고) · 1:1 문의 폼 신고 분류 · 제목 · 내용 · 안내 — 같은 VOD 값(repOf · REP_CAT) · 스타일 · 로그인 전이면 로그인한 뒤 같은 주소");
   }
   console.log("\n결과: " + pass + "개 통과 · " + failN + "개 실패");
   fs.rmSync(TMP, { recursive: true, force: true });

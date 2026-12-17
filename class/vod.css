@@ -473,6 +473,13 @@ body[data-mode="vod"] {
 .vd-pl-a button { display: inline-flex; align-items: center; gap: 4px; font-size: 12px !important; color: var(--on3) !important; }
 .vd-pl-a button.on { color: var(--vd-pri) !important; }
 .vd-pl-a button.on .icon { fill: currentColor; }
+/* 후기 · 다짐 ‘신고’ 링크 (2026-12-17 · 앱 출시 — Google Play UGC 정책) — 작고 흐리게: 후기 머리줄 날짜 옆 · 다짐 공감 줄 오른쪽 끝 */
+.vd-rep { font-size: 12px; color: var(--on3); text-decoration: none; padding: 7px 3px; margin: -7px -3px; } /* 글씨는 작게 · 누르는 곳은 넓게(휴대폰) */
+.vd-rep:hover, .vd-rep:focus-visible { color: var(--vd-pri); text-decoration: underline; }
+.vd-pl-a .vd-rep { margin-left: auto; }
+/* 고객센터 1:1 문의 — 신고로 왔을 때 폼 위 안내 */
+.vd-rep-note { display: flex; gap: 8px; align-items: flex-start; margin: 0 0 14px; padding: 12px 14px; border-radius: 12px; background: #fff4f6; color: #5c2230; font-size: 13.5px; line-height: 1.55; }
+.vd-rep-note .icon { flex: none; margin-top: 2px; color: var(--vd-pri); }
 /* 후기 · FAQ · 환불 규정 */
 .vd-rv-sum { display: flex; gap: 40px; align-items: center; padding: 28px 32px; border-radius: 4px; background: var(--s1); margin-bottom: 16px; }
 .vd-rv-big { display: grid; justify-items: center; gap: 4px; flex: none; }

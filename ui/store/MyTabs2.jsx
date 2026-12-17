@@ -150,7 +150,10 @@ const CAT = [["수강 · 강의", "play", "강의 재생 · 진도 · 수강 기
 export function Help({ m, d }) {
   const X = VOD(), v = X.V(), iq = (v.inquiries || []).filter((x) => x.mid === m.id).sort((a, b) => b.at - a.at), ht = storeRoute().qs.get("t") === "list" ? "list" : "new", unseen = iq.filter((x) => x.answer && !x.seenAt).length;
   const FAQ = X.helpFaq(), NT = (v.notices || []).filter((x) => x.on !== false).sort((a, b) => (b.pin ? 1 : 0) - (a.pin ? 1 : 0) || b.at - a.at), myOrders = d.orders.filter((o) => o.status !== "canceled").slice(0, 20);
-  const [cnt, setCnt] = useState(0);
+  // 후기 · 다짐 ‘신고’로 왔으면(?rep=rv:… · pl:…) 신고 분류 하나 · 제목 · 내용을 채워요 (예전 vod.js pageMy help 와 같게 — 글이 없거나 숨겨졌으면 보통 폼 + 안내)
+  const repQ = ht === "new" ? storeRoute().qs.get("rep") || "" : "", rep = repQ ? X.repOf(repQ) : null, cats = rep ? [X.REP_CAT] : CAT, fk = rep ? rep.k + ":" + rep.id : "new";
+  const [cnt, setCnt] = useState(null);
+  useEffect(() => { setCnt(null); }, [fk]);
   const seen = (e, x) => { if (e.currentTarget.open && x.answer && !x.seenAt) { x.seenAt = Date.now(); X.save(); } };
   return (
     <>
@@ -159,13 +162,14 @@ export function Help({ m, d }) {
       <div className="vd-hc-faq"><div className="vd-hc-h"><h3>자주 묻는 질문</h3><span>문의 전에 먼저 확인해 보세요</span></div>{FAQ.map((f, i) => <details key={i} className="vd-faq"><summary><em>{f[0]}</em><span>{f[1]}</span><Icon n="chevDown" c="sm" /></summary><p>{nl(f[2])}</p></details>)}</div>
       <div className="vd-hc-tabs"><a href="#/vod/my/help" className={ht === "new" ? "on" : ""}><Icon n="pen" c="xs" />1:1 문의하기</a><a href="#/vod/my/help?t=list" className={ht === "list" ? "on" : ""}><Icon n="message" c="xs" />내 문의 내역 <small>{iq.length}</small>{unseen ? <i className="vd-hc-new">새 답변 {unseen}</i> : null}</a></div>
       {ht === "new"
-        ? <form className="vd-iq2" data-vd-iq="" noValidate onSubmit={submitWith(X.doInquiry)}>
-            <fieldset className="vd-iq-f"><legend>문의 분류 <em>*</em></legend><div className="vd-iq-cats">{CAT.map((c, i) => <label key={c[0]} className="vd-iq-cat"><input type="radio" name="cat" value={c[0]} defaultChecked={i === 0} /><span><i><Icon n={c[1]} c="sm" /></i><b>{c[0]}</b><small>{c[2]}</small></span></label>)}</div></fieldset>
+        ? <>{rep ? <p className="vd-rep-note"><Icon n="shield" c="sm" /><span>신고할 글을 채워 두었어요. <b>신고 이유</b>를 적어 보내 주세요. 운영 정책(이용약관 제17조)에 맞지 않는 글은 숨기고, 처리 결과를 답변으로 알려 드려요.</span></p> : repQ ? <p className="vd-rep-note"><Icon n="shield" c="sm" /><span>신고하려는 글을 찾지 못했어요. 이미 지워졌거나 숨겨졌을 수 있어요. 다른 문의는 아래에 남겨 주세요.</span></p> : null}
+          <form key={fk} className="vd-iq2" data-vd-iq="" noValidate onSubmit={submitWith(X.doInquiry)}>
+            <fieldset className="vd-iq-f"><legend>문의 분류 <em>*</em></legend><div className="vd-iq-cats">{cats.map((c, i) => <label key={c[0]} className="vd-iq-cat"><input type="radio" name="cat" value={c[0]} defaultChecked={i === 0} /><span><i><Icon n={c[1]} c="sm" /></i><b>{c[0]}</b><small>{c[2]}</small></span></label>)}</div></fieldset>
             <div className="vd-iq-row"><label className="vd-iq-f"><span>관련 주문 <small>(선택)</small></span><select name="order"><option value="">주문과 관계없는 문의예요</option>{myOrders.map((o) => <option key={o.no} value={o.no}>{(o.no + " · " + o.title).slice(0, 60)}</option>)}</select></label>
               <label className="vd-iq-f"><span>답변 알림 이메일</span><input defaultValue={m.email || ""} readOnly aria-readonly="true" /></label></div>
-            <label className="vd-iq-f"><span>제목 <em>*</em></span><input name="title" maxLength={60} placeholder="어떤 점이 궁금하세요?" /></label>
-            <label className="vd-iq-f"><span>내용 <em>*</em><small className="vd-iq-cnt" data-iq-cnt="">{cnt} / 1000</small></span><textarea name="text" rows={6} maxLength={1000} placeholder="상황을 자세히 적어 주시면 더 빨리 도와드릴 수 있어요. (예: 어떤 강의 · 어떤 화면에서 · 무엇이 안 되는지)" onInput={(e) => setCnt(e.currentTarget.value.length)} /></label>
-            <p className="vd-err" id="vd-iq-err" role="alert" /><div className="vd-iq-foot"><span><Icon n="clock" c="xs" />평일 오전 10시 ~ 오후 6시 · 영업일 기준 하루 안에 답해 드려요</span><button type="submit" className="vd-btn vd-btn-p vd-btn-xl">문의 남기기</button></div></form>
+            <label className="vd-iq-f"><span>제목 <em>*</em></span><input name="title" maxLength={60} placeholder="어떤 점이 궁금하세요?" defaultValue={rep ? rep.title : ""} /></label>
+            <label className="vd-iq-f"><span>내용 <em>*</em><small className="vd-iq-cnt" data-iq-cnt="">{cnt == null ? (rep ? rep.text.length : 0) : cnt} / 1000</small></span><textarea name="text" rows={6} maxLength={1000} placeholder="상황을 자세히 적어 주시면 더 빨리 도와드릴 수 있어요. (예: 어떤 강의 · 어떤 화면에서 · 무엇이 안 되는지)" defaultValue={rep ? rep.text : ""} onInput={(e) => setCnt(e.currentTarget.value.length)} /></label>
+            <p className="vd-err" id="vd-iq-err" role="alert" /><div className="vd-iq-foot"><span><Icon n="clock" c="xs" />평일 오전 10시 ~ 오후 6시 · 영업일 기준 하루 안에 답해 드려요</span><button type="submit" className="vd-btn vd-btn-p vd-btn-xl">문의 남기기</button></div></form></>
         : iq.length ? <div className="vd-iq-list">{iq.map((x) => <details key={x.id} className={"vd-iq-it" + (x.answer ? " ans" : "")} data-iq={x.id} open={!!(x.answer && !x.seenAt)} onToggle={(e) => seen(e, x)}><summary><span className={"vd-sroom-st " + (x.answer ? "ok" : "warn")}>{x.answer ? "답변 완료" : "답변 대기"}</span><span className="vd-iq-cat-t">{x.cat}</span><b>{x.title}</b>{x.answer && !x.seenAt ? <i className="vd-hc-new">NEW</i> : null}<small>{fmtFull(x.at)}</small><Icon n="chevDown" c="sm" /></summary>
             <div className="vd-iq-body"><div className="vd-iq-q"><span className="vd-iq-who">Q</span><div><p>{nl(x.text)}</p>{x.order ? <small>관련 주문 {x.order}</small> : null}</div></div>
               {x.answer ? <div className="vd-iq-a2"><span className="vd-iq-who a">A</span><div><b>DOOGO CLASS 고객센터</b><small>{x.answeredAt ? fmtFull(x.answeredAt) + " 답변" : ""}</small><p>{nl(x.answer)}</p></div></div> : <p className="vd-iq-wait"><Icon n="clock" c="xs" /> 담당자가 확인하고 있어요. 답변이 달리면 여기와 이메일로 알려 드려요.</p>}</div></details>)}</div>

@@ -229,8 +229,10 @@ function Curri({ p, v, act }) {
       })}</Sec>
   );
 }
+/** 후기 · 다짐 ‘신고’ (2026-12-17 · 앱 출시 — Google Play UGC 정책 · 예전 화면 vod.js repLink 와 같게): 내 글이 아니면 고객센터 1:1 문의 신고 폼으로 (로그인 전이면 로그인한 뒤) */
+function RepLink({ k, x, m }) { return m && x.mid === m.id ? null : <a className="vd-rep" href={VOD().repHref(k, x.id)} rel="nofollow">신고</a>; }
 function Reviews({ p, v }) {
-  const X = VOD(), rs = v.rs, rt = v.rt, bk = v.bk;
+  const X = VOD(), rs = v.rs, rt = v.rt, bk = v.bk, m = X.me();
   const send = (e) => { e.preventDefault(); X.doReview(e.currentTarget); };
   return (
     <Sec k="reviews" ttl={bk ? "독자 후기" : "수강 후기"}>
@@ -238,7 +240,7 @@ function Reviews({ p, v }) {
       {v.canReview ? <form className="vd-rv-form" data-vd-review={p.id} onSubmit={send}><b>후기를 남겨 주세요 <small>후기를 쓰면 {(Number(X.V().settings.reviewPoint) || 0).toLocaleString()}P를 드려요</small></b>
         <div className="vd-rate" role="radiogroup" aria-label="별점">{[5, 4, 3, 2, 1].map((s) => <label key={s}><input type="radio" name="rating" value={s} defaultChecked={s === 5} /><Icon n="star" c="sm" /></label>)}</div>
         <textarea name="text" rows="3" maxLength="500" placeholder="강의를 듣고 좋았던 점을 적어 주세요 (10자 이상)" /><button className="vd-btn vd-btn-p" type="submit">후기 등록</button></form> : null}
-      {rs.length ? <ul className="vd-rv-list">{rs.map((r, i) => <li key={r.id || i}><div className="vd-rv-h"><Av nick={r.name} /><b>{r.name}</b><span className="vd-stars sm"><Stars v={r.rating} /></span><time>{fmtDay(r.at)}</time></div><p>{r.text}</p></li>)}</ul> : <p className="vd-muted">아직 후기가 없어요. {bk ? "구매한" : "수강한"} 분만 남길 수 있어요.</p>}
+      {rs.length ? <ul className="vd-rv-list">{rs.map((r, i) => <li key={r.id || i}><div className="vd-rv-h"><Av nick={r.name} /><b>{r.name}</b><span className="vd-stars sm"><Stars v={r.rating} /></span><time>{fmtDay(r.at)}</time><RepLink k="rv" x={r} m={m} /></div><p>{r.text}</p></li>)}</ul> : <p className="vd-muted">아직 후기가 없어요. {bk ? "구매한" : "수강한"} 분만 남길 수 있어요.</p>}
     </Sec>
   );
 }
@@ -259,7 +261,7 @@ function Pledges({ p, v, act }) {
         <div className="vd-plex"><small>예시를 누르면 바로 채워져요</small>{g.ex.map((x) => <button key={x} type="button" data-v="pl-ex" data-t={x} onClick={() => ex(x)}>{x}</button>)}</div>
         <i className="vd-pl-bar"><u style={{ width: X.plPct(len, g) + "%" }} /></i>
         <div className="vd-plform-f"><small className={"vd-pl-cnt" + (ok ? " ok" : "")}><b data-pl-n="">{len}</b>자<span data-pl-hint="">{X.plHint(len, g)}</span></small><button type="submit" className="vd-btn vd-btn-p vd-btn-sm" data-pl-go="" disabled={!ok}>{g.give ? "다짐 남기고 쿠폰 받기" : "다짐 남기기"}</button></div></form>
-      {pls.length ? <ul className="vd-pls">{pls.map((x) => <li key={x.id}><Av nick={x.nick} cls="lg" /><div><b>{x.nick}</b><small>한마디 · {DB().date.toStr(new Date(x.at))}</small><p>{x.text}</p><div className="vd-pl-a"><button type="button" data-v="pl-up" data-id={x.id} className={m && (x.upBy || []).indexOf(m.id) >= 0 ? "on" : ""} onClick={() => act.plUp(x.id)}><Icon n="heart" c="xs" />공감 {x.up || 0}</button>{m && x.mid === m.id ? <button type="button" data-v="pl-del" data-id={x.id} onClick={() => act.plDel(x.id)}>삭제</button> : null}</div></div></li>)}</ul> : <p className="vd-muted">아직 다짐이 없어요. 첫 다짐을 남겨 주세요.</p>}
+      {pls.length ? <ul className="vd-pls">{pls.map((x) => <li key={x.id}><Av nick={x.nick} cls="lg" /><div><b>{x.nick}</b><small>한마디 · {DB().date.toStr(new Date(x.at))}</small><p>{x.text}</p><div className="vd-pl-a"><button type="button" data-v="pl-up" data-id={x.id} className={m && (x.upBy || []).indexOf(m.id) >= 0 ? "on" : ""} onClick={() => act.plUp(x.id)}><Icon n="heart" c="xs" />공감 {x.up || 0}</button>{m && x.mid === m.id ? <button type="button" data-v="pl-del" data-id={x.id} onClick={() => act.plDel(x.id)}>삭제</button> : null}<RepLink k="pl" x={x} m={m} /></div></div></li>)}</ul> : <p className="vd-muted">아직 다짐이 없어요. 첫 다짐을 남겨 주세요.</p>}
     </Sec>
   );
 }
