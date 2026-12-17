@@ -114,6 +114,9 @@ jobs:
           rm -f "$K/key.pem"
           { echo "DC_UPLOAD_KEYSTORE=$K/upload.p12"; echo "DC_UPLOAD_PASSWORD=$DC_UPLOAD_PASSWORD"; } >> "$GITHUB_ENV"
           echo "업로드 키 준비 완료 (keystore: PKCS12, alias: upload)"
+      - name: 앱 단위 시험 (결제 · 카카오 로그인 화면을 앱 안에서 여는 규칙 NavRules)
+        working-directory: mobile/android
+        run: ./gradlew testReleaseUnitTest --no-daemon --stacktrace
       - name: 출시용 AAB 만들기
         working-directory: mobile/android
         run: ./gradlew bundleRelease --no-daemon --stacktrace

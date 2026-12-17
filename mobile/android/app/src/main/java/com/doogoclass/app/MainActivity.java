@@ -20,7 +20,8 @@ import java.net.URISyntaxException;
  * 결제창(토스페이먼츠)에서 카드사 · 은행 · 간편결제 앱으로 넘어가는 주소(intent://, ispmobile:// 같은 앱 주소)는
  * 웹뷰가 직접 열 수 없어서, 여기서 그 앱을 열어 줘요. 앱이 없으면 Play 스토어의 그 앱 화면으로 보내요.
  * (토스페이먼츠 문서 ‘웹뷰(WebView) 연동하기’의 안드로이드 방법 그대로 · 2026-11-24)
- * 보통 웹 주소(http · https)는 Capacitor 기본 처리 그대로예요 — 우리 도메인 · 결제창은 앱 안에서, 그 밖은 바깥 브라우저로.
+ * 보통 웹 주소(http · https)는 Capacitor 기본 처리 그대로예요 — 우리 도메인 · 결제창 · 카카오 로그인(allowNavigation)은 앱 안에서, 그 밖은 바깥 브라우저로.
+ * 다만 결제창 · 카카오 로그인 화면 안에서 넘어가는 화면(카드사 인증 등)은 앱 안에서 이어서 열어요 (NavRules · 2026-12-17).
  * 푸시 알림(2026-12-16): 앱을 열 때 알림 채널 ‘두고클래스 알림’(dc_default)을 만들어 둬요 — Firebase 가 이 채널로 알림을 띄워요.
  */
 public class MainActivity extends BridgeActivity {
@@ -33,6 +34,8 @@ public class MainActivity extends BridgeActivity {
             public boolean shouldOverrideUrlLoading(WebView view, WebResourceRequest request) {
                 String url = request.getUrl().toString();
                 if (isAppLink(url)) return openApp(url);
+                // 결제창 · 카카오 로그인 화면 안에서 넘어가는 화면(카드사 인증 등)은 앱 안에서 이어서 열어요 (NavRules · 2026-12-17)
+                if (request.isForMainFrame() && NavRules.stayInApp(view.getUrl(), url)) return false;
                 return super.shouldOverrideUrlLoading(view, request);
             }
         });

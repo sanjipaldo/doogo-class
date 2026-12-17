@@ -12,7 +12,9 @@
       "doogoclass.com",
       "doinggo.doogoclass.com",
       "*.tosspayments.com",
-      "*.toss.im"
+      "*.toss.im",
+      "kauth.kakao.com",
+      "accounts.kakao.com"
     ],
     "errorPath": "offline.html"
   },
