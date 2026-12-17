@@ -5558,9 +5558,10 @@
         fld("vp-btn", "버튼 글자 <small>(누르면 팝업이 닫혀요)</small>", '<input class="a-input" id="vp-btn" name="btn" maxlength="16" value="' + esc(s.btn || "") + '" placeholder="' + esc(X.POP_DEF.btn) + '">') +
         fld("vp-title", "큰 제목 <small>(줄바꿈 그대로)</small>", '<textarea class="a-input" id="vp-title" name="title" rows="2" maxlength="60" placeholder="' + esc(X.POP_DEF.title) + '">' + esc(s.title || "") + "</textarea>") +
         fld("vp-body", "설명 <small>(줄바꿈 그대로)</small>", '<textarea class="a-input" id="vp-body" name="body" rows="3" maxlength="120" placeholder="' + esc(X.POP_DEF.body) + '">' + esc(s.body || "") + "</textarea>") +
+        fld("vp-launch", "런칭 날짜 <small>(달력 · D-day · 비우면 " + esc(X.POP_DEF.launch || "") + ")</small>", '<input class="a-input" type="date" id="vp-launch" name="launch" value="' + esc(s.launch || "") + '">') +
         fld("vp-to", "노출 마지막 날 <small>(비우면 끌 때까지)</small>", '<input class="a-input" type="date" id="vp-to" name="to" value="' + esc(s.to || "") + '">') +
-        '<div class="a-field"><span class="a-label">오른쪽 아래 이미지</span><label class="a-check"><input type="checkbox" name="img"' + (s.noImg ? "" : " checked") + "><span>토스페이먼츠 이미지 보이기</span></label></div>" +
-      '</div><p class="a-muted p-small">칸을 비우면 흐린 글자(기본 문구)로 떠요.</p><div class="a-form-actions"><button class="a-btn a-btn-primary" type="submit">팝업 문구 저장</button></div></form></section>' + dgPopCard(v);
+        '<div class="a-field"><span class="a-label">달력 · D-day</span><label class="a-check"><input type="checkbox" name="img"' + (s.noImg ? "" : " checked") + "><span>달력 카드 · D-day 보이기</span></label></div>" +
+      '</div><p class="a-muted p-small">칸을 비우면 흐린 글자(기본 문구)로 떠요. 런칭 날짜가 지나면 비워 둔 제목 · 설명은 ‘정식 런칭했어요’ 문구로 바뀌어요.</p><div class="a-form-actions"><button class="a-btn a-btn-primary" type="submit">팝업 문구 저장</button></div></form></section>' + dgPopCard(v);
   }
   /* 두잉고 팝업 (2026-11-30 · ‘두잉고 첫 런칭’) — 두잉고 소개 화면(/doinggo)에 처음 들어오면 한 번 (저장: meta.vod.dgPopup · 처음엔 켜짐) */
   function dgPopCard(v) {
@@ -5581,7 +5582,7 @@
   }
   function saveVodPop(f) {
     const v = VD(), val = (k) => (f[k] ? f[k].value.replace(/\r/g, "").trim() : "");
-    v.popup = Object.assign({}, v.popup || {}, { eyebrow: val("eyebrow"), title: val("title"), body: val("body"), btn: val("btn"), to: val("to"), noImg: !f.img.checked });
+    v.popup = Object.assign({}, v.popup || {}, { eyebrow: val("eyebrow"), title: val("title"), body: val("body"), btn: val("btn"), launch: val("launch"), to: val("to"), noImg: !f.img.checked });
     commit("팝업 문구를 저장했어요." + (v.popup.on ? "" : " (지금은 꺼져 있어요)"));
   }
   function saveDgPop(f) {

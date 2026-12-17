@@ -1449,7 +1449,10 @@
    * 둘러보는 화면(첫 화면 · 목록 · 검색 · 클래스 상세 · 강사진 · 소개)에만 떠요 — 결제 · 주문 · 마이페이지 · 로그인 · 강의실 · 파트너스에는 안 떠요.
    * X · 바깥 · 아래 버튼 = 이번 방문 동안 안 뜸(sessionStorage) · ‘오늘 그만 보기’ = 오늘(한국 날짜)까지 안 뜸(localStorage) · 주소 ?pop=1 = 미리보기(늘 떠요)
    * 예전 화면 · React 화면이 같이 써요 — 본문(#root) 바깥 #vd-pop-root 에 그리고 버튼은 여기서 바로 받아요 */
-  const POP_DEF = { on: false, eyebrow: "두고클래스 정식 런칭 안내", title: "정식 런칭은\n12월 중순에 시작됩니다", body: "현재 토스페이먼츠와 PG 심사를 진행하고 있어요.\n더 좋은 모습으로 만나뵙겠습니다!", btn: "클래스 둘러보기", img: "assets/vod/pop-tosspayments.png", imgAlt: "토스페이먼츠", to: "" };
+  /* 2026-12-17 대표님 요청: ‘12월 31일 (목) 정식 런칭’ · 토스페이먼츠 심사가 끝나서 심사 안내 · 토스 그림은 빼고 ‘런칭 티켓’ 모양(달력 카드 · D-day)으로.
+   *  launch = 런칭 날(한국 날짜) — 달력 카드 · D-day 가 이 날로 그려져요 (마스터가 바꿀 수 있어요). 그날이 지나면 마스터가 비워 둔 제목 · 설명은 POP_AFTER 문구로 */
+  const POP_DEF = { on: false, eyebrow: "두고클래스 정식 런칭", title: "12월 31일 (목)\n정식 런칭합니다", body: "정식 오픈 준비를 모두 마쳤어요.\n새해에는 두고클래스에서 함께 배워요!", btn: "클래스 둘러보기", img: "", imgAlt: "", launch: "2026-12-31", to: "" };
+  const POP_AFTER = { title: "두고클래스가\n정식 런칭했어요", body: "새해에도 두고클래스에서\n함께 배워요!" };
   const POP_PAGES = ["", "c", "search", "p", "teachers", "about", "dg"];
   /* 두잉고 팝업 (2026-11-30 · 대표님 요청 ‘두잉고 첫 런칭’) — 두잉고 소개 화면(/doinggo · home.js render 가 불러요)에서만.
    *  두고클래스 팝업과 같은 모양 · 같은 버튼(닫기 = 이번 방문 · ‘오늘 하루 안보기’ = 오늘 하루) — 색만 두잉고(검정 · 빨강).
@@ -1457,14 +1460,17 @@
    *  처음엔 켜져 있어요 — 마스터가 끄기 전까지(dgPopup.on === false 면 꺼짐). 주소 ?pop=1 = 미리보기 */
   const DG_POP_DEF = { on: true, eyebrow: "두잉고 첫 런칭 안내", title: "두잉고가\n첫 런칭했습니다!", body: "강사님 이름으로 운영하는\n강의 플랫폼, 지금 만나 보세요.", btn: "두잉고 둘러보기", img: "assets/brand/dg-icon-512.png", imgAlt: "두잉고", to: "" };
   const POPS = {
-    store: { key: "popup", def: POP_DEF, today: "dc_pop_until", session: "dc_pop_x", onDef: false },
+    store: { key: "popup", def: POP_DEF, after: POP_AFTER, today: "dc_pop_until", session: "dc_pop_x", onDef: false },
     dg: { key: "dgPopup", def: DG_POP_DEF, today: "dg_pop_until", session: "dg_pop_x", onDef: true }
   };
   let popKind = "store"; // 지금 떠 있는 팝업 (닫을 때 어느 쪽에 기억할지)
+  const isDay = (d) => /^\d{4}-\d{2}-\d{2}$/.test(String(d || ""));
   function popCfg(kind) {
     const P = POPS[kind] || POPS.store, raw = V()[P.key], s = raw && typeof raw === "object" ? raw : {}, o = Object.assign({}, P.def);
+    const ln = isDay(s.launch) ? s.launch : o.launch || "";
+    if (P.after && isDay(ln) && today() > ln) Object.assign(o, P.after); // 런칭 날이 지나면 비워 둔 칸은 ‘런칭했어요’ 문구로
     Object.keys(s).forEach((k) => { if (s[k] !== "" && s[k] != null) o[k] = s[k]; });
-    o.on = P.onDef ? s.on !== false : !!s.on; o.to = s.to || ""; if (s.noImg) o.img = ""; return o;
+    o.launch = ln; o.on = P.onDef ? s.on !== false : !!s.on; o.to = s.to || ""; if (s.noImg) o.img = ""; return o;
   }
   const popLive = (c) => !!c.on && (!c.to || today() <= c.to);
   function popHidden(kind) { const P = POPS[kind] || POPS.store; try { if (sessionStorage.getItem(P.session) === "1") return true; const u = localStorage.getItem(P.today) || ""; return !!u && today() <= u; } catch (e) { return false; } }
@@ -1474,7 +1480,26 @@
     const r = document.getElementById("vd-pop-root"); if (r) r.innerHTML = "";
     document.documentElement.classList.remove("vd-pop-open");
   }
+  /* 두고클래스 팝업 = ‘런칭 티켓’ (2026-12-17): 위 남색 쪽(머리말 · 제목 · 설명 · 오른쪽 위 달력 카드) / 절취선 / 아래 흰 쪽(D-day · 버튼)
+   *  달력 · D-day 는 런칭 날(c.launch · 한국 날짜)로 그려요 — 마스터가 ‘달력 · D-day 보이기’를 끄면(noImg) 버튼만 */
+  const WDAY = ["일", "월", "화", "수", "목", "금", "토"];
+  const dayGap = (a, b) => Math.round((Date.parse(b + "T00:00:00Z") - Date.parse(a + "T00:00:00Z")) / 864e5);
+  function popLaunchHtml(c) {
+    const lines = (s) => esc(s || "").replace(/\n/g, "<br>"), ln = c.launch, show = !c.noImg && isDay(ln);
+    let cal = "", dd = "";
+    if (show) {
+      const t = new Date(ln + "T00:00:00Z"), n = dayGap(today(), ln);
+      cal = '<div class="vd-pln-cal" aria-hidden="true"><b>' + (t.getUTCMonth() + 1) + "월</b><strong>" + t.getUTCDate() + "</strong><span>" + WDAY[t.getUTCDay()] + "요일</span></div>";
+      dd = '<p class="vd-pln-dd"><small>' + (n > 0 ? "정식 런칭까지" : n === 0 ? "바로 오늘이에요" : esc(ln.replace(/-/g, ". ")) + " 런칭") + "</small><strong>" + (n > 0 ? "D-" + n : n === 0 ? "D-DAY" : "OPEN") + "</strong></p>";
+    }
+    return '<div class="vd-pop-bg" data-pop="bg"><div class="vd-pop-wrap" role="dialog" aria-modal="true" aria-labelledby="vd-pop-t" tabindex="-1"><div class="vd-pln-sh"><div class="vd-pop vd-pop-ln' + (show ? "" : " vd-pln-nocal") + '">' +
+      '<button type="button" class="vd-pop-x" data-pop="x" aria-label="닫기">' + icon("x", "sm") + "</button>" +
+      '<div class="vd-pln-top">' + (c.eyebrow ? '<p class="vd-pop-ey">' + lines(c.eyebrow) + "</p>" : "") + '<h2 class="vd-pop-t" id="vd-pop-t">' + lines(c.title) + "</h2>" + (c.body ? '<p class="vd-pop-b">' + lines(c.body) + "</p>" : "") + cal + "</div>" +
+      '<div class="vd-pln-stub">' + dd + '<button type="button" class="vd-pop-cta" data-pop="x">' + esc(c.btn || "확인") + "</button></div></div></div>" +
+      '<button type="button" class="vd-pop-today" data-pop="today">오늘 하루 안보기</button></div></div>';
+  }
   function popHtml(c, kind) {
+    if (kind !== "dg") return popLaunchHtml(c);
     const lines = (s) => esc(s || "").replace(/\n/g, "<br>");
     return '<div class="vd-pop-bg" data-pop="bg"><div class="vd-pop-wrap" role="dialog" aria-modal="true" aria-labelledby="vd-pop-t" tabindex="-1"><div class="vd-pop' + (kind === "dg" ? " vd-pop-dg" : "") + '">' +
       '<button type="button" class="vd-pop-x" data-pop="x" aria-label="닫기">' + icon("x", "sm") + "</button>" +

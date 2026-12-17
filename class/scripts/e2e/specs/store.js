@@ -263,10 +263,10 @@ module.exports = {
       await pg.context().close();
     }
     // 9) 스토어 팝업 (2026-11-24 · 와디즈 메인 팝업처럼 · 일회성 작업 2026-11-24-store-pop-on 이 켜요):
-    //    첫 화면에 ‘정식 런칭 12월 중순 · 토스페이먼츠 PG 심사 중’ 팝업 → 닫기(X)는 이번 방문 동안 · ‘오늘 그만 보기’는 오늘 하루 · Esc 로도 닫혀요 ·
+    //    첫 화면에 ‘12월 31일 (목) 정식 런칭’ 팝업(2026-12-17 · 런칭 티켓: 달력 카드 · D-day · 토스 심사 안내 없음) → 닫기(X)는 이번 방문 동안 · ‘오늘 하루 안보기’는 오늘 하루 · Esc 로도 닫혀요 ·
     //    로그인 화면엔 안 떠요 · 마스터 › VOD 전시 › ‘스토어 팝업’ 스위치를 끄면 안 떠요 (예전 화면 = React)
     {
-      const has = (pg) => pg.evaluate(() => { const p = document.querySelector("#vd-pop-root .vd-pop"); return p ? { t: (p.querySelector(".vd-pop-t") || {}).textContent || "", b: (p.querySelector(".vd-pop-b") || {}).textContent || "", img: !!p.querySelector("img.vd-pop-img"), lock: document.documentElement.classList.contains("vd-pop-open"), today: !!document.querySelector(".vd-pop-today") } : null; });
+      const has = (pg) => pg.evaluate(() => { const p = document.querySelector("#vd-pop-root .vd-pop"); return p ? { t: (p.querySelector(".vd-pop-t") || {}).textContent || "", b: (p.querySelector(".vd-pop-b") || {}).textContent || "", img: !!p.querySelector("img.vd-pop-img"), cal: ((p.querySelector(".vd-pln-cal") || {}).textContent || "").replace(/\s+/g, ""), dd: ((p.querySelector(".vd-pln-dd strong") || {}).textContent || "").trim(), lock: document.documentElement.classList.contains("vd-pop-open"), today: !!document.querySelector(".vd-pop-today") } : null; });
       const out = {};
       for (const mode of ["off", "all"]) {
         const pub = await L.newPage(browser, { pop: true }), o = out[mode] = {};
@@ -291,9 +291,11 @@ module.exports = {
         o.todayOff = !(await has(pub));
         await pub.context().close();
       }
-      const ok9 = (o) => !!o && !o.login && !!o.first && /12월 중순/.test(o.first.t) && /토스페이먼츠/.test(o.first.b) && o.first.img && o.first.lock && o.first.today && o.closed && !o.sameVisit && o.again && o.esc && /^\d{4}-\d{2}-\d{2}$/.test(o.until) && o.until < "9999" && o.todayOff;
+      // D-day 는 오늘(한국 날짜) 기준이라 날마다 달라요 → ‘D-숫자 · D-DAY · OPEN’ 중 하나면 돼요 (런칭 날이 지나면 제목도 ‘정식 런칭했어요’)
+      const ok9 = (o) => !!o && !o.login && !!o.first && (/12월 31일 \(목\)/.test(o.first.t) || /정식 런칭했어요/.test(o.first.t)) && !/토스|PG 심사/.test(o.first.t + o.first.b) && !o.first.img && o.first.cal === "12월31목요일" && /^(D-\d+|D-DAY|OPEN)$/.test(o.first.dd) &&
+        o.first.lock && o.first.today && o.closed && !o.sameVisit && o.again && o.esc && /^\d{4}-\d{2}-\d{2}$/.test(o.until) && o.until < "9999" && o.todayOff;
       await run.check(ok9(out.off) && ok9(out.all),
-        "스토어 팝업: 첫 화면에 ‘정식 런칭 12월 중순 · 토스페이먼츠 PG 심사 중’ (이미지 · 오늘 그만 보기) · X = 이번 방문 동안 안 뜸 · Esc 로 닫힘 · ‘오늘 그만 보기’ = 오늘 하루 안 뜸 · 로그인 화면엔 안 뜸 (예전 화면 = React)", out);
+        "스토어 팝업: 첫 화면에 ‘12월 31일 (목) 정식 런칭’ 런칭 티켓 (달력 12월 31 목요일 · D-day · 토스 심사 안내 · 토스 그림 없음 · 오늘 하루 안보기) · X = 이번 방문 동안 안 뜸 · Esc 로 닫힘 · ‘오늘 하루 안보기’ = 오늘 하루 안 뜸 · 로그인 화면엔 안 뜸 (예전 화면 = React)", out);
       // 마스터 스위치: 끄면 스토어에 안 뜨고 → 다시 켜면 떠요
       const sw = async () => {
         await L.open(adm, base, "/center/master/vod-display"); await adm.waitForTimeout(500);

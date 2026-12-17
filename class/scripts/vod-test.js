@@ -4379,12 +4379,17 @@ const hookDeposit = (oid, secret) => hook({ createdAt: new Date().toISOString(),
       "팝업 켜기 작업: 처음엔 popup = { on: true } (다른 스토어 값 그대로 · 원본은 안 바꿈) · 두 번째는 그대로 · 마스터가 꺼 둔 팝업은 그대로 · 데이터 없으면 건너뛰기", { a: a82.result, b: b82.result, c: c82.result });
     const vj82 = fs.readFileSync(path.join(ROOT, "vod.js"), "utf8"), pd82 = (vj82.match(/const POP_DEF = (\{[^\n]*\});/) || [])[1] || "{}";
     const P82 = Function("return " + pd82)(), pg82 = (vj82.match(/const POP_PAGES = (\[[^\]]*\]);/) || [])[1] || "[]", PG82 = JSON.parse(pg82);
-    ok(/12월 중순/.test(P82.title) && /토스페이먼츠/.test(P82.body) && /PG 심사/.test(P82.body) && /만나뵙겠습니다/.test(P82.body) && P82.on === false && P82.img === "assets/vod/pop-tosspayments.png" && fs.existsSync(path.join(ROOT, P82.img)) &&
+    // 2026-12-17: ‘12월 31일 (목) 정식 런칭’ · 토스페이먼츠 심사 안내 · 토스 그림은 빼고 런칭 티켓(달력 · D-day) — 런칭 날이 지나면 비워 둔 칸은 ‘정식 런칭했어요’
+    const pa82 = (vj82.match(/const POP_AFTER = (\{[^\n]*\});/) || [])[1] || "{}", PA82 = Function("return " + pa82)();
+    ok(/^12월 31일 \(목\)\n정식 런칭합니다$/.test(P82.title) && /정식 런칭/.test(P82.eyebrow) && !/토스|PG|심사|중순/.test([P82.eyebrow, P82.title, P82.body].join(" ")) && P82.on === false && P82.img === "" &&
+      P82.launch === "2026-12-31" && new Date(P82.launch + "T00:00:00Z").getUTCDay() === 4 && /정식 런칭했어요/.test(PA82.title) && !PA82.eyebrow && !PA82.btn &&
+      /today\(\) > ln\) Object\.assign\(o, P\.after\)/.test(vj82) && /n > 0 \? "D-" \+ n : n === 0 \? "D-DAY" : "OPEN"/.test(vj82) && /if \(kind !== "dg"\) return popLaunchHtml\(c\);/.test(vj82) &&
       PG82.indexOf("") >= 0 && ["checkout", "login", "my", "order", "learn"].every((k) => PG82.indexOf(k) < 0) && /popCheck\(\);\s*\/\/ 스토어 팝업/.test(vj82) && /window\.VOD = \{ popCheck, popCfg, POP_DEF,/.test(vj82),
-      "팝업 기본 문구: ‘정식 런칭은 12월 중순’ · ‘토스페이먼츠와 PG 심사’ · ‘더 좋은 모습으로 만나뵙겠습니다’ · 토스페이먼츠 이미지 파일 있음 · 결제 · 로그인 · 마이페이지 · 강의실엔 안 떠요 · 예전 화면 render() 와 React(window.VOD.popCheck)가 같이 불러요", { def: P82, pages: PG82 });
+      "팝업 기본 문구: ‘12월 31일 (목) 정식 런칭합니다’ (2026-12-31 = 목요일) · 토스페이먼츠 · PG 심사 문구와 토스 그림 없음 · 런칭 날 지나면 ‘정식 런칭했어요’ · D-day(D-n · D-DAY · OPEN) · 두잉고 팝업은 예전 모양 · 결제 · 로그인 · 마이페이지 · 강의실엔 안 떠요 · 예전 화면 render() 와 React(window.VOD.popCheck)가 같이 불러요", { def: P82, after: PA82, pages: PG82 });
     const sj82 = fs.readFileSync(path.join(ROOT, "../ui/store/Shell.jsx"), "utf8"), cs82 = fs.readFileSync(path.join(ROOT, "vod.css"), "utf8");
-    ok(/X\.popCheck\(\)/.test(sj82) && /\.vd-pop-bg \{[^}]*position: fixed/.test(cs82) && /\.vd-pop-today \{/.test(cs82) && /\.vd-pop-img \{/.test(cs82) && /html\.vd-pop-open/.test(cs82),
-      "React 스토어(ui/store/Shell.jsx)도 주소가 바뀔 때마다 팝업을 확인 · 팝업 모양(vod.css: 화면 가운데 덮개 · 오른쪽 아래 이미지 · 오늘 그만 보기 · 뒤 화면 스크롤 막기)");
+    ok(/X\.popCheck\(\)/.test(sj82) && /\.vd-pop-bg \{[^}]*position: fixed/.test(cs82) && /\.vd-pop-today \{/.test(cs82) && /\.vd-pop-img \{/.test(cs82) && /html\.vd-pop-open/.test(cs82) &&
+      /\.vd-pop\.vd-pop-ln \{[^}]*mask:/.test(cs82) && /\.vd-pln-cal \{/.test(cs82) && /\.vd-pln-stub \{/.test(cs82) && /\.vd-pln-dd strong \{/.test(cs82),
+      "React 스토어(ui/store/Shell.jsx)도 주소가 바뀔 때마다 팝업을 확인 · 팝업 모양(vod.css: 화면 가운데 덮개 · 런칭 티켓(절취선 홈 · 달력 카드 · D-day) · 두잉고는 오른쪽 아래 이미지 · 오늘 하루 안보기 · 뒤 화면 스크롤 막기)");
     const ad82 = fs.readFileSync(path.join(ROOT, "admin.js"), "utf8"), ms82 = fs.readFileSync(path.join(ROOT, "../ui/center/MasterStore.jsx"), "utf8");
     ok(/vdBizCard\(v\) \+ vdFunnelCard\(v\) \+ vdPopCard\(v\)/.test(ad82) && /"vda-pop-form": saveVodPop/.test(ad82) && /case "vda-pop-on":/.test(ad82) && /A\.vdPopCard\(v\)/.test(ms82),
       "마스터 › VOD 전시 · 쿠폰 · 설정 › ‘스토어 팝업’ 카드 (켜기 스위치 · 문구 저장 · 미리보기) — 예전 화면 · React 가 같은 카드");
@@ -4881,7 +4886,7 @@ const hookDeposit = (oid, secret) => hook({ createdAt: new Date().toISOString(),
     const home = fs.readFileSync(path.join(ROOT, "home.js"), "utf8"), adm = fs.readFileSync(path.join(ROOT, "admin.js"), "utf8"), e2e = fs.readFileSync(path.join(ROOT, "scripts/e2e/lib.js"), "utf8");
     // 팝업 두 개: 스토어(기본 꺼짐 · 마스터가 켬) · 두잉고(기본 켜짐) — 따로 기억(오늘 하루 · 이번 방문)
     const pops = src.slice(src.indexOf("const POPS = {"), src.indexOf("let popKind"));
-    ok(/store: \{ key: "popup", def: POP_DEF, today: "dc_pop_until", session: "dc_pop_x", onDef: false \}/.test(pops) &&
+    ok(/store: \{ key: "popup", def: POP_DEF, after: POP_AFTER, today: "dc_pop_until", session: "dc_pop_x", onDef: false \}/.test(pops) &&
       /dg: \{ key: "dgPopup", def: DG_POP_DEF, today: "dg_pop_until", session: "dg_pop_x", onDef: true \}/.test(pops) &&
       /const DG_POP_DEF = \{[^}]*title: "두잉고가\\n첫 런칭했습니다!"/.test(src) && /img: "assets\/brand\/dg-icon-512\.png"/.test(src) && fs.existsSync(path.join(ROOT, "assets/brand/dg-icon-512.png")),
       "팝업 두 개: 스토어(기본 꺼짐) · 두잉고(기본 켜짐 · ‘두잉고가 첫 런칭했습니다!’ · 두잉고 아이콘 그림) — 오늘 하루 · 이번 방문을 따로 기억");
