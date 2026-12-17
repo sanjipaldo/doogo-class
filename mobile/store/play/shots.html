@@ -1,0 +1,46 @@
+<!doctype html>
+<!-- Google Play 휴대폰 스크린샷 틀(1080 × 1920) — make.js shots 가 주소 # 뒤에 {t, s, img, w, h} 를 넣어 한 장씩 찍어요.
+     위: 짧은 글(제목 2줄 · 작은 설명 1줄) · 아래: 실제 앱 화면(capture.js 가 찍은 운영 화면). 글은 화면 위쪽 20% 안쪽만 써요. -->
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<link rel="stylesheet" href="../../../class/assets/fonts/pretendard.css">
+<style>
+  html, body { margin: 0; width: 1080px; height: 1920px; overflow: hidden; }
+  body { font-family: "Pretendard Variable", Pretendard, system-ui, sans-serif; -webkit-font-smoothing: antialiased; }
+  .sc {
+    position: relative; width: 1080px; height: 1920px; overflow: hidden; color: #fff;
+    background:
+      radial-gradient(900px 700px at 50% 62%, rgba(255, 255, 255, .20), rgba(255, 255, 255, 0) 70%),
+      radial-gradient(700px 520px at 0% 100%, rgba(150, 0, 30, .32), rgba(150, 0, 30, 0) 70%),
+      linear-gradient(160deg, #ff3d5e 0%, #ff0037 48%, #dc0030 100%);
+  }
+  .ring { position: absolute; border-radius: 50%; border: 3px solid rgba(255, 255, 255, .14); }
+  .r1 { width: 1240px; height: 1240px; left: -80px; top: 560px; }
+  .r2 { width: 860px; height: 860px; left: 110px; top: 760px; border-color: rgba(255, 255, 255, .10); background: rgba(255, 255, 255, .05); }
+  .cap { position: absolute; left: 60px; right: 60px; top: 96px; text-align: center; }
+  .cap h1 { margin: 0; font-size: 74px; line-height: 1.2; font-weight: 800; letter-spacing: -.035em; white-space: pre-line; }
+  .cap p { margin: 22px 0 0; font-size: 34px; line-height: 1.35; font-weight: 600; letter-spacing: -.02em; color: rgba(255, 255, 255, .9); }
+  .phone {
+    position: absolute; left: 50%; top: 384px; transform: translateX(-50%);
+    padding: 16px; border-radius: 74px; background: #141418;
+    box-shadow: 0 0 0 3px rgba(255, 255, 255, .18), 0 46px 90px rgba(90, 0, 22, .42);
+  }
+  .phone img { display: block; border-radius: 58px; }
+</style>
+</head>
+<body>
+  <div class="sc">
+    <i class="ring r1"></i><i class="ring r2"></i>
+    <div class="cap"><h1 id="t"></h1><p id="s"></p></div>
+    <div class="phone"><img id="img" alt=""></div>
+  </div>
+  <script>
+    const d = JSON.parse(decodeURIComponent(location.hash.slice(1) || "%7B%7D"));
+    document.getElementById("t").textContent = d.t || "";
+    document.getElementById("s").textContent = d.s || "";
+    const im = document.getElementById("img");
+    im.width = d.w; im.height = d.h; im.src = d.img;
+  </script>
+</body>
+</html>

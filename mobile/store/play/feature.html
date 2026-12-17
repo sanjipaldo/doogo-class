@@ -1,0 +1,60 @@
+<!doctype html>
+<!-- Google Play 그래픽 이미지(1024 × 500) 원본 — make.js 가 이 화면을 찍어 feature-1024x500.png 로 만들어요.
+     글 · 그림은 사이트에 있는 것만(사이트 제목 ‘배움이 기회가 되는 곳’ · 3D 아이콘 class/assets/vod/cat) · 순위 · 평점 · ‘최고’ 같은 말은 넣지 않아요. -->
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<link rel="stylesheet" href="../../../class/assets/fonts/pretendard.css">
+<style>
+  html, body { margin: 0; width: 1024px; height: 500px; overflow: hidden; }
+  body { font-family: "Pretendard Variable", Pretendard, system-ui, sans-serif; -webkit-font-smoothing: antialiased; }
+  .fg {
+    position: relative; width: 1024px; height: 500px; overflow: hidden; color: #fff;
+    background:
+      radial-gradient(520px 380px at 80% 44%, rgba(255, 255, 255, .22), rgba(255, 255, 255, 0) 70%),
+      radial-gradient(420px 300px at 6% 100%, rgba(150, 0, 30, .35), rgba(150, 0, 30, 0) 70%),
+      linear-gradient(118deg, #ff3d5e 0%, #ff0037 46%, #dc0030 100%);
+  }
+  /* 큰 반투명 원 — 깊이감만 */
+  .ring { position: absolute; border-radius: 50%; border: 2px solid rgba(255, 255, 255, .16); }
+  .r1 { width: 560px; height: 560px; left: 500px; top: -30px; }
+  .r2 { width: 380px; height: 380px; left: 590px; top: 60px; background: rgba(255, 255, 255, .07); border-color: rgba(255, 255, 255, .12); }
+  .spark { position: absolute; width: 10px; height: 10px; border-radius: 50%; background: #fff; opacity: .55; }
+
+  .copy { position: absolute; left: 72px; top: 0; bottom: 0; display: flex; flex-direction: column; justify-content: center; align-items: flex-start; }
+  .word { height: 34px; width: auto; filter: brightness(0) invert(1); display: block; }
+  h1 { margin: 26px 0 0; font-size: 62px; line-height: 1.16; font-weight: 800; letter-spacing: -.035em; }
+  h1 em { font-style: normal; position: relative; z-index: 0; }
+  h1 em::after { content: ""; position: absolute; left: -3px; right: -3px; bottom: 6px; height: 16px; border-radius: 6px; background: rgba(255, 255, 255, .26); z-index: -1; }
+  .pills { display: flex; gap: 10px; margin-top: 28px; }
+  .pills span { font-size: 19px; font-weight: 700; letter-spacing: -.01em; padding: 9px 17px; border-radius: 999px; background: rgba(255, 255, 255, .16); border: 1.5px solid rgba(255, 255, 255, .42); }
+
+  .ic { position: absolute; display: block; filter: drop-shadow(0 16px 22px rgba(110, 0, 25, .38)); }
+  .i-vod { width: 266px; left: 634px; top: 110px; }
+  .i-ebook { width: 166px; left: 842px; top: 36px; transform: rotate(8deg); }
+  .i-live { width: 150px; left: 858px; top: 300px; transform: rotate(-6deg); }
+  .i-money { width: 156px; left: 560px; top: 302px; transform: rotate(-4deg); }
+  .i-ai { width: 124px; left: 580px; top: 52px; transform: rotate(-8deg); }
+</style>
+</head>
+<body>
+  <div class="fg">
+    <i class="ring r1"></i><i class="ring r2"></i>
+    <i class="spark" style="left:540px;top:236px"></i>
+    <i class="spark" style="left:968px;top:226px;width:7px;height:7px"></i>
+    <i class="spark" style="left:780px;top:452px;width:8px;height:8px"></i>
+
+    <div class="copy">
+      <img class="word" src="../../../class/assets/brand/doogo-class-word.svg" alt="DOOGO CLASS">
+      <h1>배움이<br><em>기회</em>가 되는 곳</h1>
+      <div class="pills"><span>VOD 강의</span><span>전자책</span><span>LIVE 클래스</span></div>
+    </div>
+
+    <img class="ic i-ai" src="../../../class/assets/vod/cat/ai.webp" alt="">
+    <img class="ic i-ebook" src="../../../class/assets/vod/cat/ebook.webp" alt="">
+    <img class="ic i-vod" src="../../../class/assets/vod/cat/vod.webp" alt="">
+    <img class="ic i-money" src="../../../class/assets/vod/cat/money.webp" alt="">
+    <img class="ic i-live" src="../../../class/assets/vod/cat/live.webp" alt="">
+  </div>
+</body>
+</html>
