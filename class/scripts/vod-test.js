@@ -4629,6 +4629,25 @@ const hookDeposit = (oid, secret) => hook({ createdAt: new Date().toISOString(),
       /<queries>[\s\S]*viva\.republica\.toss[\s\S]*com\.kbcard\.cxh\.appcard[\s\S]*kvp\.jjy\.MispAndroid320[\s\S]*<\/queries>/.test(man86) &&
       ["assets/icon-only.png", "assets/icon-foreground.png", "assets/splash.png", "android/app/src/main/res/mipmap-xxxhdpi/ic_launcher.png"].every((f) => fs.existsSync(path.join(MB86, f))),
       "안드로이드 앱: 결제창이 여는 카드사 · 은행 · 간편결제 앱 주소(intent:// 등)는 그 앱을 열고, 없으면 Play 스토어로 (토스페이먼츠 웹뷰 가이드) · 웹 주소는 Capacitor 기본 그대로 · 앱 목록(queries) · 아이콘 · 스플래시(사이트 앱 아이콘 그대로)");
+    // 앱 알림 (2026-12-17): 자동 빌드가 GitHub 비밀값 GOOGLE_SERVICES_JSON 을 확인해서 android/app/google-services.json 으로 넣어요 — 가짜 값으로만 시험
+    const FC86 = require(path.join(MB86, "scripts/firebase-config.js")), wf86 = fs.readFileSync(path.join(ROOT, "../.github/workflows/app-build.yml"), "utf8");
+    const gs86 = (pkg, c) => JSON.stringify({ project_info: { project_number: "000000000000", project_id: "fake-proj-123" }, client: [Object.assign({ client_info: { mobilesdk_app_id: "1:000000000000:android:fake", android_client_info: { package_name: pkg } }, api_key: [{ current_key: "fake-key-abc" }] }, c || {})], configuration_version: "1" });
+    const bad86 = ["", "   ", "not json", "[]", "null", JSON.stringify({ client: [] }), JSON.stringify({ project_info: {} }), gs86("com.other.app"), gs86(FC86.PKG, { api_key: [] }), gs86(FC86.PKG, { client_info: { android_client_info: { package_name: FC86.PKG } } })];
+    const td86 = fs.mkdtempSync(path.join(require("os").tmpdir(), "dc-gs-")), logs86 = [], log0 = console.log;
+    let rc86;
+    console.log = (...a) => logs86.push(a.join(" "));
+    try {
+      rc86 = [FC86.run({}, path.join(td86, "a.json")), FC86.run({ DC_GS_JSON: gs86(FC86.PKG) }, path.join(td86, "b.json")), FC86.run({ DC_GS_JSON: gs86("com.other.app") }, path.join(td86, "c.json")), FC86.run({ DC_GS_JSON: "{oops" }, path.join(td86, "d.json"))];
+    } finally { console.log = log0; }
+    const out86 = fs.existsSync(path.join(td86, "b.json")) ? fs.readFileSync(path.join(td86, "b.json"), "utf8") : "", mode86 = out86 ? fs.statSync(path.join(td86, "b.json")).mode & 0o777 : 0;
+    ok(FC86.PKG === "com.doogoclass.app" && FC86.check(gs86(FC86.PKG)).ok === true && bad86.every((x) => FC86.check(x).ok === false && !!FC86.check(x).why) &&
+      rc86.join() === "0,0,1,1" && !fs.existsSync(path.join(td86, "a.json")) && out86 === gs86(FC86.PKG) && mode86 === 0o600 && !fs.existsSync(path.join(td86, "c.json")) && !fs.existsSync(path.join(td86, "d.json")) &&
+      /^::notice::GOOGLE_SERVICES_JSON 비밀값이 아직 없어요/.test(logs86[0]) && /^Firebase 설정 파일을 넣었어요/.test(logs86[1]) && /^::error::GOOGLE_SERVICES_JSON[^\n]*com\.doogoclass\.app 앱이 없어요/.test(logs86[2]) && /^::error::[^\n]*JSON 모양이 아니에요/.test(logs86[3]) &&
+      logs86.every((l) => l.indexOf("fake-proj-123") < 0 && l.indexOf("fake-key-abc") < 0 && l.indexOf("000000000000") < 0) &&
+      (wf86.match(/DC_GS_JSON: \$\{\{ secrets\.GOOGLE_SERVICES_JSON \}\}\n\s+run: node scripts\/firebase-config\.js/g) || []).length === 2 && /Firebase 설정: 들어 있음/.test(wf86) &&
+      /\ngoogle-services\.json\n/.test(fs.readFileSync(path.join(MB86, "android/.gitignore"), "utf8")) && /def servicesJSON = file\('google-services\.json'\)\s*if \(servicesJSON\.text\) \{\s*apply plugin: 'com\.google\.gms\.google-services'/.test(fs.readFileSync(path.join(MB86, "android/app/build.gradle"), "utf8")),
+      "앱 알림 설정 파일: 비밀값이 없으면 건너뜀(지금까지와 같은 판) · 있으면 JSON · 프로젝트 · 패키지 com.doogoclass.app · 앱 ID · API 키 확인 뒤 넣기(읽기 권한 나만) · 틀리면 빌드 멈춤 · 로그에 내용 없음 · 안드로이드 두 빌드 모두 · 저장소에 안 올림(.gitignore)", logs86);
+    fs.rmSync(td86, { recursive: true, force: true });
   }
 
   {
