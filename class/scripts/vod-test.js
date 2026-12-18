@@ -4629,6 +4629,19 @@ const hookDeposit = (oid, secret) => hook({ createdAt: new Date().toISOString(),
       /<queries>[\s\S]*viva\.republica\.toss[\s\S]*com\.kbcard\.cxh\.appcard[\s\S]*kvp\.jjy\.MispAndroid320[\s\S]*<\/queries>/.test(man86) &&
       ["assets/icon-only.png", "assets/icon-foreground.png", "assets/splash.png", "android/app/src/main/res/mipmap-xxxhdpi/ic_launcher.png"].every((f) => fs.existsSync(path.join(MB86, f))),
       "안드로이드 앱: 결제창이 여는 카드사 · 은행 · 간편결제 앱 주소(intent:// 등)는 그 앱을 열고, 없으면 Play 스토어로 (토스페이먼츠 웹뷰 가이드) · 웹 주소는 Capacitor 기본 그대로 · 앱 목록(queries) · 아이콘 · 스플래시(사이트 앱 아이콘 그대로)");
+    // 앱 아이콘 (2026-12-18 · 대표님 ‘로고가 너무 작아요, 꽉 차게’): mobile/scripts/app-icons.js 가 만든 그림 — PNG 머리(IHDR)로 크기만 확인
+    const png86 = (f) => { const b = fs.readFileSync(path.join(MB86, f)); return b.toString("ascii", 1, 4) === "PNG" && b.toString("ascii", 12, 16) === "IHDR" ? b.readUInt32BE(16) + "x" + b.readUInt32BE(20) : "?"; };
+    const ai86 = fs.readFileSync(path.join(MB86, "scripts/app-icons.js"), "utf8"), RES86 = "android/app/src/main/res/";
+    const ax86 = ["ic_launcher.xml", "ic_launcher_round.xml"].map((f) => fs.readFileSync(path.join(MB86, RES86 + "mipmap-anydpi-v26/" + f), "utf8"));
+    ok(/const W = 0\.84;/.test(ai86) && /const SAFE = 33 \/ 72;/.test(ai86) && /if \(r > SAFE\) throw/.test(ai86) &&
+      ax86.every((x) => /<background android:drawable="@color\/ic_launcher_background" \/>/.test(x) && /<foreground android:drawable="@mipmap\/ic_launcher_foreground" \/>/.test(x) && !/inset/.test(x)) &&
+      /<color name="ic_launcher_background">#FFFFFF<\/color>/.test(fs.readFileSync(path.join(MB86, RES86 + "values/ic_launcher_background.xml"), "utf8")) &&
+      Object.entries({ ldpi: [81, 36], mdpi: [108, 48], hdpi: [162, 72], xhdpi: [216, 96], xxhdpi: [324, 144], xxxhdpi: [432, 192] }).every(([d, [fg, ic]]) =>
+        png86(RES86 + "mipmap-" + d + "/ic_launcher_foreground.png") === fg + "x" + fg && png86(RES86 + "mipmap-" + d + "/ic_launcher.png") === ic + "x" + ic &&
+        png86(RES86 + "mipmap-" + d + "/ic_launcher_round.png") === ic + "x" + ic && !fs.existsSync(path.join(MB86, RES86 + "mipmap-" + d + "/ic_launcher_background.png"))) &&
+      png86("ios/App/App/Assets.xcassets/AppIcon.appiconset/AppIcon-512@2x.png") === "1024x1024" && png86("store/play/icon-512.png") === "512x512" && png86("assets/icon-only.png") === "1024x1024" &&
+      /mobile\/scripts\/app-icons\.js/.test(fs.readFileSync(path.join(MB86, "store/play/make.js"), "utf8")),
+      "앱 아이콘: 로고 폭 = 보이는 아이콘의 84% (예전 안드로이드 46%) · 안드로이드 겹침 아이콘 앞 그림 108dp(81~432px) · 안쪽 여백 없음 · 바탕 흰색 · 동그라미로 잘려도 안전한 원(66dp) 안 · iOS 1024 · Play 512 · 스토어 그림 스크립트도 같은 것을 써요");
     // 앱 알림 (2026-12-17): 자동 빌드가 GitHub 비밀값 GOOGLE_SERVICES_JSON 을 확인해서 android/app/google-services.json 으로 넣어요 — 가짜 값으로만 시험
     const FC86 = require(path.join(MB86, "scripts/firebase-config.js")), wf86 = fs.readFileSync(path.join(ROOT, "../.github/workflows/app-build.yml"), "utf8");
     const gs86 = (pkg, c) => JSON.stringify({ project_info: { project_number: "000000000000", project_id: "fake-proj-123" }, client: [Object.assign({ client_info: { mobilesdk_app_id: "1:000000000000:android:fake", android_client_info: { package_name: pkg } }, api_key: [{ current_key: "fake-key-abc" }] }, c || {})], configuration_version: "1" });

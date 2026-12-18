@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 /* Google Play 스토어 그림 만들기 (2026-12-17)
- *   node mobile/store/play/make.js            → icon-512.png · feature-1024x500.png
- *   node mobile/store/play/make.js icon        → 아이콘만
+ *   node mobile/store/play/make.js            → icon-512.png · feature-1024x500.png · phone/
+ *   node mobile/store/play/make.js icon        → 아이콘만 — mobile/scripts/app-icons.js 를 돌려요(2026-12-18 부터 휴대폰 앱 아이콘 · iOS 와 같이 만들어요 · 로고 폭 84%)
  *   node mobile/store/play/make.js feature     → 그래픽 이미지만
  *   node mobile/store/play/make.js shots       → 휴대폰 스크린샷 phone/<이름>.png (1080 × 1920 · 먼저 capture.js 로 raw/ 를 찍어요)
  * 필요한 것: Playwright(chromium) · python3 + Pillow (마지막 변환 — 아이콘은 32비트 PNG, 그래픽 이미지는 알파 없는 24비트 PNG)
@@ -34,14 +34,9 @@ function pil(src, out, size, mode, quiet) {
   const b = await chromium.launch();
   try {
     if (on("icon")) {
-      // 앱 아이콘(설치된 앱 아이콘과 같은 그림) — class/assets/brand/app-icon.svg 를 1024 로 그려 512 로 줄여요
-      const p = await b.newPage({ viewport: { width: 1024, height: 1024 }, deviceScaleFactor: 1 });
-      const svg = fs.readFileSync(path.join(ROOT, "class/assets/brand/app-icon.svg"), "utf8");
-      await p.setContent('<!doctype html><html><body style="margin:0;background:#fff">' + svg + "</body></html>");
-      const raw = path.join(tmp, "icon.png");
-      await p.screenshot({ path: raw, clip: { x: 0, y: 0, width: 1024, height: 1024 } });
-      pil(raw, path.join(HERE, "icon-512.png"), [512, 512], "RGBA");
-      await p.close();
+      // 앱 아이콘(설치된 앱 아이콘과 같은 그림) — mobile/scripts/app-icons.js 가 안드로이드 · iOS 아이콘과 같이 icon-512.png 를 만들어요
+      const r = spawnSync("node", [path.join(ROOT, "mobile/scripts/app-icons.js")], { stdio: "inherit" });
+      if (r.status !== 0) throw new Error("앱 아이콘 만들기 실패 (mobile/scripts/app-icons.js — 먼저 mobile 에서 npm ci)");
     }
     if (on("shots")) {
       // 위 글 + 실제 앱 화면(capture.js 가 찍은 raw/ — 1080 × 2220). 화면은 틀 크기(712 × 1464)로 먼저 LANCZOS 로 줄여 1:1 로 얹어요(흐려지지 않게)
