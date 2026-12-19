@@ -78,7 +78,8 @@
   const isUnread = (n) => !(P.readNotices || {})[n.id];
   const unreadNotices = () => D.notices.filter(isUnread).length;
   // 새 답변 · 새 검수 결과 (보면 사라져요)
-  const newAnswers = () => (P.questions || []).filter((q) => q.answer && DB.qLastAt(q) > (q.seenAt || 0)).length; // 답글 · 고친 답도 ‘새 답변’ (2026-11-24)
+  const isNewAns = (q) => !!(q && q.answer && DB.qLastAt(q) > (q.seenAt || 0)); // 답글 · 고친 답도 ‘새 답변’ (2026-11-24) — 왼쪽 메뉴 숫자 · 나의 질문 목록이 같은 규칙 (2026-12-19)
+  const newAnswers = () => (P.questions || []).filter(isNewAns).length;
   const newFixes = () => Object.keys(P.submissions || {}).filter((k) => { const a = P.submissions[k] || [], s = a[a.length - 1]; return s && s.review && s.review.status !== "approved" && (s.review.at || 1) > (s.revSeenAt || 0); }).length;
   const newBadge = (n) => (isUnread(n) ? '<span class="badge badge-new">NEW</span>' : "");
   // 입장 링크: 외부 주소(줌·유튜브 라이브)는 새 창으로
@@ -1631,18 +1632,27 @@
   // 자주 묻는 질문(분류·검색) + 요청사항(프로그램 오류·불편 신고 게시판, 모두 비공개, 사진 첨부)
   let faqCat = "전체";
   let reqDraft = [];
-  const qnaTabs = (on) => '<div class="utabs" role="tablist">' +
-    '<a role="tab" href="#/qna" class="' + (on === "faq" ? "on" : "") + '" aria-selected="' + (on === "faq") + '">' + icon("search", "xs") + "FAQ 검색</a>" +
-    '<a role="tab" href="#/qna/requests" class="' + (on === "req" ? "on" : "") + '" aria-selected="' + (on === "req") + '">' + icon("message", "xs") + (TRACK === "vod" ? "1:1 코칭 질문" : "1:1 요청") + "</a></div>";
+  /* 나의 질문 탭 (2026-12-19 · 대표님 요청): 기수 강의실은 FAQ 검색 | 나의 질문 | 1:1 요청 — 1:1 요청 게시판에서 내 글을 찾느라 페이지를 넘기지 않게
+   *  내가 남긴 요청 수 · 새 답변이 있으면 빨간 점 · VOD 버전 ‘1:1 코칭 질문’ 은 원래 내 질문만 보여서 탭 2개 그대로 (React ui/dg/Board.jsx QnaTabs 와 같은 모양) */
+  const qnaTabs = (on) => {
+    const live = TRACK !== "vod", my = live ? myOwnRequests() : [];
+    const tab = (k, href, ic, label, extra) => '<a role="tab" href="' + href + '" class="' + (on === k ? "on" : "") + '" aria-selected="' + (on === k) + '">' + icon(ic, "xs") + label + (extra || "") + "</a>";
+    return '<div class="utabs' + (live ? " qna-tabs" : "") + '" role="tablist">' + tab("faq", "#/qna", "search", "FAQ 검색") +
+      (live ? tab("mine", "#/qna/mine", "user", "나의 질문", '<span class="fnum">' + my.length + "</span>" + (my.some((x) => x.fresh) ? '<span class="qt-dot" role="img" aria-label="새 답변"></span>' : "")) : "") +
+      tab("req", "#/qna/requests", "message", live ? "1:1 요청" : "1:1 코칭 질문") + "</div>";
+  };
   function pageQna(r) {
+    // VOD 버전은 나의 질문 탭이 없어요 (코칭 질문 목록이 원래 내 질문만) → #/qna/mine(/…) 은 #/qna/requests(/…) 로
+    if (TRACK === "vod" && r.parts[1] === "mine") { ROUTE.replace("#/qna/requests" + (r.parts[2] ? "/" + r.parts[2] : "")); r = route(); }
     if (TRACK === "vod" && (r.parts[1] === "requests" || r.params.get("tab") === "request") && !(coachN() > 0 || (r.parts[2] !== "new" && myCoachQs().length))) { ROUTE.replace("#/qna"); r = route(); }
     if (r.params.get("tab") === "request") { ROUTE.replace("#/qna/requests"); r = route(); }
     const sub = r.parts[1];
-    if (sub === "requests") {
-      const id = r.parts[2];
-      if (id === "new") return pageRequestNew();
-      if (id) return pageRequestDetail(id);
-      return pageRequests();
+    // #/qna/requests(/new · /<요청>) = 1:1 요청 탭 · #/qna/mine(/new · /<요청>) = 나의 질문 탭 (같은 쓰기 · 상세 화면 — 위 탭 · 돌아갈 목록만 달라요)
+    if (sub === "requests" || sub === "mine") {
+      const id = r.parts[2], from = sub === "mine" ? "mine" : "req";
+      if (id === "new") return pageRequestNew(from);
+      if (id) return pageRequestDetail(id, from);
+      return from === "mine" ? pageRequestsMine() : pageRequests();
     }
     const cats = ["전체"].concat(D.faqs.map((f) => f.category || "기타").filter((c, i, a) => a.indexOf(c) === i));
     if (cats.indexOf(faqCat) === -1) faqCat = "전체";
@@ -1660,12 +1670,12 @@
   }
   // 1:1 요청 목록 페이지 (2026-11-26 · 대표님 요청): 5개씩 · ‹ 1 2 3 4 › — 목록 · 요청 상세를 오갈 때는 보던 페이지 그대로, 다른 메뉴로 가면 1페이지부터
   const REQ_PER = 5;
-  let reqPage = 1;
-  const reqPageKeep = (r) => { if (!(r && r.parts[0] === "qna" && r.parts[1] === "requests")) reqPage = 1; };
-  /** 몇 페이지 · 이 페이지 줄 · 번호 줄(7페이지 넘으면 1 … 4 5 6 … 20 — 0 = …) */
-  function reqPaging(list) {
-    const pages = Math.max(1, Math.ceil(list.length / REQ_PER)), page = Math.min(Math.max(1, Math.floor(Number(reqPage)) || 1), pages), nums = [];
-    reqPage = page;
+  let reqPage = 1, reqMinePage = 1; // 1:1 요청 목록 · 나의 질문 목록은 페이지를 따로 기억해요
+  const reqPageKeep = (r) => { const q = !!r && r.parts[0] === "qna"; if (!(q && r.parts[1] === "requests")) reqPage = 1; if (!(q && r.parts[1] === "mine")) reqMinePage = 1; };
+  /** 몇 페이지 · 이 페이지 줄 · 번호 줄(7페이지 넘으면 1 … 4 5 6 … 20 — 0 = …) · mine = 나의 질문 목록 */
+  function reqPaging(list, mine) {
+    const pages = Math.max(1, Math.ceil(list.length / REQ_PER)), page = Math.min(Math.max(1, Math.floor(Number(mine ? reqMinePage : reqPage)) || 1), pages), nums = [];
+    if (mine) reqMinePage = page; else reqPage = page;
     if (pages <= 7) for (let i = 1; i <= pages; i++) nums.push(i);
     else {
       let a = Math.max(2, Math.min(page - 1, pages - 4)), b = Math.min(pages - 1, Math.max(page + 1, 5));
@@ -1677,15 +1687,16 @@
     }
     return { page, pages, rows: list.slice((page - 1) * REQ_PER, page * REQ_PER), nums };
   }
-  /** ‹ 1 2 3 4 › — 한 페이지뿐이면 없음 (React ui/dg/Board.jsx ReqPager 와 같은 모양) */
-  function reqPager(pg) {
+  /** ‹ 1 2 3 4 › — 한 페이지뿐이면 없음 · mine = 나의 질문 목록 (React ui/dg/Board.jsx ReqPager 와 같은 모양) */
+  function reqPager(pg, mine) {
     if (pg.pages < 2) return "";
+    const dl = mine ? ' data-list="mine"' : "";
     const arrow = (n, label, ic, off) => off ? '<span class="rp-btn rp-arrow off" aria-hidden="true">' + icon(ic, "sm") + "</span>"
-      : '<button type="button" class="rp-btn rp-arrow" data-action="req-page" data-k="' + n + '" aria-label="' + label + '">' + icon(ic, "sm") + "</button>";
-    return '<nav class="req-pages" aria-label="1:1 요청 페이지">' + arrow(pg.page - 1, "이전 페이지", "chevLeft", pg.page <= 1) +
+      : '<button type="button" class="rp-btn rp-arrow" data-action="req-page" data-k="' + n + '"' + dl + ' aria-label="' + label + '">' + icon(ic, "sm") + "</button>";
+    return '<nav class="req-pages" aria-label="' + (mine ? "나의 질문 페이지" : "1:1 요청 페이지") + '">' + arrow(pg.page - 1, "이전 페이지", "chevLeft", pg.page <= 1) +
       pg.nums.map((n) => !n ? '<span class="rp-gap" aria-hidden="true">…</span>'
-        : n === pg.page ? '<button type="button" class="rp-btn rp-num on" data-action="req-page" data-k="' + n + '" aria-current="page">' + n + "</button>"
-        : '<button type="button" class="rp-btn rp-num" data-action="req-page" data-k="' + n + '">' + n + "</button>").join("") +
+        : n === pg.page ? '<button type="button" class="rp-btn rp-num on" data-action="req-page" data-k="' + n + '"' + dl + ' aria-current="page">' + n + "</button>"
+        : '<button type="button" class="rp-btn rp-num" data-action="req-page" data-k="' + n + '"' + dl + ">" + n + "</button>").join("") +
       arrow(pg.page + 1, "다음 페이지", "chevRight", pg.page >= pg.pages) + "</nav>";
   }
   // 작성일: 휴대폰에서는 연도를 빼고 월-일만 (2026-11-26 → 11-26 · 작성자 칸 자리를 내요)
@@ -1707,14 +1718,35 @@
           }).join("") + "</tbody></table>"
         : empty("message", vod ? "아직 남긴 코칭 질문이 없어요." : "아직 남긴 1:1 요청이 없어요.")) + "</section>" + reqPager(pg) + "</div>";
   }
+  /* 나의 질문 (2026-12-19 · 대표님 요청): 내가 남긴 1:1 요청만 — 새로 남긴 순서 · 5개씩 · 새 답변이 달리면 ‘새 답변’ (보면 사라져요)
+   *  번호는 1:1 요청 게시판 번호 그대로(상세의 #번호와 같게) · 작성자 칸 없이 · 줄을 누르면 #/qna/mine/<요청> (React ui/dg/Board.jsx RequestsMine 과 같은 모양) */
+  const myOwnRequests = () => {
+    if (!me) return [];
+    const pq = (P && P.questions) || []; // 새 답변은 내 진행 기록(본 시각 seenAt)으로 — 왼쪽 메뉴 숫자(newAnswers)와 같게
+    return myRequests().filter((x) => x.s.id === me.id).map((x) => Object.assign(x, { fresh: isNewAns(pq.find((y) => y.id === x.q.id) || x.q) }));
+  };
+  function pageRequestsMine() {
+    const list = myOwnRequests(), pg = reqPaging(list, true), done = list.filter((x) => x.q.answer).length, fresh = list.filter((x) => x.fresh).length;
+    return '<div class="page">' + pageHead(ML("qna"), "내가 남긴 1:1 요청만 모아 봐요. 강사님 답변도 여기서 바로 확인해요.") + qnaTabs("mine") +
+      '<div class="req-bar"><span class="muted">내가 남긴 요청 <b>' + list.length + "</b>건" + (list.length ? " · 답변완료 <b>" + done + "</b>건" : "") + (fresh ? ' · <span class="req-fresh">새 답변 <b>' + fresh + "</b>건</span>" : "") + "</span>" +
+        '<a class="btn btn-primary" href="#/qna/mine/new">' + icon("pen", "sm") + "요청 남기기</a></div>" +
+      '<section class="card req-card">' + (list.length
+        ? '<table class="req-table req-mine"><thead><tr><th class="c-no">번호</th><th class="c-st">상태</th><th>제목</th><th class="c-dt">작성일</th><th class="c-an">답변</th></tr></thead><tbody>' +
+          pg.rows.map((x) => '<tr data-action="req-open" data-id="' + esc(x.q.id) + '" data-mine="1" data-from="mine" tabindex="0">' +
+            '<td class="c-no num">' + x.no + '</td><td class="c-st">' + (x.q.answer ? '<span class="badge badge-positive">답변완료</span>' : '<span class="badge badge-neutral">답변대기</span>') + "</td>" +
+            '<td class="c-title"><b>' + esc(x.q.title) + "</b>" + ((x.q.images || []).length ? icon("paperclip", "xs") : "") + (x.q.answer ? '<span class="re">RE</span>' : "") + (x.fresh ? '<span class="badge badge-new req-new">새 답변</span>' : "") + "</td>" +
+            '<td class="c-dt num">' + reqDate(x.q.at) + '</td><td class="c-an num">' + (DB.qThread(x.q).length || "—") + "</td></tr>").join("") + "</tbody></table>"
+        : empty("message", "아직 남긴 1:1 요청이 없어요.")) + "</section>" + reqPager(pg, true) + "</div>";
+  }
   const COACH_CATS = ["강의 내용 질문", "내 사업에 적용", "자료 · 실습", "기타"];
   /** 강의실 노트의 ‘1:1 코칭 질문으로 보내기’ → 질문 쓰기 화면에 내용을 채워 둬요 (질문을 등록하면 노트에 표시) */
   const vtAskGet = () => { try { return JSON.parse(sessionStorage.getItem("vt-ask") || "null"); } catch (e) { return null; } };
   function vtAskDone(qid) { const a = vtAskGet(); try { sessionStorage.removeItem("vt-ask"); } catch (e) {} if (!a || !a.nid) return; const f = findNote(a.nid); if (f) { f.n.asked = qid; VX().save(); } }
-  function pageRequestNew() {
-    const vod = TRACK === "vod", n = vod ? coachN() : 0, cats = vod ? COACH_CATS : DB.REQUEST_CATEGORIES, ask = vod ? vtAskGet() : null;
-    return '<div class="page">' + pageHead(ML("qna"), vod ? "강의를 보다 막힌 부분, 내 사업에 적용하는 방법을 강사님께 직접 물어보세요." : "화면 오류나 불편한 점을 남기면 강사님이 직접 확인하고 답해 드려요.") + qnaTabs("req") +
-      '<a class="back-link" href="#/qna/requests">' + icon("arrowLeft", "sm") + (vod ? "코칭 질문 목록" : "1:1 요청 목록") + "</a>" +
+  /** 요청 쓰기 — from: "mine"(나의 질문 탭에서 · #/qna/mine/new) · 그 밖에는 1:1 요청 탭 (위 탭 · 돌아갈 목록 · 취소만 달라요) */
+  function pageRequestNew(from) {
+    const vod = TRACK === "vod", n = vod ? coachN() : 0, cats = vod ? COACH_CATS : DB.REQUEST_CATEGORIES, ask = vod ? vtAskGet() : null, mineV = from === "mine", back = mineV ? "#/qna/mine" : "#/qna/requests";
+    return '<div class="page">' + pageHead(ML("qna"), vod ? "강의를 보다 막힌 부분, 내 사업에 적용하는 방법을 강사님께 직접 물어보세요." : "화면 오류나 불편한 점을 남기면 강사님이 직접 확인하고 답해 드려요.") + qnaTabs(mineV ? "mine" : "req") +
+      '<a class="back-link" href="' + back + '">' + icon("arrowLeft", "sm") + (vod ? "코칭 질문 목록" : mineV ? "나의 질문 목록" : "1:1 요청 목록") + "</a>" +
       '<section class="card"><h2 class="card-title">' + (vod ? "1:1 코칭 질문 남기기" + (n ? ' <span class="badge badge-ink">남은 ' + n + "회</span>" : "") : "1:1 요청 남기기") + '</h2><p class="tiny" style="margin:0 0 18px">' + (vod ? "어떤 강의를 보다가, 지금 내 상황이 어떤지, 무엇이 궁금한지 적어 주시면 더 정확하게 답해 드려요." : "어떤 화면에서 무엇을 눌렀을 때 어떤 문제가 생겼는지 적고, 스크린샷을 함께 올려 주시면 더 빨리 고칠 수 있어요.") + "</p>" +
         '<form id="request-form" class="stack" novalidate>' +
           '<div class="field"><span class="field-label">분류</span><div class="req-cats">' + cats.map((c, i) => '<label class="chip-radio"><input type="radio" name="category" value="' + esc(c) + '"' + (i === 0 ? " checked" : "") + "><span>" + esc(c) + "</span></label>").join("") + "</div></div>" +
@@ -1724,7 +1756,7 @@
             '<label class="dropzone small" id="req-drop"><input type="file" id="req-file" accept="image/*" multiple class="sr-only">' + icon("image") + "<strong>" + (vod ? "사진을 끌어다 놓거나 눌러서 선택" : "스크린샷을 끌어다 놓거나 눌러서 선택") + "</strong><span class=\"tiny\">휴대폰은 화면을 캡처한 뒤 사진 앨범에서 고르면 돼요</span></label>" +
             '<div class="thumbs" id="req-thumbs">' + reqThumbs() + "</div></div>" +
           '<div class="callout callout-ok">' + icon("lock", "sm") + "<div>" + (vod ? "비공개로 등록돼요. 등록하면 <b>코칭권 1회가 차감</b>돼요" + (n ? " (남은 " + n + "회 → " + (n - 1) + "회)" : "") + ". 강사님 답변이 달리면 이 화면에서 바로 확인할 수 있어요." : "비공개로 등록돼요. 작성자와 강사님만 볼 수 있어요.") + "</div></div>" +
-          '<div class="req-actions"><a class="btn btn-secondary" href="#/qna/requests">취소</a><button class="btn btn-primary" type="submit">' + icon("send", "sm") + (vod ? "질문 등록하기" : "등록하기") + "</button></div>" +
+          '<div class="req-actions"><a class="btn btn-secondary" href="' + back + '">취소</a><button class="btn btn-primary" type="submit">' + icon("send", "sm") + (vod ? "질문 등록하기" : "등록하기") + "</button></div>" +
         "</form></section></div>";
   }
   function reqThumbs() {
@@ -1742,7 +1774,8 @@
     const i = (P.questions || []).findIndex((x) => x.id === id && !x.answer); if (i < 0) return false;
     const qq = P.questions[i]; P.questions.splice(i, 1); saveProgress();
     if (qq.coach && me.vodMid && VX() && VX().giveBackCoach) VX().giveBackCoach(me.vodMid, qq.id);
-    ROUTE.hash = "#/qna/requests"; toast(qq.coach ? "질문을 취소하고 코칭권을 돌려드렸어요." : "요청을 취소했어요.");
+    const rr = route(); // 나의 질문 탭에서 취소하면 나의 질문 목록으로 (2026-12-19)
+    ROUTE.hash = rr.parts[0] === "qna" && rr.parts[1] === "mine" ? "#/qna/mine" : "#/qna/requests"; toast(qq.coach ? "질문을 취소하고 코칭권을 돌려드렸어요." : "요청을 취소했어요.");
     return true;
   }
   /* 답 아래 사진 (2026-12-16 · 대표님 요청): 강사 · 코치가 답에 붙인 PNG · JPG — 글 바로 아래 그대로 보이고, 누르면 이 화면 안에서 크게 (React ui/dg/Board.jsx 와 같게)
@@ -1754,18 +1787,19 @@
     openModal((e.id === "a" ? "답변" : "답글") + " 사진 " + L.length + "장", '<div class="sc-zoom">' + L.map((im, k) => '<img src="' + esc(im.data) + '" alt="' + esc(im.name || "답변 사진 " + (k + 1)) + '"' + (k === Number(i) ? ' id="sc-zoom-at"' : "") + ">").join("") + "</div>", '<button class="btn btn-primary" data-action="modal-close">닫기</button>', true);
     const at = document.getElementById("sc-zoom-at"); if (at) at.scrollIntoView({ block: "start" });
   }
-  function pageRequestDetail(id) {
-    const x = myRequests().find((r) => r.q.id === id);
+  /** 요청 상세 — from: "mine"(나의 질문 탭 · #/qna/mine/<요청>) · 그 밖에는 1:1 요청 탭 (위 탭 · 돌아갈 목록만 달라요) */
+  function pageRequestDetail(id, from) {
+    const x = myRequests().find((r) => r.q.id === id), mineV = from === "mine", tabK = mineV ? "mine" : "req", back = mineV ? "#/qna/mine" : "#/qna/requests";
     if (!x || x.s.id !== me.id) {
-      return '<div class="page">' + pageHead(ML("qna"), "") + qnaTabs("req") + '<section class="card empty">' + icon("lock") + '<p style="font-size:18px;font-weight:800;color:var(--ink);margin:0 0 6px">비공개 글이에요</p><p style="margin:0 0 18px">1:1 요청은 작성자와 강사님만 볼 수 있어요.</p><a class="btn btn-primary" href="#/qna/requests">목록으로</a></section></div>';
+      return '<div class="page">' + pageHead(ML("qna"), "") + qnaTabs(tabK) + '<section class="card empty">' + icon("lock") + '<p style="font-size:18px;font-weight:800;color:var(--ink);margin:0 0 6px">비공개 글이에요</p><p style="margin:0 0 18px">1:1 요청은 작성자와 강사님만 볼 수 있어요.</p><a class="btn btn-primary" href="' + back + '">목록으로</a></section></div>';
     }
     const q = x.q;
     const myQ = x.s.id === me.id && (P.questions || []).find((y) => y.id === q.id);
     if (myQ && myQ.answer && DB.qLastAt(myQ) > (myQ.seenAt || 0)) { myQ.seenAt = Date.now(); saveProgress(); setTimeout(() => renderSidebar(route()), 0); }
     const d = new Date(q.at), th = DB.qThread(q);
     const vq = TRACK === "vod";
-    return '<div class="page">' + pageHead(ML("qna"), vq ? "남긴 코칭 질문과 강사님 답변을 확인해요." : "남긴 요청과 강사님 답변을 확인해요.") + qnaTabs("req") +
-      '<a class="back-link" href="#/qna/requests">' + icon("arrowLeft", "sm") + (vq ? "1:1 코칭 목록" : "1:1 요청 목록") + "</a>" +
+    return '<div class="page">' + pageHead(ML("qna"), vq ? "남긴 코칭 질문과 강사님 답변을 확인해요." : "남긴 요청과 강사님 답변을 확인해요.") + qnaTabs(tabK) +
+      '<a class="back-link" href="' + back + '">' + icon("arrowLeft", "sm") + (vq ? "1:1 코칭 목록" : mineV ? "나의 질문 목록" : "1:1 요청 목록") + "</a>" +
       '<article class="card req-detail"><div class="req-detail-top">' + (q.answer ? '<span class="badge badge-positive">답변완료</span>' : '<span class="badge badge-neutral">답변대기</span>') + '<span class="badge badge-neutral">' + esc(q.category || "기타") + '</span><span class="badge badge-neutral">' + icon("lock", "xs") + "비공개</span><span class=\"req-no\">#" + x.no + "</span></div>" +
         "<h2>" + esc(q.title) + '</h2><div class="meta">' + esc(me.name) + " · " + DB.date.toStr(d) + " " + String(d.getHours()).padStart(2, "0") + ":" + String(d.getMinutes()).padStart(2, "0") + "</div>" +
         '<div class="body">' + DB.linkify(q.body) + "</div>" +
@@ -2847,10 +2881,10 @@
       }
       case "faq-cat": faqCat = a.dataset.cat; render(); break;
       case "req-open":
-        if (a.dataset.mine === "1") ROUTE.hash = "#/qna/requests/" + a.dataset.id;
+        if (a.dataset.mine === "1") ROUTE.hash = (a.dataset.from === "mine" ? "#/qna/mine/" : "#/qna/requests/") + a.dataset.id;
         else toast("비공개 글은 작성자와 강사님만 볼 수 있어요.", "warn");
         break;
-      case "req-page": reqPage = Number(a.dataset.k) || 1; { const y = window.scrollY; render(); window.scrollTo(0, y); } break;
+      case "req-page": if (a.dataset.list === "mine") reqMinePage = Number(a.dataset.k) || 1; else reqPage = Number(a.dataset.k) || 1; { const y = window.scrollY; render(); window.scrollTo(0, y); } break;
       case "req-remove": reqDraft.splice(Number(a.dataset.i), 1); { const t = document.getElementById("req-thumbs"); if (t) t.innerHTML = reqThumbs(); } break;
       case "guide-close": { P.guideClosed = P.guideClosed || {}; P.guideClosed[a.dataset.wk] = Date.now(); saveProgress(); render(); toast(Number(a.dataset.wk) === 1 ? "시작 가이드 완료! 1주차 과제를 시작해요." : a.dataset.wk + "주차 시작 가이드를 완료했어요!"); break; }
       case "toggle-guide": { const g = a.dataset.id, before = guideGroup(); P.guide = P.guide || {}; if (P.guide[g]) delete P.guide[g]; else P.guide[g] = Date.now(); saveProgress(); render(); guideDoneCheck(before); break; }
@@ -2975,8 +3009,8 @@
       if (!saveProgress()) { P.questions.pop(); return; }
       if (vod && !preview && me.vodMid) VX().useCoach(me.vodMid, INS.id, q.id);
       if (vod) vtAskDone(q.id);
-      reqDraft = []; reqPage = 1; // 새 요청은 맨 위(1페이지)에 있어요
-      ROUTE.hash = "#/qna/requests/" + q.id;
+      reqDraft = []; reqPage = 1; reqMinePage = 1; // 새 요청은 맨 위(1페이지)에 있어요
+      ROUTE.hash = (vod ? "#/qna/requests/" : "#/qna/mine/") + q.id; // 기수 강의실은 나의 질문 탭에서 바로 확인 (2026-12-19 · 돌아가면 나의 질문 목록)
       toast(vod ? "질문을 남겼어요 · 코칭권 1회 사용" + (preview ? "" : " (남은 " + coachN() + "회)") : "1:1 요청을 남겼어요.");
     }
   }
@@ -3069,7 +3103,7 @@
     noticeRead: (n) => { if (!isUnread(n)) return false; P.readNotices = P.readNotices || {}; P.readNotices[n.id] = Date.now(); saveProgress(); return true; },
     readAll: () => { P.readNotices = P.readNotices || {}; D.notices.forEach((n) => { P.readNotices[n.id] = Date.now(); }); saveProgress(); }, noticeBody, noticeVideos,
     // Q&A: FAQ 분류(예전처럼 남아요) · 1:1 요청 · 코칭 질문 (목록 · 쓰던 사진 · 등록 · 취소 · 답 본 표시)
-    faqCat: (c) => { if (c !== undefined) faqCat = c; return faqCat; }, myRequests, COACH_CATS, vtAskGet,
+    faqCat: (c) => { if (c !== undefined) faqCat = c; return faqCat; }, myRequests, myOwnRequests, COACH_CATS, vtAskGet,
     reqDraft: () => reqDraft, addReqFiles, reqRemove: (i) => { reqDraft.splice(Number(i), 1); }, submitRequest, reqCancel,
     qSeen: (id) => { const q = (P.questions || []).find((y) => y.id === id); if (q && q.answer && DB.qLastAt(q) > (q.seenAt || 0)) { q.seenAt = Date.now(); saveProgress(); return true; } return false; },
     noteSave: (id, v) => { P.notes = P.notes || {}; if (String(v).trim()) P.notes[id] = v; else delete P.notes[id]; saveProgress(); },
@@ -3078,7 +3112,7 @@
     // 동기부여(고른 영상 · 자동 재생) · 수료증(미리보기 · 도장 · 메달 · 번호 · PDF) · 다시보기 · 모범 과제(주차 칩) · 학습 노트 · 용어 사전 · 추가 메뉴
     mv: (id) => { if (id !== undefined) { mvSel = id; mvAuto = true; } return { sel: mvSel, auto: mvAuto }; },
     certPv: (flip) => { if (flip) certPreview = !certPreview; return certPreview; }, certSeal, certRosette, certNo: certNumber, certPrint, allMissions,
-    replaysSorted, rpWeek: (k) => { if (k !== undefined) rpWeek = k; return rpWeek; }, reqPaging, reqPage: (k) => { if (k !== undefined) reqPage = Number(k) || 1; return reqPage; }, replayFlip,
+    replaysSorted, rpWeek: (k) => { if (k !== undefined) rpWeek = k; return rpWeek; }, reqPaging, reqPage: (k, mine) => { if (mine) { if (k !== undefined) reqMinePage = Number(k) || 1; return reqMinePage; } if (k !== undefined) reqPage = Number(k) || 1; return reqPage; }, replayFlip,
     scWeek: (k) => { if (k !== undefined) scWeek = k; return scWeek; },
     promptsOf, journalSave, exportNotes, glCat: (c) => { if (c !== undefined) glCat = c; return glCat; }, initialOf,
     // 로그인 화면: 강사 목록(첫 화면 순서) · 고른 강사 · 브랜드 · 두잉고/두고클래스 탭 · 로그인 · 수강 신청 · 안내 글

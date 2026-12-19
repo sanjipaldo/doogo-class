@@ -6,7 +6,7 @@ const FL = require("./_flows.js");
 const isReact = (page) => page.evaluate(() => !!window.DC_REACT_PAGE);
 // 옮긴 강의실 화면 주소 (shared/screens.js 의 dg-* 와 같게 — 화면을 옮길 때마다 여기에도 더해요)
 const DG = ["/home", "/curriculum", "/missions", "/missions?kind=required", "/missions?kind=challenge", "/missions?kind=mind", "/missions/1", "/missions/2", "/missions/9", "/curriculum/nope",
-  "/schedule", "/notices", "/notices/nope", "/qna", "/qna?tab=request", "/qna/requests", "/qna/requests/new", "/qna/requests/nope",
+  "/schedule", "/notices", "/notices/nope", "/qna", "/qna?tab=request", "/qna/requests", "/qna/requests/new", "/qna/requests/nope", "/qna/mine", "/qna/mine/new", "/qna/mine/nope",
   "/docs", "/library", "/library/ebook", "/library/file", "/library/file?tool=calculator", "/library/vod", "/library/vod/nope", "/library/senior", "/library/senior?cat=lc-pc", "/library/lesson", "/library/nope", "/bot",
   "/motivation", "/channels", "/partners", "/partners?tab=links", "/partners?tab=nope", "/certificate", "/replays", "/replays/nope", "/showcase", "/showcase?w=1", "/notes", "/glossary", "/glossary?q=%EB%A7%88", "/page/nope"];
 // 강의 한 편은 데이터에서 골라요 (열린 주차 첫 강의 · 잠긴 주차 강의)
@@ -41,6 +41,8 @@ module.exports = {
           .concat(S.D.notices.slice().sort((a, b) => X.noticeVideos(b).length + (b.images || []).length - X.noticeVideos(a).length - (a.images || []).length).slice(0, 3).map((n) => "/notices/" + n.id))
           .concat(X.myRequests().filter((x) => x.s.id === S.me.id).slice(0, 2).map((x) => "/qna/requests/" + x.q.id))
           .concat(X.myRequests().filter((x) => x.s.id !== S.me.id).slice(0, 1).map((x) => "/qna/requests/" + x.q.id))
+          // 나의 질문 탭의 같은 요청 (2026-12-19): 내 요청 둘 · 남의 요청(비공개 안내)
+          .concat(X.myRequests().filter((x) => x.s.id === S.me.id).slice(0, 2).concat(X.myRequests().filter((x) => x.s.id !== S.me.id).slice(0, 1)).map((x) => "/qna/mine/" + x.q.id))
           // 자료 하나씩 (VOD · 시니어 가이드 — 처음 · 마지막)
           .concat(["vod", "senior"].flatMap((k) => { const l = S.D.resources[k] || []; return l.length ? ["/library/" + k + "/" + l[0].id, "/library/" + k + "/" + l[l.length - 1].id] : []; }))
           // 제휴채널 탭 · 다시보기 하나씩 (최근 · 처음) · 추가 메뉴
@@ -152,6 +154,11 @@ module.exports = {
         await go("#/qna/requests");
         let t0 = "";
         if (await page.$("tr[data-action='req-open'][data-mine='0']")) { await page.click("tr[data-action='req-open'][data-mine='0']"); await page.waitForTimeout(300); t0 = await L.toasts(page); }
+        // 나의 질문 탭 (2026-12-19): 탭 누르기 · 요청 남기기(쓰기 화면) · 취소 → 나의 질문 목록 · 1:1 요청 탭으로 (답이 달린 줄은 열지 않아요 — 열면 ‘새 답변’ 표시가 바뀌어 다음 모드와 달라져요)
+        await step(out, () => page.click(".utabs.qna-tabs a[href='#/qna/mine']"), 500);
+        await step(out, () => page.click(".req-bar a[href='#/qna/mine/new']"), 500);
+        await step(out, () => page.click("#request-form .req-actions a[href='#/qna/mine']"), 500);
+        await step(out, () => page.click(".utabs.qna-tabs a[href='#/qna/requests']"), 500);
         await go("#/qna/requests/new");
         await step(out, () => page.setInputFiles("#req-file", { name: "shot.png", mimeType: "image/png", buffer: PNG }), 900);
         await step(out, () => page.click("[data-action='req-remove']"));
@@ -160,19 +167,19 @@ module.exports = {
         await page.fill("#q-title", "E2E 요청 제목"); await page.fill("#q-body", "E2E 요청 내용이에요.");
         await page.click(".req-cats label.chip-radio:nth-child(2)");
         await page.click("#request-form button[type='submit']"); await page.waitForTimeout(700);
-        const t2 = await L.toasts(page);
-        qid = decodeURIComponent(new URL(page.url()).pathname.split("/")[3] || "");
+        const t2 = await L.toasts(page), landed = new URL(page.url()).pathname; // 기수 강의실: 새 요청은 나의 질문 상세(#/qna/mine/<요청>)로 (2026-12-19)
+        qid = decodeURIComponent(landed.split("/")[3] || "");
         out.push(T(await L.domShape(page)));
         await step(out, () => page.click("[data-action='req-cancel']"));
         await step(out, () => page.click("[data-action='req-cancel']"), 700);
         const t3 = await L.toasts(page), path = new URL(page.url()).pathname;
         qid = "";
-        return { out, t: [t0, t1, t2, t3], path, stay: await page.evaluate(() => window.__e2eStay === 1) };
+        return { out, t: [t0, t1, t2, t3], path, landed, stay: await page.evaluate(() => window.__e2eStay === 1) };
       };
       const a = await flow("off"), b = await flow("all");
       const d = a.out.map((x, i) => L.shapeDiff(x, b.out[i])).map((x, i) => x && { i, d: x }).filter(Boolean);
-      await run.check(!d.length && a.out.length === b.out.length && b.out.length >= 12 && b.stay && JSON.stringify(a.t) === JSON.stringify(b.t) && /요청을 취소/.test(b.t[3]) && b.path === "/qna/requests",
-        "일정 · 공지 · Q&A(React): 달력 앞뒤 · 날짜 · 오늘 · 모두 읽음 · FAQ 분류 · 검색 · 사진 올리기 · 지우기 · 빈칸 · 등록 · 취소 — 누를 때마다 예전 화면과 같은 모양 · 같은 알림 (" + b.out.length + "번)", d.slice(0, 1).concat([{ t: [a.t, b.t], n: [a.out.length, b.out.length], path: [a.path, b.path] }]), page);
+      await run.check(!d.length && a.out.length === b.out.length && b.out.length >= 12 && b.stay && JSON.stringify(a.t) === JSON.stringify(b.t) && /요청을 취소/.test(b.t[3]) && b.path === "/qna/mine" && a.path === b.path && /^\/qna\/mine\/q/.test(b.landed) && a.landed.split("/").length === b.landed.split("/").length,
+        "일정 · 공지 · Q&A(React): 달력 앞뒤 · 날짜 · 오늘 · 모두 읽음 · FAQ 분류 · 검색 · 나의 질문 탭 · 쓰기 · 취소 · 사진 올리기 · 지우기 · 빈칸 · 등록(나의 질문 상세로) · 취소(나의 질문 목록으로) — 누를 때마다 예전 화면과 같은 모양 · 같은 알림 (" + b.out.length + "번)", d.slice(0, 1).concat([{ t: [a.t, b.t], n: [a.out.length, b.out.length], path: [a.path, b.path], landed: [a.landed, b.landed] }]), page);
       await page.context().close();
     }
     // 1-5) 서류 · 자료실 · 계산기 · AI 조교 전체 화면: 이용 안내 팝업(모양 · 확인) · 서류 체크 · 계산기 숫자 · 내 제품 저장 · 불러오기 · 새 제품 · 지우기 · 질문 · 대화 지우기

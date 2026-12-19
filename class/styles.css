@@ -854,6 +854,19 @@ a.res-card:hover { border-color: var(--ink); transform: translateY(-2px); }
 .req-table .locked .icon { margin: 0; }
 .mine-tag { margin-left: 6px; font-size: 11px; padding: 0 8px; }
 @media (max-width: 480px) { .req-table .dt-y { display: none; } }
+/* 나의 질문 탭 (2026-12-19 · 대표님 요청): FAQ 검색 | 나의 질문 [내 요청 수 · 새 답변 빨간 점] | 1:1 요청 — 목록은 내 요청만 · 새 답변 표시 */
+.qna-tabs .fnum { min-width: 20px; padding: 0 6px; line-height: 18px; font-weight: 700; }
+.qna-tabs a.on .fnum { color: var(--ink); }
+.qt-dot { width: 7px; height: 7px; margin: 2px 0 0 -3px; align-self: flex-start; border-radius: 50%; background: var(--negative); flex: none; }
+.req-table .req-new { margin-left: 6px; vertical-align: 1px; }
+.req-bar .req-fresh, .req-bar .req-fresh b { color: var(--negative); font-weight: 800; }
+@media (max-width: 720px) {
+  /* 휴대폰: 탭 3개가 한 줄에 (남는 폭은 나눠 가져요) · 아주 좁으면 아이콘을 빼요 */
+  .utabs.qna-tabs { gap: 0; }
+  .utabs.qna-tabs a { flex: 1 1 0; min-width: 0; justify-content: center; padding: 10px 4px; font-size: 14.5px; gap: 4px; white-space: nowrap; }
+  .utabs.qna-tabs .fnum { min-width: 18px; padding: 0 5px; font-size: 11px; line-height: 17px; }
+}
+@media (max-width: 380px) { .utabs.qna-tabs a { font-size: 14px; gap: 3px; padding: 10px 2px; } .utabs.qna-tabs a > .icon { display: none; } }
 /* 1:1 요청 목록 페이지 ‹ 1 2 3 4 › (2026-11-26 · 5개씩) — 지금 페이지는 테마 색 동그라미 · 누르기 쉬운 크기(40px · 휴대폰 36px) */
 .req-pages { display: flex; justify-content: center; align-items: center; flex-wrap: wrap; gap: 6px; margin-top: 16px; }
 .rp-btn { display: inline-grid; place-items: center; min-width: 40px; height: 40px; padding: 0 8px; border: 1px solid var(--line); border-radius: 999px; background: var(--canvas); color: var(--ink); font-size: 15px; font-weight: 700; font-variant-numeric: tabular-nums; cursor: pointer; transition: background-color .15s, border-color .15s, color .15s; }
@@ -2564,6 +2577,8 @@ a.login-vod:hover { filter: brightness(.97); }
 .th-nz .ml-t small { color: #0b2a5b; }
 /* v15g 뉴질랜드 스킨: 빨강은 거의 빼고 국기 군청(#0b2a5b) · 흰색 · 실버 펀(#c9d2df) · 남태평양 블루(#2f74c0)로 */
 .th-nz .badge-new, .th-nz .nav-count { background: #2f74c0; color: #fff; }
+.th-nz .qt-dot { background: #2f74c0; } /* 나의 질문 탭 새 답변 점 · ‘새 답변 N건’ 도 같은 블루 (2026-12-19) */
+.th-nz .req-bar .req-fresh, .th-nz .req-bar .req-fresh b { color: #2f74c0; }
 .th-nz .nav-item.active .nav-count { background: #fff; color: #0b2a5b; }
 .th-nz .kbadge.required { background: #e3eaf5; color: #0b2a5b; }
 .th-nz .mcard-due:not(.late) { color: #0b2a5b; }

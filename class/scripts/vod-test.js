@@ -4058,7 +4058,7 @@ const hookDeposit = (oid, secret) => hook({ createdAt: new Date().toISOString(),
     // React 화면(서버) — 같은 규칙
     const SC71 = require(path.join(ROOT, "shared/screens.js"));
     const keys71 = [["/vod/my", "vod-my"], ["/vod/login", "vod-auth"], ["/vod/dg", "vod-auth"], ["/vod/order/x", "vod-order"], ["/vod/checkout/x", "vod-checkout"], ["/vod/learn/x", "vod-learn"], ["/terms", "vod-legal"], ["/vod/teachers", "vod-teachers"], ["/vod/c/all", "vod-list"], ["/vod/about", "vod-about"], ["/vod/partners", "vod-partners"], ["/", "vod-home"], ["/vod/p/v5", "vod-product"],
-      ["/home", "dg-home"], ["/missions/1/m1-7", "dg-learn"], ["/schedule", "dg-board"], ["/library", "dg-lib"], ["/partners", "dg-more"], ["/vodclass/v1", "dg-vod"], ["/login", "dg-login"],
+      ["/home", "dg-home"], ["/missions/1/m1-7", "dg-learn"], ["/schedule", "dg-board"], ["/qna/requests/q1", "dg-board"], ["/qna/mine", "dg-board"], ["/qna/mine/new", "dg-board"], ["/qna/mine/q1", "dg-board"], ["/library", "dg-lib"], ["/partners", "dg-more"], ["/vodclass/v1", "dg-vod"], ["/login", "dg-login"],
       ["/center/login", "ct-login"], ["/center", "ct-dash"], ["/center/reviews", "ct-ops"], ["/center/curriculum", "ct-content"], ["/center/vod", "ct-vod"], ["/center/master", "ct-master"], ["/center/partner", "ct-partner"], ["/center/media", "ct-media"]];
     const bad71 = []; jar71.dc_ct = "dg";
     keys71.forEach((x) => { const k = SC71.match(x[0]); if (k !== x[1] || SC71.brandOfKey(k, "dg") !== A71.pathBrand(x[0])) bad71.push(x[0] + ":" + k + ":" + SC71.brandOfKey(k, "dg") + "/" + A71.pathBrand(x[0])); });
@@ -6610,6 +6610,47 @@ const hookDeposit = (oid, secret) => hook({ createdAt: new Date().toISOString(),
       mtR.indexOf("{cats.map((c, i) =>") > 0 && (mtR.match(/className="vd-rep-note"/g) || []).length === 2 && /const away = !m \? "#\/vod\/login\?next=" \+ encodeURIComponent\(hash\(\)\)/.test(myR) &&
       /\n\.vd-rep \{/.test(css) && /\n\.vd-pl-a \.vd-rep \{ margin-left: auto; \}/.test(css) && /\n\.vd-rep-note \{/.test(css),
       "React 화면도 같게: 상세 후기 · 다짐 ‘신고’(내 글 빼고) · 1:1 문의 폼 신고 분류 · 제목 · 내용 · 안내 — 같은 VOD 값(repOf · REP_CAT) · 스타일 · 로그인 전이면 로그인한 뒤 같은 주소");
+  }
+  // 나의 질문 탭 (2026-12-19 · 대표님 요청): 1:1 요청 게시판에서 내 글을 찾느라 1 ~ 10페이지를 넘기지 않게 — 기수 강의실 Q&A 탭 FAQ 검색 | 나의 질문 | 1:1 요청
+  {
+    const apQ = fs.readFileSync(path.join(ROOT, "app.js"), "utf8"), bdQ = fs.readFileSync(path.join(ROOT, "../ui/dg/Board.jsx"), "utf8"), csQ = fs.readFileSync(path.join(ROOT, "styles.css"), "utf8"), SCQ = require(path.join(ROOT, "shared/screens.js"));
+    const scQ = ["/qna", "/qna/requests", "/qna/mine", "/qna/mine/", "/qna/mine/new", "/qna/mine/q-1", "/qna/mine/a/b", "/qna/minex", "/qna/other"].map((p) => SCQ.match(p));
+    ok(JSON.stringify(scQ) === JSON.stringify(["dg-board", "dg-board", "dg-board", "dg-board", "dg-board", "dg-board", null, null, null]),
+      "React 화면 주소: #/qna/mine · /new · /<요청> 도 일정 · 공지 · Q&A 화면(dg-board) — 다른 주소는 그대로", scQ);
+    // 1) 탭 · 주소 · 목록 (예전 화면)
+    const tabsQ = apQ.slice(apQ.indexOf("const qnaTabs = (on) => {"), apQ.indexOf("function pageQna(r) {"));
+    ok(/tab\("faq", "#\/qna", "search", "FAQ 검색"\) \+\n\s+\(live \? tab\("mine", "#\/qna\/mine", "user", "나의 질문", '<span class="fnum">' \+ my\.length \+ "<\/span>" \+ \(my\.some\(\(x\) => x\.fresh\) \? '<span class="qt-dot" role="img" aria-label="새 답변"><\/span>' : ""\)\) : ""\) \+\n\s+tab\("req", "#\/qna\/requests", "message", live \? "1:1 요청" : "1:1 코칭 질문"\)/.test(tabsQ) &&
+      /const live = TRACK !== "vod", my = live \? myOwnRequests\(\) : \[\];/.test(tabsQ) &&
+      apQ.indexOf('if (TRACK === "vod" && r.parts[1] === "mine") { ROUTE.replace("#/qna/requests" + (r.parts[2] ? "/" + r.parts[2] : "")); r = route(); }') > 0 &&
+      apQ.indexOf('if (id === "new") return pageRequestNew(from);\n      if (id) return pageRequestDetail(id, from);\n      return from === "mine" ? pageRequestsMine() : pageRequests();') > 0,
+      "예전 화면 탭: FAQ 검색 → 나의 질문(내 요청 수 · 새 답변 빨간 점) → 1:1 요청 순서 · VOD 버전은 탭 2개(나의 질문 주소는 코칭 질문으로) · #/qna/mine(/new · /<요청>) 화면");
+    const mineQ = apQ.slice(apQ.indexOf("const myOwnRequests = () => {"), apQ.indexOf("const COACH_CATS = "));
+    ok(/myRequests\(\)\.filter\(\(x\) => x\.s\.id === me\.id\)\.map\(\(x\) => Object\.assign\(x, \{ fresh: isNewAns\(pq\.find\(\(y\) => y\.id === x\.q\.id\) \|\| x\.q\) \}\)\)/.test(mineQ) &&
+      /const isNewAns = \(q\) => !!\(q && q\.answer && DB\.qLastAt\(q\) > \(q\.seenAt \|\| 0\)\);/.test(apQ) && /const newAnswers = \(\) => \(P\.questions \|\| \[\]\)\.filter\(isNewAns\)\.length;/.test(apQ) &&
+      mineQ.indexOf("reqPaging(list, true)") > 0 && mineQ.indexOf("reqPager(pg, true)") > 0 && mineQ.indexOf('qnaTabs("mine")') > 0 && mineQ.indexOf('<th class="c-au">') < 0 && mineQ.indexOf("mine-tag") < 0 &&
+      mineQ.indexOf('data-mine="1" data-from="mine" tabindex="0"') > 0 && mineQ.indexOf('<span class="badge badge-new req-new">새 답변</span>') > 0 && mineQ.indexOf('href="#/qna/mine/new"') > 0 && mineQ.indexOf('empty("message", "아직 남긴 1:1 요청이 없어요.")') > 0,
+      "예전 화면 나의 질문 목록: 내 요청만(남의 글 · 작성자 칸 · ‘내 글’ 표시 없음) · 새 답변 표시는 왼쪽 메뉴 숫자와 같은 규칙(본 시각) · 5개씩 따로 넘김 · 요청 남기기 · 빈 목록 안내");
+    ok(/let reqPage = 1, reqMinePage = 1;/.test(apQ) && apQ.indexOf('if (!(q && r.parts[1] === "requests")) reqPage = 1; if (!(q && r.parts[1] === "mine")) reqMinePage = 1;') > 0 &&
+      apQ.indexOf('case "req-page": if (a.dataset.list === "mine") reqMinePage = Number(a.dataset.k) || 1; else reqPage = Number(a.dataset.k) || 1;') > 0 &&
+      apQ.indexOf('ROUTE.hash = (a.dataset.from === "mine" ? "#/qna/mine/" : "#/qna/requests/") + a.dataset.id;') > 0 &&
+      apQ.indexOf('ROUTE.hash = (vod ? "#/qna/requests/" : "#/qna/mine/") + q.id;') > 0 && apQ.indexOf("reqDraft = []; reqPage = 1; reqMinePage = 1;") > 0 &&
+      apQ.indexOf('ROUTE.hash = rr.parts[0] === "qna" && rr.parts[1] === "mine" ? "#/qna/mine" : "#/qna/requests";') > 0 &&
+      (apQ.match(/mineV \? "나의 질문 목록" : "1:1 요청 목록"/g) || []).length === 2 && /reqPage: \(k, mine\) => \{ if \(mine\) \{ if \(k !== undefined\) reqMinePage = Number\(k\) \|\| 1; return reqMinePage; \}/.test(apQ) && /myRequests, myOwnRequests, COACH_CATS,/.test(apQ),
+      "예전 화면: 두 목록 페이지를 따로 기억(상세 갔다 오면 그대로 · 다른 메뉴는 1페이지) · 내 줄을 누르면 그 탭의 상세 · 새 요청은 나의 질문 상세로(VOD는 코칭 질문) · 취소하면 온 목록으로 · 쓰기 · 상세의 ‘나의 질문 목록’");
+    // 2) React 화면도 같게
+    ok(bdQ.indexOf('const X = DGA(), S = st(), live = S.TRACK !== "vod", my = live ? X.myOwnRequests() : [];') > 0 &&
+      bdQ.indexOf('{live ? tab("mine", "#/qna/mine", "user", "나의 질문", <><span className="fnum">{my.length}</span>{my.some((x) => x.fresh) ? <span className="qt-dot" role="img" aria-label="새 답변" /> : null}</>) : null}') > 0 &&
+      bdQ.indexOf('list = X.myOwnRequests(), pg = X.reqPaging(list, true)') > 0 && bdQ.indexOf("<ReqPager pg={pg} mine />") > 0 && bdQ.indexOf('const go = (n) => { X.reqPage(n, mine); redraw(); }, dl = mine ? "mine" : undefined;') > 0 &&
+      bdQ.indexOf('window.ROUTE.hash = "#/qna/mine/" + x.q.id;') > 0 && bdQ.indexOf('data-mine="1" data-from="mine" tabIndex={0}') > 0 && bdQ.indexOf('{x.fresh ? <span className="badge badge-new req-new">새 답변</span> : null}') > 0 &&
+      bdQ.indexOf('<RequestNew key={from} from={from} /> : id ? <RequestDetail key={from + id} id={id} from={from} /> : from === "mine" ? <RequestsMine /> : <Requests />') > 0 &&
+      bdQ.indexOf('if (S.TRACK === "vod" && r.parts[1] === "mine") { window.ROUTE.replace("#/qna/requests" + (r.parts[2] ? "/" + r.parts[2] : "")); r = X.route(); }') > 0 &&
+      (bdQ.match(/mineV \? "나의 질문 목록" : "1:1 요청 목록"/g) || []).length === 2,
+      "React 화면도 같게: 탭 3개(나의 질문 · 수 · 빨간 점) · 나의 질문 목록 · 따로 넘기는 페이지 · 내 줄 → #/qna/mine/<요청> · 쓰기 · 상세 · VOD 주소 넘기기 — 같은 X 값(myOwnRequests · reqPaging · reqPage)");
+    // 3) 휴대폰: 탭 3개가 한 줄에 (아주 좁으면 아이콘 빼기)
+    ok(/@media \(max-width: 720px\) \{\n  \/\* 휴대폰: 탭 3개가 한 줄에[^\n]*\n  \.utabs\.qna-tabs \{ gap: 0; \}\n  \.utabs\.qna-tabs a \{ flex: 1 1 0; min-width: 0; justify-content: center;/.test(csQ) &&
+      /@media \(max-width: 380px\) \{ \.utabs\.qna-tabs a \{ font-size: 14px; gap: 3px; padding: 10px 2px; \} \.utabs\.qna-tabs a > \.icon \{ display: none; \} \}/.test(csQ) && /\n\.qt-dot \{[^}]*background: var\(--negative\);/.test(csQ) &&
+      /\n\.th-nz \.qt-dot \{ background: #2f74c0; \}/.test(csQ) && /\n\.th-nz \.req-bar \.req-fresh, \.th-nz \.req-bar \.req-fresh b \{ color: #2f74c0; \}/.test(csQ),
+      "휴대폰 탭: 3개가 같은 폭으로 한 줄에 · 380px 아래는 아이콘을 빼요 · 새 답변 점은 빨강 (뉴질랜드 스킨은 ‘새 답변’ 배지처럼 블루)");
   }
   console.log("\n결과: " + pass + "개 통과 · " + failN + "개 실패");
   fs.rmSync(TMP, { recursive: true, force: true });
