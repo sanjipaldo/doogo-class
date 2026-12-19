@@ -4820,9 +4820,10 @@ const hookDeposit = (oid, secret) => hook({ createdAt: new Date().toISOString(),
     const DM90 = require(path.join(TMP, "class/api/_lib/demoreset.js")), OF90 = require(path.join(TMP, "class/api/_lib/oneoff.js")), H = 3600e3, t0 = Date.now() - 48 * H;
     const cnt90 = (p) => Object.keys((p && p.submissions) || {}).reduce((a, m) => a + p.submissions[m].length, 0);
     // ① 실제 수강생이 체험으로 잘못 표시돼 있으면(제출이 12시간 넘게 걸쳐 있음) 로그인 · 로그아웃 때 지우지 않고 체험 표시를 풀어요
-    await st90.writeDoc("stu:moon:s90r", { id: "s90r", instructorId: "moon", cohortId: "c4", name: "가OO", phone4: "9090", status: "approved", demo: true }, null);
+    //    기수는 일부러 목록에 없는 id — 체험 처음으로 돌리기는 끝나지 않은 기수만이라, 시험용 4기(11-21 시작 · 4주)가 날짜로 끝난 뒤(2026-12-19~)에도 이 시험은 그대로 돌아가게
+    await st90.writeDoc("stu:moon:s90r", { id: "s90r", instructorId: "moon", cohortId: "c90-none", name: "가OO", phone4: "9090", status: "approved", demo: true }, null);
     await st90.writeDoc("prog:moon:s90r", Object.assign({}, { submissions: { "m1-1": [{ at: t0, result: { pass: true } }], "m1-2": [{ at: t0 + 20 * H, result: { pass: true } }] } }), null);
-    await st90.writeDoc("stu:moon:s90d", { id: "s90d", instructorId: "moon", cohortId: "c4", name: "체험 수강생", phone4: "9091", status: "approved", demo: true }, null);
+    await st90.writeDoc("stu:moon:s90d", { id: "s90d", instructorId: "moon", cohortId: "c90-none", name: "체험 수강생", phone4: "9091", status: "approved", demo: true }, null);
     await st90.writeDoc("prog:moon:s90d", { submissions: { "m1-1": [{ at: Date.now() - 600e3, result: { pass: true } }], "m1-2": [{ at: Date.now() - 60e3, result: { pass: true } }] } }, null);
     const a90 = await DM90.resetDemo("moon", "s90r"), b90 = await DM90.resetDemo("moon", "s90d");
     const pr = (await st90.getDoc("prog:moon:s90r")).v, sr = (await st90.getDoc("stu:moon:s90r")).v, pd = (await st90.getDoc("prog:moon:s90d")).v, ev1 = await st90.listEvents(0);
@@ -5799,8 +5800,8 @@ const hookDeposit = (oid, secret) => hook({ createdAt: new Date().toISOString(),
     const resetPw = () => call("auth", { headers: H, body: { action: "insPw", op: "reset", iid: "t-pw" } });
     // 1) 규칙 · 보기 · 쓰기
     const h0 = PWm.hashOf("abc123!");
-    ok(PWm.pwOk("abc123") && !PWm.pwOk("abc12") && !PWm.pwOk("abc 123") && !PWm.pwOk("a".repeat(41)) && PWm.pwOk("a".repeat(40)) && /^s1\$/.test(h0) && h0.indexOf("abc123!") < 0 && PWm.check("abc123!", h0) && !PWm.check("abc123", h0) && PWm.check("ㅁㅠㅊ123!", h0),
-      "새 비밀번호 규칙: 띄어쓰기 없이 6~40자 · 암호화(scrypt)한 값만 저장 · 한글 자판 상태로 친 글자도 같은 비밀번호로", h0.slice(0, 3));
+    ok(PWm.pwOk("abc123") && PWm.pwOk("8642") && PWm.pwOk("abcd") && !PWm.pwOk("864") && !PWm.pwOk("86 42") && !PWm.pwOk("abc 123") && !PWm.pwOk("a".repeat(41)) && PWm.pwOk("a".repeat(40)) && /^s1\$/.test(h0) && h0.indexOf("abc123!") < 0 && PWm.check("abc123!", h0) && !PWm.check("abc123", h0) && PWm.check("ㅁㅠㅊ123!", h0),
+      "새 비밀번호 규칙: 띄어쓰기 없이 4~40자 (숫자 4자리도 — 2026-12-19 · 3자리는 안 돼요) · 암호화(scrypt)한 값만 저장 · 한글 자판 상태로 친 글자도 같은 비밀번호로", h0.slice(0, 3));
     const iv = { id: "t-pw", name: "비번강사", phone4: "2468", status: "active", pwHash: h0, pwAt: 123 }, cp = () => JSON.parse(JSON.stringify(iv));
     const vM = ACp.view("ins:t-pw", cp(), { admin: { role: "master" } }), vI = ACp.view("ins:t-pw", cp(), { admin: { role: "instructor", iid: "t-pw" } });
     const vC = ACp.view("ins:t-pw", cp(), { admin: { role: "coach", iid: "t-pw", perms: [] } }), vP = ACp.view("ins:t-pw", cp(), {});
@@ -5821,9 +5822,9 @@ const hookDeposit = (oid, secret) => hook({ createdAt: new Date().toISOString(),
     ok(r.json.ok && r.json.role === "instructor" && r.json.iid === "t-pw", "처음에는 아이디(이름) + 휴대폰 뒷자리 4자리로 강사 로그인", r.json);
     r = await setPw("1111", "Doogo-pw1");
     ok(r.json.error === "cur" && !(await stp.getDoc("ins:t-pw")).v.pwHash, "지금 비밀번호가 틀리면 못 바꿔요", r.json);
-    r = await setPw("2468", "short");
+    r = await setPw("2468", "864");
     const rw = await setPw("2468", "two words");
-    ok(r.json.error === "weak" && rw.json.error === "weak", "새 비밀번호가 6자보다 짧거나 띄어쓰기가 있으면 못 바꿔요", [r.json, rw.json]);
+    ok(r.json.error === "weak" && rw.json.error === "weak", "새 비밀번호가 4자보다 짧거나(숫자 3자리 등) 띄어쓰기가 있으면 못 바꿔요", [r.json, rw.json]);
     r = await setPw("2468", "Doogo-pw1");
     let ip = (await stp.getDoc("ins:t-pw")).v;
     ok(r.json.ok && r.json.at > 0 && /^s1\$/.test(ip.pwHash) && ip.pwAt === r.json.at && JSON.stringify(ip).indexOf("Doogo-pw1") < 0 && ip.phone4 === "2468",
@@ -5865,6 +5866,18 @@ const hookDeposit = (oid, secret) => hook({ createdAt: new Date().toISOString(),
     r = await login("Doogo-pw1");
     const r4 = await login("2468");
     ok(!r.json.ok && r4.json.ok && r4.json.iid === "t-pw", "되돌린 뒤에는 다시 휴대폰 뒷자리로 로그인 (바꿨던 비밀번호로는 안 돼요)", [r.json, r4.json]);
+    // 숫자 4자리 새 비밀번호 (2026-12-19 대표님 요청 — 예전엔 6자 이상만) — 바꾸고 · 그 4자리로만 로그인 · 되돌리면 다시 뒷자리
+    r = await setPw("2468", "8642");
+    const ip4 = (await stp.getDoc("ins:t-pw")).v;
+    useJar({});
+    const r5 = await login("2468"), r6 = await login("8642");
+    ok(r.json.ok && /^s1\$/.test(ip4.pwHash) && ip4.phone4 === "2468" && !r5.json.ok && r5.json.error === "notfound" && r6.json.ok && r6.json.role === "instructor" && r6.json.iid === "t-pw",
+      "숫자 4자리로도 바꿀 수 있어요 (2026-12-19) — 바꾼 뒤에는 그 4자리로만 강사 로그인 (휴대폰 뒷자리로는 안 돼요)", [r.json, r5.json, r6.json]);
+    useJar({ dc_a: auth.sign({ r: "master", staffId: "st-pw1" }) });
+    r = await resetPw();
+    useJar({});
+    const r7 = await login("8642"), r8 = await login("2468");
+    ok(r.json.ok && !r7.json.ok && r8.json.ok && r8.json.iid === "t-pw" && !(await stp.getDoc("ins:t-pw")).v.pwHash, "4자리로 바꾼 것도 마스터가 되돌리면 다시 휴대폰 뒷자리로 (바꿨던 4자리로는 안 돼요)", [r.json, r7.json, r8.json]);
     const rowP = await stp.getDoc("ins:t-pw");
     await stp.writeDoc("ins:t-pw", Object.assign({}, rowP.v, { status: "paused" }), rowP.ver);
     r = await setPw("2468", "Doogo-pw2");
@@ -5884,6 +5897,8 @@ const hookDeposit = (oid, secret) => hook({ createdAt: new Date().toISOString(),
       "화면: 강사 본인만 ‘비밀번호 바꾸기’(오른쪽 위 이름 · 왼쪽 메뉴 아래 · 계약 · 서류 ‘로그인 정보’) · 마스터 목록 ‘직접 바꿈’ · 수정 창 ‘처음 비밀번호로 되돌리기’ — 예전 화면 = React");
     ok(/\(coachTab \? ' inputmode="numeric" maxlength="4" placeholder="숫자 4자리"' : ins \? ' maxlength="40" autocomplete="current-password"/.test(adP) && !/t\.id === "al-pw" && loginTab === "instructor"\) t\.value = t\.value\.replace/.test(adP) && /const pwAttr = coachTab \? \{ inputMode: "numeric", maxLength: "4", placeholder: "숫자 4자리" \} : ins \? \{ maxLength: "40", autoComplete: "current-password"/.test(lgP),
       "로그인 칸: 강사 탭은 바꾼 비밀번호(최대 40자 · 숫자만 남기던 입력 처리 없앰)도 받고 · 코치 탭은 그대로 숫자 4자리 (예전 화면 = React)");
+    ok(/if \(next\.length < 4 \|\| next\.length > 40 \|\| \/\\s\/\.test\(next\)\) return bad\(MYPW_ERR\.weak, f\.next\);/.test(adP) && /placeholder="띄어쓰기 없이 4~40자 \(숫자 4자리도 돼요\)"/.test(adP) && /weak: "새 비밀번호는 띄어쓰기 없이 4~40자로 정해 주세요\."/.test(adP) && !/6~40/.test(adP) && !/6~40/.test(lgP),
+      "비밀번호 바꾸기 창도 서버와 같은 규칙: 띄어쓰기 없이 4~40자 · 숫자 4자리도 (2026-12-19 · 예전 6~40자 안내는 없어요)");
   }
   // ---------- 썸네일 테마 그림 · 강사 페이지 · 마스터 ‘강사 소개’ (2026-12-09 · 대표님 요청 — 사이클 해커스처럼) — 시험 이름은 모두 가짜 ----------
   {

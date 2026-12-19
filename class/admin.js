@@ -8338,7 +8338,7 @@
   /* ---------- 강사 로그인 비밀번호 바꾸기 (2026-12-09 · 대표님 요청) ----------
    *  처음 강사 계정: 아이디 = 강사 이름 · 비밀번호 = 휴대폰 번호 뒷자리 4자리 (마스터가 등록할 때 정해요)
    *  강사 본인만 — 오른쪽 위 이름 칸 · 왼쪽 메뉴 아래 · 계약 · 서류의 ‘로그인 정보’ → ‘비밀번호 바꾸기’
-   *  지금 비밀번호 + 새 비밀번호(띄어쓰기 없이 6~40자) 두 번 → POST /api/auth { action: "insPw", op: "set" } (api/_lib/inspw.js — 확인 · 저장은 서버만 · 암호화한 값으로)
+   *  지금 비밀번호 + 새 비밀번호(띄어쓰기 없이 4~40자 · 숫자 4자리도 — 2026-12-19 대표님 요청, 예전엔 6자 이상) 두 번 → POST /api/auth { action: "insPw", op: "set" } (api/_lib/inspw.js — 확인 · 저장은 서버만 · 암호화한 값으로)
    *  바꾼 뒤에는 새 비밀번호로만 로그인돼요 (뒷자리로는 안 돼요) · 잊으면 마스터가 강사 수정 창에서 ‘처음 비밀번호로 되돌리기’
    *  코치 · 마스터 대신 보기에는 없어요 · 서버 없는 체험 모드에서는 바꿀 수 없어요 */
   const myPwCan = () => !!S && S.role === "instructor";
@@ -8367,7 +8367,7 @@
       '<form id="mypw-form" class="a-form" novalidate>' +
         '<p class="a-hint">' + icon("lock", "xs") + "<span>아이디(<b>" + esc(ins.name || "") + "</b>)는 그대로예요. 바꾼 뒤에는 <b>새 비밀번호로만</b> 로그인돼요" + (ins.hasPw ? "." : " (휴대폰 번호 뒷자리로는 더 이상 안 돼요).") + "</span></p>" +
         '<div class="a-field"><label for="mp-cur">지금 비밀번호</label><input class="a-input" id="mp-cur" name="cur" type="password" autocomplete="current-password" maxlength="40" placeholder="' + (ins.hasPw ? "지금 쓰는 비밀번호" : "휴대폰 번호 뒷자리 4자리") + '"></div>' +
-        '<div class="a-field"><label for="mp-next">새 비밀번호</label><input class="a-input" id="mp-next" name="next" type="password" autocomplete="new-password" maxlength="40" placeholder="띄어쓰기 없이 6~40자"><small class="a-field-note">영문 · 숫자 · 기호를 섞으면 더 안전해요</small></div>' +
+        '<div class="a-field"><label for="mp-next">새 비밀번호</label><input class="a-input" id="mp-next" name="next" type="password" autocomplete="new-password" maxlength="40" placeholder="띄어쓰기 없이 4~40자 (숫자 4자리도 돼요)"><small class="a-field-note">영문 · 숫자 · 기호를 섞으면 더 안전해요</small></div>' +
         '<div class="a-field"><label for="mp-next2">새 비밀번호 확인</label><input class="a-input" id="mp-next2" name="next2" type="password" autocomplete="new-password" maxlength="40" placeholder="한 번 더 적어 주세요"></div>' +
         '<p class="a-error" id="mp-error" role="alert"></p>' +
         '<p class="a-muted p-small">비밀번호를 잊으면 두잉고 운영팀에 알려 주세요. 처음 비밀번호(휴대폰 번호 뒷자리 4자리)로 되돌려 드려요.</p>' +
@@ -8376,7 +8376,7 @@
   }
   const MYPW_ERR = {
     cur: "지금 비밀번호가 맞지 않아요.",
-    weak: "새 비밀번호는 띄어쓰기 없이 6~40자로 정해 주세요.",
+    weak: "새 비밀번호는 띄어쓰기 없이 4~40자로 정해 주세요.",
     same: "지금 비밀번호와 다른 비밀번호로 정해 주세요.",
     locked: "여러 번 틀려서 잠시 막혔어요. 15분 뒤에 다시 해 주세요.",
     auth: "로그인이 끝났거나 바꿀 수 없는 계정이에요. 다시 로그인해 주세요.",
@@ -8387,7 +8387,7 @@
     const cur = f.cur.value.trim(), next = f.next.value.trim(), next2 = f.next2.value.trim();
     const bad = (m, el) => { err.textContent = m; if (el) el.focus(); };
     if (!cur) return bad("지금 비밀번호를 적어 주세요.", f.cur);
-    if (next.length < 6 || next.length > 40 || /\s/.test(next)) return bad(MYPW_ERR.weak, f.next);
+    if (next.length < 4 || next.length > 40 || /\s/.test(next)) return bad(MYPW_ERR.weak, f.next);
     if (next !== next2) return bad("새 비밀번호 두 칸이 서로 달라요.", f.next2);
     if (next === cur) return bad(MYPW_ERR.same, f.next);
     err.textContent = ""; if (sb) sb.disabled = true;

@@ -48,7 +48,7 @@ export default function CenterLogin() {
 /** 로그인 칸 — 탭마다 새로 그려요 (예전처럼 적던 칸 · 번호 보기가 처음으로) */
 function LoginForm({ tab }) {
   const coachTab = tab === "coach", ins = tab === "instructor" || coachTab, partnerTab = tab === "partner", [show, setShow] = useState(false);
-  // 강사 탭은 강사센터에서 바꾼 비밀번호(6~40자)도 받아요 (2026-12-09) · 코치 탭은 그대로 뒷자리 4자리
+  // 강사 탭은 강사센터에서 바꾼 비밀번호(4~40자 · 숫자 4자리도 — 2026-12-19)도 받아요 · 코치 탭은 그대로 뒷자리 4자리
   const pwAttr = coachTab ? { inputMode: "numeric", maxLength: "4", placeholder: "숫자 4자리" } : ins ? { maxLength: "40", autoComplete: "current-password", placeholder: "휴대폰 번호 뒷자리 4자리" } : partnerTab ? { inputMode: "numeric", maxLength: "8", autoComplete: "current-password", placeholder: "숫자 비밀번호" } : { autoComplete: "current-password", placeholder: "비밀번호" };
   return (
     <form id="a-login-form" className="a-form" noValidate>

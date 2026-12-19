@@ -1,6 +1,6 @@
 /* 강사센터 비밀번호 바꾸기 (2026-12-09 · 대표님 요청)
  * 강사 계정은 처음에 아이디 = 강사 이름 · 비밀번호 = 전화번호 뒷자리 4자리(ins.phone4 — 마스터가 등록할 때 정해요).
- * 강사님이 강사센터(오른쪽 위 이름 · 왼쪽 메뉴 아래 ‘비밀번호 바꾸기’)에서 원하는 비밀번호로 바꿀 수 있어요.
+ * 강사님이 강사센터(오른쪽 위 이름 · 왼쪽 메뉴 아래 ‘비밀번호 바꾸기’)에서 원하는 비밀번호로 바꿀 수 있어요 (띄어쓰기 없이 4~40자 · 숫자 4자리도 — 2026-12-19).
  *  - 바꾼 비밀번호는 scrypt 해시(ins.pwHash)로만 저장하고 누구에게도(마스터 포함) 보내지 않아요 — 화면에는 hasPw · pwAt(바꾼 시각)만
  *  - 바꾼 뒤에는 그 비밀번호로만 강사 로그인이 돼요 (전화번호 뒷자리로는 안 돼요 · 코치 자리 로그인은 그대로 전화번호 뒷자리)
  *  - 잊어버리면 마스터가 강사 수정 창에서 ‘처음 비밀번호로 되돌리기’ → 다시 전화번호 뒷자리로
@@ -15,8 +15,9 @@ const auth = require("./auth");
 
 const KEYS = ["pwHash", "pwAt"];
 const LIMIT = 8; // 15분에 8번 틀리면 잠시 막아요 (로그인과 같은 규칙)
-/** 새 비밀번호 규칙: 띄어쓰기 없이 6~40자 (영문 · 숫자 · 기호 · 한글 자판 상태로 친 글자도 받아요 — 영문 자판 글자로 바꿔 저장) */
-const pwOk = (pw) => typeof pw === "string" && pw.length >= 6 && pw.length <= 40 && !/\s/.test(pw);
+/** 새 비밀번호 규칙: 띄어쓰기 없이 4~40자 — 숫자 4자리도 돼요 (2026-12-19 대표님 요청 · 예전엔 6자 이상)
+ *  영문 · 숫자 · 기호 · 한글 자판 상태로 친 글자도 받아요 — 영문 자판 글자로 바꿔 저장 */
+const pwOk = (pw) => typeof pw === "string" && pw.length >= 4 && pw.length <= 40 && !/\s/.test(pw);
 const norm = (pw) => auth.koToKeys(String(pw == null ? "" : pw).trim());
 function hashOf(pw) { return require("./vod").hashPw(norm(pw)); }
 function check(pw, h) { return !!h && require("./vod").checkPw(norm(pw), h); }

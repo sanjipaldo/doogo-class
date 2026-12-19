@@ -139,7 +139,7 @@ async function adminLogin(req, res, b) {
     return send(res, 200, { ok: true, role: "master" });
   }
   const name = norm(id);
-  // 비밀번호: 전화번호 뒷자리 4자리 · 강사가 강사센터에서 바꾼 비밀번호(6~40자 · 2026-12-09 _lib/inspw.js) — 코치는 늘 뒷자리 4자리
+  // 비밀번호: 전화번호 뒷자리 4자리 · 강사가 강사센터에서 바꾼 비밀번호(4~40자 · 숫자 4자리도 — 2026-12-19 · _lib/inspw.js) — 코치는 늘 뒷자리 4자리
   if (!name || !pw || pw.length > 40 || /\s/.test(pw)) return send(res, 400, { error: "input" });
   const nameKey = "adm:" + name;
   { const lk = await limited(req, nameKey); if (lk) return send(res, 429, { error: lk }); }

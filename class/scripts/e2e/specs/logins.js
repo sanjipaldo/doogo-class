@@ -31,7 +31,8 @@ module.exports = {
     await run.check(roleOf(await FL.serverMe(page)) === "instructor" && !/\/center\/master/.test(await page.evaluate(() => location.pathname)), "강사는 마스터 화면을 못 열어요", await page.evaluate(() => location.pathname), page);
     // 강사 비밀번호 바꾸기 (2026-12-09): 오른쪽 위 이름 칸 → 창에서 바꾸기 → 새 비밀번호로만 로그인 → 마스터 ‘처음 비밀번호로 되돌리기’ (아래 시험은 다시 휴대폰 뒷자리로)
     {
-      const NEW = "E2e-pw" + Date.now().toString(36).slice(-4), BAD = info.instructor.pin === "0000" ? "1111" : "0000";
+      // 새 비밀번호는 숫자 4자리 (2026-12-19 대표님 요청 — 예전엔 6자 이상만 됐어요)
+      const NEW = info.instructor.pin === "8642" ? "9753" : "8642", BAD = info.instructor.pin === "0000" ? "1111" : "0000";
       await L.open(page, base, "/center");
       const chip = await page.$('button.a-user-btn[data-action="my-pw"]');
       if (chip) await chip.click();
@@ -52,14 +53,14 @@ module.exports = {
       await L.open(page, base, "/center/contract");
       const card = await page.evaluate(() => { const c = document.querySelector(".a-mypw"); return c ? c.textContent : ""; });
       await run.check(opened && /맞지 않아요/.test(wrongMsg) && closed && /바꾼 비밀번호 사용 중/.test(card),
-        "강사: 오른쪽 위 이름 칸 → ‘비밀번호 바꾸기’ 창 (틀린 지금 비밀번호는 막아요) → 바꾸면 계약 · 서류 ‘로그인 정보’에 ‘바꾼 비밀번호 사용 중’", { opened, wrongMsg, closed, card: card.slice(0, 60) }, page);
+        "강사: 오른쪽 위 이름 칸 → ‘비밀번호 바꾸기’ 창 (틀린 지금 비밀번호는 막아요) → 숫자 4자리로 바꾸면 계약 · 서류 ‘로그인 정보’에 ‘바꾼 비밀번호 사용 중’", { opened, wrongMsg, closed, card: card.slice(0, 60) }, page);
       await FL.logout(page);
       await FL.adminLogin(page, base, "instructor", info.instructor.name, info.instructor.pin);
       let mm = await FL.serverMe(page);
       const oldNo = !mm || !mm.admin;
       await FL.adminLogin(page, base, "instructor", info.instructor.name, NEW);
       mm = await FL.serverMe(page);
-      await run.check(oldNo && roleOf(mm) === "instructor" && mm.admin.iid === info.instructor.iid, "바꾼 뒤: 휴대폰 뒷자리로는 강사 로그인이 안 되고 · 새 비밀번호로 로그인돼요", { oldNo, role: roleOf(mm) }, page);
+      await run.check(oldNo && roleOf(mm) === "instructor" && mm.admin.iid === info.instructor.iid, "바꾼 뒤: 휴대폰 뒷자리로는 강사 로그인이 안 되고 · 새 비밀번호(숫자 4자리)로 로그인돼요", { oldNo, role: roleOf(mm) }, page);
       await FL.logout(page);
       await FL.master(page, base, info);
       await L.open(page, base, "/center/master/instructors");
