@@ -147,7 +147,6 @@ function LiveHome() {
 export function CoachCard({ compact }) {
   const X = DGA(), S = st(), V = window.VOD, pid = X.addPid("coachOf"); if (!V || !pid) return null;
   const c = V.coachOf(V.product(pid)), n = X.coachN();
-  if (!n && X.appAddOff()) return null; // 앱(2026-12-24 · 구글 결제 연동 전): 코칭권을 사는 카드는 빼요 (남은 코칭권이 있으면 그대로 · 예전 coachCard 와 같게)
   return (
     <section className={"card vh-add vh-coach" + (compact ? " sm" : "")}><span className="vh-add-ic"><Icon n="message" /></span><div className="vh-add-t"><small>1:1 코칭권</small><b>{n ? <>남은 코칭 <em>{n}회</em></> : S.INS.displayName + " 강사에게 직접 질문하기"}</b><p>{n ? X.coachEnd() + "까지 · 강의 내용 · 내 사업 적용 무엇이든 물어보세요" : c.n + "회 · " + c.days + "일 · " + won(c.price) + " (1회 " + won(c.per) + ") · 강사님이 직접 답해요"}</p></div>
       <div className="vh-add-b">{n ? <><a className="btn btn-primary btn-sm" href="#/qna/requests/new"><Icon n="pen" c="sm" />질문 남기기</a><a className="btn btn-secondary btn-sm" href="#/qna/requests">내 코칭 질문</a></>
@@ -157,7 +156,6 @@ export function CoachCard({ compact }) {
 function TeaCard() {
   const X = DGA(), S = st(), V = window.VOD, pid = X.addPid("teaOf"); if (!V || !pid) return null;
   const t = V.teaOf(V.product(pid)), list = S.me && S.me.vodMid ? V.teasOf(S.me.vodMid, S.INS.id) : [], cur = list.find((o) => ["req", "ok"].indexOf((o.tea || {}).st) >= 0);
-  if (!cur && X.appAddOff()) return null; // 앱(2026-12-24): TEA TIME 신청(결제) 카드는 빼요 · 신청 내역은 그대로
   return (
     <section className="card vh-add vh-tea"><RawOne html={'<span class="vh-add-ic tea">' + V.icx("coffee") + "</span>"} /><div className="vh-add-t"><small>강사님과 TEA TIME</small><b>{cur ? V.TEA_ST[cur.tea.st][0] : t.min + "분 1:1 만남"}</b><p>{cur ? V.teaStTxt(cur) : V.TEA_MODE[t.mode] + " · " + won(t.price) + " · 희망 날짜를 남기면 강사님이 확정해요"}</p></div>
       <div className="vh-add-b">{cur ? <a className="btn btn-secondary btn-sm" href="#/vod/my/addons">신청 내역</a> : <a className="btn btn-secondary btn-sm" href={"#/vod/checkout/" + pid + "?item=tea"}><RawOne html={V.icx("coffee", "sm")} />TEA TIME 신청</a>}</div></section>
@@ -166,7 +164,7 @@ function TeaCard() {
 function ExtendNote() {
   const X = DGA(), S = st(), V = window.VOD; if (!V || !S.me || !S.me.vodMid) return null;
   const x = X.vodList().find((v) => { if (!v.o) return false; const d = V.daysLeft(S.me.vodMid, v.p.id); return d !== Infinity && d <= 30; }); if (!x) return null;
-  const rs = V.rebuySet && !X.appAddOff() ? V.rebuySet() : { on: false }; /* 앱(2026-12-24): 재수강 할인(결제) 안내는 빼요 */
+  const rs = V.rebuySet ? V.rebuySet() : { on: false };
   return <div className="callout callout-warn vh-ext"><Icon n="clock" /><div><b>‘{x.p.title}’ 수강 기간이 {Math.max(0, V.daysLeft(S.me.vodMid, x.p.id))}일 남았어요</b><span>{rs.on ? "기간이 끝나면 재수강 " + rs.pct + "% 할인가로 진도 그대로 다시 들을 수 있어요." : "기간 안에 꼭 끝까지 들어 보세요."}</span></div></div>;
 }
 const Sh = ({ t, sub }) => <div className="vh-sh"><h2>{t}</h2>{sub ? <span>{sub}</span> : null}</div>;

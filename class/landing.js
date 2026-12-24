@@ -20,8 +20,7 @@
 
   // 신청하기: 강사센터 ‘강사 소개 페이지’의 신청 링크(applyUrl) 하나 — 언제나 새 창으로 열어요 (팝업 신청 창은 쓰지 않아요).
   // 아직 비어 있으면 예전에 버튼마다 넣어 둔 주소 → 카카오톡 문의 주소 순으로 대신 쓰고, 그것도 없으면 버튼을 감춰요
-  // 앱(2026-12-24 · 구글 결제 정책): 두고클래스 앱 안에서는 앱 밖 신청 링크(기수 강의 신청 · 결제로 이어지는 곳)를 걸지 않아요 → 버튼이 감춰져요 (웹 브라우저는 그대로 · shared/appsell.js)
-  const applyUrlOf = (L) => (window.DC_APP ? "" : [L.applyUrl, L.hero.ctaUrl, L.cta.url, (L.pricing || {}).ctaUrl, (L.contact || {}).kakao].find(isExt) || "");
+  const applyUrlOf = (L) => [L.applyUrl, L.hero.ctaUrl, L.cta.url, (L.pricing || {}).ctaUrl, (L.contact || {}).kakao].find(isExt) || "";
   const applyBtn = (L, label, cls) => { const u = applyUrlOf(L); return u ? '<a class="lp-btn ' + cls + '" href="' + esc(u) + '" target="_blank" rel="noopener">' + esc(label || "신청하기") + icon("arrowUpRight", "sm") + "</a>" : ""; };
   // 뉴질랜드 테마 강사(문대표): 은고사리 · 남십자성 · 국기로 뉴질랜드를 살려요
   const isNz = (c) => ((c && c.brand) || {}).theme === "nz";

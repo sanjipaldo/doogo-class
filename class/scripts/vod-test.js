@@ -3884,7 +3884,7 @@ const hookDeposit = (oid, secret) => hook({ createdAt: new Date().toISOString(),
       typeOf: (p) => p.type || "vod", priceOf: (p) => (p.sale != null ? p.sale : p.price), y365: (p) => p.y || null, seatsLeft: (p) => (p.left == null ? null : p.left), lessons: (p) => p.lz || [], totalMin: (p) => p.min || 0,
       aboutTxt: (m) => "약 " + m + "분", fmtOpen: (s) => s + " 오픈", fmtLive: (s) => "LIVE " + s, placeShort: (s) => s || "", shipFeeTxt: () => "배송비 3,500원", stockLeft: (p) => (p.stock == null ? null : p.stock), viaOf: () => "줌",
       isUpd: (p) => !!p.upd, BADGE: { BEST: ["BEST", "best"], NEW: ["NEW", "new"], UPDATE: ["업데이트", "upd"], HOT: ["HOT", "hot"], NICE: ["추천", "nice"] }, pctOf: (p) => p.pct || 0, accessTxt: () => "12개월 시청",
-      plgView: (p) => ({ give: !!p.plg, amt: 5000 }), appNoSell: (p) => !!p.ns, dgOpen: (p) => !!p.dg, catOf: (c) => ({ label: c === "shop" ? "쇼핑몰 · 커머스" : "" }), won: won69, esc: esc69, icon: (n) => '<svg data-i="' + n + '"></svg>'
+      plgView: (p) => ({ give: !!p.plg, amt: 5000 }), dgOpen: (p) => !!p.dg, catOf: (c) => ({ label: c === "shop" ? "쇼핑몰 · 커머스" : "" }), won: won69, esc: esc69, icon: (n) => '<svg data-i="' + n + '"></svg>'
     };
     sb69.catLb = (p) => String((p && p.catLabel) || "").trim() || sb69.catOf(p && p.cat).label; // vod.js catLb 와 같은 뜻 (2026-12-10 · 클래스에만 쓰는 카테고리 이름)
     require("vm").createContext(sb69); require("vm").runInContext(vj69.slice(a69, b69) + "\n;this.out = { cardInfo, ctagsHtml, cpriceHtml, perksHtml, KTAG };", sb69);
@@ -3894,10 +3894,6 @@ const hookDeposit = (oid, secret) => hook({ createdAt: new Date().toISOString(),
       vodY.price.pct === 28 && vodY.price.main === "월 16,500원" && vodY.price.note === "12개월 수강권 · 총 197,000원" && !vodY.price.was &&
       vodY.perks.map((x) => x.k + ":" + x.ic + ":" + x.t).join("|") === "cp:gift:다짐 쿠폰 5,000원|dg:sparkles:두잉고 강의실 포함",
       "VOD 수강권: [▶ VOD] [HOT] [입문] [총 7강] [약 2시간] · 강사 | 분야 · ‘28% 월 16,500원’(상세와 같은 12개월 기준) + ‘12개월 수강권 · 총 197,000원’ · 혜택 칩(다짐 쿠폰 · 두잉고 강의실 — 해당될 때만)", vodY);
-    // 앱(2026-12-24): 앱에서 팔지 않는 상품(ns)은 카드에 가격 줄이 없어요 · 오픈 예정이면 ‘오픈 예정’만
-    const ns69 = T69.cardInfo({ type: "vod", price: 273000, sale: 197000, y: { label: "12개월", sale: 197000, list: 273000, month: 16500 }, ns: 1 }), nsSoon69 = T69.cardInfo({ type: "vod", status: "soon", openAt: "2027-01-10", price: 99000, ns: 1 });
-    ok(ns69.price === null && T69.cpriceHtml(ns69.price) === "" && !!nsSoon69.price && nsSoon69.price.k === "soon" && nsSoon69.price.main === "오픈 예정" && !nsSoon69.price.pct,
-      "앱 카드: 팔지 않는 상품은 가격 · 할인율 줄을 빼고(빈칸) · 오픈 예정 상품은 ‘오픈 예정’만", [ns69.price, nsSoon69.price]);
     const soon = T69.cardInfo({ status: "soon", price: 149000, openAt: "11월 20일(금)", badges: ["NEW"] }), freeV = T69.cardInfo({ price: 0 }), freeL = T69.cardInfo({ type: "live", price: 0, eventAt: "12/1", left: null });
     const vodN = T69.cardInfo({ type: "vod", price: 99000, sale: 69000, pct: 30, accessDays: 365, lz: [], min: 0, upd: 1 });
     ok(J(soon.kind) === J({ t: "오픈 예정", k: "soon", ic: "" }) && soon.subs.join("|") === "11월 20일(금) 오픈" && soon.price.main === "오픈 예정" && soon.price.was === "149,000원" && soon.price.note === "알림 받으면 오픈 할인" && soon.price.k === "soon" &&
@@ -3917,7 +3913,7 @@ const hookDeposit = (oid, secret) => hook({ createdAt: new Date().toISOString(),
     const cj69 = fs.readFileSync(path.join(ROOT, "../ui/store/Card.jsx"), "utf8"), css69 = fs.readFileSync(path.join(ROOT, "vod.css"), "utf8"), tail69 = css69.slice(css69.indexOf("/* ---------- 카드 썸네일 아래 (2026-11-19"));
     const ci69 = vj69.slice(vj69.indexOf("  function cardInfo(p)"), vj69.indexOf("  const ctagsHtml = "));
     const ck69 = {
-      card: /o = o \|\| \{\}; const m = me\(\), lk = likersOf\(p\), left = seatsLeft\(p\), x = cardInfo\(p\), ns = appNoSell\(p\);/.test(vj69), body: /'<div class="vd-card-b">' \+ ctagsHtml\(x\) \+ '<b class="vd-title">'/.test(vj69), price: /cpriceHtml\(x\.price\) \+ perksHtml\(x\.perks\)/.test(vj69),
+      card: /o = o \|\| \{\}; const m = me\(\), lk = likersOf\(p\), left = seatsLeft\(p\), x = cardInfo\(p\);/.test(vj69), body: /'<div class="vd-card-b">' \+ ctagsHtml\(x\) \+ '<b class="vd-title">'/.test(vj69), price: /cpriceHtml\(x\.price\) \+ perksHtml\(x\.perks\)/.test(vj69),
       xcard: /ctagsHtml\(xcardInfo\(it\)\)/.test(vj69), exp: /fmtOpen, cardInfo, xcardInfo, NAV/.test(vj69), old: !/function cardMetaParts|function cardMeta\(|cardMonth/.test(vj69), noStars: !/review|rating|stars|후기|수강생|soldOf/.test(ci69),
       rCard: /x = X\.cardInfo\(p\)/.test(cj69), rBody: /<CTags x=\{x\} \/><b className="vd-title">/.test(cj69), rPrice: /<CPrice pc=\{x\.price\} \/><Perks ps=\{x\.perks\} \/>/.test(cj69), rX: /<CTags x=\{X\.xcardInfo\(it\)\} \/>/.test(cj69), rCls: /className="vd-cpr"/.test(cj69), rOld: !/CardMeta/.test(cj69),
       css: tail69.length > 100 && !/\.vd-cp[\s,{]/.test(tail69) && /\.vd-cpr strong \{/.test(tail69), oneRow: /\.vd-ctags \{[^}]*flex-wrap: wrap;[^}]*height: 24px; overflow: hidden; \}/.test(tail69)
@@ -4324,7 +4320,7 @@ const hookDeposit = (oid, secret) => hook({ createdAt: new Date().toISOString(),
     ok((lp78.match(/const off = !!\(ins && ins\.homeOff\)/g) || []).length === 2 && /if \(!L \|\| \(\(!L\.published \|\| off\) && !canSee\)\) \{/.test(lp78) && /if \(!F \|\| \(\(!F\.published \|\| off\) && !canSee\)\) \{/.test(lp78) &&
       /\(off \? '<div class="lp-draft lp-off">'/.test(lp78) && /\(off \? '<div class="fc-draft fc-off">'/.test(lp78) && /const L = !x\.homeOff && DB\.landingOf\(x\.id\)/.test(lp78) &&
       /if \(storeAs\(x\.id\) \|\| x\.homeOff \|\| V\(\)\.products\.some/.test(vd78) && /if \(storeAs\(x\.id\) \|\| x\.homeOff\) return null;/.test(vd78) &&
-      /function crossIns\(p, ins\) \{ const D = window\.DB; return !appOn\(\) && !!\(ins && p && p\.iid && !storeAs\(p\.iid\) && !ins\.homeOff && /.test(vd78) &&
+      /function crossIns\(p, ins\) \{ const D = window\.DB; return !!\(ins && p && p\.iid && !storeAs\(p\.iid\) && !ins\.homeOff && /.test(vd78) &&
       /\(crossIns\(p, ins\) \? '<a class="vd-cross"/.test(vd78) && /\{X\.crossIns\(p, ins\) \? <a className="vd-cross"/.test(pp78) &&
       /\(DB\.landingOf\(ins\.id\) \|\| \{\}\)\.published && !ins\.homeOff \? '<a class="login-intro"/.test(ap78) && /\(DB\.landingOf\(ins\.id\) \|\| \{\}\)\.published && !ins\.homeOff \? <a className="login-intro"/.test(lg78),
       "화면: OFF 강사의 소개 · 무료강의는 방문자에게 ‘준비 중인 페이지예요’(마스터 · 그 강사는 OFF 안내 띠와 함께 그대로) · 강의 둘러보기 목록 · 스토어의 두잉고 무료 LIVE · 기수 강의 카드 · 상세 ‘두잉고 기수 강의’ 링크 · 로그인 ‘강사 소개 보기’에서 빠져요 (예전 화면 = React)");
@@ -4673,17 +4669,13 @@ const hookDeposit = (oid, secret) => hook({ createdAt: new Date().toISOString(),
     if (!(await got87("vm:" + mid87))) await st87.writeDoc("vm:" + mid87, { id: mid87, email: "app87@example.com", name: "앱회원", points: 0, coupons: [], orderNos: [] }, null);
     useJar({ dc_v: auth.sign({ r: "vod", mid: mid87 }) });
     process.env.TOSS_METHODS = "card";
-    // 2026-12-24: 앱은 종이책 · 오프라인 클래스만 결제해요 (구글 결제 연동 전 · 87-1) → 앱 결제 표시도 시험용 오프라인 클래스로 봐요 (가격표에 잠깐 넣었다가 끝나면 되돌려요)
-    const cat87 = await st87.getDoc("vcat"), off87 = { id: "a87o", type: "offline", status: "on", title: "앱 시험 오프라인 클래스", iid: "moon", price: 30000, sale: 30000, eventAt: "2027-03-02T14:00", eventMin: 120, seats: 50, place: "서울" };
-    await st87.writeDoc("vcat", Object.assign({}, cat87.v, { products: (cat87.v.products || []).filter((p) => p.id !== off87.id).concat([off87]) }), cat87.ver);
-    const prep87 = (ua) => call("vod-pay", { body: { action: "prepare", pid: off87.id, kind: "course", method: "card" }, headers: ua ? { "user-agent": ua } : {} });
+    const prep87 = (ua) => call("vod-pay", { body: { action: "prepare", pid: "v5", kind: "course", plan: 365, method: "card" }, headers: ua ? { "user-agent": ua } : {} });
     const a87 = await prep87("Mozilla/5.0 (Linux; Android 15; SM-S921N) AppleWebKit/537.36 Chrome/131 Mobile Safari/537.36 DoogoClassApp/1.0");
     const i87 = await prep87("Mozilla/5.0 (iPhone; CPU iPhone OS 18_1 like Mac OS X) AppleWebKit/605.1.15 Mobile/15E148 DoogoClassApp/1.0");
     const p87 = await prep87("Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 DoogoClassApp/1.0");
     const w87 = await prep87("Mozilla/5.0 (iPhone; CPU iPhone OS 18_1 like Mac OS X) Mobile/15E148 Safari/604.1");
     const o87 = async (r) => (r.json && r.json.no ? await got87("vo:" + r.json.no) : null);
     const oa = await o87(a87), oi = await o87(i87), op = await o87(p87), ow = await o87(w87), pa = a87.json.paymentId ? await got87("vpay:" + a87.json.paymentId) : null, pw = w87.json.paymentId ? await got87("vpay:" + w87.json.paymentId) : null;
-    await st87.writeDoc("vcat", cat87.v, (await st87.getDoc("vcat")).ver);
     ok(oa && oa.app === "android" && oi && oi.app === "ios" && op && op.app === "ios" && ow && !("app" in ow) && pa && pa.app === "android" && pw && !("app" in pw),
       "앱 결제 표시: 안드로이드 앱 → app: android · iPhone 앱 · iPad 앱(데스크톱 모양 사용자 에이전트) → ios · 휴대폰 웹(앱 표시 없음)은 표시 없음 · 결제 묶음(vpay)에도 같게", [oa && oa.app, oi && oi.app, op && op.app, ow && ow.app, pa && pa.app]);
     const ad87 = fs.readFileSync(path.join(ROOT, "admin.js"), "utf8"), mo87 = fs.readFileSync(path.join(ROOT, "../ui/center/MasterOrders.jsx"), "utf8");
@@ -4691,98 +4683,6 @@ const hookDeposit = (oid, secret) => hook({ createdAt: new Date().toISOString(),
       /VD_PAY\[o\.method\] \|\| o\.method, VD_APP\[o\.app \|\| "web"\] \|\| "앱", X\.baseOf\(o\)/.test(ad87) && /revBulkBtns, cohortName, VD_APP,/.test(ad87) &&
       /\(o\.app \? '<small class="a-memo">' \+ esc\(VD_APP\[o\.app\] \|\| "앱"\)/.test(ad87) && /\{o\.app \? <small className="a-memo">\{A\.VD_APP\[o\.app\] \|\| "앱"\}<\/small> : null\}/.test(mo87),
       "마스터 › DOOGO CLASS 주문: 목록 결제수단 아래 ‘앱 · 안드로이드 / 앱 · iOS’ (예전 화면 = React) · 결제 상세 ‘결제한 곳’(웹 · 앱) · 엑셀 ‘결제한 곳’ 칸");
-  }
-
-  {
-    console.log("87-1) 앱에서 디지털 상품 결제 숨기기 (2026-12-24 · 구글 결제 연동 전) — 앱은 종이책 · 오프라인 클래스만 결제 · 서버도 막아요 · 웹은 그대로");
-    const AS871 = require(path.join(TMP, "class/shared/appsell.js"));
-    ok(AS871.sellable("book", ["course"]) && AS871.sellable("offline", ["course"]) && AS871.sellable("offline", []) &&
-      !AS871.sellable("vod", ["course"]) && !AS871.sellable("ebook", ["course"]) && !AS871.sellable("live", ["course"]) && !AS871.sellable("vod", ["coach"]) &&
-      !AS871.sellable("offline", ["course", "coach"]) && !AS871.sellable("book", ["tea"]) && !AS871.sellable(undefined, ["course"]) &&
-      AS871.productOk({ type: "book" }) && AS871.productOk({ type: "offline" }) && !AS871.productOk({ type: "vod" }) && !AS871.productOk({}) && AS871.inApp() === false && AS871.hide({ type: "vod" }) === false,
-      "규칙(shared/appsell.js): 앱에서 파는 건 종이책 · 오프라인 클래스 수강권만 — VOD · 전자책 · LIVE · 1:1 코칭권 · TEA TIME 은 안 팔아요 · 서버(Node)에서는 화면 숨김이 늘 꺼짐");
-    // 브라우저처럼 <script> 로 읽으면 window.DCS.appsell · 앱(window.DC_APP)일 때만 숨겨요
-    const asSrc871 = fs.readFileSync(path.join(ROOT, "shared/appsell.js"), "utf8"), asApp = { window: { DC_APP: 1 } }, asWeb = { window: {} };
-    require("vm").runInNewContext(asSrc871, asApp); require("vm").runInNewContext(asSrc871, asWeb);
-    const A1 = asApp.DCS && asApp.DCS.appsell, W1 = asWeb.DCS && asWeb.DCS.appsell;
-    ok(!!A1 && !!W1 && A1.inApp() === true && A1.hide({ type: "vod" }) === true && A1.hide({ type: "ebook" }) === true && A1.hide({ type: "live" }) === true && A1.hide({ type: "book" }) === false && A1.hide({ type: "offline" }) === false && A1.hideAddon() === true &&
-      W1.inApp() === false && W1.hide({ type: "vod" }) === false && W1.hideAddon() === false,
-      "브라우저(<script>): 앱이면 VOD · 전자책 · LIVE 와 추가 상품(코칭권 · TEA TIME)을 숨기고 종이책 · 오프라인은 그대로 · 웹 브라우저는 아무것도 안 숨겨요");
-    // 서버: 앱 사용자 에이전트로 VOD 수강권 결제를 열면 막고(403) · 웹은 그대로 · 앱에서도 오프라인 클래스는 열려요
-    const st871 = require(path.join(TMP, "class/api/_lib/store.js")), mid871 = "vm-app871";
-    if (!(await st871.getDoc("vm:" + mid871))) await st871.writeDoc("vm:" + mid871, { id: mid871, email: "app871@example.com", name: "앱회원", points: 0, coupons: [], orderNos: [] }, null);
-    useJar({ dc_v: auth.sign({ r: "vod", mid: mid871 }) });
-    process.env.TOSS_METHODS = "card";
-    const ua871 = "Mozilla/5.0 (Linux; Android 15; SM-S921N) AppleWebKit/537.36 Chrome/131 Mobile Safari/537.36 DoogoClassApp/1.0";
-    const pv871 = (ua, pid, extra) => call("vod-pay", { body: Object.assign({ action: "prepare", pid, kind: "course", method: "card" }, extra || {}), headers: ua ? { "user-agent": ua } : {} });
-    const cat871 = await st871.getDoc("vcat"), mk871 = (id, type, x) => Object.assign({ id, type, status: "on", title: "앱 시험 " + type, iid: "moon", price: 20000, sale: 20000 }, x || {});
-    const ps871 = [mk871("a871e", "ebook", { pages: 80 }), mk871("a871l", "live", { eventAt: "2027-03-03T20:00", eventMin: 60, seats: 50 }), mk871("a871o", "offline", { eventAt: "2027-03-04T14:00", eventMin: 120, seats: 50, place: "서울" })];
-    await st871.writeDoc("vcat", Object.assign({}, cat871.v, { products: (cat871.v.products || []).filter((p) => !/^a871/.test(p.id)).concat(ps871) }), cat871.ver);
-    const aVod = await pv871(ua871, "v5", { plan: 365 }), aEb = await pv871(ua871, "a871e"), aLive = await pv871(ua871, "a871l"), aOff = await pv871(ua871, "a871o"), wVod = await pv871("", "v5", { plan: 365 });
-    await st871.writeDoc("vcat", cat871.v, (await st871.getDoc("vcat")).ver);
-    ok(aVod.status === 403 && /앱에서는 구매할 수 없는 상품이에요/.test((aVod.json || {}).message || (aVod.json || {}).error || "") && aEb.status === 403 && aLive.status === 403 &&
-      aOff.status === 200 && !!(aOff.json || {}).no && wVod.status === 200 && !!(wVod.json || {}).no,
-      "서버(api/vod-pay.js prepare): 앱에서 VOD · 전자책 · LIVE 결제는 403 ‘앱에서는 구매할 수 없는 상품이에요’ · 앱에서도 오프라인 클래스는 주문이 열려요 · 웹 브라우저는 VOD 도 그대로", [aVod.status, aEb.status, aLive.status, aOff.status, wVod.status, (aEb.json || {}).message, (aLive.json || {}).message, (aOff.json || {}).message]);
-    const vp871 = fs.readFileSync(path.join(ROOT, "api/vod-pay.js"), "utf8"), sv871 = fs.readFileSync(path.join(ROOT, "api/_lib/vod.js"), "utf8");
-    ok(/if \(app && q\.total > 0 && !AS\.sellable\(q\.ptype, q\.items\.map\(\(it\) => it\.kind\)\)\) return fail\(res, 403, "앱에서는 구매할 수 없는 상품이에요\."\);/.test(vp871) && /const AS = require\("\.\.\/shared\/appsell"\);/.test(vp871) && /ptype: X\.typeOf\(p\)/.test(sv871),
-      "서버 막기는 0원(무료 · 쿠폰 · 포인트 전액) 주문은 그대로 두고 · 코칭권 · TEA TIME 처럼 추가 상품이 섞이면 막아요 (가격표가 상품 종류 ptype 을 같이 줘요)");
-  }
-
-  {
-    console.log("87-2) 앱 화면에서 숨기는 곳 (2026-12-24) — 예전 화면(vod.js · app.js · landing.js) = React · 가격 · 구매 · 쿠폰 · 코칭권 · TEA TIME · 앱 밖 신청 링크");
-    // vod.js 의 앱 도우미(appOn · appDig · appNoSell · appTxt)만 떼어 shared/appsell.js 와 같이 돌려 봐요
-    const vj872 = fs.readFileSync(path.join(ROOT, "vod.js"), "utf8"), as872 = fs.readFileSync(path.join(ROOT, "shared/appsell.js"), "utf8");
-    const h0 = vj872.indexOf("  const ASL = "), h1 = vj872.indexOf("  const monthsOf =");
-    const run872 = (app) => { const sb = { window: app ? { DC_APP: 1 } : {}, priceOf: (p) => (p.sale != null ? p.sale : p.price) }; require("vm").createContext(sb); require("vm").runInContext(as872, sb); sb.window.DCS = sb.DCS; require("vm").runInContext(vj872.slice(h0, h1) + "\n;this.out = { appOn, appDig, appNoSell, appTxt };", sb); return sb.out; };
-    const A2 = run872(true), W2 = run872(false);
-    ok(h0 > 0 && h1 > h0 && A2.appOn() === true && A2.appNoSell({ type: "vod", price: 99000 }) && A2.appNoSell({ type: "ebook", price: 29000 }) && A2.appNoSell({ type: "live", price: 59000, sale: 49000 }) &&
-      !A2.appNoSell({ type: "vod", price: 0 }) && !A2.appNoSell({ type: "book", price: 18000 }) && !A2.appNoSell({ type: "offline", price: 150000 }) && A2.appDig({ type: "vod", price: 0 }) && !A2.appDig({ type: "book" }) && !A2.appNoSell(null) &&
-      A2.appTxt("결제한 날부터", "수강을 시작한 날부터") === "수강을 시작한 날부터" &&
-      W2.appOn() === false && !W2.appNoSell({ type: "vod", price: 99000 }) && !W2.appDig({ type: "ebook" }) && W2.appTxt("결제한 날부터", "수강을 시작한 날부터") === "결제한 날부터",
-      "도우미: 앱이면 유료 VOD · 전자책 · LIVE 는 ‘팔지 않음’(가격 · 구매 숨김) · 0원 강의 · 종이책 · 오프라인은 그대로 · 앱 문구는 앱에서만 · 웹 브라우저는 아무것도 안 바뀌어요");
-    // 홈 ‘오픈 예정’ 칸 제목: 앱이면 기본 제목의 ‘알림 받고 할인’ → ‘먼저 알림 받기’ (마스터가 바꾼 제목 · 웹 · 다른 칸은 그대로 · 저장 값은 안 바꿔요)
-    const r0 = vj872.indexOf("  const RAIL_DEF = ["), r1 = vj872.indexOf("  // 저장 모양:", r0);
-    const rt872 = (app) => { const sb = { appOn: () => app }; require("vm").createContext(sb); require("vm").runInContext(vj872.slice(r0, r1) + "\n;this.out = { railT, RAIL_DEF };", sb); return sb.out; };
-    const RA = rt872(true), RW = rt872(false), soonD = RA.RAIL_DEF.find((d) => d.k === "soon");
-    ok(r0 > 0 && r1 > r0 && RA.railT(soonD).join("") === "곧 열리는 클래스, 먼저 알림 받기" && RA.railT({ k: "soon", t: soonD.t.slice() }).join("") === "곧 열리는 클래스, 먼저 알림 받기" &&
-      RA.railT({ k: "soon", t: ["오픈 예정 ", "모아 보기", ""] }).join("") === "오픈 예정 모아 보기" && RW.railT(soonD) === soonD.t && RA.railT(RA.RAIL_DEF[0]) === RA.RAIL_DEF[0].t && soonD.t.join("") === "곧 열리는 클래스, 알림 받고 할인",
-      "홈 ‘오픈 예정’ 칸: 앱에서는 기본 제목 ‘알림 받고 할인’ 대신 ‘먼저 알림 받기’ · 마스터가 바꾼 제목 · 웹 · 다른 칸은 그대로");
-    const rd = (f) => fs.readFileSync(path.join(ROOT, f), "utf8"), miss = (src, xs) => xs.filter((x) => src.indexOf(x) < 0);
-    const old872 = [
-      'if (ns) return { v: "like", txt: isLiked ? "찜했어요" : "찜하기", ic: "heart", on: isLiked };',
-      'if (appNoSell(p)) price = soon ? { k: "soon", pct: 0, main: "오픈 예정", was: "", note: "" } : null;',
-      'if (!ps.length || appDig(p)) return "";',
-      'if (appOn() && (k !== "course" || appNoSell(p))) return back();',
-      'if (appNoSell(p)) return "강의 자세히 보기";',
-      'p.status === "on" && !appNoSell(p) /* 앱(2026-12-24): 팔지 않는 상품은 닫기만 */ ?',
-      "if (appOn()) return []; // 앱(2026-12-24): 두잉고 기수 강의(앱 밖 신청 링크)는 앱 목록에 걸지 않아요",
-      "priceHtml, appOn, appDig, appNoSell, appTxt, sysTxt, abSysTxt,",
-      `'<div class="vd-pc-sub' + (ns ? " vd-pc-sub1" : "") + '">' + (ns ? "" :`,
-      "railT(r), r.more, railItems(r)", 'appTxt("결제하면", "수강을 시작하면")', "abSysTxt, railT, insShown",
-      'appTxt("결제 전에 무료 미리보기로", "무료 미리보기로")', 'appTxt("구매하면 바로", "수강 중인 강의는")', 'appTxt("결제하면", "가지고 있는 전자책은")',
-      '[appOn() ? "강사에게 직접 묻는 1:1 질문은 1:1 코칭권(" + coachOf(p).n + "회 · " + coachOf(p).days + "일)으로 해요.', '[appOn() ? "강사님과 TEA TIME(" + teaOf(p).min + "분)은 수강 중인 회원을 위한 만남이에요.', "canExtend(m.id, p.id) && !appOn()"];
-    const ui872 = {
-      "../ui/store/ProductPage.jsx": ["else if (ns) price = null;", "{own && !X.appOn() ? <AddonBtns p={p} m={m} /> : null}", '{ns ? null : <p className="vd-buy-note">', "if (!ps.length || X.appDig(p)) return null;", "|| X.appNoSell(p)) return null;", '{p.status === "on" && !c.v ? <a className="vd-btn vd-btn-p"', ": ns ? null : fy ?", "&& !g.ns ?", '<div className={"vd-pc-sub" + (ns ? " vd-pc-sub1" : "")}>{ns ? null :'],
-      "../ui/store/Card.jsx": ["if (!pc) return null;", 'const se = ns ? "" : X.saleEndOf(p), eb = !ns && X.ebOf(p)'],
-      "../ui/store/CheckoutPage.jsx": ['if (X.appOn() && (k !== "course" || X.appNoSell(p))) return back();'],
-      "../ui/store/MyTabs.jsx": ["X.canRebuy(m.id, p.id) && !X.appNoSell(p) ? X.rebuyOf(m.id, p) : 0"],
-      "../ui/store/MyTabs2.jsx": ['if (!nx || nx.status !== "on" || X.appNoSell(nx)) return null;'],
-      "../ui/store/LearnPage.jsx": ['if (!nx || nx.status !== "on" || X.appNoSell(nx)) return null;'],
-      "../ui/store/HomePage.jsx": ['X.appTxt("결제한 날부터", "수강을 시작한 날부터")', "<p>{X.sysTxt(x)}</p>", "t={VOD().railT(r)"],
-      "../ui/store/AboutPage.jsx": ['VOD().appTxt("결제하면", "수강을 시작하면")', 'VOD().appTxt("돈을 내고 들을 이유,", "믿고 들을 이유,")', 'VOD().appTxt("결제한 순간부터 첫 성과까지", "시작한 순간부터 첫 성과까지")', 'VOD().appTxt("결제하면 바로 열리는 나만의 강의실", "언제든 이어 보는 나만의 강의실")', "{VOD().appOn() ? <><b>바로 시작</b>"],
-      "../ui/store/AuthPage.jsx": ['{signup && !X.appOn() ? <p className="vd-auth-gift">'],
-      "../ui/dg/HomePage.jsx": ["if (!n && X.appAddOff()) return null;", "if (!cur && X.appAddOff()) return null;", "const rs = V.rebuySet && !X.appAddOff() ? V.rebuySet() : { on: false };"],
-      "../ui/dg/Board.jsx": ['(cp && !X.appAddOff() ? <a className="btn btn-primary"'],
-      "app.js": ["const appAddOff = () => !!(window.DCS && window.DCS.appsell && window.DCS.appsell.hideAddon());", "const rs = X.rebuySet && !appAddOff() ? X.rebuySet() : { on: false };", 'if (!n && appAddOff()) return "";', 'if (!cur && appAddOff()) return "";', "if (cp && !appAddOff()) ROUTE.hash", "(cp && !appAddOff() ? '<a class=\"btn btn-primary\" href=\"#/vod/checkout/'", "noteAsk, appAddOff, noteDl,"],
-      "landing.js": ['const applyUrlOf = (L) => (window.DC_APP ? "" :'],
-      "home.js": ['const fq = window.DC_APP ? FAQS.filter((q) => q[0] !== "결제는 어떻게 하나요?")', '"입금 확인과 세금계산서 발행이 끝나면 기수를 열어 드리고, 그다음은", "기수가 열리면 그다음은"', 'COHORT.filter((x) => !(window.DC_APP && x[1] === "입금 · 세금계산서"))', '(window.DC_APP ? "다음 기수 신청부터 기수 오픈까지 강사센터에서 이어져요" :']
-    };
-    const bad872 = Object.keys(ui872).map((f) => [f, miss(rd(f), ui872[f])]).filter((x) => x[1].length).concat(miss(vj872, old872).length ? [["vod.js", miss(vj872, old872)]] : []);
-    ok(!bad872.length && /<script src="shared\/price\.js"><\/script>\s*<script src="shared\/appsell\.js"><\/script>/.test(rd("index.html")),
-      "앱에서 숨기는 곳: 상세(구매 버튼 → 찜하기 · 가격 · 수강권 · 쿠폰 · 환불 안내 · 코칭권 · TEA TIME) · 카드(가격 · 얼리버드) · 결제 화면 주소 · 재수강 · 이어지는 강의 · 가입 쿠폰 · 소개 문구 · 두잉고 강의실 코칭권 · TEA TIME · 강사 홍보 페이지 신청 링크 — 예전 화면 = React · appsell.js 는 price.js 바로 뒤", bad872);
-    const all872 = [vj872, rd("app.js"), rd("landing.js"), rd("../ui/store/ProductPage.jsx"), rd("../ui/store/CheckoutPage.jsx"), rd("../ui/dg/HomePage.jsx")].join("\n").replace(/‘웹에서 사세요’/g, "");
-    ok(!/웹(사이트)?에서 (결제|구매|사|신청)|홈페이지에서 (결제|구매)|브라우저에서 (결제|구매)/.test(all872),
-      "앱 안에 ‘웹에서 결제하세요’ 같은 다른 결제 수단 안내 · 링크가 없어요 (구글 정책 · 주석 속 설명만 있어요)");
   }
 
   {
@@ -5336,7 +5236,7 @@ const hookDeposit = (oid, secret) => hook({ createdAt: new Date().toISOString(),
       const ad11 = fs.readFileSync(path.join(ROOT, "admin.js"), "utf8"), ms11 = fs.readFileSync(path.join(ROOT, "../ui/center/MasterStore.jsx"), "utf8"), vp11 = fs.readFileSync(path.join(ROOT, "api/vod-pay.js"), "utf8"), sv11 = fs.readFileSync(path.join(ROOT, "api/_lib/vod.js"), "utf8"), cs11 = fs.readFileSync(path.join(ROOT, "admin.css"), "utf8");
       ok(/const off = p \? PRC\(\)\.payOff\(p\) : \[\], no = \(k\) => \(ship && k === "transfer"\) \|\| off\.indexOf\(k\) >= 0;/.test(vs) && /ks = PAY_ORD\.filter\(\(k\) => ms\.indexOf\(k\) >= 0 && !no\(k\)\)/.test(vs) && /PAY_SOON\.filter\(\(k\) => ks\.indexOf\(k\) < 0 && off\.indexOf\(k\) < 0\)/.test(vs) &&
         /settings: pickK\(s, \["coach", "tea", "extendPct", "refund", "rebuy", "payOff"\]\)/.test(vs) && /payOffSet: \(\) => PRC\(\)\.payOffSet\(\)/.test(vs) &&
-        /settings: pick\(c\.settings \|\| \{\}, \["coach", "tea", "extendPct", "refund", "rebuy", "payOff"\]\)/.test(vp11) && /if \(\(q\.off \|\| \[\]\)\.indexOf\(method\) >= 0\) return fail\(res, 409, "이 상품은 "/.test(vp11) && /off: X\.payOff\(p\), ptype: X\.typeOf\(p\), orderName:/.test(sv11) &&
+        /settings: pick\(c\.settings \|\| \{\}, \["coach", "tea", "extendPct", "refund", "rebuy", "payOff"\]\)/.test(vp11) && /if \(\(q\.off \|\| \[\]\)\.indexOf\(method\) >= 0\) return fail\(res, 409, "이 상품은 "/.test(vp11) && /off: X\.payOff\(p\), orderName:/.test(sv11) &&
         /function vdPayCard\(\)/.test(ad11) && /function saveVodPayM\(f\)/.test(ad11) && /"vda-paym-form": saveVodPayM/.test(ad11) && /vdPopCard, vdPayCard, dgOrderCard/.test(ad11) && /' \+ vdPayCard\(\) \+ vdHelpCard\(\);/.test(ad11) && /VD\(\)\.settings\.payOff = off;/.test(ad11) && /에 지금 열린 결제수단을 하나는 남겨 주세요\./.test(ad11) &&
         /<Isl key=\{"paym" \+ n\} html=\{A\.vdPayCard\(\)\} \/>/.test(ms11) && /\.vda-paym-t /.test(cs11) &&
         /const cfgReady = \(\) => !remoteOn\(\) \|\| cfgDone;/.test(vs) && /loadCfg, cfgReady, payServer/.test(vs) && /const wait = !!\(X\.cfgReady && !X\.cfgReady\(\)\);/.test(ad11) && /결제 서버 설정을 불러오는 중…/.test(ad11),
@@ -5584,14 +5484,13 @@ const hookDeposit = (oid, secret) => hook({ createdAt: new Date().toISOString(),
         "가격 미정(priceTbd · 오픈 예정 · 가격 0 · VOD만): 상세 가격 자리 ‘오픈 때 공개’(무료 아님) · 수강 기간 ‘수강권 오픈 때 공개’ · 이용 안내 ‘오픈 때 수강권과 함께 공개’ · 평생 소장 아님 · 환불 규정 · 구매 카드 안내는 유료 VOD 규정(‘무료 강의’ 아님) · 썸네일 아래 글 비움 · 공유 사진도 같게 — 판매 중이 되거나 priceTbd 가 없으면 예전 그대로", { og16: og16.lbs, ogFree: ogFree.lbs });
       // 상세 ‘두잉고 기수 강의’ 링크: 두잉고 LIVE 기수를 여는 강사만 — VOD 만 하는 강사(루덴스처럼 LIVE 칸이 잠긴 계정)는 안 보여요 (vod.js crossIns · 예전 화면 · React 같이)
       const cxSrc = (vsL.match(/function crossIns\(p, ins\) \{[^\n]*\}/) || [""])[0];
-      const cxBox = { window: { DB: { tracksOf: (x) => { const t = x && x.tracks; return { live: !t || t.live !== false, vod: !t || t.vod !== false }; } } }, storeAs: (iid) => (iid === "choi" ? {} : null), appOn: () => !!cxBox.app };
+      const cxBox = { window: { DB: { tracksOf: (x) => { const t = x && x.tracks; return { live: !t || t.live !== false, vod: !t || t.vod !== false }; } } }, storeAs: (iid) => (iid === "choi" ? {} : null) };
       require("vm").runInNewContext(cxSrc + "; this.cx = crossIns;", cxBox);
       const cx = cxBox.cx, pv = (iid) => ({ iid });
       ok(!!cxSrc && typeof cx === "function" &&
         cx(pv("moon"), { id: "moon" }) === true && cx(pv("moon"), { id: "moon", tracks: { live: true, vod: true } }) === true &&
         cx(pv("i-ld"), { id: "i-ld", tracks: { live: false, vod: true } }) === false && cx(pv("moon"), { id: "moon", homeOff: true }) === false &&
-        cx(pv("choi"), { id: "choi" }) === false && cx({}, { id: "moon" }) === false && cx(pv("moon"), null) === false &&
-        (() => { cxBox.app = true; const r = cx(pv("moon"), { id: "moon" }); cxBox.app = false; return r === false; })(), // 앱(2026-12-24): 기수 신청은 앱 밖 링크라 앱에서는 안 보여요
+        cx(pv("choi"), { id: "choi" }) === false && cx({}, { id: "moon" }) === false && cx(pv("moon"), null) === false,
         "상세 ‘두잉고 기수 강의’ 링크(vod.js crossIns · 예전 화면 · React 같이): 두잉고 LIVE 기수를 여는 강사만 — VOD 만 하는 강사(LIVE 칸 잠김 · 예: 루덴스)는 안 보여요 · 칸이 없는 예전 강사는 그대로 보이고 · 홈 OFF · 스토어 전용 이름 강사는 예전처럼 빠져요");
       // 루덴스 사진 고화질 (2026-12-09 두 번째): 강사진 · 두잉고 카드 = 다른 강사와 키를 맞춘 새 사진(teachPhoto ludens-teach.webp)
       //  · 썸네일 · 상세 상단 · 강사 소개 · 공유 사진 = 같은 파일 이름(ludens-profile.webp)에 새 사진이라 데이터 그대로 — 일회성 작업은 v16 teachPhoto 한 칸만
@@ -6010,7 +5909,7 @@ const hookDeposit = (oid, secret) => hook({ createdAt: new Date().toISOString(),
     const a0 = vs.indexOf("  const TM_ART = {"), a1 = vs.indexOf("  const TM_NOTE = "), t0 = vs.indexOf("  function thumbArt(p, cls) {");
     const tmBox = { DOWK: ["일", "월", "화", "수", "목", "금", "토"], typeOf: (p) => p.type || "vod", esc: (s) => String(s == null ? "" : s).replace(/[&<>"]/g, (c) => "&#" + c.charCodeAt(0) + ";"),
       fmtOpen: (v) => "OPEN " + v, placeShort: (s) => String(s || "").split(" ").slice(0, 2).join(" "), priceOf: (p) => (p.sale != null ? p.sale : p.price), plansOf: () => [], tbdOf: () => false, accessTxt: () => "평생 소장",
-      seatsLeft: (p) => (p.seats === "" || p.seats == null ? null : p.seats), now: () => new Date(2026, 11, 9, 12).getTime(), icon: (n) => "<svg data-i=\"" + n + "\"></svg>", appNoSell: (p) => !!p.ns };
+      seatsLeft: (p) => (p.seats === "" || p.seats == null ? null : p.seats), now: () => new Date(2026, 11, 9, 12).getTime(), icon: (n) => "<svg data-i=\"" + n + "\"></svg>" };
     require("vm").runInNewContext(vs.slice(a0, a1) + "; this.r = { TM_ART, tmKey, tmWhen, tmPill, tmCta, tmImgs, tmSty };", tmBox);
     const R = tmBox.r || {}, K = (o) => R.tmKey(o), keys = Object.keys(R.TM_ART || {});
     ok(a0 > 0 && a1 > a0 && t0 > a1 && keys.join() === "health,farm,goods,blog,parcel,trade,live,office" &&

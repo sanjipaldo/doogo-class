@@ -869,16 +869,7 @@
   // 할인 · 얼리버드 마감 시각 (카드 D-day · 상세 마감 시계)
   const saleEndOf = (p) => { const e = ebOf(p); return e ? e.ebDay + "T23:59:59" : p.saleEnd && pctOf(p) ? p.saleEnd + "T23:59:59" : ""; };
   const pctOf = (p) => { const a = priceOf(p), b = Number(p.price) || 0; return b > 0 && a < b ? Math.round((1 - a / b) * 100) : 0; };
-  /* 앱(2026-12-24 · 구글 결제 연동 전 · 규칙은 shared/appsell.js): 두고클래스 앱에서는 디지털 상품(VOD · 전자책 · LIVE · 1:1 코칭권 · TEA TIME)을 팔지 않아요
-   *  appOn() 앱 화면인지 · appDig(p) 앱에서 팔지 않는 종류(종이책 · 오프라인 클래스가 아닌 것)인지 · appNoSell(p) 그중 유료인지
-   *  → 구매 버튼 · 가격 · 할인 · 쿠폰 안내를 숨기고 찜하기만 둬요 (0원 신청 · 이미 산 강의 보기 · 종이책 · 오프라인 · 웹사이트는 그대로)
-   *  · 앱 안에는 ‘웹에서 사세요’ 같은 안내 · 링크를 넣지 않아요 (구글 정책: 다른 결제 수단으로 이끄는 안내 금지) */
-  const ASL = () => (window.DCS && window.DCS.appsell) || null;
-  const appOn = () => { const a = ASL(); return !!(a && a.inApp()); };
-  const appDig = (p) => !!p && appOn() && !ASL().productOk(p);
-  const appNoSell = (p) => appDig(p) && priceOf(p) > 0;
-  const appTxt = (web, app) => (appOn() ? app : web); // 앱에서만 다른 말 (예: ‘결제한 날부터’ → ‘수강을 시작한 날부터’)
-  const monthsOf =(p) => (p.accessDays ? Math.round(p.accessDays / 30.4) : 0);
+  const monthsOf = (p) => (p.accessDays ? Math.round(p.accessDays / 30.4) : 0);
   const monthOf = (p) => (priceOf(p) >= 50000 ? Math.floor(priceOf(p) / 12) : 0);
   const lessons = (p) => (p.curriculum || []).reduce((a, c) => a.concat(c.lessons || []), []);
   /* 강의 길이: 영상의 실제 길이(비메오 · 유튜브, DB.vdur) → 아직 모르면 적어 둔 분 */
@@ -906,9 +897,8 @@
   const insBrand = (iid) => { const a = storeAs(iid); if (a) return { instructor: a.name, field: a.field, photo: a.photo }; return ((DB.content && iid ? DB.content(iid) : null) || {}).brand || {}; };
   const insLanding = (iid) => (storeAs(iid) ? null : DB.landingOf && iid ? DB.landingOf(iid) : null);
   /** 상세 ‘두잉고 기수 강의’ 링크 (예전 화면 · React 같이): 두잉고 LIVE 기수를 여는 강사만 보여요 — VOD 만 하는 강사(강사 계정 LIVE 칸이 잠김)는 기수 강의가 없어요 (2026-12-09)
-   *  STORE_AS 강사 · 강사 홈 OFF 강사는 예전처럼 빼요 · 칸이 없는 예전 강사는 LIVE 열림 (DB.tracksOf)
-   *  앱(2026-12-24)에서는 보이지 않아요 — 기수 신청은 앱 밖 신청 링크(온라인 기수)라서 */
-  function crossIns(p, ins) { const D = window.DB; return !appOn() && !!(ins && p && p.iid && !storeAs(p.iid) && !ins.homeOff && (!D || !D.tracksOf || D.tracksOf(ins).live)); }
+   *  STORE_AS 강사 · 강사 홈 OFF 강사는 예전처럼 빼요 · 칸이 없는 예전 강사는 LIVE 열림 (DB.tracksOf) */
+  function crossIns(p, ins) { const D = window.DB; return !!(ins && p && p.iid && !storeAs(p.iid) && !ins.homeOff && (!D || !D.tracksOf || D.tracksOf(ins).live)); }
   const insPhoto = (iid) => insBrand(iid).photo || "";
   /** 강사 키: 두잉고 강사는 iid, 두잉고 계정이 없는 강사(예: 셀러훈)는 "ext:이름" — 강사진 · 스토어 노출 스위치가 이 키를 써요 */
   const tkey = (p) => (p ? p.iid || (p.creator ? "ext:" + p.creator : "") : "");
@@ -1652,7 +1642,6 @@
   function tmCta(p) {
     const t = typeOf(p), free = !(Number(priceOf(p)) > 0), ev = t === "live" || t === "offline";
     if (p.status === "soon") return "오픈 알림 신청하기";
-    if (appNoSell(p)) return "강의 자세히 보기"; // 앱(2026-12-24): 앱에서 팔지 않는 상품 배너는 신청 대신 자세히 보기
     if (ev && seatsLeft(p) === 0) return "신청 마감";
     if (ev && new Date(p.eventAt).getTime() < now()) return "강의 자세히 보기";
     return t === "live" ? (free ? "0원 특강 신청하기" : "LIVE 신청하기") : t === "offline" ? "현장 강의 신청하기" : free ? "무료로 수강하기" : "수강 신청하기";
@@ -1732,7 +1721,6 @@
     return out.sort((a, b) => a.sort - b.sort);
   }
   function premiumItems() {
-    if (appOn()) return []; // 앱(2026-12-24): 두잉고 기수 강의(앱 밖 신청 링크)는 앱 목록에 걸지 않아요
     return (DB.liveInstructors ? DB.liveInstructors() : []).map((x, i) => {
       if (storeAs(x.id) || x.homeOff) return null; // STORE_AS 강사 · 두잉고 소개 목록 OFF(homeOff) 강사의 두잉고 기수 페이지는 스토어에 걸지 않아요
       const c = DB.content(x.id), lp = DB.landingOf && DB.landingOf(x.id), b = (c && c.brand) || {}; if (!lp || lp.published === false) return null;
@@ -1742,8 +1730,8 @@
     }).filter(Boolean);
   }
   const freeLives = () => listed().filter((p) => isFreeEv(p) && !eventPast(p)).sort((a, b) => eventTime(a) - eventTime(b)).map((p) => ({ href: "#/vod/p/" + p.id, p }));
-  // 얼리버드 할인중: 무료 LIVE가 끝나고 얼리버드 기간인 유료 강의 · 마감 가까운 순 (앱 2026-12-24: 앱에서 팔지 않는 상품은 빼요 → 줄이 비면 숨어요)
-  const ebItems = () => listed().filter((p) => ebOf(p) && !appNoSell(p)).sort((a, b) => ebOf(a).ebEnd - ebOf(b).ebEnd).map((p) => ({ href: "#/vod/p/" + p.id, p }));
+  // 얼리버드 할인중: 무료 LIVE가 끝나고 얼리버드 기간인 유료 강의 · 마감 가까운 순
+  const ebItems = () => listed().filter((p) => ebOf(p)).sort((a, b) => ebOf(a).ebEnd - ebOf(b).ebEnd).map((p) => ({ href: "#/vod/p/" + p.id, p }));
   const vodItems = (free) => listed().filter((p) => typeOf(p) === "vod" && (priceOf(p) === 0) === !!free).sort((a, b) => soldOf(b) - soldOf(a)).map((p) => ({ href: "#/vod/p/" + p.id, p }));
   // 전자책 묶음(메뉴 · 홈 줄)에는 종이책도 함께 — 종이책을 먼저 보여요
   const typeItems = (t) => listed().filter((p) => (t === "event" ? isEvent(p) && !isFreeEv(p) : t === "ebook" ? typeOf(p) === "ebook" || isBook(p) : typeOf(p) === t)).sort((a, b) => (t === "event" ? eventTime(a) - eventTime(b) : t === "ebook" && isBook(a) !== isBook(b) ? isBook(b) - isBook(a) : soldOf(b) - soldOf(a))).map((p) => ({ href: "#/vod/p/" + p.id, p }));
@@ -1851,11 +1839,10 @@
   const BADGE = { BEST: ["BEST", "best"], NEW: ["NEW", "new"], UPDATE: ["업데이트", "upd"], HOT: ["HOT", "hot"], NICE: ["추천", "nice"] };
   function badgesOf(p) {
     const list = ["BEST", "NEW", "UPDATE", "HOT", "NICE"].filter((b) => (p.badges || []).indexOf(b) >= 0 || (b === "UPDATE" && isUpd(p))).map((b) => BADGE[b]);
-    return (ebOf(p) && !appNoSell(p) ? [["얼리버드", "eb"]] : []).concat(list, [priceOf(p) === 0 && p.status !== "soon" ? ["무료", "free"] : [TYPE[typeOf(p)][1], "type"]]);
+    return (ebOf(p) ? [["얼리버드", "eb"]] : []).concat(list, [priceOf(p) === 0 && p.status !== "soon" ? ["무료", "free"] : [TYPE[typeOf(p)][1], "type"]]);
   }
   const badgeHtml = (list) => (list.length ? '<div class="vd-badges">' + list.map((b) => '<span class="vd-badge vd-b-' + b[1] + '">' + esc(b[0]) + "</span>").join("") + "</div>" : "");
-  // 앱(2026-12-24)에서 팔지 않는 유료 상품은 가격을 비워요 (오픈 예정이면 ‘오픈 예정’만)
-  const priceHtml = (p) => { const pr = priceOf(p), pct = pctOf(p); if (appNoSell(p)) return p.status === "soon" ? '<span class="vd-p-soon">오픈 예정</span>' : ""; return p.status === "soon" ? '<span class="vd-p-soon">오픈 예정</span>' + (pr ? "<s>" + won(pr) + "</s>" : "") : pr === 0 ? '<span class="vd-p-free">무료</span>' : (pct ? "<em>" + pct + "%</em>" : "") + "<strong>" + won(pr) + "</strong>"; };
+  const priceHtml = (p) => { const pr = priceOf(p), pct = pctOf(p); return p.status === "soon" ? '<span class="vd-p-soon">오픈 예정</span>' + (pr ? "<s>" + won(pr) + "</s>" : "") : pr === 0 ? '<span class="vd-p-free">무료</span>' : (pct ? "<em>" + pct + "%</em>" : "") + "<strong>" + won(pr) + "</strong>"; };
   // 종류 이름 (내 강의실 카드 칩 · React MyTabs 도 X.CHIP 으로 같이 써요)
   const CHIP = { vod: "VOD 클래스", ebook: "전자책", book: "종이책", live: "LIVE 클래스", offline: "오프라인 클래스" };
   /* 카드 썸네일 아래 정보 (2026-11-19 · 탈잉 · Class101 처럼 — 휴대폰에서 아래가 비어 보이지 않게)
@@ -1880,8 +1867,6 @@
     else if (free) price = { k: "free", pct: pctOf(p), main: "무료", was: "", note: "" };
     else if (y) price = { k: "", pct: y.list > y.sale ? Math.round((1 - y.sale / y.list) * 100) : 0, main: "월 " + won(y.month), was: "", note: y.label + " 수강권 · 총 " + won(y.sale) };
     else { const pct = pctOf(p); price = { k: "", pct, main: won(pr), was: pct ? won(p.price) : "", note: t === "vod" && p.accessDays ? accessTxt(p) : "" }; }
-    // 앱(2026-12-24): 앱에서 팔지 않는 유료 상품은 가격 줄을 빼요 (오픈 예정이면 ‘오픈 예정’만 · 오픈 할인 안내 없이) — cpriceHtml · React CPrice 가 null 이면 안 그려요
-    if (appNoSell(p)) price = soon ? { k: "soon", pct: 0, main: "오픈 예정", was: "", note: "" } : null;
     const g = plgView(p), perks = [];
     if (g.give) perks.push({ t: "다짐 쿠폰 " + won(g.amt), k: "cp", ic: "gift" });
     if (dgOpen(p)) perks.push({ t: "두잉고 강의실 포함", k: "dg", ic: "sparkles" });
@@ -1889,7 +1874,7 @@
   }
   const ctagsHtml = (x) => '<span class="vd-ctags"><span class="vd-ctag vd-ctag-k vd-ctag-' + x.kind.k + '">' + (x.kind.ic ? icon(x.kind.ic, "xs") : "") + esc(x.kind.t) + "</span>" +
     (x.badge ? '<span class="vd-ctag vd-ctag-b vd-ctag-b-' + x.badge.k + '">' + esc(x.badge.t) + "</span>" : "") + x.subs.map((s) => '<span class="vd-ctag">' + esc(s) + "</span>").join("") + "</span>";
-  const cpriceHtml = (pc) => !pc ? "" : '<div class="vd-cprice' + (pc.k ? " vd-cprice-" + pc.k : "") + '"><span class="vd-cpr">' + (pc.pct ? "<em>" + pc.pct + "%</em>" : "") + "<strong>" + esc(pc.main) + "</strong>" + (pc.was ? "<s>" + esc(pc.was) + "</s>" : "") + "</span>" + (pc.note ? "<small>" + esc(pc.note) + "</small>" : "") + "</div>";
+  const cpriceHtml = (pc) => '<div class="vd-cprice' + (pc.k ? " vd-cprice-" + pc.k : "") + '"><span class="vd-cpr">' + (pc.pct ? "<em>" + pc.pct + "%</em>" : "") + "<strong>" + esc(pc.main) + "</strong>" + (pc.was ? "<s>" + esc(pc.was) + "</s>" : "") + "</span>" + (pc.note ? "<small>" + esc(pc.note) + "</small>" : "") + "</div>";
   const perksHtml = (ps) => (ps.length ? '<span class="vd-perks">' + ps.map((x) => '<span class="vd-perk vd-perk-' + x.k + '">' + icon(x.ic, "xs") + esc(x.t) + "</span>").join("") + "</span>" : "");
   /** 썸네일 위 찜 수 글자: 0이면 비워요(하트만) · 10 이상은 10단위 + (패스트캠퍼스 ‘250+’ 처럼) */
   const likeNum = (n) => (n > 0 ? likeTxt(n) : "");
@@ -1898,8 +1883,8 @@
   // 둥근 썸네일(찜 수 ♡ 알약) → 종류 칩 · 보조 칩 → 제목 → 강사 | 분야 → 할인율 + 가격 · 안내 → 혜택 칩 → ‘OO님이 찜했어요’ (cardInfo)
   //  2026-11-08: 찜 수는 패스트캠퍼스처럼 썸네일 위로 · 별점 · 후기 수는 카드에서 뺐어요 (막 시작한 스토어라 ‘후기 0’ 이 오히려 망설이게 해서 — 후기 · 다짐은 클래스 상세에서)
   function card(p, o) {
-    o = o || {}; const m = me(), lk = likersOf(p), left = seatsLeft(p), x = cardInfo(p), ns = appNoSell(p); // ns: 앱에서 팔지 않는 상품 → 얼리버드 · 할인 D-day 표시 없이
-    const se = ns ? "" : saleEndOf(p), eb = !ns && ebOf(p), dleft = se ? DB.date.diffDays(se.slice(0, 10), today()) : null;
+    o = o || {}; const m = me(), lk = likersOf(p), left = seatsLeft(p), x = cardInfo(p);
+    const se = saleEndOf(p), eb = ebOf(p), dleft = se ? DB.date.diffDays(se.slice(0, 10), today()) : null;
     const ov = o.rank ? '<span class="vd-rank">BEST ' + o.rank + "</span>" : left === 0 ? '<span class="vd-ov">마감</span>' : stockLeft(p) === 0 ? '<span class="vd-ov">품절</span>' : eb ? '<span class="vd-ov vd-ov-eb">얼리버드 ' + (dleft ? "D-" + dleft : "오늘 마감") + "</span>" : dleft != null && dleft >= 0 && dleft <= 7 ? '<span class="vd-ov vd-ov-dd">할인 ' + (dleft ? "D-" + dleft : "오늘 마감") + "</span>" : "";
     const cnt = o.rank && soldOf(p) >= 100 ? '<span class="vd-cnt">' + icon("users", "xs") + '<b><i data-count="' + soldOf(p) + '" data-cid="' + esc(p.id) + '">' + soldOf(p).toLocaleString() + "</i>+</b></span>" : "";
     return '<a class="vd-card" href="#/vod/p/' + esc(p.id) + '"><div class="vd-thumb vd-th-' + typeOf(p) + (ov ? " has-ov" : "") + '">' + thumbArt(p) + (ov || cnt ? '<span class="vd-ovs">' + ov + cnt + "</span>" : "") + likeBtn(p, m) + "</div>" +
@@ -1967,11 +1952,8 @@
     { k: "topics", tag: "", color: "red", t: ["DOOGO CLASS에서 다루는 ", "부업", ""], rule: "‘다루는 부업’ 칩 · 찜이 많은 부업부터 클래스를 열어요", fixed: true },
     { k: "teach", tag: "", color: "red", t: ["강사진", "", ""], rule: "판매 중인 강의가 있는 강사 · 첫 화면에는 8명까지", fixed: true }
   ];
-  // 앱(2026-12-24 · 구글 결제 연동 전): ‘오픈 예정’ 칸 기본 제목의 ‘할인’ 약속은 앱에서 빼요 — 화면에 그릴 때만 (마스터가 바꾼 제목 · 홈 꾸미기 저장 값은 그대로)
-  const SOON_APP_T = ["곧 열리는 클래스, ", "먼저 알림 받기", ""];
-  const railT = (r) => (r.k === "soon" && appOn() && (r.t || []).join("") === RAIL_DEF.find((d) => d.k === "soon").t.join("") ? SOON_APP_T : r.t);
   // 저장 모양: { k, on, tag, t, mode, picks: 앞에 고정할 id, hide: 뺀 id, cats: [{ k: 분야, on, picks, hide }] } (마스터 › 홈 꾸미기)
-  const railIds =(a) => (Array.isArray(a) ? a.filter((x) => typeof x === "string" && x) : []);
+  const railIds = (a) => (Array.isArray(a) ? a.filter((x) => typeof x === "string" && x) : []);
   function homeRails() {
     const saved = Array.isArray(V().homeRails) ? V().homeRails : [], out = [];
     const one = (d, x) => Object.assign({}, d, { on: x.on !== false, tag: x.tag != null ? x.tag : d.tag, t: Array.isArray(x.t) && x.t.length ? x.t : d.t, mode: x.mode || "auto", picks: railIds(x.picks), hide: railIds(x.hide),
@@ -2058,7 +2040,7 @@
     const tiles = '<nav class="vd-tiles" aria-label="카테고리 바로가기" style="--n:' + Math.min(12, Math.max(6, tl.length)) + ";--c:" + Math.max(4, Math.ceil(tl.length / 2)) + '">' + tl.map((t, i) => '<a class="vd-tile" href="' + esc(t.href || "#/vod/c/all") + '" style="--d:' + (i * 0.035).toFixed(3) + 's"><span class="vd-tile-ic">' + (t.img ? "<img " + imgAttr(t.img, "src") + ' alt="" width="56" height="56" draggable="false">' : icon("grid")) + (t.badge ? "<em>" + esc(t.badge) + "</em>" : "") + "</span><b>" + esc(t.label) + "</b></a>").join("") + "</nav>";
     const pills = tl.length ? tiles : '<nav class="vd-pills" aria-label="분야" data-rv-kids><a class="vd-pill on" href="#/vod/c/all">전체</a>' + cats().map((c) => '<a class="vd-pill" href="#/vod/c/' + esc(c.key) + '">' + esc(c.label) + "</a>").join("") + '' + (bizOn("ebook") ? '<a class="vd-pill" href="#/vod/c/all?tab=ebook">전자책</a>' : "") + (bizOn("live") ? '<a class="vd-pill" href="#/vod/c/all?tab=premium">LIVE · 오프라인 강의</a>' : "") + "</nav>";
     return shell("home", hero + '<div class="vd-wrap">' + pills +
-      homeRails().filter((r) => r.on && (!r.biz || bizOn(r.biz))).map((r) => (r.k === "why" ? whyBand(r) : r.k === "cat" ? catSec(r) : r.k === "topics" ? topicsSec(r) : r.k === "teach" ? teachers(r) : rail("vd-r-" + (r.k === "best" ? "now" : r.k), r.tag, r.color, railT(r), r.more, railItems(r), r.rank ? { rank: true } : null))).join("") +
+      homeRails().filter((r) => r.on && (!r.biz || bizOn(r.biz))).map((r) => (r.k === "why" ? whyBand(r) : r.k === "cat" ? catSec(r) : r.k === "topics" ? topicsSec(r) : r.k === "teach" ? teachers(r) : rail("vd-r-" + (r.k === "best" ? "now" : r.k), r.tag, r.color, r.t, r.more, railItems(r), r.rank ? { rank: true } : null))).join("") +
       "</div>", "home");
   }
   function topicsSec(r) {
@@ -2077,9 +2059,6 @@
     ["ai", "24시간 AI 조교", "막히는 순간 바로 물어봐요. 강의 내용을 아는 AI 조교가 밤에도 답해요."],
     ["coach", "강사님 1:1 코칭 · TEA TIME", "AI로도 안 풀리면 강사님께 직접. 1:1 코칭으로 내 사업 질문을 묻고, TEA TIME으로 직접 만나요."]
   ];
-  // 앱(2026-12-24)에서 쓰는 말: ‘결제하면’ 없이 (React 홈도 sysTxt 를 써요)
-  const SYS_APP = { room: "언제든 이어 보는 나만의 강의실. 진도 · 이어 보기 · 완료 표시까지 한 곳에서." };
-  const sysTxt = (x) => appTxt(x[2], SYS_APP[x[0]] || x[2]);
   const mkBar = (t) => '<div class="mk-bar"><i></i><i></i><i></i><span>' + t + "</span></div>";
   function sysMock(k) {
     if (k === "room") return '<div class="mk-win">' + mkBar("두잉고 강의실") + '<div class="mk-room"><div class="mk-video"><span class="mk-play"></span><span class="mk-wm">김OO · VOD 수강생</span><span class="mk-seek"><u></u></span></div><div class="mk-list"><p class="done"><i></i>1-1 시작 전 체크리스트</p><p class="done"><i></i>1-2 첫 상품 고르기</p><p class="cur"><i></i>2-1 마진 계산하기</p><p><i></i>2-2 상세페이지 만들기</p></div></div><div class="mk-prog"><span>전체 진도</span><b>67%</b><span class="mk-pbar"><u></u></span></div></div>';
@@ -2091,8 +2070,8 @@
     return "";
   }
   function whyBand(r) {
-    return '<section class="vd-sec vd-why"><div class="vd-why-in"><div class="vd-why-h">' + (r.tag ? '<span class="vd-why-k" data-rv="fade">' + esc(r.tag) + "</span>" : "") + "<h2 data-eg>" + egTitle(r.t) + '</h2><p data-rv="fade">강의만 팔지 않아요. ' + appTxt("결제한 날부터", "수강을 시작한 날부터") + ' 실제로 해 보는 날까지, 강의실 · 자료 · AI 조교 · 강사님 코칭이 함께 움직여요.</p><a class="vd-why-more" href="' + esc(r.more || "#/vod/about") + '">DOOGO CLASS가 다른 이유 ' + icon("arrowRight", "xs") + "</a></div>" +
-      '<div class="vd-why-g" data-rv-kids>' + SYS.map((x, i) => '<div class="vd-why-c"><div class="vd-mk vd-mk-' + x[0] + '" aria-hidden="true">' + sysMock(x[0]) + "</div><small>0" + (i + 1) + "</small><b>" + x[1] + "</b><p>" + sysTxt(x) + "</p></div>").join("") + "</div></div></section>";
+    return '<section class="vd-sec vd-why"><div class="vd-why-in"><div class="vd-why-h">' + (r.tag ? '<span class="vd-why-k" data-rv="fade">' + esc(r.tag) + "</span>" : "") + "<h2 data-eg>" + egTitle(r.t) + '</h2><p data-rv="fade">강의만 팔지 않아요. 결제한 날부터 실제로 해 보는 날까지, 강의실 · 자료 · AI 조교 · 강사님 코칭이 함께 움직여요.</p><a class="vd-why-more" href="' + esc(r.more || "#/vod/about") + '">DOOGO CLASS가 다른 이유 ' + icon("arrowRight", "xs") + "</a></div>" +
+      '<div class="vd-why-g" data-rv-kids>' + SYS.map((x, i) => '<div class="vd-why-c"><div class="vd-mk vd-mk-' + x[0] + '" aria-hidden="true">' + sysMock(x[0]) + "</div><small>0" + (i + 1) + "</small><b>" + x[1] + "</b><p>" + x[2] + "</p></div>").join("") + "</div></div></section>";
   }
   // 분야별: 분야 탭을 누르면 그 분야의 판매 중인 클래스만 (판매 영역을 따라요)
   function catSecBody(r) {
@@ -2452,8 +2431,6 @@
     ["ai", "24시간 AI 조교", "막히는 순간, 밤 12시에도 바로 질문", "강의 내용을 아는 AI 조교가 바로 답해요. 더 깊은 고민은 1:1 코칭권으로 강사님께 직접 물어볼 수 있어요."],
     ["coach", "강사님 1:1 코칭 · TEA TIME", "강의를 만든 강사님께, 내 사업을 직접 물어봐요", "1:1 코칭권으로 내 상품 · 내 상황에 맞는 답을 받고, TEA TIME으로 강사님을 직접 만나요. 영상만 보고 혼자 헤매지 않게, 막히는 지점에서 사람이 답해요."]
   ];
-  const AB_SYS_APP = { room: "언제든 이어 보는 나만의 강의실" }; // 앱(2026-12-24)에서 쓰는 큰 글씨 (React 소개도 abSysTxt 를 써요)
-  const abSysTxt = (x) => appTxt(x[2], AB_SYS_APP[x[0]] || x[2]);
   // 소개 화면 숫자 (예전 화면 · React 화면 ui/store/AboutPage.jsx 같이 씀)
   //  · members: 회원 수 — 서버가 있으면 서버가 센 공개 숫자(api/bootstrap.js pub · 회원 문서는 비공개라 화면이 못 세요) · 없으면 이 기기 데이터로 (탈퇴 · 이용 중지 · 체험 계정 빼고)
   const memberCount = () => {
@@ -2493,14 +2470,14 @@
         '<div class="ab-story" data-rv><p>첫 주문의 설렘도, 해 보고 나서야 알게 된 실수도.<br>누군가의 경험이 다른 사람의 첫걸음이 되길 바랐어요.</p><h3>이제 그 노하우를,<br>누구나 언제든 볼 수 있게.</h3><p>기수 강의를 기다리지 않아도, 큰 결심을 하지 않아도.<br>궁금한 분야 하나부터 원하는 기간 동안 몇 번이든 볼 수 있는 곳.</p><b>그래서, DOOGO CLASS를 만들었어요.</b><small>사진은 서비스 이해를 돕기 위한 AI 예시 이미지예요.</small></div>' +
       "</div></section>" +
       // 4) 세 가지 원칙 (검정)
-      '<section class="ab2-pr"><div class="vd-wrap"><p class="ab2-k" data-rv="fade">WHY DOOGO CLASS</p><h2 data-eg>' + appTxt("돈을 내고 들을 이유", "믿고 들을 이유") + ',<br><span data-accent>세 가지</span>로 증명해요.</h2>' +
+      '<section class="ab2-pr"><div class="vd-wrap"><p class="ab2-k" data-rv="fade">WHY DOOGO CLASS</p><h2 data-eg>돈을 내고 들을 이유,<br><span data-accent>세 가지</span>로 증명해요.</h2>' +
         '<div class="ab2-pr-g" data-rv-kids>' + [["01", "검증된 강사", "직접 해서 번 사람만 가르쳐요.", "이론만 아는 사람이 아니라, 지금도 그 일로 돈을 버는 사람이에요. 강의를 열기 전에 실제 경험과 결과를 함께 확인해요."], ["02", "단계별 커리큘럼", "처음부터 첫 매출까지, 순서대로.", "준비 → 실행 → 판매 → 확장. 무엇부터 해야 할지 고민하지 않도록, 해 본 순서 그대로 Part를 나눴어요."], ["03", "끝까지 가는 시스템", "듣고 끝나지 않게, 끝까지.", "진도 · 강의 노트 · 수업 자료 · AI 조교 · 강사님 1:1 코칭까지. 혼자 멈추지 않도록 강의실이 같이 움직여요."]].map((x) => '<article class="ab2-pc"><span class="ab2-pc-n">' + x[0] + "</span><small>" + x[1] + "</small><b>" + x[2] + "</b><p>" + x[3] + "</p></article>").join("") + "</div></div></section>" +
       // 5) 학습 시스템 (지그재그 · 그림이 움직여요)
-      '<section class="ab-sec ab2-sys"><div class="vd-wrap">' + dot(appTxt("결제한 순간부터 첫 성과까지", "시작한 순간부터 첫 성과까지")) + '<h2 data-eg>DOOGO CLASS VOD는<br><span data-accent>이렇게</span> 배워요.</h2><p class="ab-sub" data-rv>영상만 보고 끝나는 VOD가 아니에요. ' + appTxt("결제하면", "수강을 시작하면") + ' 강사님의 <b>두잉고 강의실</b>이 열리고,<br>끝까지 가는 데 필요한 도구가 함께 열려요.</p>' +
-        '<div class="ab2-rows">' + AB_SYS.map((x, i) => '<div class="ab2-row' + (i % 2 ? " rev" : "") + '" data-rv><div class="ab2-row-t"><small>' + String(i + 1).padStart(2, "0") + " · " + x[1] + "</small><b>" + abSysTxt(x) + "</b><p>" + x[3] + '</p></div><div class="ab2-row-m"><div class="vd-mk vd-mk-' + x[0] + ' vd-mk-lg" aria-hidden="true">' + sysMock(x[0]) + "</div></div></div>").join("") + '</div><p class="ab-cmp-note" data-rv="fade">화면은 이해를 돕기 위한 예시예요. 자료 · 노트 · 코칭 구성은 클래스마다 달라요.</p></div></section>' +
+      '<section class="ab-sec ab2-sys"><div class="vd-wrap">' + dot("결제한 순간부터 첫 성과까지") + '<h2 data-eg>DOOGO CLASS VOD는<br><span data-accent>이렇게</span> 배워요.</h2><p class="ab-sub" data-rv>영상만 보고 끝나는 VOD가 아니에요. 결제하면 강사님의 <b>두잉고 강의실</b>이 열리고,<br>끝까지 가는 데 필요한 도구가 함께 열려요.</p>' +
+        '<div class="ab2-rows">' + AB_SYS.map((x, i) => '<div class="ab2-row' + (i % 2 ? " rev" : "") + '" data-rv><div class="ab2-row-t"><small>' + String(i + 1).padStart(2, "0") + " · " + x[1] + "</small><b>" + x[2] + "</b><p>" + x[3] + '</p></div><div class="ab2-row-m"><div class="vd-mk vd-mk-' + x[0] + ' vd-mk-lg" aria-hidden="true">' + sysMock(x[0]) + "</div></div></div>").join("") + '</div><p class="ab-cmp-note" data-rv="fade">화면은 이해를 돕기 위한 예시예요. 자료 · 노트 · 코칭 구성은 클래스마다 달라요.</p></div></section>' +
       // 6) 수강 여정 (선이 그어지며 단계가 켜져요)
       '<section class="ab-sec ab-gray"><div class="vd-wrap">' + dot("수강 여정") + '<h2 data-eg>고르는 순간부터<br><span data-accent>첫 매출</span>까지.</h2>' +
-        '<ol class="ab2-road" data-rv>' + [["미리보기로 맛보기", "강의마다 미리보기 영상으로 나에게 맞는지 먼저 확인해요."], appOn() ? ["바로 시작", "수강을 시작하면 두잉고 강의실이 바로 열려요. 기다릴 필요 없어요."] : ["결제하면 바로 시작", "결제 즉시 두잉고 강의실이 열려요. 기다릴 필요 없어요."], ["Part별로 따라 하기", "순서대로 듣고, 자료로 실습하고, 노트에 남겨요."], ["막히면 바로 질문", "AI 조교에게 묻고, 필요하면 1:1 코칭으로 강사님께."], ["강사님과 첫 매출까지", "1:1 코칭 · TEA TIME으로 강사님과 점검하며, 배운 그대로 첫 매출에 도전해요."]].map((x, i) => '<li style="--k:' + i + '"><span>' + String(i + 1).padStart(2, "0") + "</span><b>" + x[0] + "</b><p>" + x[1] + "</p></li>").join("") + "</ol></div></section>" +
+        '<ol class="ab2-road" data-rv>' + [["미리보기로 맛보기", "강의마다 미리보기 영상으로 나에게 맞는지 먼저 확인해요."], ["결제하면 바로 시작", "결제 즉시 두잉고 강의실이 열려요. 기다릴 필요 없어요."], ["Part별로 따라 하기", "순서대로 듣고, 자료로 실습하고, 노트에 남겨요."], ["막히면 바로 질문", "AI 조교에게 묻고, 필요하면 1:1 코칭으로 강사님께."], ["강사님과 첫 매출까지", "1:1 코칭 · TEA TIME으로 강사님과 점검하며, 배운 그대로 첫 매출에 도전해요."]].map((x, i) => '<li style="--k:' + i + '"><span>' + String(i + 1).padStart(2, "0") + "</span><b>" + x[0] + "</b><p>" + x[1] + "</p></li>").join("") + "</ol></div></section>" +
       // 7) 무료 영상 · 일반 VOD와 비교
       '<section class="ab-sec"><div class="vd-wrap">' + dot("무료 영상과 무엇이 다른가요") + '<h2 data-eg>혼자 1년 헤맬 길을,<br><span data-accent>해 본 사람의 지도</span>로.</h2><p class="ab-sub" data-rv>무료 영상은 ‘무엇을’ 알려 주지만, ‘어떤 순서로 · 무엇을 가지고 · 막히면 어떻게’까지는 알려 주지 않아요.<br>DOOGO CLASS에서 사는 건 영상이 아니라, <b>헤매는 시간을 줄여 주는 시스템</b>이에요.</p>' +
         '<div class="ab2-cmp" data-rv><table><thead><tr><th scope="col"><span class="vd-sr">비교 항목</span></th><th scope="col">유튜브<br>무료 영상</th><th scope="col">일반 VOD<br>플랫폼</th><th scope="col" class="us">DOOGO<br>CLASS</th></tr></thead><tbody>' +
@@ -2609,12 +2586,11 @@
       "강의 영상은 내려받기 없이 스트리밍으로만 볼 수 있어요. PC · 모바일 · 태블릿에서 볼 수 있고, 한 계정에서 기기 4대까지 등록할 수 있어요 (넘으면 등록 해제 후 이용).",
       "한 아이디를 여러 사람이 함께 쓸 수 없어요. 동시 접속 기록이 쌓이면 이용이 제한될 수 있어요.",
       "강의 영상 · 자료를 무단으로 녹화 · 캡처 · 배포 · 가공 · 판매하면 저작권법에 따라 처벌될 수 있어요.",
-      "디지털 콘텐츠 특성상 강의를 재생하거나 자료를 내려받으면 그 부분은 청약철회가 제한돼요 (전자상거래법 제17조 제2항 제5호). " + appTxt("결제 전에 무료 미리보기로", "무료 미리보기로") + " 먼저 확인해 보세요.",
+      "디지털 콘텐츠 특성상 강의를 재생하거나 자료를 내려받으면 그 부분은 청약철회가 제한돼요 (전자상거래법 제17조 제2항 제5호). 결제 전에 무료 미리보기로 먼저 확인해 보세요.",
       "강의 내용은 강사 일정에 따라 추가 · 업데이트될 수 있어요. 천재지변 · 폐업 등 서비스를 이어 가기 어려운 경우에는 평생 소장 강의도 서비스가 종료될 수 있어요."
     ].concat(dgOpen(p) ? ["강의는 " + esc(p.creator || "강사") + " 강사 두잉고 강의실에서 봐요. 강의 영상 · 교재 · 업데이트 소식 · 실습 체크리스트를 수강 기간 동안 한 곳에서 쓸 수 있어요."] : [])
-      // 앱(2026-12-24 · 구글 결제 연동 전): 코칭권 · TEA TIME 은 앱에서 팔지 않아 가격 · ‘살 수 있어요’ · 환불 말은 빼요
-      .concat(coachOf(p) ? [appOn() ? "강사에게 직접 묻는 1:1 질문은 1:1 코칭권(" + coachOf(p).n + "회 · " + coachOf(p).days + "일)으로 해요. 두잉고 강의실 ‘1:1 코칭 질문’에서 쓰면 1회씩 차감돼요. 그 밖의 궁금증은 자주 묻는 질문 · AI 조교로 도와드려요." : "강사에게 직접 묻는 1:1 질문은 1:1 코칭권(" + coachOf(p).n + "회 · " + coachOf(p).days + "일 · " + won(coachOf(p).price) + ")으로 해요. 수강 중인 회원만 살 수 있고, 두잉고 강의실 ‘1:1 코칭 질문’에서 쓰면 1회씩 차감돼요. 그 밖의 궁금증은 자주 묻는 질문 · AI 조교로 도와드려요."] : [])
-      .concat(teaOf(p) ? [appOn() ? "강사님과 TEA TIME(" + teaOf(p).min + "분)은 수강 중인 회원을 위한 만남이에요. 희망 날짜를 남기면 강사님이 일정을 확정해요." : "강사님과 TEA TIME(" + teaOf(p).min + "분 · " + won(teaOf(p).price) + ")은 수강 중인 회원만 신청할 수 있어요. 희망 날짜를 남기면 강사님이 일정을 확정하고, 확정 전에는 언제든 전액 환불돼요."] : []);
+      .concat(coachOf(p) ? ["강사에게 직접 묻는 1:1 질문은 1:1 코칭권(" + coachOf(p).n + "회 · " + coachOf(p).days + "일 · " + won(coachOf(p).price) + ")으로 해요. 수강 중인 회원만 살 수 있고, 두잉고 강의실 ‘1:1 코칭 질문’에서 쓰면 1회씩 차감돼요. 그 밖의 궁금증은 자주 묻는 질문 · AI 조교로 도와드려요."] : [])
+      .concat(teaOf(p) ? ["강사님과 TEA TIME(" + teaOf(p).min + "분 · " + won(teaOf(p).price) + ")은 수강 중인 회원만 신청할 수 있어요. 희망 날짜를 남기면 강사님이 일정을 확정하고, 확정 전에는 언제든 전액 환불돼요."] : []);
   }
   const refundKey = (p) => (priceOf(p) === 0 && !tbdOf(p) ? "free" :isEvent(p) ? "event" : typeOf(p) === "ebook" ? "ebook" : isBook(p) ? "book" : "vod");
   const refundTable = (p) => '<table class="vd-rf"><thead><tr><th>신청 시점</th><th>환불 금액</th></tr></thead><tbody>' + refundTbl()[refundKey(p)].map((r) => "<tr><td>" + r[0] + "</td><td>" + r[1] + "</td></tr>").join("") + "</tbody></table>";
@@ -2669,15 +2645,12 @@
     const own = m && owns(m.id, p.id), pend = !own && pendOrder(m && m.id, p.id), pr = priceOf(p), left = seatsLeft(p), t = typeOf(p), isLiked = liked(m && m.id, p.id);
     // 끝난 무료 LIVE: 신청자도 · 처음 온 사람도 이어지는 유료 강의(얼리버드)로 보내요
     const fn = isFreeEv(p) && eventPast(p) && bizOn("flive") ? funnelOf(p) : null, nx = fn && product(fn.next);
-    if (nx && nx.status === "on" && !(m && owns(m.id, nx.id)) && !appNoSell(nx)) return { href: "#/vod/p/" + nx.id, txt: ebOf(nx) ? "얼리버드로 이어 듣기" : "이어지는 강의 보기", ic: "arrowRight" };
+    if (nx && nx.status === "on" && !(m && owns(m.id, nx.id))) return { href: "#/vod/p/" + nx.id, txt: ebOf(nx) ? "얼리버드로 이어 듣기" : "이어지는 강의 보기", ic: "arrowRight" };
     if (t === "book" && p.status !== "soon") return stockLeft(p) === 0 ? { off: true, txt: "품절됐어요" } : { href: "#/vod/checkout/" + p.id, txt: own ? "한 권 더 사기" : "구매하기", ic: "truck" };
     if (own) return { href: "#/vod/learn/" + p.id, txt: t === "ebook" ? "전자책 열기" : isEvent(p) ? "신청 내역 · 입장 안내" : "강의실에서 이어 보기", ic: t === "ebook" ? "book" : isEvent(p) ? "calendar" : "play" };
-    // 앱(2026-12-24): 앱에서 팔지 않는 유료 상품은 입금 대기 주문 · 구매 버튼 대신 찜하기 (예전 화면 · React · 아래 막대 · 미리보기 창 같이)
-    const ns = appNoSell(p);
-    if (pend && !ns) return { href: "#/vod/order/" + pend.no, txt: "입금 대기 중 · 주문 보기", ic: "clock", dark: true };
+    if (pend) return { href: "#/vod/order/" + pend.no, txt: "입금 대기 중 · 주문 보기", ic: "clock", dark: true };
     if (p.status === "soon") return { v: "like", txt: isLiked ? "알림 신청 완료" : "오픈 알림 받기", ic: "bell", on: isLiked };
     if (eventPast(p)) return { off: true, txt: "끝난 강의예요" };
-    if (ns) return { v: "like", txt: isLiked ? "찜했어요" : "찜하기", ic: "heart", on: isLiked };
     const gt = gatedBy(p); if (gt) return { href: "#/vod/p/" + gt.f.id, txt: "먼저 무료 LIVE 신청하기", ic: "video" };
     if (left === 0) return { off: true, txt: "마감됐어요" };
     const dp = defPlan(p), s = PSEL[p.id] || {}, sp = dp ? planOf(p, s.d) : null;
@@ -2689,9 +2662,9 @@
   const shownPrice = (p) => (y365(p) ? y365(p).sale : priceOf(p));
   /* 상세 가격 상자 맨 위: 무료 LIVE ↔ 이어지는 유료 강의 안내 (판매 영역 ‘무료 LIVE’가 켜져 있을 때만) */
   function flNote(p) {
-    if (!bizOn("flive") || appNoSell(p)) return ""; // 앱(2026-12-24): 앱에서 팔지 않는 상품의 얼리버드 · 할인 안내는 빼요
+    if (!bizOn("flive")) return "";
     if (isFreeEv(p)) {
-      const fn = funnelOf(p), nx = fn && product(fn.next); if (!nx || nx.status === "hidden" || appNoSell(nx)) return "";
+      const fn = funnelOf(p), nx = fn && product(fn.next); if (!nx || nx.status === "hidden") return "";
       if (fn.phase === "before") return '<div class="vd-fln"><span class="vd-fln-k">' + icon("gift", "xs") + "LIVE 끝나고 열리는 혜택</span><b>" + esc(nx.title) + "</b><p>LIVE가 끝나면 " + (fn.ebPrice ? "<em>얼리버드 가격</em>으로 " : "") + esc(ebDayTxt(fn.ebDay)) + "까지 열려요. 끝까지 함께하고 혜택 받아 가세요.</p></div>";
       const e = ebOf(nx);
       return '<a class="vd-fln is-after" href="#/vod/p/' + esc(nx.id) + '"><span class="vd-fln-k">' + icon(e ? "clock" : "check", "xs") + (e ? "LIVE 끝 · 얼리버드 진행 중" : "LIVE 끝 · 이어지는 강의") + "</span><b>" + esc(nx.title) + "</b>" +
@@ -2717,22 +2690,21 @@
   // 아래로 내리면 따라오는 결제 막대 + 누르면 위로 열리는 옵션 창 (패스트캠퍼스 하단 구매 박스)
   // 아래 결제 막대에 쓰는 값 (예전 화면 · React 화면 같이 씀)
   function fbarView(p) {
-    // ns: 앱(2026-12-24)에서 팔지 않는 유료 상품 → 가격 · 마감 시계 · 쿠폰 없이 (버튼은 ctaOf 의 찜하기 · 위 찜 버튼은 겹쳐서 빼요)
-    const m = me(), c = ctaOf(p, m), pr = priceOf(p), pct = pctOf(p), pvs = previewsOf(p), own = m && owns(m.id, p.id), ns = appNoSell(p), end = own || ns ? "" : saleEndOf(p);
-    const rbB = m && !own && !ns && p.status === "on" ? rebuyOf(m.id, p) : 0, best = m && pr > 0 && !ns && p.status === "on" && !rbB ? usableCoupons(m.id, p)[0] : null, toCheckout = !!c.co || (!!c.href && /checkout\/[^?]*$/.test(c.href));
-    const fy = plansOf(p).length && !ns ? (() => { const ps = plansFor(p, m && !own ? m.id : ""); return ps.find((x) => x.d === 365) || ps[0]; })() : null;
-    return { m, c, pr, pct, pvs, own, end, rbB, best, toCheckout, fy, ns };
+    const m = me(), c = ctaOf(p, m), pr = priceOf(p), pct = pctOf(p), pvs = previewsOf(p), own = m && owns(m.id, p.id), end = own ? "" : saleEndOf(p);
+    const rbB = m && !own && p.status === "on" ? rebuyOf(m.id, p) : 0, best = m && pr > 0 && p.status === "on" && !rbB ? usableCoupons(m.id, p)[0] : null, toCheckout = !!c.co || (!!c.href && /checkout\/[^?]*$/.test(c.href));
+    const fy = plansOf(p).length ? (() => { const ps = plansFor(p, m && !own ? m.id : ""); return ps.find((x) => x.d === 365) || ps[0]; })() : null;
+    return { m, c, pr, pct, pvs, own, end, rbB, best, toCheckout, fy };
   }
   function fbarHtml(p) {
-    const { m, c, pr, pct, pvs, own, end, rbB, best, toCheckout, fy, ns } = fbarView(p);
+    const { m, c, pr, pct, pvs, own, end, rbB, best, toCheckout, fy } = fbarView(p);
     return '<div class="vd-fbar" id="vd-fbar">' +
       (toCheckout ? '<div class="vd-fbar-panel" id="vd-fbar-panel"><div class="vd-wrap vd-fbp"><div class="vd-fbp-h"><b>수강 옵션 선택</b><button type="button" data-v="fbar" aria-label="옵션 창 닫기">' + icon("x", "sm") + "</button></div>" +
         (plansOf(p).length ? planBox(p, "b") : '<label class="vd-fbp-opt"><input type="radio" checked><span><b>' + esc(TYPE[typeOf(p)][0]) + " · " + esc(accessTxt(p)) + "</b><small>" + esc(metaOf(p).join(" · ")) + "</small></span><strong>" + won(pr) + "</strong></label>") +
         (best ? '<p class="vd-fbp-cp"><span class="vd-tag vd-tag-red">쿠폰</span>‘' + esc(best.c.name) + (plansOf(p).length ? "’ 쿠폰은 수강권 금액에 적용돼요" : "’ 쓰면 <b>" + won(pr - best.off) + "</b>") + " <small>결제 화면에서 쿠폰 · 포인트를 고를 수 있어요</small></p>" : "") +
         (plansOf(p).length ? "" : '<div class="vd-fbp-tot"><span>총 상품 금액</span>' + (pct ? "<em>" + pct + "%</em>" : "") + "<strong>" + won(pr) + "</strong></div>") + '<div class="vd-fbp-btns"><button type="button" class="vd-btn vd-btn-o vd-btn-xl" data-v="fbar">닫기</button><a class="vd-btn vd-btn-p vd-btn-xl" href="' + c.href + '"' + (c.co ? ' data-co-link="' + esc(p.id) + '"' : "") + ">" + (pr === 0 ? (isEvent(p) ? "무료 LIVE 신청하기" : "무료로 수강 시작") : "결제하기") + "</a></div></div></div>" : "") +
       '<div class="vd-wrap vd-fbar-in"><span class="vd-fbar-th">' + thumbArt(p) + '</span><div class="vd-fbar-t"><b>' + esc(p.title) + "</b><small>" + esc(TYPE[typeOf(p)][0] + " · " + accessTxt(p)) + "</small></div>" +
-        '<div class="vd-fbar-p">' + (p.status === "soon" ? "<strong>오픈 예정</strong>" : pr === 0 ? '<strong class="free">무료</strong>' : ns ? "" : fy ? '<small class="vd-fbar-from">' + (fy.rb ? "재수강 " + fy.rb + "% · " : "") + fy.label + " · 총 " + won(fy.sale) + "</small><strong>월 " + won(fy.month) + "</strong>" : (pct ? "<em>" + pct + "%</em>" : "") + "<strong>" + won(pr) + "</strong>") + (end ? '<small>' + icon("clock", "xs") + '<b data-cd="' + esc(end) + '">' + cdTxt(end) + "</b> 남음</small>" : "") + "</div>" +
-        (ns ? "" : '<button type="button" class="vd-likebtn' + (liked(m && m.id, p.id) ? " on" : "") + '" data-v="like" data-id="' + esc(p.id) + '" aria-label="찜하기">' + icon("heart", "sm") + "<small>" + likeNum(likeCount(p)) + "</small></button>") +
+        '<div class="vd-fbar-p">' + (p.status === "soon" ? "<strong>오픈 예정</strong>" : pr === 0 ? '<strong class="free">무료</strong>' : fy ? '<small class="vd-fbar-from">' + (fy.rb ? "재수강 " + fy.rb + "% · " : "") + fy.label + " · 총 " + won(fy.sale) + "</small><strong>월 " + won(fy.month) + "</strong>" : (pct ? "<em>" + pct + "%</em>" : "") + "<strong>" + won(pr) + "</strong>") + (end ? '<small>' + icon("clock", "xs") + '<b data-cd="' + esc(end) + '">' + cdTxt(end) + "</b> 남음</small>" : "") + "</div>" +
+        '<button type="button" class="vd-likebtn' + (liked(m && m.id, p.id) ? " on" : "") + '" data-v="like" data-id="' + esc(p.id) + '" aria-label="찜하기">' + icon("heart", "sm") + "<small>" + likeNum(likeCount(p)) + "</small></button>" +
         (pvs.length && !own ? '<button type="button" class="vd-btn vd-btn-o vd-fbar-pv" data-v="pv-open" data-p="' + esc(p.id) + '" data-l="' + esc(pvs[0].id) + '">' + icon("play", "sm") + "<span>미리보기</span></button>" : "") +
         (toCheckout ? '<button type="button" class="vd-btn vd-btn-p vd-fbar-cta" data-v="fbar">' + c.txt + icon("chevDown", "xs") + "</button>" : ctaHtml(p, c, "vd-fbar-cta")) + "</div></div>";
   }
@@ -2769,7 +2741,7 @@
     const sec = (k, ttl, body, cls) => '<section class="vd-pd-sec' + (cls ? " " + cls : "") + '" id="vd-s-' + k + '"><h2 data-eg>' + ttl + "</h2>" + body + "</section>";
     const bk = t === "book", noCur = bk && !(p.curriculum || []).length;
     const curName = t === "ebook" || bk ? "목차" : ev ? "진행 순서" : "커리큘럼", unit = (l) => (t === "ebook" || bk ? (Number(l.min) || 0) + "쪽" : lLen(l));
-    const faq = ((p.faq || []).length ? p.faq : bk ? [["언제 받을 수 있나요?", "결제 후 " + (Number(shipSet().outDays) || 2) + "일 안에(주말 · 공휴일 빼고) 보내 드리고, 보통 보낸 다음 날 도착해요. 송장 번호는 마이페이지 › 종이책 · 배송 조회에 올라가요."], ["배송지를 바꿀 수 있나요?", "책을 보내기 전(결제 완료)이면 마이페이지에서 바로 바꿀 수 있어요."], ["여러 권을 살 수 있나요?", "한 번에 " + BOOK_MAX + "권까지 살 수 있어요. 배송비는 주문마다 한 번만 내요."], ["쿠폰을 쓸 수 있나요?", "두고클래스에 가입하면 받는 ‘첫 책 1,000원 할인’ 쿠폰처럼 책 전용 쿠폰을 쓸 수 있어요. 도서정가제에 따라 할인은 정가의 10%까지예요. 포인트도 쓸 수 있어요."]] : t === "ebook" ? [["전자책은 어떻게 받나요?", appTxt("결제하면", "가지고 있는 전자책은") + " 마이페이지 › 전자책에서 바로 내려받을 수 있어요."], ["휴대폰에서도 볼 수 있나요?", "PDF라서 휴대폰 · 태블릿 · PC 어디서든 볼 수 있어요."]] : ev ? [["입장 링크 · 주소는 언제 오나요?", "신청하면 마이페이지 › LIVE · 오프라인에서 바로 확인할 수 있고, 강의 하루 전에 문자로도 보내 드려요."], ["못 가게 되면 어떻게 하나요?", "강의 3일 전까지 취소하면 전액 환불해 드려요."]] : [["처음 시작하는 사람도 들을 수 있나요?", "처음 접하는 분이 전체 흐름을 이해하도록 구성했어요."], ["수업은 어떻게 듣나요?", appTxt("구매하면 바로", "수강 중인 강의는") + " ‘내 강의실’에서 " + appTxt("", "바로 ") + "볼 수 있어요. " + accessTxt(p) + "이에요."]]); // 앱(2026-12-24): 기본 FAQ 의 ‘결제 · 구매하면’은 앱에서 다른 말로 (강사가 쓴 FAQ 는 그대로)
+    const faq = ((p.faq || []).length ? p.faq : bk ? [["언제 받을 수 있나요?", "결제 후 " + (Number(shipSet().outDays) || 2) + "일 안에(주말 · 공휴일 빼고) 보내 드리고, 보통 보낸 다음 날 도착해요. 송장 번호는 마이페이지 › 종이책 · 배송 조회에 올라가요."], ["배송지를 바꿀 수 있나요?", "책을 보내기 전(결제 완료)이면 마이페이지에서 바로 바꿀 수 있어요."], ["여러 권을 살 수 있나요?", "한 번에 " + BOOK_MAX + "권까지 살 수 있어요. 배송비는 주문마다 한 번만 내요."], ["쿠폰을 쓸 수 있나요?", "두고클래스에 가입하면 받는 ‘첫 책 1,000원 할인’ 쿠폰처럼 책 전용 쿠폰을 쓸 수 있어요. 도서정가제에 따라 할인은 정가의 10%까지예요. 포인트도 쓸 수 있어요."]] : t === "ebook" ? [["전자책은 어떻게 받나요?", "결제하면 마이페이지 › 전자책에서 바로 내려받을 수 있어요."], ["휴대폰에서도 볼 수 있나요?", "PDF라서 휴대폰 · 태블릿 · PC 어디서든 볼 수 있어요."]] : ev ? [["입장 링크 · 주소는 언제 오나요?", "신청하면 마이페이지 › LIVE · 오프라인에서 바로 확인할 수 있고, 강의 하루 전에 문자로도 보내 드려요."], ["못 가게 되면 어떻게 하나요?", "강의 3일 전까지 취소하면 전액 환불해 드려요."]] : [["처음 시작하는 사람도 들을 수 있나요?", "처음 접하는 분이 전체 흐름을 이해하도록 구성했어요."], ["수업은 어떻게 듣나요?", "구매하면 바로 ‘내 강의실’에서 볼 수 있어요. " + accessTxt(p) + "이에요."]]);
     // 탭 5개 (2026-11-07 · 탈잉 · 프레스런처럼): 클래스 소개 · 커리큘럼(미리보기 포함) · 다짐 · 후기 · 강사 소개 · 이용 안내(강의 정보 · 수강권 · FAQ · 환불) — 화면 순서도 탭 순서 그대로
     //  [키, 이름, 숫자] — 2026-11-08: ‘다짐 · 후기’ 탭은 후기 + 다짐 한마디를 한 숫자로 (탈잉 ‘리뷰 613’처럼 숫자는 빨간 글씨 · 0이면 숫자 없음)
     const tabs = [["intro", bk ? "책 소개" : "클래스 소개"]].concat(noCur ? [] : [["curri", curName]]).concat([["reviews", bk ? "다짐 · 독자 후기" : "다짐 · 후기", rs.length + pls.length], ["creator", bk ? "저자 소개" : "강사 소개"], ["info", bk ? "도서 · 배송 안내" : "이용 안내"]]);
@@ -3089,7 +3061,7 @@
   }
   /** 상세 본문 ‘수강권 · 코칭’: 기간별 가격(월 가격 크게) · 1:1 코칭권 · TEA TIME · 재수강 할인 */
   function plansSec(p, sec) {
-    const m = me(), ps = plansFor(p, m && m.id); if (!ps.length || appDig(p)) return ""; // 앱(2026-12-24): 수강권 · 코칭권 가격 칸은 앱에서 빼요
+    const m = me(), ps = plansFor(p, m && m.id); if (!ps.length) return "";
     const c = coachOf(p), t = teaOf(p), rs = rebuySet(), dp = ps.find((y) => y.d === 365) || ps[0];
     const feats = [c ? ["message", "1:1 코칭권 " + c.n + "회", won(c.price), c.days + "일 동안 " + esc(p.creator) + " 강사에게 직접 질문하고 답을 받아요. 두잉고 강의실 ‘1:1 코칭 질문’에서 쓰면 1회씩 차감돼요. (1회 " + won(c.per) + ")"] : null,
       t ? ["coffee", "강사님과 TEA TIME " + t.min + "분", won(t.price), "수강생만 신청하는 1:1 만남이에요 (" + TEA_MODE[t.mode] + "). 희망 날짜 · 주제를 남기면 강사님이 일정을 확정해요."] : null,
@@ -3114,7 +3086,7 @@
     return Promise.resolve(got.length);
   }
   function cpDlBtn(p, m) {
-    if (!(priceOf(p) > 0) || p.status !== "on" || isBook(p) || (m && owns(m.id, p.id)) || appNoSell(p)) return "";
+    if (!(priceOf(p) > 0) || p.status !== "on" || isBook(p) || (m && owns(m.id, p.id))) return "";
     const cs = dlCoupons(p), left = m ? cs.filter((c) => !hasCp(m.id, c)).length : cs.length;
     if (!cs.length) return "";
     return '<button type="button" class="vd-cpdl' + (left ? "" : " got") + '" data-v="cp-open" data-p="' + esc(p.id) + '">' + icon(left ? "download" : "check", "xs") + (left ? "사용 가능한 쿠폰이 있어요!" : "받은 쿠폰 " + cs.length + "장 · 결제할 때 적용돼요") + "</button>";
@@ -3139,18 +3111,15 @@
   // 가격 카드에 쓰는 값 (예전 화면 · React 화면 같이 씀)
   function buyView(p) {
     const m = me(), own = m && owns(m.id, p.id), pr = priceOf(p), pct = pctOf(p), left = seatsLeft(p), isLiked = liked(m && m.id, p.id), pvs = previewsOf(p);
-    // ns: 앱(2026-12-24)에서 팔지 않는 유료 상품 → 가격 상자 · 쿠폰 · 재수강 할인 · 환불 한 줄 없이 (수강 중 상자는 그대로)
-    const ns = appNoSell(p), end = saleEndOf(p), cps = m && pr > 0 && !ns && p.status === "on" ? usableCoupons(m.id, p) : [], best = cps[0], mo = monthOf(p), eb = ebOf(p);
-    const ps = plansOf(p), rb = !own && !ns && !!m && ps.length > 0 && p.status === "on" ? rebuyOf(m.id, p) : 0;
-    return { m, own, pr, pct, left, isLiked, pvs, end, cps, best, mo, eb, ps, rb, ns };
+    const end = saleEndOf(p), cps = m && pr > 0 && p.status === "on" ? usableCoupons(m.id, p) : [], best = cps[0], mo = monthOf(p), eb = ebOf(p);
+    const ps = plansOf(p), rb = !own && !!m && ps.length > 0 && p.status === "on" ? rebuyOf(m.id, p) : 0;
+    return { m, own, pr, pct, left, isLiked, pvs, end, cps, best, mo, eb, ps, rb };
   }
   /* ---------- 오른쪽 카드 위쪽 (2026-11-07 탈잉형): 뱃지 · 제목 · 별점 → 가격(제목 바로 아래) → 한눈에 보는 정보(아이콘 한 줄씩) ---------- */
   /** 위 가격 한눈에: 수강권이면 12개월 기준 ‘월 가격’ (탈잉처럼 정가 줄 긋고 % · 월 가격 크게) — 예전 화면 · React 화면 같이 */
   function headPrice(p) {
     const m = me(), own = m && owns(m.id, p.id), pr = priceOf(p), pct = pctOf(p), mo = monthOf(p);
     if (own) return null;
-    // 앱(2026-12-24)에서 팔지 않는 유료 상품: 가격 없이 (오픈 예정이면 ‘오픈 예정’ · 날짜만)
-    if (appNoSell(p)) return p.status === "soon" ? { main: "오픈 예정", note: p.openAt ? fmtOpen(p.openAt) : "" } : null;
     if (p.status === "soon") return { lab: "오픈 예정가", main: pr ? won(pr) : tbdOf(p) ? "오픈 때 공개" : "무료", note:p.openAt ? fmtOpen(p.openAt) + " · 알림 신청하면 오픈 할인을 알려 드려요" : "" };
     if (pr === 0) return { main: "무료", free: true };
     const ps = p.status === "on" ? plansFor(p, m && m.id) : [];
@@ -3163,17 +3132,17 @@
   /** 한눈에 보는 정보 [아이콘, 글, 강조] — 탈잉의 ‘VOD · 총 36강 · 6시간’ 줄처럼 */
   function headInfo(p) {
     const t = typeOf(p), lz = lessons(p), rows = [];
-    if (t === "ebook") rows.push(["book", "전자책 · " + (Number(p.pages) || 0) + "쪽 · " + (p.format || "PDF")], ["download", appNoSell(p) ? "PDF로 내려받아 평생 소장" : "결제하면 바로 내려받기 · 평생 소장"]);
+    if (t === "ebook") rows.push(["book", "전자책 · " + (Number(p.pages) || 0) + "쪽 · " + (p.format || "PDF")], ["download", "결제하면 바로 내려받기 · 평생 소장"]);
     else if (t === "book") rows.push(["book", "종이책" + (Number(p.pages) ? " · " + Number(p.pages) + "쪽" : "") + " · " + (p.author || p.creator || "저자")], ["truck", "결제 후 " + (Number(shipSet().outDays) || 2) + "일 안에 출고 · " + shipFeeTxt(p)]);
     else if (isEvent(p)) rows.push(["calendar", fmtEvent(p.eventAt, true) || "일정은 곧 안내해요"], t === "offline" ? ["mapPin", p.place || "장소는 신청 후 안내해요"] : ["video", viaOf(p) + " · " + durTxt(Number(p.eventMin) || totalMin(p))], ["users", p.seats ? "정원 " + p.seats + "명 · 잔여 " + seatsLeft(p) + "석" : "정원 제한 없음"]);
     else rows.push(["monitorPlay", "VOD · 총 " + lz.length + "강" + durSuf(totalMin(p))], ["calendar", accessTxt(p)], ["smartphone", "PC · 모바일 · 태블릿에서 수강"], ["file", lz.some((l) => (l.files || []).length) ? "강의 노트 · 첨부 자료 제공" : "강의 노트 제공"]);
-    if (dgOpen(p)) rows.push(["sparkles", (appNoSell(p) ? "수강생에게는 " : "구매하면 ") + (p.creator || "강사") + " 강사 두잉고 강의실이 열려요", 1]);
+    if (dgOpen(p)) rows.push(["sparkles", "구매하면 " + (p.creator || "강사") + " 강사 두잉고 강의실이 열려요", 1]);
     return rows;
   }
   // 카드 위쪽에 쓰는 값 (예전 화면 · React 화면 같이)
   function headView(p) {
     const m = me(), own = m && owns(m.id, p.id), rt = ratingOf(p.id), lk = likersOf(p), hp = headPrice(p), pr = priceOf(p), end = saleEndOf(p), eb = ebOf(p);
-    const rb = !own && !!m && plansOf(p).length > 0 && p.status === "on" ? rebuyOf(m.id, p) : 0, cdOn = !!end && !own && p.status !== "soon" && pr > 0 && !rb && !appNoSell(p);
+    const rb = !own && !!m && plansOf(p).length > 0 && p.status === "on" ? rebuyOf(m.id, p) : 0, cdOn = !!end && !own && p.status !== "soon" && pr > 0 && !rb;
     return { m, own, rt, lk, hp, end, eb, cdOn, bs: badgesOf(p), rows: headInfo(p) };
   }
   /** 후기 + 다짐 한마디 수 (‘다짐 · 후기’ 탭 · 제목 아래 줄) */
@@ -3191,23 +3160,21 @@
       (p.fromFree ? '<a class="vd-pdt-free" href="#/free/' + esc(p.fromFree) + '">' + icon("sparkles", "sm") + "<span><b>신청자 전용 선물 자료 · 사전 질문</b>은 무료강의 안내 페이지에서 받아요</span>" + icon("chevRight", "xs") + "</a>" : "");
   }
   function buyCard(p) {
-    const { m, own, pr, left, isLiked, pvs, best, ps, rb, ns } = buyView(p);
+    const { m, own, pr, left, isLiked, pvs, best, ps, rb } = buyView(p);
     const bc = !m && isBook(p) ? bookSignupCp(p) : null;
     const signup = !m && !isBook(p) ? '<p class="vd-buy-cp"><span class="vd-tag vd-tag-red">쿠폰</span>가입하면 바로 쓰는 5,000원 할인 쿠폰을 드려요</p>' : bc ? '<p class="vd-buy-cp"><span class="vd-tag vd-tag-red">쿠폰</span>가입하면 바로 쓰는 ‘' + esc(bc.name) + "’ 쿠폰을 드려요 · 쿠폰 적용가 " + won(priceOf(p) - couponOff(bc, p, priceOf(p))) + "</p>" : "";
     // 가격 자세히: 무료 · 오픈 예정은 위 가격으로 끝 · 수강 중이면 남은 기간 · 재수강 · 수강권 고르기 · 그냥 가격이면 쿠폰 적용가만
     const price = p.status === "soon" || pr === 0 ? ""
       : own && ps.length ? ownBox(p, m)
-      : ns ? "" // 앱(2026-12-24)에서 팔지 않는 상품: 수강권 · 쿠폰 · 가입 쿠폰 안내 없이
       : rb ? '<p class="vd-pc-exp vd-rb-note">' + icon("refresh", "xs") + "<span>" + DB.date.fmtFull(DB.date.toStr(new Date(accessEnd(m.id, p.id)))) + "에 수강 기간이 끝났어요. <b>재수강 " + rb + "% 할인</b>이 자동으로 적용돼요 · 진도 · 노트는 그대로 이어져요.</span></p>" + planBox(p, "a") + '<p class="vd-buy-cp vd-rb-cp">재수강 할인은 쿠폰과 함께 쓸 수 없어요 (포인트는 쓸 수 있어요)</p>'
       : ps.length && p.status === "on" ? planBox(p, "a") + (best ? '<p class="vd-buy-cp"><span class="vd-tag vd-tag-red">쿠폰</span>‘' + esc(best.c.name) + "’ 쿠폰은 결제 화면에서 수강권에 적용돼요</p>" : signup)
       : own ? "" : best ? '<dl class="vd-pc-rows"><div><dt>쿠폰 적용가</dt><dd><b>' + won(pr - best.off) + "</b></dd></div></dl>" : signup;
     return '<div class="vd-pc vd-pc8' + (ps.length ? " vd-pc-plans" : "") + '" id="vd-pdt-info">' + pcHead(p) + flNote(p) + price +
       (isEvent(p) && left != null ? '<div class="vd-seat"><div><span>신청 현황</span><b>' + (p.seats - left) + " / " + p.seats + "명</b></div><i><u style=\"width:" + Math.round((p.seats - left) / p.seats * 100) + '%"></u></i>' + (left && left <= 5 ? "<small>마감까지 " + left + "자리 남았어요</small>" : "") + "</div>" : "") +
       cpDlBtn(p, m) + plNudge(p) +
-      '<div class="vd-pc-btns">' + ctaHtml(p, ctaOf(p, m), "vd-btn-xl") + (own && !appOn() ? addonBtns(p, m) : "") + (pvs.length && !own ? '<button type="button" class="vd-btn vd-btn-o vd-btn-xl" data-v="pv-open" data-p="' + esc(p.id) + '" data-l="' + esc(pvs[0].id) + '">' + icon("play", "sm") + "무료 미리보기 " + pvs.length + "개</button>" : "") + "</div>" +
-      // 앱(2026-12-24)에서 팔지 않는 상품은 위 버튼이 ‘찜하기’라 아래 ‘찜’은 빼고 ‘공유하기’만 (한 줄 가득)
-      '<div class="vd-pc-sub' + (ns ? " vd-pc-sub1" : "") + '">' + (ns ? "" : '<button type="button" class="vd-pc-like' + (isLiked ? " on" : "") + '" data-v="like" data-id="' + esc(p.id) + '">' + icon("heart", "sm") + "찜" + (likeNum(likeCount(p)) ? " " + likeNum(likeCount(p)) : "") + "</button>") + '<button type="button" class="vd-pc-like" data-v="share" data-id="' + esc(p.id) + '">' + icon("share", "sm") + "공유하기</button></div>" +
-      (ns ? "" : '<p class="vd-buy-note">' + icon("shieldCheck", "xs") + (refundKey(p) === "vod" ? "결제 후 " + rfSet().days + "일 이내 · 강의를 듣기 전이면 100% 환불" : refundKey(p) === "ebook" ? "내려받기 전 7일 이내 전액 환불" : refundKey(p) === "book" ? "보내기 전이면 바로 취소 · 받은 날부터 7일 안 반품" : refundKey(p) === "event" ? "강의 3일 전까지 전액 환불" : "무료 강의 · 신청 즉시 수강") + ' <button type="button" class="vd-link" data-v="jump" data-to="vd-s-refund">환불 규정</button></p>') + "</div>";
+      '<div class="vd-pc-btns">' + ctaHtml(p, ctaOf(p, m), "vd-btn-xl") + (own ? addonBtns(p, m) : "") + (pvs.length && !own ? '<button type="button" class="vd-btn vd-btn-o vd-btn-xl" data-v="pv-open" data-p="' + esc(p.id) + '" data-l="' + esc(pvs[0].id) + '">' + icon("play", "sm") + "무료 미리보기 " + pvs.length + "개</button>" : "") + "</div>" +
+      '<div class="vd-pc-sub"><button type="button" class="vd-pc-like' + (isLiked ? " on" : "") + '" data-v="like" data-id="' + esc(p.id) + '">' + icon("heart", "sm") + "찜" + (likeNum(likeCount(p)) ? " " + likeNum(likeCount(p)) : "") + '</button><button type="button" class="vd-pc-like" data-v="share" data-id="' + esc(p.id) + '">' + icon("share", "sm") + "공유하기</button></div>" +
+      '<p class="vd-buy-note">' + icon("shieldCheck", "xs") + (refundKey(p) === "vod" ? "결제 후 " + rfSet().days + "일 이내 · 강의를 듣기 전이면 100% 환불" : refundKey(p) === "ebook" ? "내려받기 전 7일 이내 전액 환불" : refundKey(p) === "book" ? "보내기 전이면 바로 취소 · 받은 날부터 7일 안 반품" : refundKey(p) === "event" ? "강의 3일 전까지 전액 환불" : "무료 강의 · 신청 즉시 수강") + ' <button type="button" class="vd-link" data-v="jump" data-to="vd-s-refund">환불 규정</button></p></div>';
   }
   /** 이미 수강 중일 때 가격 자리: 남은 기간 · 진도 · 남은 코칭 */
   // 수강 중 상자에 쓰는 값 (예전 화면 · React 화면 같이 씀)
@@ -3293,7 +3260,7 @@
         (signup ? "<label>비밀번호 확인" + pwField("pw2", "new-password", "비밀번호를 한 번 더 입력해 주세요") + '</label><div class="vd-agrees"><label class="vd-agree vd-agree-all"><input type="checkbox" data-v="agree-all"><span>전체 동의</span></label><label class="vd-agree"><input type="checkbox" name="agree"><span>(필수) 만 14세 이상이며, 이용약관 · 개인정보 수집 · 이용에 동의해요</span></label><label class="vd-agree"><input type="checkbox" name="mkt"><span>(선택) 할인 · 새 클래스 소식 받기 (문자 · 이메일 · 카카오톡)</span></label></div>' : '<div class="vd-find"><button type="button" class="vd-tl-btn" data-v="pw-find">비밀번호 찾기</button></div>') +
         '<div class="vd-ts" data-ts></div><p class="vd-err" id="vd-auth-err" role="alert"></p><button class="vd-btn vd-btn-p vd-btn-xl" type="submit" disabled>' + (signup ? "가입하기" : "로그인") + "</button></form>" +
       (signup ? '<p class="vd-auth-alt">이미 회원이신가요? <a href="#/vod/login' + nx + '">로그인</a></p>' : '<a class="vd-btn vd-btn-line vd-btn-xl" href="#/vod/signup' + nx + '">이메일로 회원가입</a>' + (V().settings.demoLogin === false ? "" : '<p class="vd-auth-demo">체험 계정 · vod@gmail.com / vod</p>') + '') +
-      (signup && !appOn() ? '<p class="vd-auth-gift"><span class="vd-ag-ic">' + icon("gift", "sm") + '</span><span class="vd-ag-t"><b>가입하면 5,000원 할인 쿠폰을 바로 드려요</b><small>가입일부터 30일 동안 쓸 수 있어요</small></span></p>' : "") +
+      (signup ? '<p class="vd-auth-gift"><span class="vd-ag-ic">' + icon("gift", "sm") + '</span><span class="vd-ag-t"><b>가입하면 5,000원 할인 쿠폰을 바로 드려요</b><small>가입일부터 30일 동안 쓸 수 있어요</small></span></p>' : "") +
       '</div></div><p class="vd-auth-faq">로그인 · 가입에 문제가 있나요? <button type="button" data-v="auth-faq">자주 묻는 질문</button></p>' +
       '<p class="vd-auth-note">' + icon("alert", "xs") + "두잉고 기수 수강생 계정과는 따로예요. 기수 수강생은 위 <a href=\"#/vod/" + (signup ? "signup" : "login") + "?tab=dg\" data-v=\"svc\" data-k=\"dg\">‘두잉고’ 탭</a>에서 로그인해 주세요.</p></div>");
   }
@@ -3546,7 +3513,7 @@
     if (q("birth")) Object.assign(mb, { birth: ["03-14", "07-22", "11-05", "12-24"][n % 4], gender: n % 2 ? "male" : "female", age: ["20~29", "30~39", "40~49"][n % 3] });
     list.push(mb); (V().coupons || []).filter((c) => c.auto === "signup" && c.on !== false).forEach((c) => issueCoupon(mb.id, c));
     ls.set(KEY_KK, mb.id);
-    kakaoIn(mb, "가입 완료!" + appTxt(" 5,000원 쿠폰을 드렸어요.", "") + " (시안)"); // 앱(2026-12-24): 가입 쿠폰 안내는 빼요
+    kakaoIn(mb, "가입 완료! 5,000원 쿠폰을 드렸어요. (시안)");
   }
   /* ---------- 두잉고 VOD 강의실 입장 (#/vod/dg) — 두잉고 로그인 › 두고클래스 탭에서 이메일로 로그인하면 여기로 와요 ---------- */
   function dgList(m) {
@@ -3579,8 +3546,6 @@
     } else if (k === "extend") { ROUTE.redirect("#/vod/checkout/" + p.id); return ""; } // 1년 연장권은 재수강 할인으로 바뀌었어요
     else if (k === "coach" && !(coachOf(p) && owns(m.id, p.id))) return back("수강 중인 회원만 살 수 있어요.");
     else if (k === "tea" && !(teaOf(p) && owns(m.id, p.id))) return back("수강 중인 회원만 신청할 수 있어요.");
-    // 앱(2026-12-24 · 구글 결제 연동 전): 종이책 · 오프라인 클래스 · 무료 신청만 이 화면을 열어요 — 나머지는 상세로 (서버도 막아요: api/vod-pay.js prepare)
-    if (appOn() && (k !== "course" || appNoSell(p))) return back();
     const ps = k === "course" ? plansFor(p, m.id) : [], s = PSEL[p.id] || {}, sel = ps.length ? ps.find((y) => y.d === Number(qs.get("plan") || s.d)) || ps.find((y) => y.d === 365) || ps[0] : null, c = coachOf(p), t = teaOf(p), x = extendOf(p), rbC = sel ? sel.rb || 0 : 0;
     const coachOn = k === "course" && !!c && !!sel && (qs.get("coach") === "1" || (!qs.get("plan") && !!s.coach));
     const pr = k === "course" ? (sel ? sel.sale : priceOf(p)) : k === "extend" ? x.sale : k === "coach" ? c.price : t.price;
@@ -3779,7 +3744,7 @@
   }
   const myCls = (m, list) => '<div class="vd-sroom">' + list.map(({ o, p }) => {
     const ev = isEvent(p), lz = lessons(p), dn = lz.filter((l) => prog(m.id, p.id).done[l.id]).length, pc = pctDone(m.id, p.id), end = accessEnd(m.id, p.id), live = ev ? !eventPast(p) || owns(m.id, p.id) : end > now(), lim = typeOf(p) === "vod" && end && end !== Infinity;
-    const dl = lim && live ? Math.max(0, daysLeft(m.id, p.id)) : null, rb = !live && typeOf(p) === "vod" && canRebuy(m.id, p.id) && !appNoSell(p) ? rebuyOf(m.id, p) : 0, soon = false, /* 앱(2026-12-24): 재수강 할인 버튼은 빼요 */ cl = live && coachOf(p) ? coachLeft(m.id, p.iid) : 0;
+    const dl = lim && live ? Math.max(0, daysLeft(m.id, p.id)) : null, rb = !live && typeOf(p) === "vod" && canRebuy(m.id, p.id) ? rebuyOf(m.id, p) : 0, soon = false, cl = live && coachOf(p) ? coachLeft(m.id, p.iid) : 0;
     const last = lz.find((l) => l.id === prog(m.id, p.id).last), go = ev ? (typeOf(p) === "live" ? "입장 안내 보기" : "참석 안내 보기") : pc >= 100 ? "다시 보기" : pc ? "이어서 학습하기" : "학습 시작하기";
     const chip = priceOf(p) === 0 ? (typeOf(p) === "live" ? "무료 LIVE" : "무료 특강") : CHIP[typeOf(p)] || "클래스";
     const state = ev ? (eventPast(p) ? '<span class="vd-sroom-st end">종료</span>' : '<span class="vd-sroom-st">' + esc(fmtLive(p.eventAt)) + "</span>") : !live ? '<span class="vd-sroom-st end">수강 기간 끝</span>' : pc >= 100 ? '<span class="vd-sroom-st ok">수강 완료</span>' : dl != null ? '<span class="vd-sroom-st' + (dl <= 30 ? " warn" : "") + '">D-' + dl + "</span>" : '<span class="vd-sroom-st">평생 소장</span>';
@@ -3796,10 +3761,10 @@
       '<div class="vd-sroom-act">' + cta + '<a class="vd-btn vd-btn-o vd-sroom-sec" href="#/vod/p/' + esc(p.id) + '">강의 상세</a>' + (rq ? '<button type="button" class="vd-btn vd-btn-line vd-sroom-rf" data-v="rf-now" data-no="' + esc(o.no) + '">' + icon("refresh", "xs") + "환불하기</button>" : "") + (soon ? '<a class="vd-sroom-more" href="#/vod/checkout/' + esc(p.id) + '?item=extend">' + icon("refresh", "xs") + "미리 1년 연장하기</a>" : "") + "</div></article>";
   }).join("") + "</div>";
   const myClsOld = (m, list) => '<div class="vd-mycls">' + list.map(({ o, p }) => {
-    const pc = pctDone(m.id, p.id), end = accessEnd(m.id, p.id), live = end > now(), lim = typeOf(p) === "vod" && end && end !== Infinity, ext = !live && typeOf(p) === "vod" ? extendOf(p) : null, soon = live && lim && canExtend(m.id, p.id) && !appOn() /* 앱(2026-12-24): 연장권 결제 링크는 빼요 */, cl = live && coachOf(p) ? coachLeft(m.id, p.iid) : 0, go = pc >= 100 ? "다시 보기" : pc ? "이어 보기" : "강의 시작";
+    const pc = pctDone(m.id, p.id), end = accessEnd(m.id, p.id), live = end > now(), lim = typeOf(p) === "vod" && end && end !== Infinity, ext = !live && typeOf(p) === "vod" ? extendOf(p) : null, soon = live && lim && canExtend(m.id, p.id), cl = live && coachOf(p) ? coachLeft(m.id, p.iid) : 0, go = pc >= 100 ? "다시 보기" : pc ? "이어 보기" : "강의 시작";
     return '<article class="vd-mycl' + (live ? "" : " exp") + '"><a class="vd-mycl-th" href="#/vod/' + (live ? "learn/" : "p/") + esc(p.id) + '">' + thumbArt(p) + "</a><div><small>" + esc(p.creator) + " · " + esc(catLb(p)) + "</small><b>" + esc(p.title) + '</b><div class="vd-prog"><i style="width:' + pc + '%"></i></div><span class="vd-mycl-m">진도율 <b>' + pc + "%</b> · " + (lim ? (live ? DB.date.fmtFull(DB.date.toStr(new Date(end))) + "까지" + (soon ? ' <em class="vd-mycl-d">D-' + Math.max(0, daysLeft(m.id, p.id)) + "</em>" : "") : DB.date.fmtFull(DB.date.toStr(new Date(end))) + " 수강 기간 끝") : "평생 소장") + "</span>" +
       (live && dgOpen(p) ? '<button type="button" class="vd-btn vd-btn-p vd-btn-sm" data-v="dg" data-p="' + esc(p.id) + '">' + icon("play", "xs") + go + '</button><small class="vd-mycl-dgl">' + icon("book", "xs") + "두잉고 강의실에서 열려요</small>" : live ? '<a class="vd-btn vd-btn-p vd-btn-sm" href="#/vod/learn/' + esc(p.id) + '">' + icon("play", "xs") + go + "</a>" : "") +
-      (ext && canRebuy(m.id, p.id) && !appNoSell(p) ? '<a class="vd-btn vd-btn-p vd-btn-sm vd-mycl-ext" href="#/vod/p/' + esc(p.id) + '">' + icon("refresh", "xs") + "재수강 " + rebuyOf(m.id, p) + "% 할인으로 다시 듣기</a>" : "") +
+      (ext && canRebuy(m.id, p.id) ? '<a class="vd-btn vd-btn-p vd-btn-sm vd-mycl-ext" href="#/vod/p/' + esc(p.id) + '">' + icon("refresh", "xs") + "재수강 " + rebuyOf(m.id, p) + "% 할인으로 다시 듣기</a>" : "") +
       (soon ? '<a class="vd-mycl-more" href="#/vod/checkout/' + esc(p.id) + '?item=extend">' + icon("refresh", "xs") + "미리 1년 연장하기</a>" : "") +
       (cl ? '<small class="vd-mycl-dgl">' + icon("message", "xs") + "1:1 코칭 " + cl + "회 남음</small>" : "") + "</div></article>";
   }).join("") + "</div>";
@@ -4047,7 +4012,7 @@
   // Zoom LIVE 다시보기: 끝난 뒤 replayDays 동안 (비우면 계속)
   const replayOk = (p) => !!(p && p.replayUrl && eventPast(p) && (!Number(p.replayDays) || now() < evEnd(p) + Number(p.replayDays) * 864e5));
   // 끝난 무료 LIVE → 이어지는 유료 강의 버튼 (얼리버드 중이면 강조)
-  const ebAct = (p, xl) => { const fn = bizOn("flive") && eventPast(p) && funnelOf(p), nx = fn && product(fn.next); if (!nx || nx.status !== "on" || appNoSell(nx)) return ""; /* 앱(2026-12-24): 앱에서 팔지 않는 다음 강의(얼리버드)는 안 걸어요 */ const e = ebOf(nx); return '<a class="vd-btn ' + (e ? "vd-btn-p" : "vd-btn-o") + (xl ? " vd-btn-xl" : "") + '" href="#/vod/p/' + esc(nx.id) + '">' + icon(e ? "sparkles" : "arrowRight", xl ? "sm" : "xs") + (e ? "얼리버드 " + pctOf(nx) + "% · " + esc(ebDayTxt(e.ebDay)) + "까지" : "이어지는 강의 보기") + "</a>"; };
+  const ebAct = (p, xl) => { const fn = bizOn("flive") && eventPast(p) && funnelOf(p), nx = fn && product(fn.next); if (!nx || nx.status !== "on") return ""; const e = ebOf(nx); return '<a class="vd-btn ' + (e ? "vd-btn-p" : "vd-btn-o") + (xl ? " vd-btn-xl" : "") + '" href="#/vod/p/' + esc(nx.id) + '">' + icon(e ? "sparkles" : "arrowRight", xl ? "sm" : "xs") + (e ? "얼리버드 " + pctOf(nx) + "% · " + esc(ebDayTxt(e.ebDay)) + "까지" : "이어지는 강의 보기") + "</a>"; };
   function pageTicket(p, m) {
     const o = ownOrder(m.id, p.id), t = typeOf(p), start = eventTime(p), past = eventPast(p), open = !past && start - now() < 10 * 6e4;
     return shell("", '<div class="vd-wrap vd-ticket-w"><a class="vd-tl-btn" href="#/vod/my/live">' + icon("arrowLeft", "xs") + "LIVE · 오프라인 목록</a>" +
@@ -4460,12 +4425,12 @@
   function previewModal(pid, lid) {
     const p = product(pid); if (!p) return;
     const pvs = previewsOf(p), cur = pvs.find((l) => l.id === lid) || pvs[0] || lessons(p).find((l) => l.id === lid); if (!cur) return;
-    const ebook = typeOf(p) === "ebook", lz = lessons(p), c = ctaOf(p, me()), ns = appNoSell(p); // ns: 앱(2026-12-24)에서 팔지 않는 상품 → 가격 · 수강신청 버튼 없이 닫기만
+    const ebook = typeOf(p) === "ebook", lz = lessons(p);
     const vid = (l) => (ebook ? '<div class="vd-pl-ph">' + icon("book") + "<b>" + esc(l.title) + "</b><small>전자책 미리보기 페이지는 정식 오픈 때 PDF로 연결해요</small></div>" : videoHtml(l, true, "미리보기 영상을 준비하고 있어요"));
     modal("미리보기 · " + p.title, '<div class="vd-pvm"><div class="vd-pvm-v"><div class="vd-modal-video" id="vd-pvm-v">' + vid(cur) + '</div><div class="vd-pvm-now"><small>Part ' + (chapOf(p, cur).ci + 1) + " · " + esc((chapOf(p, cur).ch || {}).title || "") + "</small><b>" + esc(cur.title) + "</b>" + (cur.desc ? "<p>" + esc(cur.desc) + "</p>" : "") + "</div></div>" +
       '<aside class="vd-pvm-l"><b>미리보기 <em>' + pvs.length + "</em> / 전체 " + lz.length + "개</b>" + pvs.map((l) => '<button type="button" class="' + (l.id === cur.id ? "on" : "") + '" data-v="pv-pick" data-p="' + esc(p.id) + '" data-l="' + esc(l.id) + '"><i>' + icon("play", "xs") + "</i><span>" + esc(l.title) + "</span><small>" + (ebook ? (Number(l.min) || 0) + "쪽" : lLen(l)) + "</small></button>").join("") +
-        '<p class="vd-pvm-lock">' + icon("lock", "xs") + "나머지 " + Math.max(0, lz.length - pvs.length) + "개 강의는 " + (ns ? "수강생만" : "수강신청 후") + " 볼 수 있어요</p></aside></div>" +
-      '<div class="vd-pvm-f"><div><small>' + esc(TYPE[typeOf(p)][0] + " · " + accessTxt(p) + " · 강의 " + lz.length + "개") + "</small><span class=\"vd-price\">" + priceHtml(p) + "</span></div>" + (p.status === "on" && !c.v ? '<a class="vd-btn vd-btn-p" href="' + esc(c.href || "#/vod/p/" + p.id) + '" data-v="close">' + esc(c.txt || "수강신청 하기") + "</a>" : '<button type="button" class="vd-btn vd-btn-o" data-v="close">닫기</button>') + "</div>", "vd-modal-pv");
+        '<p class="vd-pvm-lock">' + icon("lock", "xs") + "나머지 " + Math.max(0, lz.length - pvs.length) + "개 강의는 수강신청 후 볼 수 있어요</p></aside></div>" +
+      '<div class="vd-pvm-f"><div><small>' + esc(TYPE[typeOf(p)][0] + " · " + accessTxt(p) + " · 강의 " + lz.length + "개") + "</small><span class=\"vd-price\">" + priceHtml(p) + "</span></div>" + (p.status === "on" ? '<a class="vd-btn vd-btn-p" href="' + esc((ctaOf(p, me()).href) || "#/vod/p/" + p.id) + '" data-v="close">' + esc(ctaOf(p, me()).txt || "수강신청 하기") + "</a>" : '<button type="button" class="vd-btn vd-btn-o" data-v="close">닫기</button>') + "</div>", "vd-modal-pv");
   }
 
   /* ---------- 움직임 (두고그룹 사이트처럼: 제목 글자 새김 · 스크롤 등장 · 숫자 올라가기 · 흐르는 줄) ----------
@@ -4979,7 +4944,7 @@
     if (v === "preview") {
       const p = product(t.dataset.p), l = p && lessons(p).find((x) => x.id === t.dataset.l);
       if (!p) return;
-      modal((typeOf(p) === "ebook" ? "미리보기 · " : "맛보기 · ") + (l ? l.title : ""), '<div class="vd-modal-video">' + (typeOf(p) === "ebook" ? '<div class="vd-pl-ph">' + icon("book") + "<b>" + esc(l ? l.title : "") + "</b><small>전자책 미리보기 페이지는 정식 오픈 때 PDF로 연결해요</small></div>" : l ? videoHtml(l, true) : "") + '</div><div class="vd-modal-f">' + (p.status === "on" && !appNoSell(p) /* 앱(2026-12-24): 팔지 않는 상품은 닫기만 */ ? '<a class="vd-btn vd-btn-p" href="#/vod/checkout/' + esc(p.id) + '" data-v="close">' + (priceOf(p) === 0 ? "무료로 수강신청" : typeOf(p) === "ebook" ? "구매하기" : "수강신청 하기") + "</a>" : '<button type="button" class="vd-btn vd-btn-o" data-v="close">닫기</button>') + "</div>");
+      modal((typeOf(p) === "ebook" ? "미리보기 · " : "맛보기 · ") + (l ? l.title : ""), '<div class="vd-modal-video">' + (typeOf(p) === "ebook" ? '<div class="vd-pl-ph">' + icon("book") + "<b>" + esc(l ? l.title : "") + "</b><small>전자책 미리보기 페이지는 정식 오픈 때 PDF로 연결해요</small></div>" : l ? videoHtml(l, true) : "") + '</div><div class="vd-modal-f">' + (p.status === "on" ? '<a class="vd-btn vd-btn-p" href="#/vod/checkout/' + esc(p.id) + '" data-v="close">' + (priceOf(p) === 0 ? "무료로 수강신청" : typeOf(p) === "ebook" ? "구매하기" : "수강신청 하기") + "</a>" : '<button type="button" class="vd-btn vd-btn-o" data-v="close">닫기</button>') + "</div>");
       return;
     }
     if (v === "pl-start") { if (!m) return; markLast(m.id, t.dataset.p, t.dataset.l); logStudy(m.id); save(); render(); return; }
@@ -5074,7 +5039,7 @@
     if (!f.agree.checked) { err.textContent = "필수 약관에 동의해 주세요."; return; }
     const mb = { id: DB.uid("vm"), via: "email", email, pw: f.pw.value, name: v("name"), phone: v("phone"), marketing: f.mkt.checked, consent: consentOf(f.mkt.checked), src: takeSrc(), kakaoCh: false, tags: [], notes: [], createdAt: now(), seenAt: now(), loginN: 1, points: 0, pointLog: [] };
     list.push(mb); (V().coupons || []).filter((c) => c.auto === "signup" && c.on !== false).forEach((c) => issueCoupon(mb.id, c));
-    setMe(mb.id); save(); toast("환영해요, " + mb.name + "님!" + appTxt(" 5,000원 쿠폰을 드렸어요.", "")); ROUTE.hash = f.dataset.next || "#/vod";
+    setMe(mb.id); save(); toast("환영해요, " + mb.name + "님! 5,000원 쿠폰을 드렸어요."); ROUTE.hash = f.dataset.next || "#/vod";
   }
   /** 현금영수증: 소득공제용(휴대폰 번호) · 지출증빙용(사업자등록번호) — 무통장 입금일 때만 */
   function cashRead(f) {
@@ -5234,9 +5199,8 @@
   function plgView(p) {
     const P = PLG(), m = me(), own = !!(m && p && owns(m.id, p.id));
     const mc = m && p ? ((V().memberCoupons || {})[m.id] || []).find((x) => x.cid === P.PLEDGE.id && x.pid === p.id) || null : null;
-    // ns: 앱(2026-12-24)에서 팔지 않는 상품 → 다짐은 그대로 남기되 ‘쿠폰 드려요’ 안내 · 받은 쿠폰 띠는 빼요
-    const ns = appNoSell(p), got = !!mc || !!(m && p && (m.plCps || []).indexOf(p.id) >= 0), on = P.pledgeable(p) && !own && !ns;
-    return { m, own, on, got, mc, ns, give: on && !got, amt: P.PLEDGE.value, days: P.PLEDGE.days, min: P.PLEDGE.min, ex: PL_EX, draft: p ? plDraft(p.id) : "" };
+    const got = !!mc || !!(m && p && (m.plCps || []).indexOf(p.id) >= 0), on = P.pledgeable(p) && !own;
+    return { m, own, on, got, mc, give: on && !got, amt: P.PLEDGE.value, days: P.PLEDGE.days, min: P.PLEDGE.min, ex: PL_EX, draft: p ? plDraft(p.id) : "" };
   }
   const plPct = (len, g) => Math.min(100, Math.round(len / g.min * 100));
   const plHint = (len, g) => (len < g.min ? " · " + (g.min - len) + "자 더 쓰면 " + (g.give ? "쿠폰을 받아요" : "남길 수 있어요") : g.give ? " · 지금 남기면 " + won(g.amt) + " 쿠폰을 받아요" : " · 좋아요!");
@@ -5244,7 +5208,7 @@
   function plSecBody(p, myNick, pls, m) {
     const g = plgView(p), len = PLG().pledgeLen(g.draft), ok = len >= g.min;
     return (g.give ? '<div class="vd-plcp"><span class="vd-plcp-tk"><b>' + Number(g.amt).toLocaleString() + '<small>원</small></b><em>할인 쿠폰</em></span><div class="vd-plcp-t"><b>다짐 한마디 남기면 <em>' + won(g.amt) + " 할인 쿠폰</em>을 바로 드려요</b><small>" + g.min + "자 이상 · 이 강의 결제에 바로 사용 · 받은 날부터 " + g.days + "일</small></div></div>"
-        : g.mc && !g.mc.usedAt && !g.ns ? '<div class="vd-plcp got">' + icon("check", "sm") + '<div class="vd-plcp-t"><b>다짐 쿠폰 ' + won(Number(g.mc.value) || g.amt) + "을 받았어요</b><small>" + (g.mc.exp ? DB.date.fmtFull(g.mc.exp) + "까지 · " : "") + "결제할 때 바로 쓸 수 있어요</small></div></div>" : "") +
+        : g.mc && !g.mc.usedAt ? '<div class="vd-plcp got">' + icon("check", "sm") + '<div class="vd-plcp-t"><b>다짐 쿠폰 ' + won(Number(g.mc.value) || g.amt) + "을 받았어요</b><small>" + (g.mc.exp ? DB.date.fmtFull(g.mc.exp) + "까지 · " : "") + "결제할 때 바로 쓸 수 있어요</small></div></div>" : "") +
       '<form class="vd-plform" data-vd-pledge="' + esc(p.id) + '"><label><span>' + esc(myNick) + ' · 나의 다짐 한마디</span><textarea name="text" rows="3" maxlength="500" placeholder="예) 매일 30분씩 강의를 듣고 4주 안에 첫 결과를 만들어 볼게요!">' + esc(g.draft) + "</textarea></label>" +
         '<div class="vd-plex"><small>예시를 누르면 바로 채워져요</small>' + g.ex.map((x) => '<button type="button" data-v="pl-ex" data-t="' + esc(x) + '">' + esc(x) + "</button>").join("") + "</div>" +
         '<i class="vd-pl-bar"><u style="width:' + plPct(len, g) + '%"></u></i>' +
@@ -5268,7 +5232,7 @@
   /** 다짐 남기기 → Promise<{ ok, cp }> — 서버면 저장한 뒤 다짐 쿠폰이 들어왔는지 다시 읽어 와요 (쿠폰은 서버가 줘요) */
   function doPledge(f) {
     const m = me(), text = f.text.value.trim(), pid = f.dataset.vdPledge, P = PLG(), len = P.pledgeLen(text);
-    if (!m) { plKeep(pid, f.text.value); toast(appNoSell(product(pid)) ? "로그인하고 다짐을 남겨 주세요." : "로그인하고 다짐을 남기면 쿠폰을 드려요.", "warn"); ROUTE.hash = "#/vod/login?next=" + encodeURIComponent(ROUTE.hash); return Promise.resolve({ ok: false }); }
+    if (!m) { plKeep(pid, f.text.value); toast("로그인하고 다짐을 남기면 쿠폰을 드려요.", "warn"); ROUTE.hash = "#/vod/login?next=" + encodeURIComponent(ROUTE.hash); return Promise.resolve({ ok: false }); }
     if (len < P.PLEDGE.min) { toast("다짐은 " + P.PLEDGE.min + "자 이상 적어 주세요 (지금 " + len + "자)", "warn"); f.text.focus(); return Promise.resolve({ ok: false }); }
     const p = product(pid), want = !!p && plgView(p).give;
     V().pledges.push({ id: DB.uid("vp"), pid, mid: m.id, nick: nickOf(m.id), text: text.slice(0, 500), at: now(), up: 0, upBy: [] });
@@ -5394,7 +5358,7 @@
     syncFreeLive,
     // 클래스 상세
     productView, buyView, planView, fbarView, ownView, cpView, cpGet, plUp, plDel, doReview, doPledge, tHref, pselSet: (id, o) => { PSEL[id] = o; },
-    bannerArt, pvThumb, crdStats, flNote, badgesOf, ctaOf, freshBand, freshCnt, freshOf, freshTag, detailImgsHtml, accOf, previewsOf, chapOf, useNotes, infoRows, refundTable, refundKey, rfSet, periodTxt, normalDays, isLifetime, dlCoupons, hasCp, couponOff, couponCond, durTxt, durSuf, HERO_MS, HERO_ART, heroArtOf, TM_ART, tmKey, tmWhen, tmCta, TM_NOTE, totalMin, TYPE, icx, priceHtml, appOn, appDig, appNoSell, appTxt, sysTxt, abSysTxt, railT, insShown, nickOf, cdTxt, saleEndOf, rebuySet, plansOf, coachOf, teaOf, extendOf, canExtend, accessEnd, daysLeft, pctDone, TEA_ST, TEA_MODE,
+    bannerArt, pvThumb, crdStats, flNote, badgesOf, ctaOf, freshBand, freshCnt, freshOf, freshTag, detailImgsHtml, accOf, previewsOf, chapOf, useNotes, infoRows, refundTable, refundKey, rfSet, periodTxt, normalDays, isLifetime, dlCoupons, hasCp, couponOff, couponCond, durTxt, durSuf, HERO_MS, HERO_ART, heroArtOf, TM_ART, tmKey, tmWhen, tmCta, TM_NOTE, totalMin, TYPE, icx, priceHtml, insShown, nickOf, cdTxt, saleEndOf, rebuySet, plansOf, coachOf, teaOf, extendOf, canExtend, accessEnd, daysLeft, pctDone, TEA_ST, TEA_MODE,
     // 두고 파트너스 지원서
     ptIssues, ptSubmit, ptDraft, ptSaveDraft, ptSecNow, ptSetSec: (n) => ss.set(PT_SEC, String(n)), PT_SECS, PT_EXP, PT_READY, PT_WHEN, PT_FROM, PT_CTIME, PT_REACH, PT_FILM, PT_PRICE, ptKinds, PT_MS,
     // 소개 화면: 슬라이드 몇 번째 · 흐르는 줄 멈춤 (다른 화면에 다녀와도 남아요 — 예전 화면과 같은 값)

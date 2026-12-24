@@ -20,7 +20,6 @@ export function CTags({ x }) {
     {x.badge ? <span className={"vd-ctag vd-ctag-b vd-ctag-b-" + x.badge.k}>{x.badge.t}</span> : null}{x.subs.map((s, i) => <span key={i} className="vd-ctag">{s}</span>)}</span>;
 }
 export function CPrice({ pc }) {
-  if (!pc) return null; // 앱(2026-12-24)에서 팔지 않는 상품은 가격 줄이 없어요 (vod.js cardInfo)
   return <div className={"vd-cprice" + (pc.k ? " vd-cprice-" + pc.k : "")}><span className="vd-cpr">{pc.pct ? <em>{pc.pct}%</em> : null}<strong>{pc.main}</strong>{pc.was ? <s>{pc.was}</s> : null}</span>{pc.note ? <small>{pc.note}</small> : null}</div>;
 }
 export function Perks({ ps }) {
@@ -33,8 +32,8 @@ export function LikeBtn({ p, m, onLike }) {
 
 export default function Card({ p, o, onLike }) {
   o = o || {};
-  const X = VOD(), m = X.me(), lk = X.likersOf(p), left = X.seatsLeft(p), x = X.cardInfo(p), ns = X.appNoSell(p); // ns: 앱에서 팔지 않는 상품 → 얼리버드 · 할인 D-day 표시 없이 (예전 card 와 같게)
-  const se = ns ? "" : X.saleEndOf(p), eb = !ns && X.ebOf(p), dleft = se ? DB().date.diffDays(se.slice(0, 10), today()) : null;
+  const X = VOD(), m = X.me(), lk = X.likersOf(p), left = X.seatsLeft(p), x = X.cardInfo(p);
+  const se = X.saleEndOf(p), eb = X.ebOf(p), dleft = se ? DB().date.diffDays(se.slice(0, 10), today()) : null;
   const ov = o.rank ? <span className="vd-rank">BEST {o.rank}</span> : left === 0 ? <span className="vd-ov">마감</span> : X.stockLeft(p) === 0 ? <span className="vd-ov">품절</span> : eb ? <span className="vd-ov vd-ov-eb">얼리버드 {dleft ? "D-" + dleft : "오늘 마감"}</span> : dleft != null && dleft >= 0 && dleft <= 7 ? <span className="vd-ov vd-ov-dd">할인 {dleft ? "D-" + dleft : "오늘 마감"}</span> : null;
   const sold = X.soldOf(p), cnt = o.rank && sold >= 100 ? <span className="vd-cnt"><Icon n="users" c="xs" /><b><i data-count={sold} data-cid={p.id}>{sold.toLocaleString()}</i>+</b></span> : null;
   return (

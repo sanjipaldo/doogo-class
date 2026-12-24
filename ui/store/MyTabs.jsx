@@ -23,7 +23,7 @@ export function MyCls({ m, list, act }) {
   return (
     <div className="vd-sroom">{list.map(({ o, p }) => {
       const t = X.typeOf(p), ev = X.isEvent(p), lz = X.lessons(p), pr = X.prog(m.id, p.id), dn = lz.filter((l) => pr.done[l.id]).length, pc = X.pctDone(m.id, p.id), end = X.accessEnd(m.id, p.id), live = ev ? !X.eventPast(p) || X.owns(m.id, p.id) : end > Date.now(), lim = t === "vod" && end && end !== Infinity;
-      const dl = lim && live ? Math.max(0, X.daysLeft(m.id, p.id)) : null, rb = !live && t === "vod" && X.canRebuy(m.id, p.id) && !X.appNoSell(p) ? X.rebuyOf(m.id, p) : 0, /* 앱(2026-12-24): 재수강 할인 버튼은 빼요 */ cl = live && X.coachOf(p) ? X.coachLeft(m.id, p.iid) : 0;
+      const dl = lim && live ? Math.max(0, X.daysLeft(m.id, p.id)) : null, rb = !live && t === "vod" && X.canRebuy(m.id, p.id) ? X.rebuyOf(m.id, p) : 0, cl = live && X.coachOf(p) ? X.coachLeft(m.id, p.iid) : 0;
       const last = lz.find((l) => l.id === pr.last), go = ev ? (t === "live" ? "입장 안내 보기" : "참석 안내 보기") : pc >= 100 ? "다시 보기" : pc ? "이어서 학습하기" : "학습 시작하기";
       const chip = X.priceOf(p) === 0 ? (t === "live" ? "무료 LIVE" : "무료 특강") : X.CHIP[t] || "클래스";
       const state = ev ? (X.eventPast(p) ? <span className="vd-sroom-st end">종료</span> : <span className="vd-sroom-st">{X.fmtLive(p.eventAt)}</span>) : !live ? <span className="vd-sroom-st end">수강 기간 끝</span> : pc >= 100 ? <span className="vd-sroom-st ok">수강 완료</span> : dl != null ? <span className={"vd-sroom-st" + (dl <= 30 ? " warn" : "")}>D-{dl}</span> : <span className="vd-sroom-st">평생 소장</span>;

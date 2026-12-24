@@ -165,7 +165,6 @@
     ["홍보", ["강의 소개 랜딩페이지", "무료강의 전자책 페이지", "받은 질문 모아보기"]]
   ];
   // 기수 운영 방식 (강사센터 ‘다음 기수 신청’과 같은 흐름)
-  // 앱(2026-12-24 · 구글 결제 정책): 앱 안에서는 ‘입금 · 세금계산서’ 단계 · 무통장 입금 말을 빼고 보여요 (아래 기수 단위 칸 · 웹은 그대로)
   const COHORT = [
     ["handshake", "1기 입점", "상담 뒤 플랫폼을 세팅하고 첫 기수를 열어요"],
     ["send", "다음 기수 신청", "강사센터에서 기수 · 시작일 · 연락처를 남겨요"],
@@ -538,8 +537,8 @@
           scale.map((s) => '<div class="hm-scale-row"><span class="hm-scale-n">수강생 ' + s[0] + '</span><span class="hm-scale-bar"><i style="width:' + s[1] + '%"></i></span><span class="hm-scale-fee">' + icon("check", "xs") + "같은 이용료</span></div>").join("") +
           '<p class="hm-scale-foot">인원당 과금이 아니라서, 모집이 잘될수록 강사님께 유리해요.</p></div>' +
       "</div>" +
-      '<div class="hm-cohort hm-reveal"><div class="hm-cohort-h"><b>기수 단위로 운영해요</b><span>' + (window.DC_APP ? "다음 기수 신청부터 기수 오픈까지 강사센터에서 이어져요" : "무통장 입금 · 세금계산서 발행 · 기수 오픈까지 강사센터에서 이어져요") + '</span></div>' +
-        '<ol class="hm-cohort-steps">' + COHORT.filter((x) => !(window.DC_APP && x[1] === "입금 · 세금계산서")).map((x, i) => '<li><span class="hm-ic hm-ic-sm">' + icon(x[0]) + '</span><span><em>STEP ' + (i + 1) + "</em><b>" + x[1] + "</b><small>" + x[2] + "</small></span></li>").join("") + "</ol></div>" +
+      '<div class="hm-cohort hm-reveal"><div class="hm-cohort-h"><b>기수 단위로 운영해요</b><span>무통장 입금 · 세금계산서 발행 · 기수 오픈까지 강사센터에서 이어져요</span></div>' +
+        '<ol class="hm-cohort-steps">' + COHORT.map((x, i) => '<li><span class="hm-ic hm-ic-sm">' + icon(x[0]) + '</span><span><em>STEP ' + (i + 1) + "</em><b>" + x[1] + "</b><small>" + x[2] + "</small></span></li>").join("") + "</ol></div>" +
     "</div></section>";
   }
 
@@ -639,11 +638,9 @@
   const FAQ_ITEM = (q, i) => '<details class="hm-faq"' + (i < 2 ? " open" : "") + "><summary><span>Q</span>" + q[0] + icon("chevDown", "sm") + "</summary><p>" + q[1] + "</p>" +
         (q[2] ? '<div class="hm-faq-cta">' + applyBtn("이용료 상담 받기" + arrow(), "hm-btn hm-btn-p hm-btn-sm") + "</div>" : "") + "</details>";
   function faq() {
-    // 앱(2026-12-24 · 구글 결제 정책): 두고클래스 앱 안에서는 앱 밖 결제 방법(무통장 입금) 안내를 빼요 — 웹 브라우저는 그대로
-    const fq = window.DC_APP ? FAQS.filter((q) => q[0] !== "결제는 어떻게 하나요?").map((q) => (q[0] === "다음 기수는 어떻게 여나요?" ? [q[0], q[1].replace("입금 확인과 세금계산서 발행이 끝나면 기수를 열어 드리고, 그다음은", "기수가 열리면 그다음은")] : q)) : FAQS;
     return '<section class="hm-sec" id="hm-faq"><div class="hm-wrap hm-faq-in">' +
       secHead("help", "자주 묻는 질문", "이용료 · 기수 운영 · 자료 옮기기 · 수강생 로그인까지, 입점 전에 가장 많이 물어보시는 것들이에요.", applyBtn("1:1 입점 상담" + arrow(), "hm-shead-link")) +
-      '<div class="hm-faqs hm-reveal">' + [fq.slice(0, Math.ceil(fq.length / 2)).map((q, j) => [q, j]), fq.slice(Math.ceil(fq.length / 2)).map((q, j) => [q, j + Math.ceil(fq.length / 2)])].map((col) => '<div class="hm-faq-col">' + col.map(([q, i]) => FAQ_ITEM(q, i)).join("") + "</div>").join("") + "</div>" +
+      '<div class="hm-faqs hm-reveal">' + [FAQS.slice(0, Math.ceil(FAQS.length / 2)).map((q, j) => [q, j]), FAQS.slice(Math.ceil(FAQS.length / 2)).map((q, j) => [q, j + Math.ceil(FAQS.length / 2)])].map((col) => '<div class="hm-faq-col">' + col.map(([q, i]) => FAQ_ITEM(q, i)).join("") + "</div>").join("") + "</div>" +
     "</div></section>";
   }
 
