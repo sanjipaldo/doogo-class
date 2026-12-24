@@ -2851,6 +2851,100 @@ function moon4Open(get, keys) {
   return { writes, result };
 }
 
+/* ---------- 문대표 무료강의 1/27(수) 저녁 7시 30분 (대표님 요청 2026-12-24 · 4기 앞 무료강의) ----------
+ * 11/17 무료강의 페이지를 그대로 다시 써요 — 바뀌는 건 날짜뿐 (카운트다운 · ‘N월 N일 무료강의에서 공개’ 글 · 공유 미리보기 날짜는 일정에서 저절로):
+ *  · 일정 1/27(수) 19:30 · 선물 전자책: 첫 선물은 지금처럼 · 둘째 1/19(화) 저녁 7시 · 셋째 1/27(수) 저녁 7시 (11/17 때와 같은 간격 — 8일 전 · 강의 30분 전)
+ *    공개일이 비었거나 지난해(1/1 전)인 선물만 고쳐요 — 강사가 이미 1월 날짜로 바꿔 둔 선물은 그대로
+ *  · 포스터: 날짜만 고친 moon-thumb-0127.jpg (지금 11/17 포스터 · 예전 기본 포스터 · 빈 칸일 때만 — 강사가 바꾼 썸네일은 그대로)
+ *  · 페이지 글의 날짜 ‘11월 17일(화)’ · ‘11/17(화)’ → ‘1월 27일(수)’ · ‘1/27(수)’ (‘언제 시작되나요?’ 답 · 신청 안내 — 주소 칸은 빼고)
+ *  · 제목 · 전자책 링크 · 대표 영상 · 오픈채팅 · 사전 미션 · 아이비클래스 신청 링크는 그대로 (새 링크는 강사센터 › 무료강의 페이지에서 바꿔요)
+ * AI 조교 · FAQ 검색 질문 3개 — 처음 넣은 기본 문구 그대로일 때만 (강사가 고친 답은 그대로):
+ *  · 다음 주차 ‘매주 목요일’ → 1주차는 처음부터 · 2주차부터 그 주 강의 전 수요일 0시 (shared/schedule.js weekUnlock · 모든 강사 같은 규칙)
+ *  · 과제 마감 ‘6일 뒤(수요일)’ → 수업 캘린더의 ‘N주차 과제 마감’ (보통 6일 뒤 — weekDeadline · 4기는 금요일)
+ *  · 다시보기 ‘라이브 다음 날까지 · 예전 메뉴 이름’ → 지금 메뉴 이름 · 캘린더 ‘강의 녹화본 업로드’ 일정 (문대표는 강의 이틀 뒤 · 5주차 줌은 다음 날)
+ * 읽기만 (고치지 않아요 · 결과에 제목만): 공지는 기수 구분 없이 4기 수강생에게도 보여요 — ‘3기’ · 지난 날짜가 들어간 공지 · 모든 기수에 들어가는 일정 목록 */
+const MOON_FREE0127 = {
+  liveAt: "2027-01-27T19:30", from: "2027-01-01",
+  gifts: { 1: "2027-01-19T19:00", 2: "2027-01-27T19:00" },
+  image: "assets/landing/moon-thumb-0127.jpg", oldImages: ["assets/landing/moon-thumb-1117.jpg", "assets/landing/moon-thumb.jpg"],
+  words: [["11월 17일(화)", "1월 27일(수)"], ["11/17(화)", "1/27(수)"]],
+  faq: {
+    open: ["매주 목요일에 다음 주차 강의와 과제가 열립니다. ‘수업 캘린더’ 메뉴의 파란 점(강의 오픈)으로 날짜를 확인하세요.",
+      "1주차는 처음부터 열려 있고, 2주차부터는 그 주 강의 전 수요일 0시(강의가 수요일이면 그날 0시)에 강의와 과제가 열려요. 주차별 강의 날짜는 ‘수업 캘린더’ 메뉴에서 확인할 수 있어요."],
+    due: ["주차가 열리고 6일 뒤(수요일)가 과제 마감일입니다. 마감이 지나도 제출은 가능하지만, 수료식 전까지 필수 과제를 모두 통과해야 수료증이 나와요.",
+      (dl) => "‘수업 캘린더’ 메뉴에 주차마다 ‘1주차 " + dl + "’처럼 마감일이 보여요. 보통 주차가 시작되고 6일 뒤예요. 마감이 지나도 제출은 가능하지만, 수료식 전까지 필수 과제를 모두 통과해야 수료증이 나와요."],
+    replay: [/^라이브 다음 날까지 ‘(?:라이브 다시보기|정규교육 다시보기)’ 메뉴에 영상이 올라갑니다\. ‘수업 캘린더’ 메뉴에서 다음 라이브 시간도 확인할 수 있어요\.$/,
+      (menu, rp) => "강의 녹화본은 ‘" + menu + "’ 메뉴에 올라가요. " + (rp ? "올라가는 날은 ‘수업 캘린더’의 ‘" + rp + "’ 일정에서 확인할 수 있어요." : "다음 강의 시간은 ‘수업 캘린더’ 메뉴에서 확인할 수 있어요.")]
+  }
+};
+function moonFree0127(get) {
+  const k = "content:moon", c = get(k), M = MOON_FREE0127;
+  if (!isObj(c) || !isObj(c.freeClass)) return { writes: {}, result: { skipped: "문대표 무료강의 페이지 없음" } };
+  const result = { liveAt: (c.freeClass.liveAt || "-") + " → " + M.liveAt, gifts: [], image: "", text: [], faqs: [], c4: "", noticeN: 0, notices: [], allCohorts: [] };
+  const F = clone(c.freeClass);
+  F.liveAt = M.liveAt;
+  // 선물 전자책: 둘째 · 셋째만 (첫 선물은 지금처럼)
+  const g = isObj(F.gifts) ? F.gifts : {}, items = Array.isArray(g.items) ? g.items : [];
+  items.forEach((x, i) => {
+    if (!isObj(x)) return;
+    const to = M.gifts[i];
+    if (to && (!x.openAt || String(x.openAt) < M.from)) { result.gifts.push((i + 1) + "번 " + (x.openAt || "-") + " → " + to); x.openAt = to; x.forceOpen = false; }
+    else result.gifts.push((i + 1) + "번 그대로 (" + (x.forceOpen ? "지금 공개" : x.openAt || "-") + ")");
+  });
+  // 포스터 (진행 예정 강의 썸네일 = 첫 화면 그림 · 공유 미리보기 그림)
+  const L = isObj(F.live) ? F.live : (F.live = {});
+  if (L.image === M.image) result.image = "이미 1/27 포스터";
+  else if (!L.image || M.oldImages.indexOf(L.image) >= 0) { result.image = (L.image || "빈 칸") + " → " + M.image; L.image = M.image; }
+  else result.image = "강사 썸네일 그대로";
+  // 페이지 글의 날짜 (주소 칸은 빼고)
+  const fix = (v, path) => {
+    if (typeof v === "string") {
+      if (/^https?:\/\//i.test(v)) return v;
+      let s = v; M.words.forEach((w) => { s = s.split(w[0]).join(w[1]); });
+      if (s !== v) result.text.push(path);
+      return s;
+    }
+    if (Array.isArray(v)) return v.map((x, i) => fix(x, path + "[" + i + "]"));
+    if (isObj(v)) { const o = {}; Object.keys(v).forEach((kk) => { o[kk] = fix(v[kk], path ? path + "." + kk : kk); }); return o; }
+    return v;
+  };
+  const nc = Object.assign({}, c, { freeClass: fix(F, "") });
+  // AI 조교 · FAQ 검색 (처음 넣은 기본 문구일 때만)
+  const cal = isObj(c.brand) && isObj(c.brand.cal) ? c.brand.cal : null, lab = (t, d) => (cal && isObj(cal.labels) && cal.labels[t]) || d;
+  const autoReplay = !!(cal && Array.isArray(cal.types) && cal.types.indexOf("replay") >= 0 && cal.replayAfter != null);
+  const ins = get("ins:moon"), mi = isObj(ins) && isObj(ins.menu) && Array.isArray(ins.menu.items) ? ins.menu.items.find((x) => isObj(x) && x.key === "replays") : null;
+  const menu = (mi && mi.label) || "정규교육 다시보기";
+  if (Array.isArray(c.faqs)) {
+    const faqs = c.faqs.map((f) => {
+      if (!isObj(f) || typeof f.a !== "string") return f;
+      let a = null;
+      if (f.a === M.faq.open[0]) { a = M.faq.open[1]; result.faqs.push("다음 주차 열리는 날"); }
+      else if (f.a === M.faq.due[0]) { a = M.faq.due[1](lab("deadline", "과제 마감")); result.faqs.push("과제 마감"); }
+      else if (M.faq.replay[0].test(f.a)) { a = M.faq.replay[1](menu, autoReplay ? lab("replay", "강의 녹화본 업로드") : ""); result.faqs.push("다시보기"); }
+      return a == null ? f : Object.assign({}, f, { a });
+    });
+    if (result.faqs.length) nc.faqs = faqs;
+  }
+  // 읽기만: 4기 일정 수 · 4기 수강생에게도 보이는 공지 · 모든 기수 일정
+  const cos = get("cohorts:moon"), co4 = Array.isArray(cos) ? cos.find((x) => isObj(x) && x.name === "4기") : null, sched = Array.isArray(c.schedule) ? c.schedule : [];
+  result.c4 = co4 ? co4.id + " · 1주차 " + co4.startDate + " · 4기 일정 " + sched.filter((e) => isObj(e) && e.scope === "cohort" && e.cohortId === co4.id).length + "개" : "4기 없음";
+  const notices = Array.isArray(c.notices) ? c.notices : [];
+  result.noticeN = notices.length;
+  notices.forEach((n) => {
+    if (!isObj(n)) return;
+    const t = String(n.title || ""), s = t + "\n" + String(n.body || ""), hit = [];
+    if (/3기/.test(s)) hit.push("3기");
+    if (/(1[0-2]|[1-9])월\s*\d{1,2}일|(?:^|[^\d])(1[0-2]|[1-9])\/\d{1,2}(?!\d)|20\d\d-\d\d-\d\d/.test(s)) hit.push("날짜");
+    if (/매주\s*[월화수목금토일]요일/.test(s)) hit.push("매주 요일");
+    if (hit.length) result.notices.push((n.pinned ? "고정 · " : "") + (n.date || "-") + " " + t.slice(0, 40) + " (" + hit.join(" · ") + ")");
+  });
+  sched.forEach((e) => {
+    if (!isObj(e) || e.scope === "cohort") return;
+    result.allCohorts.push((Number(e.week) || 1) + "주차 " + (["일", "월", "화", "수", "목", "금", "토"][Number(e.dow)] || "-") + "요일" + (e.time ? " " + e.time : "") + " " + (e.type || "") + " " + String(e.title || "").slice(0, 30));
+  });
+  return { writes: { [k]: nc }, result };
+}
+
 const OPS = [
   { id: "2026-10-08-docs-guide-6", note: "문대표 서류 준비 가이드를 6단계로", run: docsGuideSix },
   { id: "2026-10-08-motivation-videos", note: "문대표 동기부여 채널에 유튜브 영상 6개", run: motivationVideos },
@@ -2938,7 +3032,8 @@ const OPS = [
   { id: "2026-12-13-self-cat", note: "새 분야 ‘자기개발’(key self · 아이콘 sprout · 맨 뒤 · 없을 때만 — 같은 key 나 같은 이름이 있으면 그대로) + 문대표 종이책(b1) 분야 부업 · 창업 → 자기개발 (처음 분야 biz 일 때만 · 마스터가 바꿨으면 그대로) · 화면 v25 표시", run: selfCat },
   { id: "2026-12-13-career-off", note: "‘커리어 · 자기계발’ 분야 끄기(지우지 않음 · 메가 메뉴 · 전체 메뉴 · 분야 칸 · 홈 분야별에서 빠짐 · 마스터가 다시 켤 수 있어요) + 첫 화면 카테고리 바로가기의 커리어 아이콘 끄고 그 자리에 ‘자기개발’ 아이콘(없을 때만 · 아이콘이 이미 꺼져 있으면 그대로) · 화면 v26 표시", run: careerOff },
   { id: "2026-12-14-bual-merge", note: "부알남 계정 하나로: 두고 파트너스 지원서로 새로 만든 같은 강사 계정(부알남 계정과 로그인 이름이 같거나 활동명 부알남 지원서에서 만든 사용 중 계정 · 딱 하나일 때만)의 강사센터 로그인(이름 · 뒷자리 · 바꾼 비밀번호) · 전자 계약 요청과 서명한 계약서(주민번호 암호문은 다시 잠금) · 정산 비율(계약 보낸 때부터 · 예전 비율은 기록) · 계약 서류 · 연락처 · 지원서 · 파트너 연결을 부알남(logic)으로 옮기고 새 계정 지우기 — 부알남 보이는 이름 · 강사 페이지 · 클래스 · 열린 영역은 그대로 · 새 계정에 클래스 · 수강생 · 정산 기록이 있으면 그대로(확인 필요)", run: bualMerge },
-  { id: "2026-12-24-moon-4th-open", note: "문대표 4기 오픈: 3기와 같은 커리큘럼 · 진행 주차(강의 · 과제 · 자료 그대로) · 4기 일정 — 1주차 강의일 1/30(토) · 1~4주차 오프라인 1/30 · 2/6 · 2/13 · 2/20(토) 10:00~14:00(장소 · 주제는 3기 그대로) · 5주차 줌 2/24(수 · 3기 5주차 시간 · 주제 · 녹화본 2/25 · 마감 2/26) · 무료강의 1/27 · 메타버스 2/3 · 2/10 · 2/17(수) 19:00 · 초청강사 2/23 오대표 · 2/25 김대표 · 2/26 이대표 · 3기 신청 받기 끄기 · 체험 계정 s1 3기 → 4기 · 신청 버튼 ‘4기 수강 신청하기’ (이미 만든 4기를 고쳐요 · 없으면 새로)", run: moon4Open }
+  { id: "2026-12-24-moon-4th-open", note: "문대표 4기 오픈: 3기와 같은 커리큘럼 · 진행 주차(강의 · 과제 · 자료 그대로) · 4기 일정 — 1주차 강의일 1/30(토) · 1~4주차 오프라인 1/30 · 2/6 · 2/13 · 2/20(토) 10:00~14:00(장소 · 주제는 3기 그대로) · 5주차 줌 2/24(수 · 3기 5주차 시간 · 주제 · 녹화본 2/25 · 마감 2/26) · 무료강의 1/27 · 메타버스 2/3 · 2/10 · 2/17(수) 19:00 · 초청강사 2/23 오대표 · 2/25 김대표 · 2/26 이대표 · 3기 신청 받기 끄기 · 체험 계정 s1 3기 → 4기 · 신청 버튼 ‘4기 수강 신청하기’ (이미 만든 4기를 고쳐요 · 없으면 새로)", run: moon4Open },
+  { id: "2026-12-24-moon-free-0127", note: "문대표 무료강의 1/27(수) 19:30: 일정 · 선물 전자책 공개일(첫 선물은 지금처럼 · 둘째 1/19(화) · 셋째 1/27(수) 저녁 7시 — 지난해 날짜일 때만) · 포스터 날짜(11/17 포스터일 때만) · 페이지 글의 11월 17일(화) → 1월 27일(수) · AI 조교 FAQ 3개(다음 주차 열리는 날 · 과제 마감 · 다시보기 — 처음 기본 문구일 때만 실제 규칙으로) · 읽기만: 3기 · 지난 날짜가 들어간 공지 · 모든 기수 일정 목록 (링크 · 제목 · 대표 영상은 그대로)", run: moonFree0127 }
 ];
 
-module.exports = { OPS, moon4Open, MOON4, bualMerge, BUAL, careerOff, SELF_TILE, selfCat, SELF_CAT, thArtOld, moonTprof, MOON_TPROF, ludensVod, ludensTeachPhoto, ludensAi, ludensCopy, planRateAll, PLAN_RATE, lcPlanB, LC_PLAN_B, moonCard, MOON_CARD, vbankBookOnly, vbankFix, livePhotos, LIVE_PH, liveSoon, moonLinks, MOON_LINKS, liveCommerce, farmerEbookOff, heroArt3d, HERO_ART_BY, farmer2eok, FARM_RE, bestShiba, bualBlog, BUAL_KEYS, shibaCopy, SSAM_COPY, shibaSsam, SHIBA_RE, sellerToShiba, SHIBA, moonDesignChannel, MOON_DESIGN_CH, moonPtInqClear, progRestore, progDiag, progDiag2, storePopOn, storeHomeOrder, STORE_PINS, choiHomeOff, choiStoreOff, choiStoreOn,moonSeniorCats, moonSeniorDropBb, SENIOR_CATS, launchOrdersClean, TEST_NOS, moonLibItems, moonLibFiles, LIB_FILES, pgFee75, partnersTabLinks, familyDemo, bookCoupon, moon3W5Online, MOON3_W5, moonBookFinal, BOOK_OLD_TXT, moonW2Title3, demoResetNow, moonW2Benchmark, W2B_DESC, W2B_FILE, moonAciPartners, MOON_ACI_CH, MOON_PARTNERS_1109, menuOrder, menuSeq, moon3CurMain, v2Teaser, V2_TEASER, liveLectures, MOON3_LEC, moonCalV2, moonCohortDates, launchTestClean, demoPartnerClear, demoInqClear, moonCoachesLive, plans612, demoStaffStop, mediaDoogomd, mediaDoogomdChannel, storeChoiToYuna, fullProgress, docsGuideSix, motivationVideos, moonDemoAccounts, moonProfile, billingVatIncluded, menuNamesV15, logicToBualnam, foodQuickLinkDesc, farmerToGodFarmer, vodDemoMember, hanaSecondCourse, moonBook, storeBank, STORE_BANK, launchReset, moon4th, moonApplyLink, MOON_APPLY, moonFree1117, MOON_FREE, moonFreeMission, MOON_MISSION };
+module.exports = { OPS, moonFree0127, MOON_FREE0127, moon4Open, MOON4, bualMerge, BUAL, careerOff, SELF_TILE, selfCat, SELF_CAT, thArtOld, moonTprof, MOON_TPROF, ludensVod, ludensTeachPhoto, ludensAi, ludensCopy, planRateAll, PLAN_RATE, lcPlanB, LC_PLAN_B, moonCard, MOON_CARD, vbankBookOnly, vbankFix, livePhotos, LIVE_PH, liveSoon, moonLinks, MOON_LINKS, liveCommerce, farmerEbookOff, heroArt3d, HERO_ART_BY, farmer2eok, FARM_RE, bestShiba, bualBlog, BUAL_KEYS, shibaCopy, SSAM_COPY, shibaSsam, SHIBA_RE, sellerToShiba, SHIBA, moonDesignChannel, MOON_DESIGN_CH, moonPtInqClear, progRestore, progDiag, progDiag2, storePopOn, storeHomeOrder, STORE_PINS, choiHomeOff, choiStoreOff, choiStoreOn,moonSeniorCats, moonSeniorDropBb, SENIOR_CATS, launchOrdersClean, TEST_NOS, moonLibItems, moonLibFiles, LIB_FILES, pgFee75, partnersTabLinks, familyDemo, bookCoupon, moon3W5Online, MOON3_W5, moonBookFinal, BOOK_OLD_TXT, moonW2Title3, demoResetNow, moonW2Benchmark, W2B_DESC, W2B_FILE, moonAciPartners, MOON_ACI_CH, MOON_PARTNERS_1109, menuOrder, menuSeq, moon3CurMain, v2Teaser, V2_TEASER, liveLectures, MOON3_LEC, moonCalV2, moonCohortDates, launchTestClean, demoPartnerClear, demoInqClear, moonCoachesLive, plans612, demoStaffStop, mediaDoogomd, mediaDoogomdChannel, storeChoiToYuna, fullProgress, docsGuideSix, motivationVideos, moonDemoAccounts, moonProfile, billingVatIncluded, menuNamesV15, logicToBualnam, foodQuickLinkDesc, farmerToGodFarmer, vodDemoMember, hanaSecondCourse, moonBook, storeBank, STORE_BANK, launchReset, moon4th, moonApplyLink, MOON_APPLY, moonFree1117, MOON_FREE, moonFreeMission, MOON_MISSION };

@@ -4150,7 +4150,7 @@ const hookDeposit = (oid, secret) => hook({ createdAt: new Date().toISOString(),
     ok(!left73.length, "강사센터 · 수강생 화면 파일의 보이는 글에 ‘라이브 다시보기’가 남지 않아요", left73);
     // 수강생: 기본 메뉴 이름 · 새 강사 기본 FAQ · 체험 데이터 글
     ok(/\{ key: "replays", label: "정규교육 다시보기", icon: "monitorPlay", needs: "replays"/.test(dr73) && /replays: \["라이브 다시보기", "보충 강의"\] \}; \/\/ replays: 2026-11-23/.test(dr73) && !/it\.label = "보충 강의"/.test(dr73) &&
-      dr73.indexOf('a: "다시보기가 ‘정규교육 다시보기’ 메뉴에 올라갑니다."') >= 0 && dj73.indexOf("다시보기는 ‘정규교육 다시보기’ 메뉴에 올라갑니다.") >= 0 && dj73.indexOf("라이브 다음 날까지 ‘정규교육 다시보기’ 메뉴에 영상이 올라갑니다.") >= 0 && dj73.indexOf("‘라이브 다시보기’") < 0,
+      dr73.indexOf('a: "다시보기가 ‘정규교육 다시보기’ 메뉴에 올라갑니다."') >= 0 && dj73.indexOf("다시보기는 ‘정규교육 다시보기’ 메뉴에 올라갑니다.") >= 0 && dj73.indexOf("강의 녹화본은 ‘정규교육 다시보기’ 메뉴에 올라가요.") >= 0 && dj73.indexOf("‘라이브 다시보기’") < 0,
       "수강생 기본 메뉴 이름 = ‘정규교육 다시보기’ · 예전 이름 목록에 ‘라이브 다시보기’ · ‘보충 강의’(예전 문대표 자동 이름 — 이제 붙이지 않아요) · 새 강사 기본 FAQ · 체험 데이터 글도 새 이름");
     // 저장된 메뉴 구성: 예전 기본 이름(라이브 다시보기)이 그대로 저장돼 있으면 새 이름으로 · 강사가 직접 바꾼 이름은 그대로
     const vm73 = require("vm"), sb73 = { console, Date, Math, JSON, Intl, localStorage: { getItem: () => null, setItem: () => {}, removeItem: () => {}, key: () => null, length: 0 } };
@@ -6707,6 +6707,72 @@ const hookDeposit = (oid, secret) => hook({ createdAt: new Date().toISOString(),
       r5.result.kept.length === 1 && /새로 만듦/.test(r5.result.cohort) && !Object.keys(run4(d6).writes).length && !Object.keys(run4(d7).writes).length && /1주차 강의일이 2027-04-03/.test(run4(d7).result.skipped) &&
       fr8.time === "19:30" && fr8.date === "2027-01-27" && fr9.time === "" && fr9.date === "2027-01-27",
       "4기가 없으면 새로(c5 · 3기와 같은 진행 주차) · 5주차가 없는 과정이면 2/24 줌은 ‘5주차 보너스 강의’ 특별 일정 · 4기에 이미 넣은 같은 날 같은 종류 일정은 그대로 · 4기가 둘이거나 1주차 강의일이 2027년 1~2월이 아니면 건드리지 않아요 · 3기 일정에 무료강의가 없으면 시간은 무료강의 페이지(3기) 시간", { r5: r5.result, e5 });
+  }
+  // ---------- 문대표 무료강의 1/27(수) 19:30 (2026-12-24 · 대표님 요청 — 4기 앞 무료강의 · 날짜만 바꾸고 나머지는 11/17 그대로) ----------
+  {
+    console.log("문대표 무료강의 1/27 (일정 · 선물 공개일 · 포스터 · FAQ)");
+    const M27 = OO.MOON_FREE0127;
+    const old4 = "라이브 다음 날까지 ‘라이브 다시보기’ 메뉴에 영상이 올라갑니다. ‘수업 캘린더’ 메뉴에서 다음 라이브 시간도 확인할 수 있어요.";
+    const prod27 = () => ({
+      brand: { theme: "nz", cal: { types: ["open", "online", "replay", "deadline", "challenge", "bonus"], labels: { open: "오프라인 강의", challenge: "챌린지 강의" }, short: "오프라인", replayAfter: 2 } },
+      landing: { hero: { ctaLabel: "4기 수강 신청하기" } },
+      freeClass: { published: true, liveAt: "2026-11-17T19:30", off: { videos: true }, intro: { youtube: "https://www.youtube.com/watch?v=mPFHz1JQj3U" }, kakao: { url: "https://m.site.naver.com/2iZFQ" },
+        question: { url: "https://docs.google.com/forms/d/e/x/viewform" },
+        live: { platform: "아이비클래스", image: "assets/landing/moon-thumb-1117.jpg", url: "https://www.ivyclass.co.kr/free-courses/11-17(화)" },
+        gifts: { items: [{ title: "해외 건기식 브랜드, 왜 지금인가", openAt: "2026-10-01T19:30", forceOpen: true, url: "https://book01.notion.site/a?source=copy_link" },
+          { title: "[전자책 & VOD 강의 1편]", openAt: "2026-11-09T19:00", forceOpen: false, url: "https://book01.notion.site/b?pvs=74" },
+          { title: "[전자책 & VOD 강의 2편]", openAt: "2026-11-17T19:00", forceOpen: false, url: "https://book01.notion.site/c" }] },
+        faq: { items: [{ q: "무료강의는 언제 시작되나요?", a: "11월 17일(화) 저녁 7시 30분에 시작해요. 아시아 최초로 뉴질랜드 공장 승인을 받은 해외 건강식품 소량 제조 비법을, 이날 처음부터 끝까지 모두 공개해요." }, { q: "어디서 듣나요?", a: "아이비클래스" }] },
+        apply: { includes: ["11/17(화) 오후 7시 30분 무료 라이브", "선물 전자책 3권 (공개일에 자동 오픈)", "카카오톡 오픈채팅 질문 답변"] } },
+      faqs: [{ id: "q4", q: "라이브를 놓쳤어요.", a: old4 }, { id: "q5", q: "다음 주차 강의는 언제 열리나요?", a: M27.faq.open[0] }, { id: "q6", q: "과제는 언제까지 내야 하나요?", a: M27.faq.due[0] }, { id: "q7", q: "환불", a: "그대로" }],
+      notices: [{ id: "n1", pinned: true, date: "2026-11-20", title: "[필독] 3기 수강 안내 · 5주 일정과 과제 제출 방법", body: "매주 목요일 저녁 8시 라이브" }, { id: "n2", date: "2026-12-02", title: "교재 안내", body: "가짜 본문" }, { id: "n3", date: "2026-12-20", title: "12/27 특강 안내", body: "x" }],
+      schedule: [{ id: "all1", type: "qna", title: "모든 기수 Q&A", week: 2, dow: 3, time: "20:00" }, { id: "e-m4-free", scope: "cohort", cohortId: "cx4", type: "free", title: "무료강의", date: "2027-01-27", time: "19:30" }]
+    });
+    const g27 = (c, ins) => (k) => (k === "content:moon" ? JSON.parse(JSON.stringify(c)) : k === "cohorts:moon" ? [{ id: "c4", name: "3기", startDate: "2026-11-21" }, { id: "cx4", name: "4기", startDate: "2027-01-30" }] : k === "ins:moon" ? ins || null : null);
+    const r27 = OO.moonFree0127(g27(prod27())), C27 = r27.writes["content:moon"], F27 = C27.freeClass, R27 = r27.result;
+    ok(F27.liveAt === "2027-01-27T19:30" && new Date("2027-01-27T00:00:00").getDay() === 3 && F27.gifts.items[0].forceOpen === true && F27.gifts.items[0].openAt === "2026-10-01T19:30" &&
+      F27.gifts.items[1].openAt === "2027-01-19T19:00" && F27.gifts.items[1].forceOpen === false && F27.gifts.items[1].url.endsWith("?pvs=74") && F27.gifts.items[2].openAt === "2027-01-27T19:00" && F27.gifts.items[2].url === "https://book01.notion.site/c" &&
+      F27.gifts.items.map((x) => x.title).join("|") === "해외 건기식 브랜드, 왜 지금인가|[전자책 & VOD 강의 1편]|[전자책 & VOD 강의 2편]",
+      "무료강의 1/27(수) 19:30 · 선물 전자책: 첫 선물은 지금처럼(바로 열림) · 둘째 1/19(화) · 셋째 1/27(수) 저녁 7시 (11/17 때와 같은 간격) · 제목 · 링크 그대로", F27.gifts);
+    ok(F27.live.image === "assets/landing/moon-thumb-0127.jpg" && fs.existsSync(path.join(ROOT, "assets/landing/moon-thumb-0127.jpg")) && F27.live.url === "https://www.ivyclass.co.kr/free-courses/11-17(화)" &&
+      /^1월 27일\(수\) 저녁 7시 30분에 시작해요\. 아시아 최초/.test(F27.faq.items[0].a) && F27.faq.items[1].a === "아이비클래스" && F27.apply.includes[0] === "1/27(수) 오후 7시 30분 무료 라이브" && F27.apply.includes[1] === "선물 전자책 3권 (공개일에 자동 오픈)" &&
+      F27.intro.youtube.endsWith("mPFHz1JQj3U") && F27.kakao.url === "https://m.site.naver.com/2iZFQ" && F27.question.url === "https://docs.google.com/forms/d/e/x/viewform" && F27.off.videos === true && C27.landing.hero.ctaLabel === "4기 수강 신청하기" &&
+      JSON.stringify(R27.text) === '["faq.items[0].a","apply.includes[0]"]',
+      "포스터 1/27(파일 있음) · ‘언제 시작’ 답 · 신청 안내 날짜만 1/27(수) · 주소 칸(아이비클래스 링크)은 글자가 겹쳐도 안 바꿔요 · 대표 영상 · 오픈채팅 · 사전 미션 · 신청 버튼 그대로", R27);
+    const fq27 = C27.faqs;
+    ok(fq27[0].a === "강의 녹화본은 ‘정규교육 다시보기’ 메뉴에 올라가요. 올라가는 날은 ‘수업 캘린더’의 ‘강의 녹화본 업로드’ 일정에서 확인할 수 있어요." && fq27[0].q === "라이브를 놓쳤어요." && fq27[0].id === "q4" &&
+      /^1주차는 처음부터 열려 있고, 2주차부터는 그 주 강의 전 수요일 0시/.test(fq27[1].a) && /‘1주차 과제 마감’처럼 마감일이 보여요\. 보통 주차가 시작되고 6일 뒤예요\./.test(fq27[2].a) && fq27[3].a === "그대로" &&
+      JSON.stringify(R27.faqs) === '["다시보기","다음 주차 열리는 날","과제 마감"]',
+      "AI 조교 · FAQ 검색: 다시보기(지금 메뉴 이름 · 녹화본 일정) · 다음 주차(1주차는 처음부터 · 그 주 강의 전 수요일 0시) · 과제 마감(캘린더의 ‘N주차 과제 마감’) — 다른 질문은 그대로", fq27);
+    // 실제 규칙과 같은지 (4기: 2주차 강의 2/6(토) → 2/3(수) 0시 · 마감 2/5 · 녹화본 2/1)
+    const SCH27 = require(path.join(ROOT, "shared/schedule.js")), co27 = { startDate: "2027-01-30", classDow: 6 };
+    ok(SCH27.weekUnlock(co27, 2) === "2027-02-03" && SCH27.weekIsOpen(co27, 1, "2027-01-01") && !SCH27.weekIsOpen(co27, 2, "2027-02-02") && SCH27.weekIsOpen(co27, 2, "2027-02-03") && SCH27.weekDeadline(co27, 1) === "2027-02-05",
+      "FAQ 글과 실제 규칙이 같아요: 1주차는 늘 열림 · 2주차(2/6 토 강의)는 2/3(수) 0시 · 1주차 과제 마감 2/5 (주차 시작 6일 뒤)", null);
+    ok(R27.noticeN === 3 && R27.notices.length === 2 && /^고정 · 2026-11-20 \[필독\] 3기 수강 안내/.test(R27.notices[0]) && /\(3기 · 매주 요일\)$/.test(R27.notices[0]) && /12\/27 특강 안내 \(날짜\)$/.test(R27.notices[1]) &&
+      JSON.stringify(R27.allCohorts) === '["2주차 수요일 20:00 qna 모든 기수 Q&A"]' && /^cx4 · 1주차 2027-01-30 · 4기 일정 1개$/.test(R27.c4) && JSON.stringify(C27.notices) === JSON.stringify(prod27().notices) && JSON.stringify(C27.schedule) === JSON.stringify(prod27().schedule) &&
+      JSON.stringify(R27.notices).indexOf("가짜 본문") < 0,
+      "읽기만: 4기 수강생에게도 보이는 공지 중 ‘3기’ · 날짜가 들어간 공지 제목 · 모든 기수 일정 목록을 결과에 (공지 · 일정은 고치지 않고 본문은 안 남겨요)", R27);
+    // 다시 돌려도 같은 결과 · 강사가 바꾼 칸은 그대로
+    const again27 = OO.moonFree0127(g27(C27));
+    ok(JSON.stringify(again27.writes["content:moon"]) === JSON.stringify(C27) && again27.result.image === "이미 1/27 포스터" && !again27.result.faqs.length && !again27.result.text.length,
+      "무료강의 1/27: 다시 돌려도 그대로", again27.result);
+    const mine27 = prod27();
+    mine27.freeClass.live.image = "assets/mine.jpg"; mine27.freeClass.gifts.items[1].openAt = "2027-01-20T20:00"; mine27.faqs[1].a = "강사가 고친 답"; mine27.faqs[0].a = "라이브 다음 날까지 ‘보충 영상’ 메뉴에 영상이 올라갑니다. ‘수업 캘린더’ 메뉴에서 다음 라이브 시간도 확인할 수 있어요.";
+    const rm27 = OO.moonFree0127(g27(mine27)), Fm27 = rm27.writes["content:moon"].freeClass, Qm27 = rm27.writes["content:moon"].faqs;
+    const lbl27 = OO.moonFree0127(g27(prod27(), { menu: { items: [{ key: "replays", label: "강의 다시보기" }] } })).writes["content:moon"].faqs[0].a;
+    const nocal27 = prod27(); delete nocal27.brand.cal; const nc27 = OO.moonFree0127(g27(nocal27)).writes["content:moon"].faqs[0].a;
+    ok(Fm27.live.image === "assets/mine.jpg" && rm27.result.image === "강사 썸네일 그대로" && Fm27.gifts.items[1].openAt === "2027-01-20T20:00" && Fm27.gifts.items[2].openAt === "2027-01-27T19:00" &&
+      Qm27[1].a === "강사가 고친 답" && Qm27[0].a === mine27.faqs[0].a && Qm27[2].a !== M27.faq.due[0] && /‘강의 다시보기’ 메뉴/.test(lbl27) && /^강의 녹화본은 ‘정규교육 다시보기’ 메뉴에 올라가요\. 다음 강의 시간은 ‘수업 캘린더’ 메뉴에서 확인할 수 있어요\.$/.test(nc27),
+      "강사가 바꾼 썸네일 · 이미 1월로 바꾼 선물 · 고친 FAQ 답 · 직접 정한 메뉴 이름은 그대로 · 바꾼 메뉴 이름은 답에 그대로 · 녹화본 일정이 없는 캘린더면 ‘다음 강의 시간’ 안내", { Fm27: Fm27.gifts, Qm27, lbl27, nc27 });
+    ok(OO.moonFree0127(() => null).result.skipped && OO.moonFree0127((k) => (k === "content:moon" ? { brand: {} } : null)).result.skipped &&
+      OO.OPS.findIndex((x) => x.id === "2026-12-24-moon-free-0127" && x.run === OO.moonFree0127) > OO.OPS.findIndex((x) => x.id === "2026-12-24-moon-4th-open") && OO.OPS.findIndex((x) => x.id === "2026-12-24-moon-4th-open") >= 0,
+      "무료강의 페이지가 없으면 건너뛰기 · 작업 목록에 4기 오픈 다음으로 등록", null);
+    // 체험 데이터도 1/27 · 공유 미리보기(pagemeta)는 일정에서 날짜를 만들어요
+    const dj27 = fs.readFileSync(path.join(ROOT, "data.js"), "utf8"), PM27 = require(path.join(ROOT, "api/_lib/pagemeta.js"));
+    ok(/liveAt: "2027-01-27T19:30"/.test(dj27) && dj27.indexOf('image: "assets/landing/moon-thumb-0127.jpg"') > 0 && dj27.indexOf('openAt: "2027-01-19T19:00"') > 0 && dj27.indexOf('openAt: "2027-01-27T19:00"') > 0 &&
+      dj27.indexOf("1월 27일(수) 저녁 7시 30분에 시작해요.") > 0 && dj27.indexOf('"1/27(수) 오후 7시 30분 무료 라이브"') > 0 && !/2026-11-17T19|11월 17일\(화\)|11\/17\(화\)|moon-thumb-1117/.test(dj27) &&
+      dj27.indexOf(M27.faq.open[1]) > 0 && dj27.indexOf(M27.faq.due[1]("과제 마감")) > 0 && dj27.indexOf(M27.faq.open[0]) < 0 && dj27.indexOf(M27.faq.due[0]) < 0 && PM27.whenTxt("2027-01-27T19:30") === "1월 27일 (수) 19:30",
+      "체험 데이터: 무료강의 1/27(수) 19:30 · 포스터 · 선물 공개일 · FAQ 새 글 (11/17 흔적 없음) · 공유 미리보기 날짜 ‘1월 27일 (수) 19:30’", null);
   }
   console.log("\n결과: " + pass + "개 통과 · " + failN + "개 실패");
   fs.rmSync(TMP, { recursive: true, force: true });
