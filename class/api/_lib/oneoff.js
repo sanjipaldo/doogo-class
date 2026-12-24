@@ -2945,6 +2945,49 @@ function moonFree0127(get) {
   return { writes: { [k]: nc }, result };
 }
 
+/* 문대표 3기 · 4기 함께 운영 (2026-12-24 대표님 요청) — ‘3기는 종료, 4기가 시작’
+ *  ① 3기를 오늘부터 ‘종료’로 (co.closedOn · 끝나는 날 · 수료증 교육 기간 · 수강생 기록은 그대로 · 이미 종료면 그대로)
+ *     3기 수강생은 지금처럼 평생 강의실 · 녹화 · 과제 · 1:1 요청을 써요 — 강사센터는 상단 기수 칩에서 3기 ↔ 4기를 골라 검수 · 답변
+ *  ② 제목에 ‘3기’가 들어간 공지(보이는 기수를 안 정한 것만)는 3기 수강생에게만 — 4기 수강생 화면에는 안 보여요
+ *  ③ 읽기만: 코치 수(코치는 기수와 상관없이 모든 기수를 맡아서 4기도 같은 코치 · 이름은 안 적어요) · 기수별 수강생 · 대기 수 */
+const MOON3_CLOSE = { name3: "3기", name4: "4기", notice: /3기/ };
+function moon3Close(get, keys) {
+  const SCH = require("../../shared/schedule"), M = MOON3_CLOSE;
+  const ck = "cohorts:moon", list = get(ck), c = get("content:moon");
+  if (!Array.isArray(list) || !isObj(c)) return { writes: {}, result: { skipped: "문대표 기수 · 콘텐츠 없음" } };
+  const c3 = list.find((x) => isObj(x) && x.id === "c4" && x.name === M.name3) || list.find((x) => isObj(x) && x.name === M.name3);
+  const c4 = list.find((x) => isObj(x) && x.name === M.name4);
+  if (!c3 || !c4) return { writes: {}, result: { skipped: (c3 ? "" : "3기 ") + (c4 ? "" : "4기 ") + "없음", names: list.map((x) => x && x.name) } };
+  const today = kstDay(Date.now()), writes = {}, result = { today, c3: "", c4: "", notices: [], coaches: "", students: "" };
+  // ① 3기 종료 — 진행 주차는 3기 커리큘럼 그대로 계산 (강사센터 DB.cohortWeeks 와 같게)
+  const cu = c3.curriculumId && c3.curriculumId !== "main" ? (Array.isArray(c.curricula) ? c.curricula : []).find((x) => isObj(x) && x.id === c3.curriculumId) : null;
+  const all = ((cu ? cu.weeks : c.weeks) || []).length, wk = Number(c3.weeks) > 0 && Number(c3.weeks) < all ? Number(c3.weeks) : all;
+  const st = SCH.cohortStatus(c3, wk, today), end = SCH.cohortEnd(c3, wk);
+  if (st === "running") {
+    writes[ck] = list.map((x) => (x === c3 ? Object.assign({}, x, { closedOn: today, recruiting: false }) : x));
+    result.c3 = c3.id + " · " + c3.startDate + " ~ " + end + " · 진행 중 → 오늘(" + today + ")부터 종료";
+  } else result.c3 = c3.id + " · " + c3.startDate + " ~ " + end + " · 이미 " + ({ ended: "종료", upcoming: "시작 전" }[st] || st) + "라 그대로";
+  result.c4 = c4.id + " · 1주차 " + c4.startDate + " · " + SCH.cohortStatus(c4, wk, today);
+  // ② ‘3기’ 공지는 3기만 (보이는 기수를 이미 정한 공지는 그대로)
+  const notices = Array.isArray(c.notices) ? c.notices : [];
+  let changed = 0;
+  const nn = notices.map((n) => {
+    if (!isObj(n) || !M.notice.test(String(n.title || ""))) return n;
+    if (Array.isArray(n.cohortIds) && n.cohortIds.length) { result.notices.push("그대로(이미 정함) · " + String(n.title).slice(0, 40)); return n; }
+    changed++; result.notices.push((n.pinned ? "고정 · " : "") + String(n.title).slice(0, 40) + " → 3기만");
+    return Object.assign({}, n, { cohortIds: [c3.id] });
+  });
+  if (changed) writes["content:moon"] = Object.assign({}, c, { notices: nn });
+  // ③ 읽기만
+  const ins = get("ins:moon"), co = isObj(ins) && Array.isArray(ins.coaches) ? ins.coaches.filter(isObj) : [];
+  result.coaches = "코치 " + co.length + "명 (사용 중 " + co.filter((x) => x.status === "active").length + "명) — 기수와 상관없이 3기 · 4기 모두 같은 권한";
+  if (typeof keys === "function") {
+    const ss = keys("stu:moon:").map((k) => get(k)).filter(isObj), on = (id) => ss.filter((s) => s.cohortId === id && s.status === "approved").length;
+    result.students = "3기 수강 중 " + on(c3.id) + "명 · 4기 수강 중 " + on(c4.id) + "명";
+  }
+  return { writes, result };
+}
+
 const OPS = [
   { id: "2026-10-08-docs-guide-6", note: "문대표 서류 준비 가이드를 6단계로", run: docsGuideSix },
   { id: "2026-10-08-motivation-videos", note: "문대표 동기부여 채널에 유튜브 영상 6개", run: motivationVideos },
@@ -3033,7 +3076,8 @@ const OPS = [
   { id: "2026-12-13-career-off", note: "‘커리어 · 자기계발’ 분야 끄기(지우지 않음 · 메가 메뉴 · 전체 메뉴 · 분야 칸 · 홈 분야별에서 빠짐 · 마스터가 다시 켤 수 있어요) + 첫 화면 카테고리 바로가기의 커리어 아이콘 끄고 그 자리에 ‘자기개발’ 아이콘(없을 때만 · 아이콘이 이미 꺼져 있으면 그대로) · 화면 v26 표시", run: careerOff },
   { id: "2026-12-14-bual-merge", note: "부알남 계정 하나로: 두고 파트너스 지원서로 새로 만든 같은 강사 계정(부알남 계정과 로그인 이름이 같거나 활동명 부알남 지원서에서 만든 사용 중 계정 · 딱 하나일 때만)의 강사센터 로그인(이름 · 뒷자리 · 바꾼 비밀번호) · 전자 계약 요청과 서명한 계약서(주민번호 암호문은 다시 잠금) · 정산 비율(계약 보낸 때부터 · 예전 비율은 기록) · 계약 서류 · 연락처 · 지원서 · 파트너 연결을 부알남(logic)으로 옮기고 새 계정 지우기 — 부알남 보이는 이름 · 강사 페이지 · 클래스 · 열린 영역은 그대로 · 새 계정에 클래스 · 수강생 · 정산 기록이 있으면 그대로(확인 필요)", run: bualMerge },
   { id: "2026-12-24-moon-4th-open", note: "문대표 4기 오픈: 3기와 같은 커리큘럼 · 진행 주차(강의 · 과제 · 자료 그대로) · 4기 일정 — 1주차 강의일 1/30(토) · 1~4주차 오프라인 1/30 · 2/6 · 2/13 · 2/20(토) 10:00~14:00(장소 · 주제는 3기 그대로) · 5주차 줌 2/24(수 · 3기 5주차 시간 · 주제 · 녹화본 2/25 · 마감 2/26) · 무료강의 1/27 · 메타버스 2/3 · 2/10 · 2/17(수) 19:00 · 초청강사 2/23 오대표 · 2/25 김대표 · 2/26 이대표 · 3기 신청 받기 끄기 · 체험 계정 s1 3기 → 4기 · 신청 버튼 ‘4기 수강 신청하기’ (이미 만든 4기를 고쳐요 · 없으면 새로)", run: moon4Open },
-  { id: "2026-12-24-moon-free-0127", note: "문대표 무료강의 1/27(수) 19:30: 일정 · 선물 전자책 공개일(첫 선물은 지금처럼 · 둘째 1/19(화) · 셋째 1/27(수) 저녁 7시 — 지난해 날짜일 때만) · 포스터 날짜(11/17 포스터일 때만) · 페이지 글의 11월 17일(화) → 1월 27일(수) · AI 조교 FAQ 3개(다음 주차 열리는 날 · 과제 마감 · 다시보기 — 처음 기본 문구일 때만 실제 규칙으로) · 읽기만: 3기 · 지난 날짜가 들어간 공지 · 모든 기수 일정 목록 (링크 · 제목 · 대표 영상은 그대로)", run: moonFree0127 }
+  { id: "2026-12-24-moon-free-0127", note: "문대표 무료강의 1/27(수) 19:30: 일정 · 선물 전자책 공개일(첫 선물은 지금처럼 · 둘째 1/19(화) · 셋째 1/27(수) 저녁 7시 — 지난해 날짜일 때만) · 포스터 날짜(11/17 포스터일 때만) · 페이지 글의 11월 17일(화) → 1월 27일(수) · AI 조교 FAQ 3개(다음 주차 열리는 날 · 과제 마감 · 다시보기 — 처음 기본 문구일 때만 실제 규칙으로) · 읽기만: 3기 · 지난 날짜가 들어간 공지 · 모든 기수 일정 목록 (링크 · 제목 · 대표 영상은 그대로)", run: moonFree0127 },
+  { id: "2026-12-24-moon-3-close", note: "문대표 3기 · 4기 함께 운영: 3기를 오늘부터 ‘종료’로(끝나는 날 · 수료증 교육 기간 · 수강생 기록 · 평생 강의실은 그대로 · 이미 종료면 그대로) · 제목에 ‘3기’가 들어간 공지는 3기 수강생에게만(보이는 기수를 이미 정한 공지는 그대로) · 읽기만: 코치 수(모든 기수 같은 코치) · 기수별 수강 중 수강생 수", run: moon3Close }
 ];
 
-module.exports = { OPS, moonFree0127, MOON_FREE0127, moon4Open, MOON4, bualMerge, BUAL, careerOff, SELF_TILE, selfCat, SELF_CAT, thArtOld, moonTprof, MOON_TPROF, ludensVod, ludensTeachPhoto, ludensAi, ludensCopy, planRateAll, PLAN_RATE, lcPlanB, LC_PLAN_B, moonCard, MOON_CARD, vbankBookOnly, vbankFix, livePhotos, LIVE_PH, liveSoon, moonLinks, MOON_LINKS, liveCommerce, farmerEbookOff, heroArt3d, HERO_ART_BY, farmer2eok, FARM_RE, bestShiba, bualBlog, BUAL_KEYS, shibaCopy, SSAM_COPY, shibaSsam, SHIBA_RE, sellerToShiba, SHIBA, moonDesignChannel, MOON_DESIGN_CH, moonPtInqClear, progRestore, progDiag, progDiag2, storePopOn, storeHomeOrder, STORE_PINS, choiHomeOff, choiStoreOff, choiStoreOn,moonSeniorCats, moonSeniorDropBb, SENIOR_CATS, launchOrdersClean, TEST_NOS, moonLibItems, moonLibFiles, LIB_FILES, pgFee75, partnersTabLinks, familyDemo, bookCoupon, moon3W5Online, MOON3_W5, moonBookFinal, BOOK_OLD_TXT, moonW2Title3, demoResetNow, moonW2Benchmark, W2B_DESC, W2B_FILE, moonAciPartners, MOON_ACI_CH, MOON_PARTNERS_1109, menuOrder, menuSeq, moon3CurMain, v2Teaser, V2_TEASER, liveLectures, MOON3_LEC, moonCalV2, moonCohortDates, launchTestClean, demoPartnerClear, demoInqClear, moonCoachesLive, plans612, demoStaffStop, mediaDoogomd, mediaDoogomdChannel, storeChoiToYuna, fullProgress, docsGuideSix, motivationVideos, moonDemoAccounts, moonProfile, billingVatIncluded, menuNamesV15, logicToBualnam, foodQuickLinkDesc, farmerToGodFarmer, vodDemoMember, hanaSecondCourse, moonBook, storeBank, STORE_BANK, launchReset, moon4th, moonApplyLink, MOON_APPLY, moonFree1117, MOON_FREE, moonFreeMission, MOON_MISSION };
+module.exports = { OPS, moon3Close, MOON3_CLOSE, moonFree0127, MOON_FREE0127,moon4Open, MOON4, bualMerge, BUAL, careerOff, SELF_TILE, selfCat, SELF_CAT, thArtOld, moonTprof, MOON_TPROF, ludensVod, ludensTeachPhoto, ludensAi, ludensCopy, planRateAll, PLAN_RATE, lcPlanB, LC_PLAN_B, moonCard, MOON_CARD, vbankBookOnly, vbankFix, livePhotos, LIVE_PH, liveSoon, moonLinks, MOON_LINKS, liveCommerce, farmerEbookOff, heroArt3d, HERO_ART_BY, farmer2eok, FARM_RE, bestShiba, bualBlog, BUAL_KEYS, shibaCopy, SSAM_COPY, shibaSsam, SHIBA_RE, sellerToShiba, SHIBA, moonDesignChannel, MOON_DESIGN_CH, moonPtInqClear, progRestore, progDiag, progDiag2, storePopOn, storeHomeOrder, STORE_PINS, choiHomeOff, choiStoreOff, choiStoreOn,moonSeniorCats, moonSeniorDropBb, SENIOR_CATS, launchOrdersClean, TEST_NOS, moonLibItems, moonLibFiles, LIB_FILES, pgFee75, partnersTabLinks, familyDemo, bookCoupon, moon3W5Online, MOON3_W5, moonBookFinal, BOOK_OLD_TXT, moonW2Title3, demoResetNow, moonW2Benchmark, W2B_DESC, W2B_FILE, moonAciPartners, MOON_ACI_CH, MOON_PARTNERS_1109, menuOrder, menuSeq, moon3CurMain, v2Teaser, V2_TEASER, liveLectures, MOON3_LEC, moonCalV2, moonCohortDates, launchTestClean, demoPartnerClear, demoInqClear, moonCoachesLive, plans612, demoStaffStop, mediaDoogomd, mediaDoogomdChannel, storeChoiToYuna, fullProgress, docsGuideSix, motivationVideos, moonDemoAccounts, moonProfile, billingVatIncluded, menuNamesV15, logicToBualnam, foodQuickLinkDesc, farmerToGodFarmer, vodDemoMember, hanaSecondCourse, moonBook, storeBank, STORE_BANK, launchReset, moon4th, moonApplyLink, MOON_APPLY, moonFree1117, MOON_FREE, moonFreeMission, MOON_MISSION };

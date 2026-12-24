@@ -3180,8 +3180,8 @@ const hookDeposit = (oid, secret) => hook({ createdAt: new Date().toISOString(),
     ok(/const openOf = \(w\) => DB\.weekUnlock\(CO, w\.no\);/.test(ap43) && /const isOpen = \(w\) => \(!!me && !!me\.demo && !preview\) \|\| DB\.weekIsOpen\(CO, w\.no, todayStr\(\)\);/.test(ap43) && /fmtMD\(openOf\(D\.weeks\[0\]\)\) \+ "에 1주차가 열려요/.test(ap43) && /fmtMD\(X\.openOf\(D\.weeks\[0\]\)\) \+ "에 1주차가 열려요/.test(hp43) &&
       /const open = DB\.weekUnlock\(co, w\.no\), dl = DB\.weekDeadline\(co, w\.no\);/.test(ad43) && /DB\.weekIsOpen\(co, w\.no, t\) \? "now" : "next"/.test(ad43),
       "강의실(예전 화면 · React)은 같은 규칙(DB.weekIsOpen)으로 열고 ‘N일부터 공개’ 도 그 날 · 체험(테스트) 계정은 예전처럼 다 열려요 · 강사센터 기수 주차 줄도 같은 규칙");
-    ok(/if \(!ui\.curId \|\| ui\.curFor !== IID\(\)\) \{ const now = DB\.currentCohort\(IID\(\)\); ui\.curFor = IID\(\); ui\.curId = \(now && now\.curriculumId\) \|\| "main"; \}/.test(ad43) && /function curWarn\(cur, used\)/.test(ad43) && /case "cur-go": ui\.curId = d\.id;/.test(ad43) && /case "cur-use": \{ const co = DB\.cohort\(d\.co\); if \(co\) planForm\(co\.instructorId, Object\.assign\(\{\}, co, \{ curriculumId: d\.id \}\)\); break; \}/.test(ad43) && /'<section class="a-card a-cur-bar">' \+ curWarn\(cur, used\)/.test(ad43),
-      "강사센터 커리큘럼: 처음엔 지금 기수(진행 중 → 모집 중)가 쓰는 커리큘럼 · 다른 커리큘럼을 고치면 ‘지금 N기 수강생 화면에는 …’ 안내 + 바로 가기 (예전 화면 · React 같은 줄)");
+    ok(/if \(!ui\.curId \|\| ui\.curFor !== IID\(\)\) \{ const now = focusCo\(IID\(\)\); ui\.curFor = IID\(\); ui\.curId = \(now && now\.curriculumId\) \|\| "main"; \}/.test(ad43) && /function curWarn\(cur, used\)/.test(ad43) && /case "cur-go": ui\.curId = d\.id;/.test(ad43) && /case "cur-use": \{ const co = DB\.cohort\(d\.co\); if \(co\) planForm\(co\.instructorId, Object\.assign\(\{\}, co, \{ curriculumId: d\.id \}\)\); break; \}/.test(ad43) && /'<section class="a-card a-cur-bar">' \+ curWarn\(cur, used\)/.test(ad43),
+      "강사센터 커리큘럼: 처음엔 머리띠에서 고른 기수(기본: 진행 중 → 모집 중 · 2026-12-24 focusCo)가 쓰는 커리큘럼 · 다른 커리큘럼을 고치면 ‘지금 N기 수강생 화면에는 …’ 안내 + 바로 가기 (예전 화면 · React 같은 줄)");
   }
 
   {
@@ -3458,7 +3458,7 @@ const hookDeposit = (oid, secret) => hook({ createdAt: new Date().toISOString(),
       /const homeOf = \(groups\) => \{ const f = groups && groups\[0\] && groups\[0\]\[1\] && groups\[0\]\[1\]\[0\]; return "#\/center" \+ \(f && f\[0\] \? "\/" \+ f\[0\] : ""\); \};/.test(ad),
       "로고: 강사 · 코치 · 마스터 · 파트너 · 온드미디어 센터 모두 지금 탭의 대시보드(왼쪽 메뉴 첫 칸)로 — 두잉고 첫 화면으로 가지 않아요 (예전 화면 = React)");
     ok(/coachCore\(\) \+/.test(cd) && !/coachMenusCard\(\)/.test(cd) && !/a-kpis/.test(cd) && /coachMore\(\);/.test(cd) && /<Isl html=\{A\.coachCore\(\)\} \/>/.test(rc) && !/coachMenusCard/.test(rc) && /<Isl html=\{A\.coachMore\(\)\} \/>/.test(rc) &&
-      /can\("cohorts"\) \? \["cohorts", "layers", "기수 관리"/.test(ad) && /can\("students"\) \? \[n\.pending \? "students\?status=pending" : "students", "users", "수강생 관리"/.test(ad) && /can\("reviews"\) \? \["reviews", "checks", "과제 검수"/.test(ad) && /can\("questions"\) \? \["questions", "bug", "1:1 요청 답변"/.test(ad) &&
+      /can\("cohorts"\) \? \["cohorts", "layers", "기수 관리"/.test(ad) && /can\("students"\) \? \[n\.pending \? "students\?status=pending&cohort=all" : "students", "users", "수강생 관리"/.test(ad) && /can\("reviews"\) \? \["reviews", "checks", "과제 검수"/.test(ad) && /can\("questions"\) \? \["questions", "bug", "1:1 요청 답변"/.test(ad) &&
       /a-top-course/.test(ad) && /a-top-course/.test(sh) && /\.a-side-kk \{ display: flex !important; align-items: center; justify-content: center; gap: 6px; width: 100%;/.test(cs),
       "코치 대시보드(LIVE): 핵심 업무 카드 기수 관리 · 수강생 관리 · 과제 검수 · 1:1 요청 답변(맡은 것만) · ‘내가 맡은 메뉴’ 칸 없음 · 주차 일정 · 수강생 진행 현황 · 머리글 강의 제목 · 운영팀 상담 버튼 한 줄 가운데 (실제 화면은 e2e reactdg 1-21)");
   }
@@ -6773,6 +6773,71 @@ const hookDeposit = (oid, secret) => hook({ createdAt: new Date().toISOString(),
       dj27.indexOf("1월 27일(수) 저녁 7시 30분에 시작해요.") > 0 && dj27.indexOf('"1/27(수) 오후 7시 30분 무료 라이브"') > 0 && !/2026-11-17T19|11월 17일\(화\)|11\/17\(화\)|moon-thumb-1117/.test(dj27) &&
       dj27.indexOf(M27.faq.open[1]) > 0 && dj27.indexOf(M27.faq.due[1]("과제 마감")) > 0 && dj27.indexOf(M27.faq.open[0]) < 0 && dj27.indexOf(M27.faq.due[0]) < 0 && PM27.whenTxt("2027-01-27T19:30") === "1월 27일 (수) 19:30",
       "체험 데이터: 무료강의 1/27(수) 19:30 · 포스터 · 선물 공개일 · FAQ 새 글 (11/17 흔적 없음) · 공유 미리보기 날짜 ‘1월 27일 (수) 19:30’", null);
+  }
+  { // 3기 · 4기 함께 운영 (2026-12-24): 기수 종료(closedOn) · 기수별 공지 · 강사센터 기수 바꾸기 · 일회성 2026-12-24-moon-3-close
+    const SCH = require(path.join(ROOT, "shared/schedule.js")), DT = require(path.join(ROOT, "shared/dates.js"));
+    const g3 = { id: "c4", startDate: "2026-11-21", classDow: 6, classDates: { 5: "2026-12-15" } }, end3 = SCH.cohortEnd(g3, 5);
+    const k3 = Object.assign({}, g3, { closedOn: "2026-12-24" });
+    ok(SCH.cohortStatus(g3, 5, "2026-12-24") === "running" && SCH.cohortStatus(k3, 5, "2026-12-23") === "running" && SCH.cohortStatus(k3, 5, "2026-12-24") === "ended" && SCH.cohortStatus(k3, 5, "2026-12-25") === "ended" &&
+      SCH.cohortEnd(k3, 5) === end3 && SCH.cohortStatus(k3, 5, "2026-11-20") === "upcoming" && SCH.closedOn(k3) === "2026-12-24" &&
+      SCH.closedOn(Object.assign({}, g3, { closedOn: "12/24" })) === null && SCH.cohortStatus(Object.assign({}, g3, { closedOn: "x" }), 5, "2026-12-24") === "running" && SCH.closedOn(null) === null,
+      "기수 종료(closedOn): 강사가 종료한 날부터 ‘종료’ · 그 전은 진행 중 · 끝나는 날(수료증 교육 기간)은 그대로 · 날짜가 아니면 무시", { end3 });
+    // db.js: 기수별 공지 · 종료한 기수 상태
+    const vmA = require("vm"), sbA = { console, Date, Math, JSON, Intl, localStorage: { getItem: () => null, setItem: () => {}, removeItem: () => {}, key: () => null, length: 0 } };
+    sbA.window = sbA; vmA.createContext(sbA); ["shared/dates.js", "shared/data-rules.js", "shared/schedule.js", "data.js", "coach-perms.js", "db.js"].forEach((f) => vmA.runInContext(fs.readFileSync(path.join(ROOT, f), "utf8"), sbA, { filename: f })); sbA.DB.load();
+    const DA = sbA.DB, nl = [{ id: "n1", title: "모두에게" }, { id: "n2", title: "3기 수강 안내", cohortIds: ["c4"] }, { id: "n3", title: "빈 목록", cohortIds: [] }, null];
+    const far = { id: "zz", instructorId: "moon", startDate: "2026-01-03", classDow: 6, weeks: 0 }, sv = DA.data.cohorts.push(far);
+    const stOpen = DA.cohortStatus(Object.assign(far, { startDate: DT.addDays(DA.date.todayStr(), -3) })), stClosed = DA.cohortStatus(Object.assign(far, { closedOn: DT.addDays(DA.date.todayStr(), -1) })), stLater = DA.cohortStatus(Object.assign(far, { closedOn: DT.addDays(DA.date.todayStr(), 2) }));
+    DA.data.cohorts.splice(sv - 1, 1);
+    ok(DA.noticesFor(nl, { id: "c4" }).map((n) => n && n.id).join(",") === "n1,n2,n3," && DA.noticesFor(nl, { id: "c5" }).map((n) => n && n.id).join(",") === "n1,n3," && DA.noticesFor(nl, null).map((n) => n && n.id).join(",") === "n1,n3," &&
+      DA.noticesFor(undefined, { id: "c4" }).length === 0 && stOpen === "running" && stClosed === "ended" && stLater === "running" && DA.STATUS_LABEL.ended === "종료",
+      "기수별 공지(DB.noticesFor): 보이는 기수를 안 정한 공지는 모든 기수 · 정한 공지는 그 기수만 · 강사가 종료한 기수는 그날부터 ‘종료’", { stOpen, stClosed, stLater });
+    const appA = fs.readFileSync(path.join(ROOT, "app.js"), "utf8"), admA = fs.readFileSync(path.join(ROOT, "admin.js"), "utf8"), cssA = fs.readFileSync(path.join(ROOT, "admin.css"), "utf8");
+    const rx = (f) => fs.readFileSync(path.join(ROOT, "..", "ui", "center", f), "utf8");
+    ok(/const cohortContent = \(insId, co\) => \{ const c = DB\.content\(insId\); return Object\.assign\(\{\}, c, \{ weeks: DB\.weeksOf\(co\), notices: DB\.noticesFor\(c && c\.notices, co\) \}\); \};/.test(appA),
+      "수강생 화면(예전 · React 공통 D): 공지는 그 기수에게 보이는 것만 (cohortContent)", null);
+    ok(/case "co-menu":/.test(admA) && /case "co-focus":/.test(admA) && /case "cohort-close": closeCohort\(d\.id\)/.test(admA) && /case "cohort-reopen":/.test(admA) && /t\.id === "q-cohort"/.test(admA) &&
+      /focusCo, setFocusCo, coSwOn, coSwitch, coWaits, coWaitHtml, coKpi, rowsAvg, coStateTxt, closeBtns, closedEarly, closeCohort, noticeCoLabel, coachCoNote, coachCoTxt,/.test(admA) &&
+      /F\("cohortIds", "보이는 기수", "select"/.test(admA) && /\.a-cosw-menu/.test(cssA) && /\.a-cowait/.test(cssA) &&
+      (() => { const src = admA.slice(admA.indexOf("function coachCoNote"), admA.indexOf("function pageCoaches")), names = []; (DA.data.instructors || []).forEach((i) => ((i && i.coaches) || []).forEach((c) => c && c.name && names.push(c.name))); return names.length > 0 && names.every((nm) => src.indexOf(nm) < 0); })(),
+      "강사센터(예전): 머리띠 기수 바꾸기 메뉴 · 기수 종료 / 되돌리기 · 1:1 요청 기수 고르기 · 공지 ‘보이는 기수’ · React 에 넘기는 함수 · 코치 안내에 이름 없음", null);
+    ok(/<RawOne html=\{A\.coSwitch\(ins\)\} \/>/.test(rx("Shell.jsx")) && !/DB\.currentCohort/.test(rx("Shell.jsx")) && /A\.focusCo\(iid\)/.test(rx("Dashboard.jsx")) && /A\.coKpi\(co\)/.test(rx("Dashboard.jsx")) && /A\.coWaitHtml\(iid, co && co\.id\)/.test(rx("Dashboard.jsx")) &&
+      /A\.coWaitHtml\(iid, ui\.revCohort, "reviews"\)/.test(rx("Reviews.jsx")) && /id="q-cohort"/.test(rx("Questions.jsx")) && /A\.coWaitHtml\(iid, ui\.qCohort, "questions"\)/.test(rx("Questions.jsx")) && /A\.focusCo\(iid\)/.test(rx("Students.jsx")) &&
+      /A\.closeBtns\(co\)/.test(rx("Cohorts.jsx")) && /지금 보는 기수/.test(rx("Cohorts.jsx")) && /A\.coachCoNote\(iid\)/.test(rx("Content2.jsx")) && /A\.noticeCoLabel\(n\)/.test(rx("Content.jsx")),
+      "강사센터(React): 머리띠 기수 칩 · 대시보드 · 과제 검수 · 1:1 요청 · 수강생 · 기수 관리 · 코치 · 공지가 예전 화면과 같게", null);
+    // 머리띠: 기수 칩(2기수 이상 · LIVE)이 있으면 .has-cosw — 좁은 폰은 ‘강사센터’ 글자 빼기 · 태블릿(721~900)은 칩 ‘4기’만 · 이름칸 글자 빼기 · ~374px 은 ‘수강생 화면’ 아이콘만 (겹침 · 세로 줄바꿈 없이)
+    const cloA = admA.slice(admA.indexOf("function closeCohort"), admA.indexOf("function pageCohorts")), reoA = admA.slice(admA.indexOf('case "cohort-reopen":'), admA.indexOf('case "login-tab":'));
+    ok(/const coSwOn = \(ins\) => !!ins && TRK\(\) !== "vod" && DB\.cohortsOf\(ins\.id\)\.length > 1 && !!focusCo\(ins\.id\);/.test(admA) &&
+      /'<header class="a-top' \+ \(ins && isCoach\(\) && myCoachCourses\(\)\.length > 1 \? " has-csw" : ""\) \+ \(coSwOn\(ins\) \? " has-cosw" : ""\) \+ '">'/.test(admA) &&
+      /<header className=\{"a-top" \+ \(many \? " has-csw" : ""\) \+ \(A\.coSwOn\(ins\) \? " has-cosw" : ""\)\}>/.test(rx("Shell.jsx")) &&
+      /@media \(max-width: 480px\) \{\s*\.a-top\.has-cosw \.a-logo-role \{ display: none; \}/.test(cssA) &&
+      /@media \(min-width: 721px\) and \(max-width: 900px\) \{\s*\.a-top\.has-cosw \.a-cosw-st, \.a-top\.has-cosw \.a-logo > em, \.a-top\.has-cosw \.a-user-t \{ display: none; \}/.test(cssA) &&
+      /@media \(max-width: 374px\) \{\s*\.a-top\.has-cosw \.a-pv-btn \.a-only-sm, \.a-top\.has-cosw \.a-cosw-btn > \.icon:first-child \{ display: none; \}/.test(cssA),
+      "머리띠 기수 칩: 예전 · React 같은 .has-cosw · 폭이 모자라면 ‘강사센터’ 글자 · 상태 글자 · 이름칸 글자 · ‘수강생 화면’ 글자 순으로 줄여요 (겹치지 않게)", null);
+    ok(cloA.indexOf("을(를)") < 0 && reoA.indexOf("을(를)") < 0 && /josa\(co\.name, "을", "를"\) \+ " 종료했어요\."/.test(cloA) && /josa\(now\.name, "이에요", "예요"\)/.test(cloA) &&
+      /toast\("이제 " \+ josa\(co\.name, "을", "를"\) \+ " 보고 있어요 · "/.test(admA) && /btn\(esc\(josa\(x\.co\.name, "으로", "로"\)\) \+ " 보기", "co-focus"/.test(admA) && /수료증 교육 기간은 " \+ fmtMD\(co\.startDate\)/.test(cloA),
+      "기수 종료 · 되돌리기 · 기수 바꾸기 안내: 받침에 맞는 조사 (3기를 · 4기예요 · 3기로 보기) — ‘을(를)’ 없이", null);
+    // 일회성: 3기 종료 · ‘3기’ 공지는 3기만 · 코치 · 수강생 수 (이름 안 남김)
+    const today = new Date(Date.now() + 9 * 36e5).toISOString().slice(0, 10), s3 = DT.addDays(today, -20);
+    const baseC = () => ({
+      "cohorts:moon": [{ id: "c1", instructorId: "moon", name: "1기", startDate: "2026-01-24", classDow: 6 }, { id: "c4", instructorId: "moon", name: "3기", startDate: s3, classDow: 6, recruiting: false }, { id: "cx4", instructorId: "moon", name: "4기", startDate: DT.addDays(today, 37), classDow: 6, recruiting: true }],
+      "content:moon": { weeks: [1, 2, 3, 4, 5].map((n) => ({ no: n, title: n + "주" })), notices: [{ id: "a", title: "📢 [필독] 아이비클래스 3기 수강 안내", pinned: true, date: "2026-11-20" }, { id: "b", title: "⚠️[필독] 강의 자료함 이용 시 주의사항 (3기)", pinned: true, date: "2026-11-21" },
+        { id: "c", title: "3기 이미 정함", cohortIds: ["c1"] }, { id: "d", title: "모두에게 연말 인사", date: "2026-12-20" }] },
+      "ins:moon": { id: "moon", coaches: [{ id: "k1", name: "코치가", phone4: "1111", status: "active" }, { id: "k2", name: "코치나", phone4: "2222", status: "active" }, { id: "k3", name: "코치다", phone4: "3333", status: "paused" }] },
+      "stu:moon:a1": { id: "a1", cohortId: "c4", status: "approved", name: "가" }, "stu:moon:a2": { id: "a2", cohortId: "c4", status: "approved", name: "나" }, "stu:moon:b1": { id: "b1", cohortId: "cx4", status: "approved", name: "다" }, "stu:moon:b2": { id: "b2", cohortId: "cx4", status: "pending", name: "라" }
+    });
+    const runC = (d) => { const g = (k) => (k in d ? JSON.parse(JSON.stringify(d[k])) : null), ks = (p) => Object.keys(d).filter((k) => k.indexOf(p) === 0); return OO.moon3Close(g, ks); };
+    const dC = baseC(), rC = runC(dC), WC = rC.writes, cC = WC["cohorts:moon"] || [], c3n = cC.find((x) => x.id === "c4") || {}, nC = (WC["content:moon"] || {}).notices || [], RC = rC.result;
+    ok(c3n.closedOn === today && c3n.recruiting === false && c3n.startDate === s3 && cC.find((x) => x.id === "cx4").closedOn === undefined && cC.length === 3 && SCH.cohortStatus(c3n, 5, today) === "ended" &&
+      JSON.stringify(nC.find((n) => n.id === "a").cohortIds) === '["c4"]' && JSON.stringify(nC.find((n) => n.id === "b").cohortIds) === '["c4"]' && JSON.stringify(nC.find((n) => n.id === "c").cohortIds) === '["c1"]' && nC.find((n) => n.id === "d").cohortIds === undefined &&
+      nC.find((n) => n.id === "a").pinned === true && nC.length === 4 && /코치 3명 \(사용 중 2명\)/.test(RC.coaches) && RC.students === "3기 수강 중 2명 · 4기 수강 중 1명" && !/코치가|코치나|코치다/.test(JSON.stringify(RC)) &&
+      OO.OPS.findIndex((x) => x.id === "2026-12-24-moon-3-close" && x.run === OO.moon3Close) > OO.OPS.findIndex((x) => x.id === "2026-12-24-moon-free-0127"),
+      "일회성 2026-12-24-moon-3-close: 3기는 오늘부터 ‘종료’(시작일 · 4기 그대로) · ‘3기’ 공지 2개는 3기만 · 이미 정한 공지 · 모두에게 공지는 그대로 · 코치 · 수강생은 숫자만 · 무료강의 작업 다음", RC);
+    const dC2 = Object.assign(baseC(), WC), rC2 = runC(dC2);
+    const dC3 = baseC(); dC3["cohorts:moon"][1].startDate = "2026-06-06"; const rC3 = runC(dC3);
+    const dC4 = baseC(); dC4["cohorts:moon"].pop(); const rC4 = runC(dC4);
+    ok(!Object.keys(rC2.writes).length && /이미 종료/.test(rC2.result.c3) && !rC3.writes["cohorts:moon"] && /이미 종료/.test(rC3.result.c3) && !!rC3.writes["content:moon"] && !Object.keys(rC4.writes).length && /4기/.test(rC4.result.skipped) && OO.moon3Close(() => null).result.skipped,
+      "일회성 3기 종료: 다시 돌려도 그대로 · 이미 끝난 3기는 그대로(공지만) · 4기가 없으면 건너뛰기", { r2: rC2.result.c3, r3: rC3.result.c3, r4: rC4.result });
   }
   console.log("\n결과: " + pass + "개 통과 · " + failN + "개 실패");
   fs.rmSync(TMP, { recursive: true, force: true });

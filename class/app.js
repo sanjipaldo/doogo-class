@@ -559,7 +559,8 @@
   };
 
   // 강의 내용 중 커리큘럼(주차·강의·과제)만 내 기수가 고른 커리큘럼으로 바꿔 끼운다
-  const cohortContent = (insId, co) => Object.assign({}, DB.content(insId), { weeks: DB.weeksOf(co) });
+  // 수강생이 보는 강사 콘텐츠: 주차는 그 기수 커리큘럼 · 공지는 그 기수에게 보이는 것만 (2026-12-24 · ‘3기 수강 안내’는 3기만 — DB.noticesFor)
+  const cohortContent = (insId, co) => { const c = DB.content(insId); return Object.assign({}, c, { weeks: DB.weeksOf(co), notices: DB.noticesFor(c && c.notices, co) }); };
   // VOD 버전에서 지금 들어와 있는 강의실(VOD 상품). DOOGO CLASS ‘강의실 입장’으로 들어온 VOD → 없으면 가장 최근에 산 VOD
   let VP = "";
   function pickVp(want, iid, mid) {

@@ -24,7 +24,7 @@ export default function Shell({ r, children, pageHtml }) {
   if (ins && vod && A.VPID()) DB.vodEnsure(ins.id, A.VPID());
   // 로딩 화면도 머리 로고와 같은 쪽으로 기억 (바뀔 때만 쿠키 dc_ct · class/areas.js ctBrand · 2026-11-22)
   if (typeof window !== "undefined" && window.DC_AREA && window.DC_AREA.ctBrand) window.DC_AREA.ctBrand(dcL ? "dc" : "dg");
-  const co = ins ? DB.currentCohort(ins.id) : null, many = ins && coach && A.myCoachCourses().length > 1;
+  const many = ins && coach && A.myCoachCourses().length > 1;
   const st = A.staffMe();
   const u = partner ? [PM.name, "영업 패밀리", "handshake", "pt"] : media ? [A.mdName(MDM), "온드미디어 · RS " + A.mdRate(MDM) + "%", "monitorPlay", "pt"] : S.role === "master" ? (st ? [st.name, A.staffRoleName(st) + " · 운영자", "shieldCheck", "ms st"] : ["ADMIN", master ? "마스터 관리자" : "마스터 · 대신 보기", "shieldCheck", "ms"]) : coach ? [(A.ME_COACH() || {}).name || "코치", "코치", "checks", "co"] : [ins.name, "강사 · 비밀번호 바꾸기", "user", "in"];
   const myPw = A.myPwCan(); // 강사 본인: 이름 칸 · 왼쪽 메뉴 아래 ‘비밀번호 바꾸기’ (2026-12-09 · 창은 예전 admin.js myPwModal)
@@ -32,12 +32,13 @@ export default function Shell({ r, children, pageHtml }) {
   return (
     <div className="adm a-app" id="a-app">
       {S.role === "master" && S.actingAs ? <div className="a-acting"><Icon n="shieldCheck" c="sm" /><span>마스터 권한으로 <b>{ins.name}</b> 강사센터를 보고 있어요.</span><Btn action="stop-acting" cls="a-btn-light a-btn-sm">마스터로 돌아가기</Btn></div> : null}
-      <header className={"a-top" + (many ? " has-csw" : "")}>
+      <header className={"a-top" + (many ? " has-csw" : "") + (A.coSwOn(ins) ? " has-cosw" : "")}>
         <button className="a-icon-btn a-menu" type="button" data-action="toggle-nav" aria-label="메뉴"><Icon n="menu" /></button>
         <span className="a-logo"><a className={"a-logo-home" + (dcL ? " a-logo-dc" : "")} href={A.homeOf(groups)} title="대시보드로" aria-label="대시보드로">{dcL ? <img className="a-dc-word" src="assets/brand/doogo-class-word.svg" alt="DOOGO CLASS" /> : <RawOne html={window.doogoClassLock("hm-lock-xs")} />}</a><a className="a-logo-role" href={"#/center" + (partner ? "/partner" : media ? "/media" : master ? "/master" : "")}>{partner ? "패밀리센터" : media ? "온드미디어 센터" : master ? "마스터 관리자" : coach ? "코치센터" : "강사센터"}</a>
           {ins ? (many ? <button type="button" className="a-coach-sw" data-action="coach-switch" title="맡은 다른 강의로 옮기기"><Icon n="swap" c="xs" /><span>{ins.displayName}</span><Icon n="chevDown" c="xs" /></button> : <em className="a-hide-sm">{ins.displayName}</em>) : null}{A.coachCourse() ? <span className="a-top-course a-hide-sm" title={A.coachCourse()}>{A.coachCourse()}</span> : null}</span>
         <div className="a-top-right">
-          {ins ? <><span className={"a-chip a-hide-sm" + (vod ? " a-chip-vod" : "")}>{vod ? "DOOGO CLASS · VOD 수강생 " + A.VX().buyersOf(ins.id).filter((b) => b.active).length + "명" : co ? co.name + " · " + DB.STATUS_LABEL[DB.cohortStatus(co)] : "기수 없음"}</span>
+          {/* 기수 칩: LIVE 탭은 눌러서 보는 기수를 바꿔요 (3기 ↔ 4기 · 2026-12-24 · 메뉴 · 버튼은 예전 admin.js coSwitch 그대로) · VOD 탭은 구매자 수 */}
+          {ins ? <>{vod ? <span className="a-chip a-hide-sm a-chip-vod">{"DOOGO CLASS · VOD 수강생 " + A.VX().buyersOf(ins.id).filter((b) => b.active).length + "명"}</span> : <RawOne html={A.coSwitch(ins)} />}
             <Btn action="preview" cls="a-btn-outline a-btn-sm a-pv-btn" title="수강생에게 보이는 화면을 미리 봐요 (수강생 기록은 바뀌지 않아요)" aria-label="수강생 화면"><Icon n="eye" c="sm" /><span className="a-hide-sm">{vod ? "VOD 수강생 화면" : "수강생 화면"}</span><span className="a-only-sm">수강생 화면</span></Btn></> : null}
           <Bell partner={partner} master={master} PM={PM} />
           {myPw ? <button type="button" className={"a-user a-user-" + u[3] + " a-user-btn a-hide-sm"} data-action="my-pw" title="비밀번호 바꾸기"><span className="a-user-av"><Icon n={u[2]} c="sm" /></span><span className="a-user-t"><b>{u[0] + " 님"}</b><small>{u[1]}</small></span><i className="a-user-dot" aria-hidden="true" /></button>

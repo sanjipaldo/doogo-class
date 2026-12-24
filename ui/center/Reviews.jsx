@@ -8,7 +8,9 @@ import { ADM, DBX, Btn, Head, Empty, Isl, fmtStamp } from "./bits.jsx";
 
 export default function Reviews() {
   const A = ADM(), DB = DBX(), ui = A.ui, iid = A.IID(), cos = DB.cohortsOf(iid);
-  if (!ui.revCohort || (ui.revCohort !== "all" && !cos.some((x) => x.id === ui.revCohort))) { const cur = (DB.currentCohort(iid) || {}).id, pn = (k) => A.allSubmissions(iid, k).filter((x) => x.review === "pending").length; ui.revCohort = cur && (pn(cur) || !pn("all")) ? cur : "all"; }
+  // 처음엔 머리띠에서 고른 기수 (3기 ↔ 4기 · 2026-12-24 · 예전 admin.js pageReviews 와 같게) — 다른 기수에 남은 검수는 위 띠로 알려 줘요
+  if (!ui.revCohort || (ui.revCohort !== "all" && !cos.some((x) => x.id === ui.revCohort))) ui.revCohort = (A.focusCo(iid) || {}).id || "all";
+  const pn = (k) => A.allSubmissions(iid, k).filter((x) => x.review === "pending").length;
   let list = A.allSubmissions(iid, ui.revCohort);
   if (ui.revWeek !== "all") list = list.filter((x) => String(x.w.no) === ui.revWeek);
   const cnt = (k) => list.filter((x) => k === "all" || x.review === k).length, shown = list.filter((x) => ui.revFilter === "all" || x.review === ui.revFilter);
@@ -17,8 +19,9 @@ export default function Reviews() {
   const allOn = !!picked && picked === keys.length;
   return <>
     <Head title="과제 검수" sub="수강생 제출물은 자동검수 결과가 먼저 반영되고, 강사님이 승인하거나 보완을 요청하면 그 결과가 최종이 돼요." />
+    <Isl html={A.coWaitHtml(iid, ui.revCohort, "reviews")} />
     <section className="a-card"><div className="a-toolbar"><div className="a-tabs">{[["pending", "검수 대기"], ["fix", "보완 요청"], ["approved", "승인"], ["all", "전체"]].map((t) => <button key={t[0]} type="button" className={"a-tab" + (ui.revFilter === t[0] ? " on" : "")} data-action="rev-tab" data-k={t[0]}>{t[1]} <span className="num">{cnt(t[0])}</span></button>)}</div>
-      <div className="a-filters"><select key={"c" + ui.revCohort} className="a-input a-sm" id="rev-cohort" aria-label="기수" defaultValue={ui.revCohort}><option value="all">전체 기수</option>{cos.map((co) => <option key={co.id} value={co.id}>{co.name}</option>)}</select>
+      <div className="a-filters"><select key={"c" + ui.revCohort} className="a-input a-sm" id="rev-cohort" aria-label="기수" defaultValue={ui.revCohort}><option value="all">전체 기수</option>{cos.slice().reverse().map((co) => { const p = pn(co.id); return <option key={co.id} value={co.id}>{co.name + " (" + DB.STATUS_LABEL[DB.cohortStatus(co)] + (p ? " · 대기 " + p : "") + ")"}</option>; })}</select>
         <select key={"w" + ui.revWeek} className="a-input a-sm" id="rev-week" aria-label="주차" defaultValue={ui.revWeek}><option value="all">전체 주차</option>{Array.from({ length: weeks }, (_, i) => i + 1).map((no) => <option key={no} value={String(no)}>{no}주차</option>)}</select></div></div>
       {shown.length ? <>
         <div className="a-bulk a-rev-bulk"><label className="a-check"><input key={"all2-" + allOn} type="checkbox" id="rev-all-2" defaultChecked={allOn} /><span>전체 선택 ({keys.length})</span></label><span className="a-muted">{picked}개 선택</span>

@@ -17,6 +17,8 @@ export default function Students({ r }) {
   if (r.params.get("status")) ui.stuStatus = r.params.get("status");
   if (r.params.get("cohort")) ui.stuCohort = r.params.get("cohort");
   const cos = DB.cohortsOf(iid);
+  // 처음엔 머리띠에서 고른 기수 (3기 ↔ 4기 · 2026-12-24 · 예전 admin.js pageStudents 와 같게) — ‘전체 기수’도 고를 수 있어요
+  if (!ui.stuCohort) ui.stuCohort = (A.focusCo(iid) || {}).id || "all";
   if (ui.stuCohort !== "all" && !cos.some((x) => x.id === ui.stuCohort)) ui.stuCohort = "all";
   const all = DB.studentsOf(iid).filter((s) => ui.stuCohort === "all" || s.cohortId === ui.stuCohort), q = ui.stuQuery.trim();
   const list = all.filter((s) => (ui.stuStatus === "all" || s.status === ui.stuStatus) && (!q || (s.name + s.phone4).indexOf(q) !== -1)).sort((a, b) => (b.appliedAt || "").localeCompare(a.appliedAt || ""));
@@ -25,7 +27,7 @@ export default function Students({ r }) {
     <Head title="수강생 관리" sub="수강 신청을 승인·거절하고, 기수를 옮기거나 탈퇴 처리할 수 있어요." right={<Btn action="student-add" cls="a-btn-primary"><Icon n="userPlus" c="sm" />수강생 추가</Btn>} />
     <section className="a-card">
       <div className="a-toolbar"><div className="a-tabs">{["pending", "approved", "rejected", "withdrawn", "all"].map((k) => <button key={k} type="button" className={"a-tab" + (ui.stuStatus === k ? " on" : "")} data-action="stu-tab" data-k={k}>{k === "all" ? "전체" : STU[k].label} <span className="num">{cnt(k)}</span></button>)}</div>
-        <div className="a-filters"><select className="a-input a-sm" id="stu-cohort" aria-label="기수" defaultValue={ui.stuCohort} key={"c" + ui.stuCohort}><option value="all">전체 기수</option>{cos.map((co) => <option key={co.id} value={co.id}>{co.name} ({DB.STATUS_LABEL[DB.cohortStatus(co)]})</option>)}</select>
+        <div className="a-filters"><select className="a-input a-sm" id="stu-cohort" aria-label="기수" defaultValue={ui.stuCohort} key={"c" + ui.stuCohort}><option value="all">전체 기수</option>{cos.slice().reverse().map((co) => <option key={co.id} value={co.id}>{co.name} ({DB.STATUS_LABEL[DB.cohortStatus(co)]})</option>)}</select>
           <div className="a-search"><Icon n="search" c="sm" /><input className="a-input a-sm" id="stu-q" type="search" placeholder="이름 · 뒷자리 검색" defaultValue={ui.stuQuery} /></div></div></div>
       {pend && pendingVisible.length ? <div className="a-bulk"><label className="a-check"><input type="checkbox" id="stu-all" defaultChecked={pendingVisible.every((s) => ui.picked.has(s.id))} /><span>모두 선택</span></label><span className="a-muted">{ui.picked.size}명 선택</span>
         <Btn action="bulk-reject" cls="a-btn-ghost a-btn-sm">선택 거절</Btn><Btn action="bulk-approve" cls="a-btn-primary a-btn-sm">선택 승인</Btn></div> : null}

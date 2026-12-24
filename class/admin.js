@@ -22,7 +22,7 @@
   let loginTab = "instructor";
   let coachPick = null; // 코치 로그인 중 강의 고르기 { id, pw, tab, name, courses }
   let confirmFn = null;
-  const ui = { stuCohort: "all", stuStatus: "pending", stuQuery: "", picked: new Set(), revCohort: null, revWeek: "all", revFilter: "pending", revPicked: new Set(), qFilter: "open", libTab: "ebook", schedCohort: null, mIns: "all", mStatus: "all", mMenuIns: null, mRepIns: "all" };
+  const ui = { stuCohort: null, stuStatus: "pending", stuQuery: "", picked: new Set(), revCohort: null, revWeek: "all", revFilter: "pending", revPicked: new Set(), qFilter: "open", qCohort: null, libTab: "ebook", schedCohort: null, mIns: "all", mStatus: "all", mMenuIns: null, mRepIns: "all" };
 
   const STU = {
     pending: { label: "승인 대기", cls: "warn" },
@@ -79,6 +79,26 @@
   };
   const setVpid = (pid) => { ui.vpid = pid; ui.vpidFor = IID(); try { sessionStorage.setItem(VPK(), pid); } catch (e) { /* 저장 못 해도 이번 화면에서는 바뀐다 */ } };
   const MID = () => IID() + (TRK() === "vod" ? "@vod" + (VPID() ? ":" + VPID() : "") : "");
+  /* 강사센터에서 지금 보는 기수 (2026-12-24 · 대표님 요청 — 3기 · 4기 함께 운영): 머리띠의 기수 칩을 눌러 3기 ↔ 4기를 골라요.
+   *  고른 기수는 이 창(sessionStorage · 강사 · 코치마다)에서 기억하고, 처음엔 지금 기수(진행 중 → 모집 중 → 가장 최근 · DB.currentCohort).
+   *  대시보드 · 수강생 관리 · 과제 검수 · 1:1 요청 답변 · 왼쪽 메뉴 숫자 · 캘린더 · 커리큘럼 · 수강생 화면 미리 보기가 이 기수를 따라가요 (마스터 화면은 그대로).
+   *  다른 기수에 기다리는 과제 · 1:1 요청이 있으면 칩의 빨간 숫자와 화면 위 띠(coWaitHtml)로 알려 줘요 — 평생 수강하는 지난 기수 질문을 놓치지 않게 */
+  const coKey = () => "doinggo:center-co:" + (S ? (S.coachId || S.role) + "@" + (IID() || "") : "");
+  function focusCo(iid) {
+    const id = iid || IID(), list = id ? DB.cohortsOf(id) : [];
+    if (!list.length) return null;
+    const k = coKey();
+    if (ui.coKey !== k) { ui.coKey = k; try { ui.coId = sessionStorage.getItem(k) || ""; } catch (e) { ui.coId = ""; } }
+    return list.find((c) => c.id === ui.coId) || DB.currentCohort(id);
+  }
+  /** 보는 기수 바꾸기 — id 가 비면 고른 것을 지워 지금 기수로 · 화면마다 고른 기수 칸도 그 기수로 맞춰요 */
+  function setFocusCo(id) {
+    const k = coKey(); ui.coKey = k; ui.coId = id || "";
+    try { if (id) sessionStorage.setItem(k, id); else sessionStorage.removeItem(k); } catch (e) { /* 저장 못 해도 이번 화면에서는 바뀐다 */ }
+    ui.stuCohort = null; ui.revCohort = null; ui.qCohort = null; ui.schedCohort = null; ui.curId = null; ui.picked.clear(); ui.revPicked.clear();
+  }
+  /** 기수 이름 옆 상태 글씨 — 모집 중이면 ‘1/30(토) 시작’ · 진행 중 · 종료 */
+  const coStateTxt = (co) => { const st = DB.cohortStatus(co); return st === "upcoming" ? fmtMD(co.startDate).replace(" (", "(") + " 시작" : DB.STATUS_LABEL[st]; };
   const LIVE_ONLY_PAGES = ["students", "cohorts", "billing", "reviews", "curriculum", "replays", "missions", "showcase", "notes", "schedule", "free", "landing"];
   const VOD_ONLY_PAGES = ["vod-students", "vodlink", "vodlessons", "coaching", "teatime"];
   // DOOGO CLASS 판매 메뉴 — 두 영역이 다 열린 강사는 두잉고 탭에서도 주소로 열 수 있고, DOOGO CLASS 가 잠긴 강사는 자물쇠 화면
@@ -103,7 +123,7 @@
   // 편집할 커리큘럼: 처음(이 강사로 처음 열 때)에는 지금 기수(진행 중 → 모집 중)가 쓰는 커리큘럼으로 (2026-11-09 —
   //  예전에는 늘 기본 커리큘럼이 열려서, 3기는 다른 커리큘럼을 쓰는데 기본 커리큘럼을 고치고 수강생 화면에 안 바뀐다고 느꼈어요)
   const CUR = () => {
-    if (!ui.curId || ui.curFor !== IID()) { const now = DB.currentCohort(IID()); ui.curFor = IID(); ui.curId = (now && now.curriculumId) || "main"; }
+    if (!ui.curId || ui.curFor !== IID()) { const now = focusCo(IID()); ui.curFor = IID(); ui.curId = (now && now.curriculumId) || "main"; }
     const cu = DB.curriculum(IID(), ui.curId); ui.curId = cu ? cu.id : "main"; return cu;
   };
   const usedBy = (curId) => DB.cohortsOf(IID()).filter((co) => (co.curriculumId || "main") === curId);
@@ -186,13 +206,46 @@
     });
     return out.sort((a, b) => b.sub.at - a.sub.at);
   }
-  function counts(iid) {
+  /** 할 일 숫자 — 검수 대기 · 1:1 답변 대기는 기수별 (coId: 기수 id · "all" 은 모든 기수 · 비우면 지금 보는 기수 focusCo — 2026-12-24 3기 · 4기 함께 운영)
+   *  승인 대기(새 수강 신청)는 늘 모든 기수 · VOD 코칭은 기수와 상관없어요 */
+  function counts(iid, coId) {
+    const k = coId || (focusCo(iid) || {}).id || "all", inCo = (s) => k === "all" || s.cohortId === k, reqs = DB.requests(iid);
     return {
       pending: DB.studentsOf(iid).filter((s) => s.status === "pending").length,
-      review: allSubmissions(iid, "all").filter((x) => x.review === "pending").length,
-      questions: DB.requests(iid).filter((x) => !x.q.answer && !DB.isVodStudent(x.s)).length,
-      coaching: DB.requests(iid).filter((x) => !x.q.answer && DB.isVodStudent(x.s)).length
+      review: allSubmissions(iid, k).filter((x) => x.review === "pending").length,
+      questions: reqs.filter((x) => !x.q.answer && !DB.isVodStudent(x.s) && inCo(x.s)).length,
+      coaching: reqs.filter((x) => !x.q.answer && DB.isVodStudent(x.s)).length
     };
+  }
+  /** 지금 보는 기수(또는 고른 기수 except) 말고 다른 기수에 기다리는 일 — [{ co, review, questions, n }] (맡은 메뉴만 · 많은 순) */
+  function coWaits(iid, except, kind) {
+    const rv = can("reviews") && kind !== "questions", qa = can("questions") && kind !== "reviews";
+    return DB.cohortsOf(iid).filter((co) => co.id !== except).map((co) => { const n = counts(iid, co.id), r = rv ? n.review : 0, q = qa ? n.questions : 0; return { co, review: r, questions: q, n: r + q }; }).filter((x) => x.n > 0).sort((a, b) => b.n - a.n);
+  }
+  /** 다른 기수에 기다리는 일 띠 — 대시보드 · 과제 검수 · 1:1 요청 답변 위 (‘3기로 보기’를 누르면 그 기수로 바꿔요) */
+  function coWaitHtml(iid, except, kind) {
+    if (!except || except === "all") return "";
+    const w = coWaits(iid, except, kind); if (!w.length) return "";
+    const one = (x) => "<b>" + esc(x.co.name) + "</b> " + [x.review ? "검수 대기 " + x.review + "개" : "", x.questions ? "1:1 답변 대기 " + x.questions + "건" : ""].filter(Boolean).join(" · ");
+    return '<div class="a-cowait" role="status">' + icon("bell", "sm") + "<span>다른 기수에도 기다리는 일이 있어요 · " + w.map(one).join(" / ") + "</span>" +
+      '<span class="a-cowait-go">' + w.map((x) => btn(esc(josa(x.co.name, "으로", "로")) + " 보기", "co-focus", "a-btn-outline a-btn-sm", ' data-id="' + esc(x.co.id) + '"')).join("") + "</span></div>";
+  }
+  /** 머리띠 기수 칩 · 기수 바꾸기 메뉴 (3기 ↔ 4기) — 기수가 하나면 글자만 · 메뉴는 늘 그려 두고 칩을 누르면 열려요 (co-menu) */
+  /** 머리띠에 기수 바꾸기 칩(메뉴)이 있는지 — LIVE 탭 · 기수 2개 이상. 있으면 좁은 휴대폰에서 ‘강사센터’ 글자를 빼요 (.a-top.has-cosw · 칩과 겹치지 않게) */
+  const coSwOn = (ins) => !!ins && TRK() !== "vod" && DB.cohortsOf(ins.id).length > 1 && !!focusCo(ins.id);
+  function coSwitch(ins) {
+    const co = focusCo(ins.id), cos = DB.cohortsOf(ins.id).slice().reverse();
+    if (!co) return '<span class="a-chip a-hide-sm">기수 없음</span>';
+    const label = esc(co.name) + '<span class="a-cosw-st"> · ' + esc(coStateTxt(co)) + "</span>";
+    if (cos.length < 2) return '<span class="a-chip a-hide-sm">' + label + "</span>";
+    const waits = coWaits(ins.id, ""), wOf = (c) => (waits.find((x) => x.co.id === c.id) || { n: 0 }).n, other = waits.filter((x) => x.co.id !== co.id).reduce((a, x) => a + x.n, 0);
+    const nStu = (c) => DB.studentsOf(ins.id).filter((s) => s.cohortId === c.id && s.status === "approved").length;
+    return '<div class="a-cosw"><button type="button" class="a-chip a-cosw-btn" data-action="co-menu" aria-haspopup="true" aria-expanded="false" title="보는 기수 바꾸기 (3기 ↔ 4기)">' + icon("layers", "xs") + '<span class="a-cosw-t">' + label + "</span>" +
+        (other ? '<b class="a-cosw-dot" title="다른 기수에 기다리는 과제 · 1:1 요청 ' + other + '건">' + (other > 99 ? "99+" : other) + "</b>" : "") + icon("chevDown", "xs") + "</button>" +
+      '<div class="a-cosw-menu" role="menu" aria-label="보는 기수 바꾸기"><p class="a-cosw-h">보는 기수 바꾸기 <small>대시보드 · 수강생 · 과제 검수 · 1:1 요청이 그 기수로 바뀌어요</small></p>' +
+        cos.map((c) => { const st = DB.cohortStatus(c), w = wOf(c), on = c.id === co.id;
+          return '<button type="button" role="menuitemradio" aria-checked="' + on + '" class="a-cosw-it' + (on ? " on" : "") + '" data-action="co-focus" data-id="' + esc(c.id) + '"><span class="a-cosw-nm"><b>' + esc(c.name) + "</b>" + pill(coStateTxt(c), COHORT_CLS[st]) + (w ? '<em class="a-cosw-w">' + w + "건 대기</em>" : "") + "</span>" +
+            "<small>" + esc(fmtMD(c.startDate) + " ~ " + fmtMD(DB.cohortEnd(c)) + " · 수강생 " + nStu(c) + "명" + (st === "ended" ? " · 평생 수강" : "")) + "</small>" + (on ? icon("check", "sm") : "") + "</button>"; }).join("") + "</div></div>";
   }
 
   /* ---------------- 로그인 ---------------- */
@@ -527,17 +580,17 @@
     const curKey = master || partner || media ? (cur || (partner ? "partner" : media ? "media" : "master")) : (r.parts[0] || "");
     const ins = master || partner || media ? null : INS();
     if (ins && TRK() === "vod" && VPID()) DB.vodEnsure(ins.id, VPID());
-    const co = ins ? DB.currentCohort(ins.id) : null;
     root.innerHTML =
       '<div class="adm a-app" id="a-app">' +
         (S.role === "master" && S.actingAs ? '<div class="a-acting">' + icon("shieldCheck", "sm") + "<span>마스터 권한으로 <b>" + esc(ins.name) + "</b> 강사센터를 보고 있어요.</span>" + btn("마스터로 돌아가기", "stop-acting", "a-btn-light a-btn-sm") + "</div>" : "") +
-        '<header class="a-top' + (ins && isCoach() && myCoachCourses().length > 1 ? " has-csw" : "") + '">' +
+        '<header class="a-top' + (ins && isCoach() && myCoachCourses().length > 1 ? " has-csw" : "") + (coSwOn(ins) ? " has-cosw" : "") + '">' +
           '<button class="a-icon-btn a-menu" type="button" data-action="toggle-nav" aria-label="메뉴">' + icon("menu") + "</button>" +
           // 로고 · 옆의 ‘강사센터’ 글자 모두 이 센터(지금 탭)의 대시보드로 (2026-11-10 · 예전엔 로고가 두잉고 첫 화면으로 갔어요)
           // 관리 영역 탭이 DOOGO CLASS 면 로고도 DOOGO CLASS (마스터 · 강사 · 코치 — 탭이 있는 센터 모두 · 2026-11-06)
           (() => { const dcL = master ? MT() === "dc" : !!ins && TRK() === "vod"; if (window.DC_AREA && window.DC_AREA.ctBrand) window.DC_AREA.ctBrand(dcL ? "dc" : "dg"); /* 로딩 화면도 머리 로고와 같은 쪽으로 기억 (areas.js · 2026-11-22) */ return '<span class="a-logo"><a class="a-logo-home' + (dcL ? " a-logo-dc" : "") + '" href="' + homeOf(groups) + '" title="대시보드로" aria-label="대시보드로">' + (dcL ? '<img class="a-dc-word" src="assets/brand/doogo-class-word.svg" alt="DOOGO CLASS">' : window.doogoClassLock("hm-lock-xs")) + '</a>'; })() + '<a class="a-logo-role" href="#/center' + (partner ? "/partner" : media ? "/media" : master ? "/master" : "") + '">' + (partner ? "패밀리센터" : media ? "온드미디어 센터" : master ? "마스터 관리자" : isCoach() ? "코치센터" : "강사센터") + "</a>" + (ins ? (isCoach() && myCoachCourses().length > 1 ? '<button type="button" class="a-coach-sw" data-action="coach-switch" title="맡은 다른 강의로 옮기기">' + icon("swap", "xs") + "<span>" + esc(ins.displayName) + "</span>" + icon("chevDown", "xs") + "</button>" : '<em class="a-hide-sm">' + esc(ins.displayName) + "</em>") : "") + (coachCourse() ? '<span class="a-top-course a-hide-sm" title="' + esc(coachCourse()) + '">' + esc(coachCourse()) + "</span>" : "") + "</span>" +
           '<div class="a-top-right">' +
-            (ins ? '<span class="a-chip a-hide-sm' + (TRK() === "vod" ? " a-chip-vod" : "") + '">' + (TRK() === "vod" ? "DOOGO CLASS · VOD 수강생 " + VX().buyersOf(ins.id).filter((b) => b.active).length + "명" : co ? esc(co.name) + " · " + DB.STATUS_LABEL[DB.cohortStatus(co)] : "기수 없음") + "</span>" +
+            // 기수 칩: LIVE 탭은 눌러서 보는 기수를 바꿔요 (3기 ↔ 4기 · 2026-12-24) · VOD 탭은 구매자 수
+            (ins ? (TRK() === "vod" ? '<span class="a-chip a-hide-sm a-chip-vod">DOOGO CLASS · VOD 수강생 ' + VX().buyersOf(ins.id).filter((b) => b.active).length + "명</span>" : coSwitch(ins)) +
               // 수강생에게 보이는 화면 미리 보기 버튼 — 이름은 PC · 휴대폰 모두 ‘수강생 화면’ (VOD 탭은 PC ‘VOD 수강생 화면’ · 2026-11-06)
               btn(icon("eye", "sm") + '<span class="a-hide-sm">' + (TRK() === "vod" ? "VOD 수강생 화면" : "수강생 화면") + '</span><span class="a-only-sm">수강생 화면</span>', "preview", "a-btn-outline a-btn-sm a-pv-btn", ' title="수강생에게 보이는 화면을 미리 봐요 (수강생 기록은 바뀌지 않아요)" aria-label="수강생 화면"') : "") +
             (() => {
@@ -583,11 +636,11 @@
   }
   /** 코치 대시보드 핵심 업무 (2026-11-10 · 대표님 요청): 기수 관리 · 수강생 관리 · 과제 검수 · 1:1 요청 답변 — 강사님이 열어 준 것만 · 숫자와 바로 가기 */
   function coachCore() {
-    const iid = IID(), co = DB.currentCohort(iid), n = counts(iid), wk = co ? DB.currentWeek(co) : 0, cs = co ? DB.cohortStatus(co) : "";
+    const iid = IID(), co = focusCo(iid), n = counts(iid), wk = co ? DB.currentWeek(co) : 0, cs = co ? DB.cohortStatus(co) : "";
     const stu = DB.studentsOf(iid).filter((s) => s.status === "approved" && (!co || s.cohortId === co.id)).length;
     const cards = [
-      can("cohorts") ? ["cohorts", "layers", "기수 관리", co ? co.name : "-", co ? (cs === "running" ? wk + "주차 진행 중" : cs === "ended" ? "끝난 기수" : fmtMD(co.startDate) + " 시작") : "기수가 아직 없어요", ""] : null,
-      can("students") ? [n.pending ? "students?status=pending" : "students", "users", "수강생 관리", stu + "명", n.pending ? "승인 대기 " + n.pending + "명" : (co ? co.name + " 수강 중" : "수강 중"), n.pending ? "warn" : ""] : null,
+      can("cohorts") ? ["cohorts", "layers", "기수 관리", co ? co.name : "-", co ? (cs === "running" ? wk + "주차 진행 중" : cs === "ended" ? "끝난 기수 · 평생 수강" : fmtMD(co.startDate) + " 시작") : "기수가 아직 없어요", ""] : null,
+      can("students") ? [n.pending ? "students?status=pending&cohort=all" : "students", "users", "수강생 관리", stu + "명", n.pending ? "승인 대기 " + n.pending + "명" : (co ? co.name + " 수강 중" : "수강 중"), n.pending ? "warn" : ""] : null,
       can("reviews") ? ["reviews", "checks", "과제 검수", n.review + "개", n.review ? "검수를 기다리는 과제" : "검수 대기 없음", n.review ? "info" : ""] : null,
       can("questions") ? ["questions", "bug", "1:1 요청 답변", n.questions + "건", n.questions ? "답변을 기다리는 요청" : "답변 대기 없음", n.questions ? "warn" : ""] : null
     ].filter(Boolean);
@@ -596,7 +649,7 @@
   }
   /** 코치 대시보드 아래쪽: 주차 일정(기수 관리) · 수강생 진행 현황(수강생 관리) — 맡은 것만 */
   function coachMore() {
-    const iid = IID(), co = DB.currentCohort(iid); if (!co) return "";
+    const iid = IID(), co = focusCo(iid); if (!co) return "";
     const cs = DB.cohortStatus(co), rows = can("students") ? studentProgressRows(iid, (s) => s.cohortId === co.id && s.status === "approved") : [];
     return (can("cohorts") ? '<section class="a-card"><div class="a-card-head"><h2>' + esc(co.name) + " 주차 일정</h2>" + pill(DB.STATUS_LABEL[cs], COHORT_CLS[cs]) + '<a class="a-link" href="#/center/cohorts">기수 관리 ' + icon("arrowRight", "xs") + "</a></div>" + weekStrip(co) + "</section>" : "") +
       (can("students") ? '<section class="a-card"><div class="a-card-head"><h2>' + esc(co.name) + ' 수강생 진행 현황</h2><span class="a-muted">' + rows.length + '명</span><a class="a-link" href="#/center/students">수강생 관리 ' + icon("arrowRight", "xs") + "</a></div>" + progressTable(rows, { weeks: DB.weeksOf(co) }) + "</section>" : "");
@@ -604,12 +657,14 @@
   // 코치 대시보드: 인사 + 핵심 업무(기수 · 수강생 · 과제 검수 · 1:1) + 할 일
   function coachDashboard() {
     const iid = IID(), ins = INS(), c = C(), me = ME_COACH() || {};
-    const co = DB.currentCohort(iid), n = counts(iid), wk = co ? DB.currentWeek(co) : 0;
-    const subs = can("reviews") ? allSubmissions(iid, "all").filter((x) => x.review === "pending").slice(0, 6) : [];
-    const reqs = can("questions") ? DB.requests(iid).filter((x) => !x.q.answer && (TRK() === "vod") === DB.isVodStudent(x.s)).slice(0, 5) : [];
+    const co = focusCo(iid), n = counts(iid), wk = co ? DB.currentWeek(co) : 0;
+    // 검수 · 답변 대기 목록도 보는 기수만 (다른 기수는 위 띠로 알려 줘요 · 2026-12-24)
+    const subs = can("reviews") ? allSubmissions(iid, co ? co.id : "all").filter((x) => x.review === "pending").slice(0, 6) : [];
+    const reqs = can("questions") ? DB.requests(iid).filter((x) => !x.q.answer && (TRK() === "vod") === DB.isVodStudent(x.s) && (!co || TRK() === "vod" || x.s.cohortId === co.id)).slice(0, 5) : [];
     const pend = can("students") ? DB.studentsOf(iid).filter((s) => s.status === "pending").slice(0, 5) : [];
     const many = myCoachCourses();
     return head((me.name || "") + " 코치님, 안녕하세요", esc(ins.displayName) + " · " + esc(c.brand.courseTitle) + " 코치" + (me.memo ? " · " + esc(me.memo) : ""), many.length > 1 ? btn(icon("swap", "sm") + "다른 강의 코치센터 (" + many.length + "개)", "coach-switch", "a-btn-outline") : "") +
+      coWaitHtml(iid, co && co.id) +
       coachCore() +
       (can("reviews") && can("questions") ? '<div class="a-grid-2">' : "") +
       (can("reviews") ? '<section class="a-card"><div class="a-card-head"><h2>검수를 기다리는 과제</h2><a class="a-link" href="#/center/reviews">과제 검수 ' + icon("arrowRight", "xs") + "</a></div>" +
@@ -619,7 +674,7 @@
         (reqs.length ? '<ul class="a-list">' + reqs.map((x) => '<li><div class="a-who"><span class="a-avatar">' + esc(x.s.name.slice(0, 1)) + "</span><div><b>#" + x.no + " " + esc(x.q.title) + "</b><small>" + esc(x.s.name) + " · " + esc(cohortName(x.s.cohortId)) + " · " + fmtStamp(x.q.at) + "</small></div></div>" + pill(x.q.category || "기타", "mute") + "</li>").join("") + "</ul>"
           : emptyBox("check", "답변을 기다리는 문의가 없어요.")) + "</section>" : "") +
       (can("reviews") && can("questions") ? "</div>" : "") +
-      (can("students") && pend.length ? '<section class="a-card"><div class="a-card-head"><h2>승인 대기</h2><a class="a-link" href="#/center/students?status=pending">전체 ' + icon("arrowRight", "xs") + "</a></div>" +
+      (can("students") && pend.length ? '<section class="a-card"><div class="a-card-head"><h2>승인 대기</h2><a class="a-link" href="#/center/students?status=pending&cohort=all">전체 ' + icon("arrowRight", "xs") + "</a></div>" +
         '<ul class="a-list">' + pend.map((s) => '<li><div class="a-who"><span class="a-avatar">' + esc(s.name.slice(0, 1)) + "</span><div><b>" + esc(s.name) + "</b><small>" + esc(cohortName(s.cohortId)) + " · 뒷자리 " + esc(s.phone4) + " · " + fmtMD(s.appliedAt) + " 신청</small></div></div>" +
           '<div class="a-row-actions">' + btn("거절", "stu-reject", "a-btn-ghost a-btn-sm", ' data-id="' + s.id + '"') + btn("승인", "stu-approve", "a-btn-primary a-btn-sm", ' data-id="' + s.id + '"') + "</div></li>").join("") + "</ul></section>" : "") +
       coachMore();
@@ -628,27 +683,26 @@
     if (TRK() === "vod") return pageVodDash();
     if (isCoach()) return coachDashboard();
     const iid = IID(), ins = INS(), c = C();
-    const co = DB.currentCohort(iid);
+    const co = focusCo(iid); // 머리띠에서 고른 기수 (3기 ↔ 4기 · 2026-12-24)
     const n = counts(iid);
     const rows = co ? studentProgressRows(iid, (s) => s.cohortId === co.id && s.status === "approved") : [];
-    const subs = allSubmissions(iid, "all").slice(0, 6);
+    const subs = allSubmissions(iid, co ? co.id : "all").slice(0, 6);
     const pend = DB.studentsOf(iid).filter((s) => s.status === "pending").slice(0, 5);
-    const wk = co ? DB.currentWeek(co) : 0;
-    const avg = rows.length ? Math.round(rows.reduce((a, r) => a + r.st.pct, 0) / rows.length) : 0;
     const anns = annFor(iid).slice(0, 2);
     return head(ins.name + " 강사님, 안녕하세요", esc(c.brand.courseTitle), btn(icon("userPlus", "sm") + "수강생 추가", "student-add", "a-btn-outline") + newCohortBtn()) +
       billBanner(iid) +
       (anns.length ? '<section class="a-ann">' + icon("megaphone", "sm") + '<div class="a-ann-list">' + anns.map((a) => '<details><summary><b>' + esc(a.title) + "</b><small>두잉고 운영팀 · " + fmtMD(a.date) + "</small></summary>" + DB.rich(a.body) + "</details>").join("") + "</div></section>" : "") +
+      coWaitHtml(iid, co && co.id) +
       '<div class="a-kpis">' +
-        kpi("승인 대기", n.pending + "명", "새 수강 신청", "#/center/students?status=pending", n.pending ? "warn" : "") +
-        kpi("진행 중 기수", co ? co.name : "-", co ? (DB.cohortStatus(co) === "running" ? wk + "주차 진행 중" : fmtMD(co.startDate) + " 시작") : "다음 기수를 신청해 주세요", co ? "#/center/cohorts" : "#/center/billing") +
-        kpi("수강생 평균 진행률", avg + "%", (co ? co.name + " · " : "") + rows.length + "명 기준", "#/center/students?status=approved") +
-        kpi("검수 대기 · 미답변", n.review + " · " + n.questions, "과제 검수 / 1:1 요청", "#/center/reviews", n.review + n.questions ? "info" : "") +
+        kpi("승인 대기", n.pending + "명", "새 수강 신청", "#/center/students?status=pending&cohort=all", n.pending ? "warn" : "") +
+        kpi.apply(null, coKpi(co)) +
+        kpi("수강생 평균 진행률", rowsAvg(rows) + "%", (co ? co.name + " · " : "") + rows.length + "명 기준", "#/center/students?status=approved") +
+        kpi("검수 대기 · 미답변", n.review + " · " + n.questions, (co ? co.name + " · " : "") + "과제 검수 / 1:1 요청", n.review || !n.questions ? "#/center/reviews" : "#/center/questions", n.review + n.questions ? "info" : "") +
       "</div>" +
       (co ? '<section class="a-card"><div class="a-card-head"><h2>' + esc(co.name) + " 주차 일정</h2>" + pill(DB.STATUS_LABEL[DB.cohortStatus(co)], COHORT_CLS[DB.cohortStatus(co)]) + '<a class="a-link" href="#/center/cohorts">기수 관리 ' + icon("arrowRight", "xs") + "</a></div>" + weekStrip(co) + "</section>" : "") +
       libDashCard() +
       '<div class="a-grid-2">' +
-        '<section class="a-card"><div class="a-card-head"><h2>승인 대기</h2><a class="a-link" href="#/center/students?status=pending">전체 ' + icon("arrowRight", "xs") + "</a></div>" +
+        '<section class="a-card"><div class="a-card-head"><h2>승인 대기</h2><a class="a-link" href="#/center/students?status=pending&cohort=all">전체 ' + icon("arrowRight", "xs") + "</a></div>" +
           (pend.length ? '<ul class="a-list">' + pend.map((s) => '<li><div class="a-who"><span class="a-avatar">' + esc(s.name.slice(0, 1)) + "</span><div><b>" + esc(s.name) + "</b><small>" + esc(cohortName(s.cohortId)) + " · 뒷자리 " + esc(s.phone4) + " · " + fmtMD(s.appliedAt) + " 신청</small></div></div>" +
             '<div class="a-row-actions">' + btn("거절", "stu-reject", "a-btn-ghost a-btn-sm", ' data-id="' + s.id + '"') + btn("승인", "stu-approve", "a-btn-primary a-btn-sm", ' data-id="' + s.id + '"') + "</div></li>").join("") + "</ul>"
             : emptyBox("check", "대기 중인 신청이 없어요.")) + "</section>" +
@@ -660,6 +714,15 @@
       (co ? '<section class="a-card"><div class="a-card-head"><h2>' + esc(co.name) + " 수강생 진행 현황</h2><span class=\"a-muted\">" + rows.length + "명</span></div>" + progressTable(rows, { weeks: DB.weeksOf(co) }) + "</section>" : "");
   }
   const kpi = (label, value, sub, href, tone) => '<a class="a-kpi ' + (tone || "") + '" href="' + href + '"><span>' + esc(label) + "</span><b>" + esc(value) + "</b><small>" + esc(sub) + "</small></a>";
+  /** 보는 기수 숫자 칸 [이름, 값, 설명, 주소] — 진행 중 ‘N주차 진행 중’ · 모집 중 ‘1/30 (토) 시작 · 모집 중’ · 끝난 기수 ‘종료 · 평생 강의실 이용’ */
+  const coKpi = (co) => {
+    if (!co) return ["진행 중 기수", "-", "다음 기수를 신청해 주세요", "#/center/billing"];
+    const st = DB.cohortStatus(co);
+    return st === "running" ? ["진행 중 기수", co.name, DB.currentWeek(co) + "주차 진행 중", "#/center/cohorts"]
+      : st === "upcoming" ? ["다음 기수", co.name, fmtMD(co.startDate) + " 시작 · 모집 중", "#/center/cohorts"]
+      : ["지난 기수", co.name, "종료 · 평생 강의실 이용", "#/center/cohorts"];
+  };
+  const rowsAvg = (rows) => (rows.length ? Math.round(rows.reduce((a, r) => a + r.st.pct, 0) / rows.length) : 0);
   const cohortName = (id) => { const c = DB.cohort(id); return c ? c.name : "기수 없음"; };
   function weekStrip(co) {
     const c = { weeks: DB.weeksOf(co) };
@@ -709,6 +772,8 @@
     if (r.params.get("status")) ui.stuStatus = r.params.get("status");
     if (r.params.get("cohort")) ui.stuCohort = r.params.get("cohort");
     const cos = DB.cohortsOf(iid);
+    // 처음엔 머리띠에서 고른 기수 (3기 ↔ 4기 · 2026-12-24) — ‘전체 기수’도 고를 수 있어요
+    if (!ui.stuCohort) ui.stuCohort = (focusCo(iid) || {}).id || "all";
     if (ui.stuCohort !== "all" && !cos.some((x) => x.id === ui.stuCohort)) ui.stuCohort = "all";
     const all = DB.studentsOf(iid).filter((s) => ui.stuCohort === "all" || s.cohortId === ui.stuCohort);
     const q = ui.stuQuery.trim();
@@ -722,7 +787,7 @@
     return head("수강생 관리", "수강 신청을 승인·거절하고, 기수를 옮기거나 탈퇴 처리할 수 있어요.", btn(icon("userPlus", "sm") + "수강생 추가", "student-add", "a-btn-primary")) +
       '<section class="a-card">' +
         '<div class="a-toolbar"><div class="a-tabs">' + tabs + "</div>" +
-          '<div class="a-filters"><select class="a-input a-sm" id="stu-cohort" aria-label="기수">' + '<option value="all">전체 기수</option>' + cos.map((co) => '<option value="' + co.id + '"' + (ui.stuCohort === co.id ? " selected" : "") + ">" + esc(co.name) + " (" + DB.STATUS_LABEL[DB.cohortStatus(co)] + ")</option>").join("") + "</select>" +
+          '<div class="a-filters"><select class="a-input a-sm" id="stu-cohort" aria-label="기수">' + '<option value="all">전체 기수</option>' + cos.slice().reverse().map((co) => '<option value="' + co.id + '"' + (ui.stuCohort === co.id ? " selected" : "") + ">" + esc(co.name) + " (" + DB.STATUS_LABEL[DB.cohortStatus(co)] + ")</option>").join("") + "</select>" +
           '<div class="a-search">' + icon("search", "sm") + '<input class="a-input a-sm" id="stu-q" type="search" placeholder="이름 · 뒷자리 검색" value="' + esc(ui.stuQuery) + '"></div></div></div>' +
         (ui.stuStatus === "pending" && pendingVisible.length ? '<div class="a-bulk"><label class="a-check"><input type="checkbox" id="stu-all"' + (pendingVisible.every((s) => ui.picked.has(s.id)) ? " checked" : "") + '><span>모두 선택</span></label><span class="a-muted">' + ui.picked.size + "명 선택</span>" +
           btn("선택 거절", "bulk-reject", "a-btn-ghost a-btn-sm") + btn("선택 승인", "bulk-approve", "a-btn-primary a-btn-sm") + "</div>" : "") +
@@ -755,7 +820,7 @@
     const iid = IID();
     const cos = DB.cohortsOf(iid);
     const isNew = !s;
-    s = s || { name: "", phone4: "", cohortId: (DB.currentCohort(iid) || {}).id, status: "approved", memo: "" };
+    s = s || { name: "", phone4: "", cohortId: (focusCo(iid) || {}).id, status: "approved", memo: "" };
     let extra = "";
     if (!isNew && s.status === "approved") {
       const p = DB.progress(s.id), co0 = DB.studentCohort(s), st = DB.stats(p, iid, co0), c = { weeks: co0 ? DB.weeksOf(co0) : C().weeks };
@@ -783,7 +848,7 @@
   // 학습 활동: 수강생이 남긴 기록을 강사 · 코치가 볼 수 있게 (학습 노트의 ‘물어보고 싶은 점’까지)
   function stuActivity(s, p, co) {
     const c = C(), weeks = co ? DB.weeksOf(co) : c.weeks || [], lz = weeks.reduce((a, w) => a.concat(w.lessons || []), []), seen = lz.filter((l) => (p.watched || {})[l.id]).length;
-    const pins = (c.notices || []).filter((n) => n.pinned), readP = pins.filter((n) => (p.readNotices || {})[n.id]).length, docs = c.docsGuide || [], docOk = docs.filter((g) => (p.docs || {})[g.id]).length;
+    const pins = DB.noticesFor(c.notices, co).filter((n) => n.pinned), readP = pins.filter((n) => (p.readNotices || {})[n.id]).length, docs = c.docsGuide || [], docOk = docs.filter((g) => (p.docs || {})[g.id]).length;
     const qOf = (no, id) => { const own = (c.notePrompts || []).filter((x) => Number(x.week) === Number(no) && x.q), list = own.length ? own : DB.NOTE_PROMPTS.map((q, i) => ({ id: "d" + i, q })); return (list.find((x) => x.id === id) || {}).q || "학습 노트"; };
     const js = Object.keys(p.journal || {}).sort((a, b) => ((p.journal[b] || {}).at || 0) - ((p.journal[a] || {}).at || 0)).slice(0, 3);
     return '<div class="a-act"><h4>학습 활동</h4><div class="a-act-g"><div><span>강의 시청</span><b>' + seen + " / " + lz.length + "</b></div><div><span>필독 공지 읽음</span><b>" + readP + " / " + pins.length + "</b></div><div><span>서류 준비</span><b>" + docOk + " / " + docs.length + "</b></div><div><span>학습 노트</span><b>" + Object.keys(p.journal || {}).length + "주</b></div></div>" +
@@ -847,18 +912,44 @@
   }
 
   /* ---------------- 강사: 기수 관리 ---------------- */
+  /** 강사가 일찍 종료한 기수인가 — 마지막 주차가 끝나기 전에 ‘이 기수 종료’를 눌러 종료로 보이는 기수 (되돌릴 수 있어요) */
+  const closedEarly = (co) => !!co.closedOn && DB.cohortStatus(co) === "ended" && todayStr() <= DB.cohortEnd(co);
+  /** 기수 종료 · 되돌리기 버튼 (2026-12-24 · 3기 · 4기 함께 운영) — 진행 중이면 ‘이 기수 종료’ · 일찍 종료한 기수면 ‘다시 진행 중으로’ */
+  function closeBtns(co) {
+    if (DB.cohortStatus(co) === "running") return btn(icon("award", "sm") + "이 기수 종료", "cohort-close", "a-btn-ghost a-btn-sm", ' data-id="' + esc(co.id) + '"');
+    return closedEarly(co) ? btn(icon("refresh", "sm") + "다시 진행 중으로", "cohort-reopen", "a-btn-ghost a-btn-sm", ' data-id="' + esc(co.id) + '"') : "";
+  }
+  /** ‘이 기수 종료’ — 상태만 ‘종료’로 (끝나는 날 · 수료증 교육 기간 · 수강생 기록은 그대로) · 그 기수를 보고 있었으면 머리띠 기수를 지금 기수(다음 기수)로 */
+  function closeCohort(id) {
+    const co = DB.cohort(id); if (!co || DB.cohortStatus(co) !== "running") return;
+    const ap = DB.studentsOf(co.instructorId).filter((s) => s.cohortId === co.id && s.status === "approved").length;
+    const jo = (w, a, b) => josa(w, a, b).slice(String(w).length); // 조사만 (3기 → ‘를’ · 받침 있으면 ‘을’)
+    confirmModal(esc(co.name) + " 종료", "<b>" + esc(co.name) + "</b>" + jo(co.name, "을", "를") + " 오늘부터 ‘종료’로 바꿀까요?<br><br>" +
+      "· 강사센터 · 수강생 화면에 ‘종료’로 보이고, 수강 신청 화면에서는 빠져요.<br>" +
+      "· " + esc(co.name) + " 수강생" + (ap ? " " + ap + "명" : "") + "은 지금처럼 평생 강의실 · 녹화 강의 · 과제 제출 · 1:1 요청을 계속 써요.<br>" +
+      "· 과제 검수 · 1:1 요청 답변은 상단 기수 칩에서 " + esc(josa(co.name, "을", "를")) + " 골라 이어서 할 수 있어요.<br>" +
+      "· 수료증 교육 기간은 " + fmtMD(co.startDate) + " ~ " + fmtMD(DB.cohortEnd(co)) + " 그대로예요. 마지막 주차 전이면 ‘다시 진행 중으로’ 되돌릴 수 있어요.", "종료", false, () => {
+      const was = (focusCo(co.instructorId) || {}).id === co.id;
+      co.closedOn = todayStr();
+      if (was) setFocusCo("");
+      const now = was ? focusCo(co.instructorId) : null;
+      commit(josa(co.name, "을", "를") + " 종료했어요." + (now && now.id !== co.id ? " 이제 상단 기수는 " + josa(now.name, "이에요", "예요") + "." : ""));
+    });
+  }
   function pageCohorts() {
-    const iid = IID();
+    const iid = IID(), cur = (focusCo(iid) || {}).id;
     const cos = DB.cohortsOf(iid).slice().reverse();
     return head("기수 관리", "기수마다 1주차 강의일 · 진행 주차 · 무료 강의 · 오프라인 강의 · 챌린지 날짜를 정하면 주차별 공개일과 과제 마감일이 자동으로 계산되고, 수강생 대시보드에 바로 보여요." + (S.role === "master" ? "" : " 새 기수는 ‘다음 기수 신청’ 후 이용료 입금이 확인되면 두잉고가 열어 드려요."), newCohortBtn()) +
+      (cos.length > 1 ? '<p class="a-cohort-note">' + icon("layers", "sm") + "<span>강의 · 녹화 · 1~" + Math.max.apply(null, cos.map((co) => DB.cohortWeeks(co))) + "주차 커리큘럼 · 과제 · 미션은 모든 기수가 함께 써요 — 한 번 고치면 다음 기수에도 그대로 이어져요. 수강생 · 과제 검수 · 1:1 요청은 기수마다 따로 보여요 (상단 기수 칩에서 바꿔요).</span></p>" : "") +
       (cos.length ? '<div class="a-stack">' + cos.map((co) => {
         const st = DB.cohortStatus(co);
         const ss = DB.studentsOf(iid).filter((s) => s.cohortId === co.id);
         const ap = ss.filter((s) => s.status === "approved").length, pe = ss.filter((s) => s.status === "pending").length;
-        return '<section class="a-card a-cohort"><div class="a-card-head"><h2>' + esc(co.name) + "</h2>" + pill(DB.STATUS_LABEL[st], COHORT_CLS[st]) + (co.recruiting && st !== "ended" ? pill("신청 받는 중", "info") : "") +
-          '<span class="a-muted">' + fmtFull(co.startDate) + " ~ " + fmtFull(DB.cohortEnd(co)) + (st === "running" ? " · " + DB.currentWeek(co) + "주차" : "") + "</span>" +
+        return '<section class="a-card a-cohort' + (co.id === cur && cos.length > 1 ? " is-focus" : "") + '"><div class="a-card-head"><h2>' + esc(co.name) + "</h2>" + pill(DB.STATUS_LABEL[st], COHORT_CLS[st]) + (co.recruiting && st !== "ended" ? pill("신청 받는 중", "info") : "") +
+          (cos.length > 1 ? (co.id === cur ? pill("지금 보는 기수", "dark") : btn("이 기수로 보기", "co-focus", "a-btn-ghost a-btn-sm", ' data-id="' + esc(co.id) + '"')) : "") +
+          '<span class="a-muted">' + fmtFull(co.startDate) + " ~ " + fmtFull(DB.cohortEnd(co)) + (st === "running" ? " · " + DB.currentWeek(co) + "주차" : closedEarly(co) ? " · " + fmtMD(co.closedOn) + " 종료" : "") + (st === "ended" ? " · 평생 강의실 이용 중" : "") + "</span>" +
           '<span class="a-cur-chip">' + icon("book", "xs") + esc(DB.curriculumOf(co).name) + " · " + DB.cohortWeeks(co) + "주</span>" + '<span class="a-cur-chip">' + icon("calendar", "xs") + esc(classText(co)) + "</span>" +
-          '<div class="a-row-actions">' + btn(icon("eye", "sm") + "미리보기", "plan-pv", "a-btn-ghost a-btn-sm", ' data-iid="' + esc(iid) + '" data-id="' + co.id + '"') + btn(icon("pen", "sm") + "일정 설계 · 수정", "cohort-edit", "a-btn-primary a-btn-sm", ' data-id="' + co.id + '"') + "</div></div>" +
+          '<div class="a-row-actions">' + closeBtns(co) + btn(icon("eye", "sm") + "미리보기", "plan-pv", "a-btn-ghost a-btn-sm", ' data-iid="' + esc(iid) + '" data-id="' + co.id + '"') + btn(icon("pen", "sm") + "일정 설계 · 수정", "cohort-edit", "a-btn-primary a-btn-sm", ' data-id="' + co.id + '"') + "</div></div>" +
           planChips(iid, co) +
           '<div class="a-cohort-stats"><a href="#/center/students?cohort=' + co.id + '&status=approved"><b class="num">' + ap + "</b><span>수강 중</span></a><a href=\"#/center/students?cohort=" + co.id + '&status=pending"><b class="num">' + pe + "</b><span>승인 대기</span></a><div><b class=\"num\">" + ss.length + "</b><span>전체 신청</span></div></div>" +
           weekStrip(co) + "</section>";
@@ -1117,16 +1208,19 @@
   function pageReviews() {
     const iid = IID(), c = C();
     const cos = DB.cohortsOf(iid);
-    if (!ui.revCohort || (ui.revCohort !== "all" && !cos.some((x) => x.id === ui.revCohort))) { const cur = (DB.currentCohort(iid) || {}).id, pn = (k) => allSubmissions(iid, k).filter((x) => x.review === "pending").length; ui.revCohort = cur && (pn(cur) || !pn("all")) ? cur : "all"; }
+    // 처음엔 머리띠에서 고른 기수 (3기 ↔ 4기 · 2026-12-24) — 새 기수는 검수할 것 없이 깨끗하게 시작하고, 다른 기수에 남은 검수는 위 띠로 알려 줘요
+    if (!ui.revCohort || (ui.revCohort !== "all" && !cos.some((x) => x.id === ui.revCohort))) ui.revCohort = (focusCo(iid) || {}).id || "all";
     let list = allSubmissions(iid, ui.revCohort);
     if (ui.revWeek !== "all") list = list.filter((x) => String(x.w.no) === ui.revWeek);
     const cnt = (k) => list.filter((x) => k === "all" || x.review === k).length;
     const shown = list.filter((x) => ui.revFilter === "all" || x.review === ui.revFilter);
     const tabs = [["pending", "검수 대기"], ["fix", "보완 요청"], ["approved", "승인"], ["all", "전체"]].map((t) =>
       '<button type="button" class="a-tab' + (ui.revFilter === t[0] ? " on" : "") + '" data-action="rev-tab" data-k="' + t[0] + '">' + t[1] + ' <span class="num">' + cnt(t[0]) + "</span></button>").join("");
+    const pn = (k) => allSubmissions(iid, k).filter((x) => x.review === "pending").length;
     return head("과제 검수", "수강생 제출물은 자동검수 결과가 먼저 반영되고, 강사님이 승인하거나 보완을 요청하면 그 결과가 최종이 돼요.") +
+      coWaitHtml(iid, ui.revCohort, "reviews") +
       '<section class="a-card"><div class="a-toolbar"><div class="a-tabs">' + tabs + "</div>" +
-        '<div class="a-filters"><select class="a-input a-sm" id="rev-cohort" aria-label="기수"><option value="all">전체 기수</option>' + cos.map((co) => '<option value="' + co.id + '"' + (ui.revCohort === co.id ? " selected" : "") + ">" + esc(co.name) + "</option>").join("") + "</select>" +
+        '<div class="a-filters"><select class="a-input a-sm" id="rev-cohort" aria-label="기수"><option value="all">전체 기수</option>' + cos.slice().reverse().map((co) => { const p = pn(co.id); return '<option value="' + co.id + '"' + (ui.revCohort === co.id ? " selected" : "") + ">" + esc(co.name) + " (" + esc(DB.STATUS_LABEL[DB.cohortStatus(co)]) + (p ? " · 대기 " + p : "") + ")</option>"; }).join("") + "</select>" +
         '<select class="a-input a-sm" id="rev-week" aria-label="주차"><option value="all">전체 주차</option>' + Array.from({ length: Math.max(0, ...DB.curricula(iid).map((x) => x.weeks.length)) }, (_, i) => i + 1).map((no) => '<option value="' + no + '"' + (ui.revWeek === String(no) ? " selected" : "") + ">" + no + "주차</option>").join("") + "</select></div></div>" +
         (shown.length ? bulkBar(shown) + '<div class="a-table-wrap"><table class="a-table a-rev-table"><thead><tr><th class="w-check"><input type="checkbox" id="rev-all" aria-label="모두 선택"' + (shown.every((x) => ui.revPicked.has(x.s.id + "|" + x.m.id)) ? " checked" : "") + '></th><th>제출 시각</th><th>수강생</th><th>과제</th><th>검수자</th><th>제출</th><th>상태</th><th class="right"></th></tr></thead><tbody>' +
           shown.map((x) => { const key = x.s.id + "|" + x.m.id; return '<tr class="clickable" data-action="review-open" data-sid="' + x.s.id + '" data-mid="' + x.m.id + '"><td class="w-check"><input type="checkbox" class="rev-pick" data-key="' + key + '"' + (ui.revPicked.has(key) ? " checked" : "") + ' aria-label="' + esc(x.s.name + " " + x.m.title) + ' 선택"></td><td class="num">' + fmtStamp(x.sub.at) + "</td><td><b>" + esc(x.s.name) + "</b><small class=\"a-memo\">" + esc(cohortName(x.s.cohortId)) + "</small></td><td>" + x.w.no + "주차 · " + esc(x.m.title) + (x.m.required ? "" : ' <small class="a-muted">' + DB.MISSION_KINDS.find((k) => k.key === DB.missionKind(x.m)).short + "</small>") + "</td><td>" + revWhoHtml(x) + '</td><td class="num">' + x.count + "회</td><td>" + reviewPill(x) + '</td><td class="right">' + btn("열기", "review-open", "a-btn-ghost a-btn-sm", ' data-sid="' + x.s.id + '" data-mid="' + x.m.id + '"') + "</td></tr>"; }).join("") +
@@ -1391,19 +1485,24 @@
   // 수강 방식 표시 (2026-11-23 · 대표님 요청): 수강생 메모에 적은 ‘오프라인’ · ‘온라인’ (DB.studyMode) — React Questions.jsx 와 같은 모양
   const studyTag = (s) => { const k = DB.studyMode(s); return k ? ' · <span class="a-mode a-mode-' + k + '">' + DB.STUDY_MODE_LABEL[k] + "</span>" : ""; };
   function pageQuestions() {
-    const iid = IID();
-    const list = DB.requests(iid).filter((x) => !DB.isVodStudent(x.s));
+    const iid = IID(), cos = DB.cohortsOf(iid);
+    // 기수별로 봐요 (2026-12-24 · 3기 · 4기 함께 운영): 처음엔 머리띠에서 고른 기수 · ‘전체 기수’도 고를 수 있고, 다른 기수에 기다리는 요청은 위 띠로 알려 줘요
+    if (!ui.qCohort || (ui.qCohort !== "all" && !cos.some((x) => x.id === ui.qCohort))) ui.qCohort = (focusCo(iid) || {}).id || "all";
+    const live = DB.requests(iid).filter((x) => !DB.isVodStudent(x.s)), openOf = (k) => live.filter((x) => !x.q.answer && x.s.cohortId === k).length;
+    const list = live.filter((x) => ui.qCohort === "all" || x.s.cohortId === ui.qCohort);
     const shown = list.filter((x) => ui.qFilter === "all" || (ui.qFilter === "open" ? !x.q.answer : !!x.q.answer));
     const tabs = [["open", "답변 대기", list.filter((x) => !x.q.answer).length], ["done", "답변 완료", list.filter((x) => x.q.answer).length], ["all", "전체", list.length]].map((t) =>
       '<button type="button" class="a-tab' + (ui.qFilter === t[0] ? " on" : "") + '" data-action="q-tab" data-k="' + t[0] + '">' + t[1] + ' <span class="num">' + t[2] + "</span></button>").join("");
+    const coSel = cos.length > 1 ? '<div class="a-filters"><select class="a-input a-sm" id="q-cohort" aria-label="기수"><option value="all">전체 기수</option>' + cos.slice().reverse().map((co) => { const o = openOf(co.id); return '<option value="' + co.id + '"' + (ui.qCohort === co.id ? " selected" : "") + ">" + esc(co.name) + " (" + esc(DB.STATUS_LABEL[DB.cohortStatus(co)]) + (o ? " · 대기 " + o : "") + ")</option>"; }).join("") + "</select></div>" : "";
     return head("1:1 요청 답변", "수강생이 ‘질문 · 요청 → 1:1 요청’에 남긴 화면 오류·불편 신고예요. 모두 비공개로, 작성자와 강사님만 봐요. 답변하면 수강생 화면에 바로 보여요.") +
-      '<section class="a-card"><div class="a-toolbar"><div class="a-tabs">' + tabs + "</div></div>" +
+      coWaitHtml(iid, ui.qCohort, "questions") +
+      '<section class="a-card"><div class="a-toolbar"><div class="a-tabs">' + tabs + "</div>" + coSel + "</div>" +
         (shown.length ? '<div class="a-stack">' + shown.map((x) =>
           '<article class="a-q"><div class="a-q-head"><span class="a-avatar">' + esc(x.s.name.slice(0, 1)) + '</span><div><b><button type="button" class="a-q-open" data-action="q-open" data-sid="' + esc(x.s.id) + '" data-qid="' + esc(x.q.id) + '" title="크게 보기 · ‹ › 로 다음 요청">#' + x.no + " " + esc(x.q.title) + "</button></b><small>" + esc(x.s.name) + " · " + esc(cohortName(x.s.cohortId)) + studyTag(x.s) + " · " + fmtStamp(x.q.at) + "</small></div>" + pill(x.q.category || "기타", "mute") + (x.q.answer ? pill("답변 완료", "ok") : pill("답변 대기", "warn")) + "</div>" +
                     '<p class="a-q-body">' + esc(x.q.body) + "</p>" +
           ((x.q.images || []).length ? '<div class="a-shots a-q-shots">' + x.q.images.map((im) => '<a class="a-shot" href="' + im.data + '" target="_blank" rel="noopener"><img src="' + im.data + '" alt="' + esc(im.name) + '"></a>').join("") + "</div>" : "") +
           qThreadHtml(x, 3, Q_PH) + "</article>").join("") + "</div>"
-          : emptyBox("bug", ui.qFilter === "open" ? "답변을 기다리는 1:1 요청이 없어요." : "1:1 요청이 없어요.")) +
+          : emptyBox("bug", (ui.qCohort !== "all" && cos.length > 1 ? cohortName(ui.qCohort) + " · " : "") + (ui.qFilter === "open" ? "답변을 기다리는 1:1 요청이 없어요." : "1:1 요청이 없어요."))) +
       "</section>";
   }
 
@@ -1442,7 +1541,7 @@
         F("keywords", "자동검수: 꼭 들어갈 단어 (쉼표로 구분)", "tags", { get: (m) => ((m.check || {}).keywords || []).join(", "), set: (m, v) => { (m.check = m.check || {}).keywords = v.length ? v : undefined; } })
       ] },
     event: { name: "일정", list: (c) => c.schedule, idp: "e",
-      init: () => ({ type: DB.calManual(IID())[0] || "qna", scope: "all", week: 1, dow: 2, time: "21:00", cohortId: (DB.currentCohort(IID()) || {}).id, date: todayStr() }),
+      init: () => ({ type: DB.calManual(IID())[0] || "qna", scope: "all", week: 1, dow: 2, time: "21:00", cohortId: (focusCo(IID()) || {}).id, date: todayStr() }),
       fields: [
         F("type", "종류", "select", { options: () => DB.calManual(IID()).concat(PLAN_KINDS.filter((k) => DB.calManual(IID()).indexOf(k) < 0)).map((k) => [k, DB.evLabel(IID(), k) + (k === "open" ? " (추가 강의일)" : "")]) }),
         F("title", "일정 이름"),
@@ -1462,7 +1561,11 @@
           get: (n) => (n.videos && n.videos.length ? n.videos : n.youtubeId ? ["https://youtu.be/" + n.youtubeId] : []),
           set: (n, v) => { n.videos = v; delete n.youtubeId; },
           check: (v) => { const bad = v.find((u) => !DB.youtubeId(u) && !/vimeo\.com\/(?:[\w-]+\/)*\d+/i.test(u)); return bad ? "영상 주소를 확인해 주세요 (유튜브 · 비메오 주소만 돼요): " + bad : ""; } }),
-        F("date", "게시일", "date"), F("pinned", "상단 고정 (필독)", "checkbox")] },
+        F("date", "게시일", "date"), F("pinned", "상단 고정 (필독)", "checkbox"),
+        // 보이는 기수 (2026-12-24 · 3기 · 4기 함께 운영): 기수마다 다른 안내(일정 · 오리엔테이션 등)는 그 기수 수강생에게만 — 비우면 모든 기수
+        F("cohortIds", "보이는 기수", "select", { when: () => TRK() !== "vod" && DB.cohortsOf(IID()).length > 1, options: () => [["", "모든 기수 (모든 수강생에게)"]].concat(DB.cohortsOf(IID()).slice().reverse().map((co) => [co.id, co.name + " 수강생에게만"])),
+          get: (n) => (Array.isArray(n.cohortIds) && n.cohortIds[0]) || "", set: (n, v) => { if (v) n.cohortIds = [v]; else delete n.cohortIds; },
+          hint: "‘3기 수강 안내’처럼 한 기수만의 공지는 그 기수를 고르면 다른 기수 수강생 화면에는 보이지 않아요. 모든 기수에게 알릴 공지는 ‘모든 기수’로 두면 돼요." })] },
     faq: { name: "FAQ 질문", list: (c) => c.faqs, idp: "q", init: () => ({ category: "기타" }), fields: [F("q", "질문"), F("category", "분류", "combo", { options: () => faqCats(), hint: "목록에서 고르거나 새 분류를 적으면 돼요." }), F("a", "답변", "textarea", { rows: 4 }), F("tags", "AI 조교 검색어 (쉼표로 구분)", "tags", { hint: "수강생이 이 단어로 물어보면 AI 조교가 이 답변을 보여 줘요." })] },
     doc: { name: "서류 단계", list: (c) => c.docsGuide, idp: "d",
       fields: [F("title", "단계 이름"), F("where", "어디서 (기관·사이트)"), F("url", "바로가기 주소", "url"), F("time", "소요 시간"), F("cost", "비용"), F("docs", "필요 서류 (한 줄에 하나)", "lines", { rows: 3 }), F("tips", "팁 (한 줄에 하나)", "lines", { rows: 3 })] },
@@ -1901,7 +2004,7 @@
   }
   /** 지금 기수가 이 커리큘럼을 안 쓰면: 여기서 고친 내용이 그 기수 수강생 화면에 안 보인다고 알려 주고 그 기수 커리큘럼으로 바로 가기 */
   function curWarn(cur, used) {
-    const now = DB.currentCohort(IID()); if (!now) return "";
+    const now = focusCo(IID()); if (!now) return "";
     const nowCur = DB.curriculumOf(now); if (!nowCur || nowCur.id === cur.id) return "";
     return '<div class="a-cur-warn">' + icon("alert", "sm") + '<p class="a-grow"><b>지금 ' + esc(now.name) + "(" + esc(DB.STATUS_LABEL[DB.cohortStatus(now)] || "") + ") 수강생 화면에는 ‘" + esc(nowCur.name) + "’ 커리큘럼이 보여요.</b> " +
       "여기(‘" + esc(cur.name) + "’)에서 고친 내용은 " + (used.length ? used.map((co) => esc(co.name)).join(" · ") + " 수강생 화면에만 보여요." : "쓰는 기수가 없어서 수강생 화면에 보이지 않아요.") + "</p>" +
@@ -1997,7 +2100,7 @@
   function pageSchedule() {
     const iid = IID(), c = C();
     const cos = DB.cohortsOf(iid);
-    if (!ui.schedCohort || !cos.some((x) => x.id === ui.schedCohort)) ui.schedCohort = (DB.currentCohort(iid) || {}).id;
+    if (!ui.schedCohort || !cos.some((x) => x.id === ui.schedCohort)) ui.schedCohort = (focusCo(iid) || {}).id;
     const co = DB.cohort(ui.schedCohort);
     const T = DB.EVENT_TYPES;
     const cls = { qna: "warn", notice: "mute", challenge: "ok", guest: "guest", event: "dark", open: "info", online: "info", deadline: "bad", replay: "info", bonus: "warn", free: "warn", offline: "dark" }, L = (t) => DB.evLabel(iid, t);
@@ -2010,10 +2113,13 @@
         (co ? '<div class="a-table-wrap"><table class="a-table"><thead><tr><th>날짜</th><th>종류</th><th>일정</th></tr></thead><tbody>' + DB.events(iid, co).map((e) => '<tr><td class="num">' + fmtMD(e.date) + (DB.evTime(e) ? " " + esc(DB.evTime(e)) : "") + "</td><td>" + pill(L(e.type), cls[e.type]) + "</td><td>" + esc(e.title) + (e.place ? ' <small class="a-muted">· ' + esc(e.place) + "</small>" : "") + (e.auto ? ' <small class="a-muted">자동</small>' : "") + "</td></tr>").join("") + "</tbody></table></div>" : emptyBox("calendar", "기수를 먼저 만들어 주세요.")) +
       "</section>";
   }
+  /** 공지 목록의 ‘보이는 기수’ 표시 — 한 기수만이면 ‘3기만’ (기수가 여럿인 LIVE 강사만) */
+  const noticeCoLabel = (n) => (TRK() !== "vod" && Array.isArray(n.cohortIds) && n.cohortIds.length && DB.cohortsOf(IID()).length > 1 ? n.cohortIds.map(cohortName).join(" · ") + "만" : "");
+  const noticeCoPill = (n) => { const t = noticeCoLabel(n); return t ? pill(t, "warn") : ""; };
   function pageNotices() {
     const list = C().notices.slice().sort((a, b) => (b.pinned - a.pinned) || b.date.localeCompare(a.date));
     return head(TRK() === "vod" ? "업데이트 소식 · VOD 버전" : "클래스 소식 (공지사항)", "수강생 홈과 ‘클래스 소식 · 공지사항’ 메뉴에 보여요. 글 · 사진 여러 장 · 유튜브/비메오 영상을 함께 올릴 수 있어요. ‘필독’으로 고정하면 맨 위에 떠요.", addBtn("notice", "공지 쓰기")) +
-      '<section class="a-card">' + (list.length ? '<ul class="a-items">' + list.map((n) => '<li><div class="a-item-main"><b>' + esc(n.title) + "</b><small>" + fmtFull(n.date) + " · " + esc((n.body || "").slice(0, 60)) + "</small></div>" + ((n.images || []).length ? pill("사진 " + n.images.length, "info") : "") + ((n.videos || []).length || DB.youtubeId(n.youtubeId) ? pill("영상 " + ((n.videos || []).length || 1), "info") : "") + (n.pinned ? pill("필독", "dark") : "") +
+      '<section class="a-card">' + (list.length ? '<ul class="a-items">' + list.map((n) => '<li><div class="a-item-main"><b>' + esc(n.title) + "</b><small>" + fmtFull(n.date) + " · " + esc((n.body || "").slice(0, 60)) + "</small></div>" + noticeCoPill(n) + ((n.images || []).length ? pill("사진 " + n.images.length, "info") : "") + ((n.videos || []).length || DB.youtubeId(n.youtubeId) ? pill("영상 " + ((n.videos || []).length || 1), "info") : "") + (n.pinned ? pill("필독", "dark") : "") +
         '<div class="a-row-actions">' + btn(icon("pen", "sm") + "수정", "item-edit", "a-btn-ghost a-btn-sm", ' data-coll="notice" data-id="' + n.id + '"') + "</div></li>").join("") + "</ul>" : emptyBox("megaphone", "아직 공지가 없어요.")) + "</section>";
   }
   function pageFaq() {
@@ -2093,9 +2199,17 @@
     const side = (k, label) => { const l = ps.filter((p) => CP.sideOf(p) === k); return l.length ? '<span class="a-coach-side ' + k + '"><em>' + label + "</em>" + l.map((p) => '<span class="a-perm">' + esc(permLabel(p)) + "</span>").join("") + "</span>" : ""; };
     return side("live", "LIVE") + side("vod", "VOD") || '<span class="a-muted">열린 메뉴 없음 (대시보드만)</span>';
   }
+  /** 코치는 기수와 상관없이 강사님 강의 전체를 맡아요 (2026-12-24 · 3기 · 4기 함께 운영) — 새 기수가 열려도 다시 등록하지 않아요 (이름은 안 적어요 · 숫자만) */
+  function coachCoNote(iid) {
+    const list = DB.coachesOf(iid), cos = DB.cohortsOf(iid).slice().reverse();
+    return cos.length > 1 && list.length ? '<p class="a-coach-note">' + icon("users", "sm") + "<span>코치는 기수와 상관없이 <b>모든 기수(" + esc(cos.map((co) => co.name).join(" · ")) + ")</b>를 함께 맡아요. 새 기수가 열려도 다시 등록할 필요 없이, 지금 코치 " + list.filter((x) => x.status === "active").length + "명이 같은 권한으로 이어서 검수 · 답변해요. 코치도 상단 기수 칩에서 기수를 골라 봐요.</span></p>" : "";
+  }
+  /** 코치 목록 한 줄의 ‘담당 기수’ — 기수가 여럿인 LIVE 코치만 */
+  const coachCoTxt = (iid, x) => (DB.cohortsOf(iid).length > 1 && CP.trackOf(x) !== "vod" ? "담당 기수: 전체 기수" : "");
   function pageCoaches() {
     const iid = IID(), list = DB.coachesOf(iid);
     return head("코치 관리", "코치는 강사센터 로그인 화면의 <b>‘코치’ 탭</b>에서 이름 + 전화번호 뒷자리로 로그인해요. 코치마다 <b>담당 두잉고(LIVE · VOD)</b>와 볼 수 있는 메뉴를 정해 주면, 그 메뉴만 보이고 나머지는 들어갈 수 없어요.", btn(icon("userPlus", "sm") + "코치 추가", "coach-add", "a-btn-primary")) +
+      coachCoNote(iid) +
       '<div class="a-ctrack-guide">' +
         '<div><b><span class="a-ct-tag live">LIVE 두잉고</span> 코치</b><small>기수 · 주차 · 과제로 운영하는 프로그램 — 수강생 관리 · 과제 검수 · 1:1 요청 답변 · 강의실 꾸미기</small></div>' +
         '<div><b><span class="a-ct-tag vod">VOD 두잉고</span> 코치</b><small>DOOGO CLASS에서 VOD를 산 수강생 — 1:1 코칭 답변 · TEA TIME · 매출 보기 · VOD 강의실 꾸미기 (강사님 대신 직원이 맡을 때)</small></div>' +
@@ -2103,7 +2217,7 @@
       '<section class="a-card">' + (list.length ? '<ul class="a-items a-coach-list">' + list.map((x) => {
         const st = coachStats(iid, x.id), tp = TRACK_PILL[CP.trackOf(x)];
         return '<li><span class="a-avatar a-coach-av">' + esc(x.name.slice(0, 1)) + '</span><div class="a-item-main"><b>' + esc(x.name) + ' 코치 <span class="a-muted num">· 뒷자리 ' + esc(x.phone4) + "</span> " + pill(tp[0], tp[1]) + "</b>" +
-          "<small>" + esc([x.memo, "검수 " + st.rv + "건 · 답변 " + st.an + "건", x.lastLoginAt ? "최근 접속 " + fmtStamp(x.lastLoginAt) : "아직 접속 전"].filter(Boolean).join(" · ")) + "</small>" +
+          "<small>" + esc([x.memo, coachCoTxt(iid, x), "검수 " + st.rv + "건 · 답변 " + st.an + "건", x.lastLoginAt ? "최근 접속 " + fmtStamp(x.lastLoginAt) : "아직 접속 전"].filter(Boolean).join(" · ")) + "</small>" +
           '<span class="a-coach-perms">' + coachPermChips(x) + "</span></div>" +
           (x.status === "active" ? pill("사용 중", "ok") : pill("중지", "mute")) +
           '<div class="a-row-actions">' + btn(icon("pen", "sm") + "수정", "coach-edit", "a-btn-ghost a-btn-sm", ' data-id="' + x.id + '"') + "</div></li>";
@@ -9676,20 +9790,29 @@
   function openPreview(cohortId) {
     const iid = IID();
     if (TRK() === "vod") { DB.session.setStudent({ preview: true, track: "vod", by: isCoach() ? "coach" : "instructor", instructorId: iid, cohortId: DB.vodCohortId(iid), vpid: VPID(), at: Date.now() }); ROUTE.hash = "#/home"; return; }
-    const co = DB.cohort(cohortId) || DB.currentCohort(iid);
+    const co = DB.cohort(cohortId) || focusCo(iid);
     if (!co) { toast("기수를 먼저 만들어 주세요.", "warn"); return; }
     DB.session.setStudent({ preview: true, by: isCoach() ? "coach" : "instructor", instructorId: iid, cohortId: co.id, at: Date.now() });
     ROUTE.hash = "#/home";
   }
 
   /* ---------------- 이벤트 ---------------- */
+  /** 머리띠 기수 메뉴 열고 닫기 (다시 그리지 않고 칸만) */
+  const coMenu = (open) => document.querySelectorAll(".a-cosw").forEach((w) => { w.classList.toggle("open", open); const b = w.querySelector(".a-cosw-btn"); if (b) b.setAttribute("aria-expanded", String(open)); });
+  document.addEventListener("keydown", (e) => { if (e.key === "Escape" && document.querySelector(".a-cosw.open")) coMenu(false); });
   document.addEventListener("click", (e) => {
     if (!isActive()) return;
+    if (!e.target.closest(".a-cosw")) coMenu(false);
     const a = e.target.closest("[data-action]");
     if (!a) { if (e.target.closest(".a-side a")) { const app = document.getElementById("a-app"); if (app) app.classList.remove("nav-open"); } return; }
     if (a.disabled) return;
     const d = a.dataset;
     switch (d.action) {
+      // 보는 기수 바꾸기 (3기 ↔ 4기 · 2026-12-24)
+      case "co-menu": { const w = a.closest(".a-cosw"); coMenu(!(w && w.classList.contains("open"))); break; }
+      case "co-focus": { const co = DB.cohort(d.id); coMenu(false); if (!co) break; const same = (focusCo(co.instructorId) || {}).id === co.id; setFocusCo(co.id); render(); if (!same) toast("이제 " + josa(co.name, "을", "를") + " 보고 있어요 · " + coStateTxt(co)); break; }
+      case "cohort-close": closeCohort(d.id); break;
+      case "cohort-reopen": { const co = DB.cohort(d.id); if (!co || !closedEarly(co)) break; confirmModal(esc(co.name) + " 다시 진행 중으로", "<b>" + esc(co.name) + "</b>" + josa(co.name, "을", "를").slice(String(co.name).length) + " 다시 ‘진행 중’으로 되돌릴까요?<br>마지막 주차(" + fmtMD(DB.cohortEnd(co)) + ")가 지나면 저절로 ‘종료’가 돼요.", "되돌리기", false, () => { delete co.closedOn; commit(josa(co.name, "을", "를") + " 다시 진행 중으로 되돌렸어요."); }); break; }
       case "login-tab": loginTab = d.tab; document.body.dataset.master = loginTab === "master" ? "1" : ""; renderLogin(); break;
       case "toggle-pw": { if (document.body.dataset.react) break; const inp = document.getElementById("al-pw"); const show = inp.type === "password"; inp.type = show ? "text" : "password"; a.innerHTML = icon(show ? "eyeOff" : "eye", "sm"); break; }
       case "logout": logout(); break;
@@ -10212,6 +10335,7 @@
     if (t.id === "vda-ad-iid") { const ps = document.getElementById("vda-ad-pid"); if (ps) { Array.from(ps.options).forEach((o) => { o.hidden = !!o.value && o.dataset.iid !== t.value; }); if (ps.selectedOptions[0] && ps.selectedOptions[0].hidden) ps.value = ""; } return; }
     if (t.id === "stu-cohort") { ui.stuCohort = t.value; ui.picked.clear(); if (ROUTE.hash.indexOf("?") > -1) ROUTE.hash = "#/center/students"; else render(); }
     else if (t.id === "rev-cohort") { ui.revCohort = t.value; ui.revPicked.clear(); render(); }
+    else if (t.id === "q-cohort") { ui.qCohort = t.value; render(); }
     else if (t.id === "rev-week") { ui.revWeek = t.value; ui.revPicked.clear(); render(); }
     else if (t.id === "sched-cohort" || t.id === "sched-cal-cohort") { ui.schedCohort = t.value; render(); }
     else if (t.id === "cur-pick") { ui.curId = t.value; render(); }
@@ -10320,6 +10444,8 @@
     vdShareStrip, vodAddonTodo, vdStoreBtn, vdPopCard, vdPayCard, dgOrderCard, qThreadHtml, Q_PH, Q_PH_CO, vdThumb, TM_DEF, TM_HELP, vbName, vdPaidIn, vdSum, vdInsAmt, won, VD, VX, mdDow, COHORT_CLS, STU,
     // 수강생 · 기수 · 과제 검수 · 1:1 요청 · 다음 기수 신청
     classText, planChips, billGuide, billCard,
+    // 3기 · 4기 함께 운영 (2026-12-24): 보는 기수 · 머리띠 기수 바꾸기 · 다른 기수 대기 띠 · 기수 숫자 칸 · 기수 종료 · 공지 보이는 기수
+    focusCo, setFocusCo, coSwOn, coSwitch, coWaits, coWaitHtml, coKpi, rowsAvg, coStateTxt, closeBtns, closedEarly, closeCohort, noticeCoLabel, coachCoNote, coachCoTxt,
     // 수강생 화면 콘텐츠 편집 (커리큘럼 · 과제 · 캘린더 · 공지 · FAQ · 가이드 · 체크리스트 · 상담 채널 …)
     CUR, usedBy, curBar, mlStrip, ytBadge, kindPill, faqCats, coachStats, TRACK_PILL, coachPermChips, menuNote, missionOpts, themePicker, brandPhotoBox,
     // VOD(DOOGO CLASS): 수강생 · 강의 연결 · 판매 내역

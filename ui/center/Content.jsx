@@ -55,7 +55,7 @@ export function Missions() {
 const EV_CLS = { qna: "warn", notice: "mute", challenge: "ok", guest: "guest", event: "dark", open: "info", online: "info", deadline: "bad", replay: "info", bonus: "warn", free: "warn", offline: "dark" };
 export function Schedule() {
   const A = ADM(), DB = DBX(), ui = A.ui, iid = A.IID(), c = A.C(), cos = DB.cohortsOf(iid);
-  if (!ui.schedCohort || !cos.some((x) => x.id === ui.schedCohort)) ui.schedCohort = (DB.currentCohort(iid) || {}).id;
+  if (!ui.schedCohort || !cos.some((x) => x.id === ui.schedCohort)) ui.schedCohort = (A.focusCo(iid) || {}).id; // 머리띠에서 고른 기수 (2026-12-24)
   const co = DB.cohort(ui.schedCohort), L = (t) => DB.evLabel(iid, t);
   const auto = ["open", "deadline"].concat(DB.calTypes(iid).indexOf("replay") >= 0 && DB.calManual(iid).indexOf("replay") < 0 ? ["replay"] : []).map((k) => "‘" + L(k) + "’").join(" · ");
   return <>
@@ -77,7 +77,7 @@ export function Notices() {
   return <>
     <Head title={A.TRK() === "vod" ? "업데이트 소식 · VOD 버전" : "클래스 소식 (공지사항)"} sub="수강생 홈과 ‘클래스 소식 · 공지사항’ 메뉴에 보여요. 글 · 사진 여러 장 · 유튜브/비메오 영상을 함께 올릴 수 있어요. ‘필독’으로 고정하면 맨 위에 떠요." right={<AddBtn coll="notice" label="공지 쓰기" />} />
     <section className="a-card">{list.length ? <ul className="a-items">{list.map((n) => (
-      <li key={n.id}><Main b={n.title} s={DB.date.fmtFull(n.date) + " · " + (n.body || "").slice(0, 60)} />{(n.images || []).length ? <Pill cls="info">{"사진 " + n.images.length}</Pill> : null}{(n.videos || []).length || DB.youtubeId(n.youtubeId) ? <Pill cls="info">{"영상 " + ((n.videos || []).length || 1)}</Pill> : null}{n.pinned ? <Pill cls="dark">필독</Pill> : null}
+      <li key={n.id}><Main b={n.title} s={DB.date.fmtFull(n.date) + " · " + (n.body || "").slice(0, 60)} />{A.noticeCoLabel(n) ? <Pill cls="warn">{A.noticeCoLabel(n)}</Pill> : null}{(n.images || []).length ? <Pill cls="info">{"사진 " + n.images.length}</Pill> : null}{(n.videos || []).length || DB.youtubeId(n.youtubeId) ? <Pill cls="info">{"영상 " + ((n.videos || []).length || 1)}</Pill> : null}{n.pinned ? <Pill cls="dark">필독</Pill> : null}
         <div className="a-row-actions"><Btn action="item-edit" cls="a-btn-ghost a-btn-sm" data-coll="notice" data-id={n.id}><Icon n="pen" c="sm" />수정</Btn></div></li>
     ))}</ul> : <Empty ic="megaphone">아직 공지가 없어요.</Empty>}</section>
   </>;

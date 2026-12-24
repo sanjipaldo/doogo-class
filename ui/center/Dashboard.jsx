@@ -17,25 +17,27 @@ const More = ({ href, children }) => <a className="a-link" href={href}>{children
 
 /* ---------- 강사 (두잉고 LIVE) ---------- */
 function InsDash() {
-  const A = ADM(), DB = DBX(), iid = A.IID(), ins = A.INS(), c = A.C(), co = DB.currentCohort(iid), n = A.counts(iid);
+  // co: 머리띠에서 고른 기수 (3기 ↔ 4기 · 2026-12-24 · 예전 admin.js focusCo) — 숫자 · 목록이 다 이 기수 기준, 다른 기수 대기는 위 띠
+  const A = ADM(), DB = DBX(), iid = A.IID(), ins = A.INS(), c = A.C(), co = A.focusCo(iid), n = A.counts(iid);
   const rows = co ? A.studentProgressRows(iid, (s) => s.cohortId === co.id && s.status === "approved") : [];
-  const subs = A.allSubmissions(iid, "all").slice(0, 6), pend = DB.studentsOf(iid).filter((s) => s.status === "pending").slice(0, 5), wk = co ? DB.currentWeek(co) : 0;
-  const avg = rows.length ? Math.round(rows.reduce((a, r) => a + r.st.pct, 0) / rows.length) : 0, anns = A.annFor(iid).slice(0, 2), cs = co ? DB.cohortStatus(co) : "";
+  const subs = A.allSubmissions(iid, co ? co.id : "all").slice(0, 6), pend = DB.studentsOf(iid).filter((s) => s.status === "pending").slice(0, 5);
+  const anns = A.annFor(iid).slice(0, 2), cs = co ? DB.cohortStatus(co) : "", ck = A.coKpi(co);
   return <>
     <Head title={ins.name + " 강사님, 안녕하세요"} sub={c.brand.courseTitle} right={<><Btn action="student-add" cls="a-btn-outline"><Icon n="userPlus" c="sm" />수강생 추가</Btn><Isl html={A.newCohortBtn()} /></>} />
     <Isl html={A.billBanner(iid)} />
     {anns.length ? <section className="a-ann"><Icon n="megaphone" c="sm" /><div className="a-ann-list">{anns.map((a, i) => <Isl key={i} html={"<details><summary><b>" + DB.esc(a.title) + "</b><small>두잉고 운영팀 · " + fmtMD(a.date) + "</small></summary>" + DB.rich(a.body) + "</details>"} />)}</div></section> : null}
+    <Isl html={A.coWaitHtml(iid, co && co.id)} />
     <div className="a-kpis">
-      <Kpi label="승인 대기" value={n.pending + "명"} sub="새 수강 신청" href="#/center/students?status=pending" tone={n.pending ? "warn" : ""} />
-      <Kpi label="진행 중 기수" value={co ? co.name : "-"} sub={co ? (cs === "running" ? wk + "주차 진행 중" : fmtMD(co.startDate) + " 시작") : "다음 기수를 신청해 주세요"} href={co ? "#/center/cohorts" : "#/center/billing"} />
-      <Kpi label="수강생 평균 진행률" value={avg + "%"} sub={(co ? co.name + " · " : "") + rows.length + "명 기준"} href="#/center/students?status=approved" />
-      <Kpi label="검수 대기 · 미답변" value={n.review + " · " + n.questions} sub="과제 검수 / 1:1 요청" href="#/center/reviews" tone={n.review + n.questions ? "info" : ""} />
+      <Kpi label="승인 대기" value={n.pending + "명"} sub="새 수강 신청" href="#/center/students?status=pending&cohort=all" tone={n.pending ? "warn" : ""} />
+      <Kpi label={ck[0]} value={ck[1]} sub={ck[2]} href={ck[3]} />
+      <Kpi label="수강생 평균 진행률" value={A.rowsAvg(rows) + "%"} sub={(co ? co.name + " · " : "") + rows.length + "명 기준"} href="#/center/students?status=approved" />
+      <Kpi label="검수 대기 · 미답변" value={n.review + " · " + n.questions} sub={(co ? co.name + " · " : "") + "과제 검수 / 1:1 요청"} href={n.review || !n.questions ? "#/center/reviews" : "#/center/questions"} tone={n.review + n.questions ? "info" : ""} />
     </div>
     {co ? <section className="a-card"><div className="a-card-head"><h2>{co.name} 주차 일정</h2><Pill cls={A.COHORT_CLS[cs]}>{DB.STATUS_LABEL[cs]}</Pill><More href="#/center/cohorts">기수 관리</More></div><Isl html={A.weekStrip(co)} /></section> : null}
     {/* 자료 파일 카드 (2026-11-15) — 바로 수정(파일 바꾸기 · 글 고치기) · 예전 HTML 그대로 */}
     <Isl html={A.libDashCard()} />
     <div className="a-grid-2">
-      <section className="a-card"><div className="a-card-head"><h2>승인 대기</h2><More href="#/center/students?status=pending">전체</More></div>{pend.length ? <PendList pend={pend} /> : <Empty ic="check">대기 중인 신청이 없어요.</Empty>}</section>
+      <section className="a-card"><div className="a-card-head"><h2>승인 대기</h2><More href="#/center/students?status=pending&cohort=all">전체</More></div>{pend.length ? <PendList pend={pend} /> : <Empty ic="check">대기 중인 신청이 없어요.</Empty>}</section>
       <section className="a-card"><div className="a-card-head"><h2>최근 과제 제출</h2><More href="#/center/reviews">과제 검수</More></div>
         {subs.length ? <ul className="a-list">{subs.map((x) => <li key={x.s.id + x.m.id} className="clickable" data-action="review-open" data-sid={x.s.id} data-mid={x.m.id}><div className="a-who"><Ava name={x.s.name} /><div><b>{x.s.name} · {x.m.title}</b><small>{x.w.no}주차 · {fmtStamp(x.sub.at)}</small></div></div><Rp x={x} /></li>)}</ul> : <Empty ic="inbox">아직 제출된 과제가 없어요.</Empty>}</section>
     </div>
@@ -46,12 +48,14 @@ function InsDash() {
 
 /* ---------- 코치 ---------- */
 function CoachDash() {
-  const A = ADM(), DB = DBX(), iid = A.IID(), ins = A.INS(), c = A.C(), me = A.ME_COACH() || {}, co = DB.currentCohort(iid), n = A.counts(iid), wk = co ? DB.currentWeek(co) : 0;
-  const subs = A.can("reviews") ? A.allSubmissions(iid, "all").filter((x) => x.review === "pending").slice(0, 6) : [];
-  const reqs = A.can("questions") ? DB.requests(iid).filter((x) => !x.q.answer && (A.TRK() === "vod") === DB.isVodStudent(x.s)).slice(0, 5) : [];
+  // 검수 · 답변 대기 목록도 머리띠에서 고른 기수만 (2026-12-24 · 다른 기수는 위 띠로 알려 줘요)
+  const A = ADM(), DB = DBX(), iid = A.IID(), ins = A.INS(), c = A.C(), me = A.ME_COACH() || {}, co = A.focusCo(iid);
+  const subs = A.can("reviews") ? A.allSubmissions(iid, co ? co.id : "all").filter((x) => x.review === "pending").slice(0, 6) : [];
+  const reqs = A.can("questions") ? DB.requests(iid).filter((x) => !x.q.answer && (A.TRK() === "vod") === DB.isVodStudent(x.s) && (!co || A.TRK() === "vod" || x.s.cohortId === co.id)).slice(0, 5) : [];
   const pend = A.can("students") ? DB.studentsOf(iid).filter((s) => s.status === "pending").slice(0, 5) : [], many = A.myCoachCourses();
   return <>
     <Head title={(me.name || "") + " 코치님, 안녕하세요"} sub={ins.displayName + " · " + c.brand.courseTitle + " 코치" + (me.memo ? " · " + me.memo : "")} right={many.length > 1 ? <Btn action="coach-switch" cls="a-btn-outline"><Icon n="swap" c="sm" />다른 강의 코치센터 ({many.length}개)</Btn> : null} />
+    <Isl html={A.coWaitHtml(iid, co && co.id)} />
     <Isl html={A.coachCore()} />
     {(() => { const two = A.can("reviews") && A.can("questions"), inner = <>
     {A.can("reviews") ? <section className="a-card"><div className="a-card-head"><h2>검수를 기다리는 과제</h2><More href="#/center/reviews">과제 검수</More></div>
@@ -59,7 +63,7 @@ function CoachDash() {
     {A.can("questions") ? <section className="a-card"><div className="a-card-head"><h2>답변을 기다리는 문의</h2><More href="#/center/questions">1:1 요청 답변</More></div>
       {reqs.length ? <ul className="a-list">{reqs.map((x) => <li key={x.q.id}><div className="a-who"><Ava name={x.s.name} /><div><b>#{x.no} {x.q.title}</b><small>{x.s.name} · {A.cohortName(x.s.cohortId)} · {fmtStamp(x.q.at)}</small></div></div><Pill cls="mute">{x.q.category || "기타"}</Pill></li>)}</ul> : <Empty ic="check">답변을 기다리는 문의가 없어요.</Empty>}</section> : null}
     </>; return two ? <div className="a-grid-2">{inner}</div> : inner; })()}
-    {A.can("students") && pend.length ? <section className="a-card"><div className="a-card-head"><h2>승인 대기</h2><More href="#/center/students?status=pending">전체</More></div><PendList pend={pend} /></section> : null}
+    {A.can("students") && pend.length ? <section className="a-card"><div className="a-card-head"><h2>승인 대기</h2><More href="#/center/students?status=pending&cohort=all">전체</More></div><PendList pend={pend} /></section> : null}
     <Isl html={A.coachMore()} />
   </>;
 }

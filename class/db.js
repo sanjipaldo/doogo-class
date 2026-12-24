@@ -563,6 +563,9 @@
   const cohortStatus = (co) => SCH.cohortStatus(co, cohortWeeks(co), todayStr());
   const STATUS_LABEL = { upcoming: "모집 중", running: "진행 중", ended: "종료" };
   const currentWeek = (co) => SCH.currentWeek(co, cohortWeeks(co), todayStr());
+  /** 그 기수 수강생에게 보이는 공지 (2026-12-24 · 3기 · 4기 함께 운영) — n.cohortIds 가 비면 모든 기수 · 있으면 그 기수만
+   *  (예: ‘3기 수강 안내’는 3기만 · 4기 수강생 화면에는 안 보여요) */
+  const noticesFor = (list, co) => (Array.isArray(list) ? list : []).filter((n) => !n || !Array.isArray(n.cohortIds) || !n.cohortIds.length || (!!co && n.cohortIds.indexOf(co.id) >= 0));
   /* 주차 강의를 하나씩 정하기 (2026-11-05): co.classOver = { "1": { time, end, place, url, mode, topic } }
    *  메인 강사 강의는 주마다 날짜 · 시간 · 장소 · 방식(오프라인 · 줌)이 다를 때가 많아요 — 날짜는 그대로 classDates, 나머지는 여기
    *  비운 칸은 기수 기본값(강의 시간 classTime ~ 끝나는 시간 classEnd · 기본 장소 classPlace · 입장 링크 classUrl) → 강사 기본 정보(liveTime · liveUrl) */
@@ -1295,7 +1298,7 @@
     instructor, activeInstructors, liveInstructors, tracksOf, content, cohort, cohortsOf, studentsOf, student, certNo,
     VOD_MENUS, VOD_LIVE_ONLY, VOD_KEYS, vodContent, vodView, vodOwn, vodEnsure, vodCopy, vodCohortId, vodStudentsOf, isVodStudent, splitMid,
     curricula, curriculum, curriculumOf, weeksOf, cohortWeeks, studentCohort,
-    weekOpen, weekUnlock, weekIsOpen, weekDeadline, baseClassDate, cohortEnd, cohortStatus, STATUS_LABEL, currentWeek, LEVEL_SET, levelSteps, level, currentCohort, nextCohortName,
+    weekOpen, weekUnlock, weekIsOpen, weekDeadline, baseClassDate, cohortEnd, cohortStatus, STATUS_LABEL, currentWeek, noticesFor, LEVEL_SET, levelSteps, level, currentCohort, nextCohortName,
     EVENT_TYPES, events, ruleText, evLabel, calTypes, calManual, calShort, calChip, calMain, CAL_ORDER, classOverOf, replayOver, calCfg, lectureOf, evTime, isWeekLec,
     REQUEST_CATEGORIES, maskName, requests, inquiries, saveInquiry, removeInquiry, applyPartner, applyTrack, siteInfo, saveSite, SITE_DEFAULT, opsKakao,
     BILLING_DEFAULT, BILL_VAT, BILL_STATE, billingInfo, saveBilling, bills, saveBill, removeBill, billMoney, billState, won,

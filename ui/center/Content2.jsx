@@ -16,6 +16,8 @@ export function Coaches() {
   const A = ADM(), iid = A.IID(), list = DBX().coachesOf(iid), add = <Btn action="coach-add" cls="a-btn-primary"><Icon n="userPlus" c="sm" />코치 추가</Btn>;
   return <>
     <Head title="코치 관리" sub={<>코치는 강사센터 로그인 화면의 <b>‘코치’ 탭</b>에서 이름 + 전화번호 뒷자리로 로그인해요. 코치마다 <b>담당 두잉고(LIVE · VOD)</b>와 볼 수 있는 메뉴를 정해 주면, 그 메뉴만 보이고 나머지는 들어갈 수 없어요.</>} right={add} />
+    {/* 코치는 모든 기수를 함께 맡아요 (2026-12-24 · 3기 · 4기 함께 운영 · 예전 admin.js coachCoNote 그대로) */}
+    <Isl html={A.coachCoNote(iid)} />
     <div className="a-ctrack-guide">
       <div><b><span className="a-ct-tag live">LIVE 두잉고</span> 코치</b><small>기수 · 주차 · 과제로 운영하는 프로그램 — 수강생 관리 · 과제 검수 · 1:1 요청 답변 · 강의실 꾸미기</small></div>
       <div><b><span className="a-ct-tag vod">VOD 두잉고</span> 코치</b><small>DOOGO CLASS에서 VOD를 산 수강생 — 1:1 코칭 답변 · TEA TIME · 매출 보기 · VOD 강의실 꾸미기 (강사님 대신 직원이 맡을 때)</small></div>
@@ -24,7 +26,7 @@ export function Coaches() {
       const st = A.coachStats(iid, x.id), tp = A.TRACK_PILL[window.COACH.trackOf(x)];
       return (
         <li key={x.id}><span className="a-avatar a-coach-av">{x.name.slice(0, 1)}</span><div className="a-item-main"><b>{x.name} 코치 <span className="a-muted num">· 뒷자리 {x.phone4}</span> <Pill cls={tp[1]}>{tp[0]}</Pill></b>
-          <small>{[x.memo, "검수 " + st.rv + "건 · 답변 " + st.an + "건", x.lastLoginAt ? "최근 접속 " + fmtStamp(x.lastLoginAt) : "아직 접속 전"].filter(Boolean).join(" · ")}</small>
+          <small>{[x.memo, A.coachCoTxt(iid, x), "검수 " + st.rv + "건 · 답변 " + st.an + "건", x.lastLoginAt ? "최근 접속 " + fmtStamp(x.lastLoginAt) : "아직 접속 전"].filter(Boolean).join(" · ")}</small>
           <Isl html={'<span class="a-coach-perms">' + A.coachPermChips(x) + "</span>"} /></div>
           {x.status === "active" ? <Pill cls="ok">사용 중</Pill> : <Pill cls="mute">중지</Pill>}
           <div className="a-row-actions"><Btn action="coach-edit" cls="a-btn-ghost a-btn-sm" data-id={x.id}><Icon n="pen" c="sm" />수정</Btn></div></li>

@@ -38,10 +38,15 @@
   const weekIsOpen = (co, no, today) => (FIRST_ALWAYS && Number(no) === 1) || today >= weekUnlock(co, no);
   /** 기수가 끝나는 날 (마지막 주차 마감까지) */
   const cohortEnd = (co, weeks) => { const n = Math.max(1, weeks), e = addDays(co.startDate, n * 7 - 1), d = weekDeadline(co, n); return d > e ? d : e; };
-  /** 오늘(today) 기준 기수 상태: upcoming(모집 중) · running(진행 중) · ended(종료) */
+  /** 강사가 ‘이 기수 종료’를 누른 날 (co.closedOn · YYYY-MM-DD · 2026-12-24 3기 · 4기 함께 운영) — 없으면 null
+   *  끝나는 날(cohortEnd · 수료증 교육 기간)은 그대로 두고, 상태만 그날부터 ‘종료’로 보여요 */
+  const closedOn = (co) => { const v = co && co.closedOn; return typeof v === "string" && ISO_D.test(v) ? v : null; };
+  /** 오늘(today) 기준 기수 상태: upcoming(모집 중) · running(진행 중) · ended(종료 — 마지막 주차가 끝났거나 강사가 종료한 날부터) */
   function cohortStatus(co, weeks, today) {
     if (today < co.startDate) return "upcoming";
     if (today > cohortEnd(co, weeks)) return "ended";
+    const c = closedOn(co);
+    if (c && today >= c) return "ended";
     return "running";
   }
   /** 오늘(today) 기준 이번 주차 (시작 전 0) — 강의일을 앞당긴 주차는 그 날부터 ‘이번 주차’ */
@@ -53,5 +58,5 @@
   }
   /** 모든 기수에 들어가는 일정(‘N주차 무슨 요일’)의 날짜 */
   const weekDow = (co, week, dow) => { const open = weekOpen(co, Number(week) || 1); return addDays(open, ((Number(dow) - parseDate(open).getDay()) + 7) % 7); };
-  return { dateOver, dueOver, baseOpen, baseClassDate, weekOpen, weekUnlock, weekIsOpen, OPEN_DOW, FIRST_ALWAYS, weekDeadline, classDate, cohortEnd, cohortStatus, currentWeek, weekDow };
+  return { dateOver, dueOver, baseOpen, baseClassDate, weekOpen, weekUnlock, weekIsOpen, OPEN_DOW, FIRST_ALWAYS, weekDeadline, classDate, cohortEnd, closedOn, cohortStatus, currentWeek, weekDow };
 });
