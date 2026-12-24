@@ -6652,6 +6652,62 @@ const hookDeposit = (oid, secret) => hook({ createdAt: new Date().toISOString(),
       /\n\.th-nz \.qt-dot \{ background: #2f74c0; \}/.test(csQ) && /\n\.th-nz \.req-bar \.req-fresh, \.th-nz \.req-bar \.req-fresh b \{ color: #2f74c0; \}/.test(csQ),
       "휴대폰 탭: 3개가 같은 폭으로 한 줄에 · 380px 아래는 아이콘을 빼요 · 새 답변 점은 빨강 (뉴질랜드 스킨은 ‘새 답변’ 배지처럼 블루)");
   }
+  // ---------- 문대표 4기 오픈 (2026-12-24 · 대표님 요청) — 3기와 같은 커리큘럼 · 4기 일정 · 특강 · 체험 계정 4기로 (시험 이름은 모두 가짜) ----------
+  {
+    console.log("문대표 4기 오픈 (3기 그대로 · 4기 캘린더)");
+    const SCH = require(path.join(ROOT, "shared/schedule.js"));
+    const c3o = { 1: { time: "13:30", end: "18:30", place: "3층", topic: "해외 건기식 OT" }, 2: { time: "09:00", end: "13:30", place: "3층", topic: "브랜딩" }, 3: { time: "09:00", end: "13:00", place: "3층", topic: "자사몰" }, 4: { time: "09:00", end: "13:30", place: "2층", topic: "자동화" }, 5: { time: "19:00", end: "22:00", mode: "online", place: "ZOOM 라이브", topic: "광고의 모든것", replay: "2026-12-16", due: "2026-12-18" } };
+    const base4 = () => ({
+      "cohorts:moon": [{ id: "c1", instructorId: "moon", name: "1기", startDate: "2026-01-24", recruiting: false, classDow: 6 }, { id: "c4", instructorId: "moon", name: "3기", startDate: "2026-11-21", recruiting: true, classDow: 6, classTime: "10:30", classOver: c3o, classDates: { 5: "2026-12-15" } },
+        { id: "cx4", instructorId: "moon", name: "4기", startDate: "2027-01-27", recruiting: true, classDow: 6, classTime: "10:30" }],
+      "content:moon": { weeks: [1, 2, 3, 4, 5].map((n) => ({ no: n, title: n + "주" })), curricula: [{ id: "cur-4w", name: "4주", weeks: [1, 2, 3, 4].map((n) => ({ no: n, title: n + "주" })) }],
+        brand: { cal: { types: ["open", "online", "replay", "deadline", "challenge", "bonus"], labels: { open: "오프라인 강의", challenge: "챌린지 강의" }, short: "오프라인", replayAfter: 2 } },
+        landing: { hero: { ctaLabel: "3기 수강 신청하기" }, pricing: { ctaLabel: "지금 신청" } },
+        schedule: [{ id: "m3c1", type: "challenge", title: "챌린지 1회차", time: "19:00", end: "21:00", url: "https://meta.example.com/r", scope: "cohort", cohortId: "c4", date: "2026-11-25" },
+          { id: "m3g1", type: "guest", title: "오대표 - 네이버 광고", time: "19:00", scope: "cohort", cohortId: "c4", date: "2026-12-14" }, { id: "m3f", type: "free", title: "무료강의", time: "19:30", scope: "cohort", cohortId: "c4", date: "2026-11-17" },
+          { id: "all1", type: "qna", title: "모든 기수 Q&A", week: 2, dow: 3, time: "20:00" }] },
+      "stu:moon:s1": { id: "s1", instructorId: "moon", cohortId: "c4", name: "체험", phone4: "0000", status: "approved", demo: true },
+      "prog:moon:s1": { submissions: { m1: [{ at: 1 }] } },
+      "stu:moon:t9": { id: "t9", instructorId: "moon", cohortId: "cx4", name: "가짜", phone4: "1234", status: "pending" }
+    });
+    const run4 = (d) => { const g = (k) => (k in d ? JSON.parse(JSON.stringify(d[k])) : null), ks = (p) => Object.keys(d).filter((k) => k.indexOf(p) === 0); return OO.moon4Open(g, ks); };
+    const d4 = base4(), r = run4(d4), W = r.writes, cl = W["cohorts:moon"] || [], n4 = cl.find((x) => x.name === "4기") || {}, n3 = cl.find((x) => x.name === "3기") || {}, sc = (W["content:moon"] || {}).schedule || [];
+    const ev4 = sc.filter((e) => e.cohortId === "cx4");
+    ok(cl.length === 3 && n4.id === "cx4" && n4.startDate === "2027-01-30" && n4.classDow === 6 && n4.classTime === "10:00" && n4.classEnd === "14:00" && n4.recruiting === true && !n4.curriculumId && !n4.weeks &&
+      JSON.stringify(n4.classDates) === '{"5":"2027-02-24"}' && n4.classOver[1].place === "3층" && n4.classOver[1].topic === "해외 건기식 OT" && !n4.classOver[1].time && !n4.classOver[4].time && n4.classOver[4].place === "2층" &&
+      n4.classOver[5].mode === "online" && n4.classOver[5].time === "19:00" && n4.classOver[5].end === "22:00" && n4.classOver[5].place === "ZOOM 라이브" && n4.classOver[5].topic === "광고의 모든것" && n4.classOver[5].replay === "2027-02-25" && n4.classOver[5].due === "2027-02-26" &&
+      n3.recruiting === false && JSON.stringify(n3.classOver) === JSON.stringify(c3o) && n3.startDate === "2026-11-21" && r.result.recruit3 === "끔" && OO.OPS.some((o) => o.id === "2026-12-24-moon-4th-open" && o.run === OO.moon4Open),
+      "일회성 2026-12-24-moon-4th-open: 이미 만든 4기(1/27)를 고쳐요 — 1주차 강의일 1/30(토) · 10:00~14:00 · 3기와 같은 커리큘럼 · 주차 장소 · 주제는 3기 그대로 · 5주차 2/24(수) 줌 19:00~22:00 · 녹화본 2/25 · 마감 2/26 · 3기는 신청 받기만 끄고 그대로", { n4, res: r.result });
+    ok(ev4.map((e) => e.date + " " + (e.time || "-") + " " + e.type + " " + e.title).join(" | ") === "2027-01-27 19:30 free 무료강의 | 2027-02-03 19:00 challenge 메타버스 1회차 | 2027-02-10 19:00 challenge 메타버스 2회차 | 2027-02-17 19:00 challenge 메타버스 3회차 | 2027-02-23 19:00 guest 오대표 - 네이버 광고 | 2027-02-25 19:00 guest 김대표 - 쿠팡 광고 | 2027-02-26 19:00 guest 이대표 - 네이버 바이럴 광고" &&
+      ev4[1].url === "https://meta.example.com/r" && ev4[1].end === "21:00" && ev4.every((e) => e.scope === "cohort") && sc.filter((e) => e.cohortId === "c4").length === 3 && sc.some((e) => e.id === "all1") && !/[가-힣]{2}대표|[가-힣]{3} -/.test(ev4.map((e) => e.title.replace(/^[오김이]대표 - /, "")).join(" ")),
+      "4기 특별 일정: 무료강의 1/27(시간은 3기 무료강의) · 메타버스 2/3 · 2/10 · 2/17(수) 19:00(입장 링크 · 끝나는 시간은 3기 챌린지 그대로) · 초청강사 2/23 오대표 · 2/25 김대표 · 2/26 이대표(19:00 · ‘성 + 대표’) — 3기 · 모든 기수 일정은 그대로", ev4);
+    ok(W["stu:moon:s1"] && W["stu:moon:s1"].cohortId === "cx4" && W["stu:moon:s1"].demo === true && W["prog:moon:s1"] && JSON.stringify(W["prog:moon:s1"].submissions) === "{}" && !W["stu:moon:t9"] &&
+      W["content:moon"].landing.hero.ctaLabel === "4기 수강 신청하기" && W["content:moon"].landing.pricing.ctaLabel === "지금 신청" && JSON.stringify(r.result.cta) === '["hero"]',
+      "체험(테스트) 계정 s1: 3기 → 4기 · 진도는 처음으로 · 4기에 신청한 수강생은 그대로 · 신청 버튼 ‘3기 수강 신청하기’만 ‘4기 수강 신청하기’로 (다른 문구는 그대로)");
+    // 수업 캘린더(db.js events) — 녹화본은 강의 이틀 뒤 · 과제 마감은 금요일 · 5주차는 줌(온라인 강의)
+    const vm4 = require("vm"), sb4 = { console, Date, Math, JSON, Intl, localStorage: { getItem: () => null, setItem: () => {}, removeItem: () => {}, key: () => null, length: 0 } };
+    sb4.window = sb4; vm4.createContext(sb4); ["shared/dates.js", "shared/data-rules.js", "shared/schedule.js", "data.js", "coach-perms.js", "db.js"].forEach((f) => vm4.runInContext(fs.readFileSync(path.join(ROOT, f), "utf8"), sb4, { filename: f })); sb4.DB.load();
+    sb4.DB.data.content.moon = JSON.parse(JSON.stringify(W["content:moon"]));
+    const cal4 = sb4.DB.events("moon", n4), pick4 = (t) => cal4.filter((e) => e.type === t && e.auto).map((e) => e.date + (e.time ? " " + sb4.DB.evTime(e) : "")).join(",");
+    ok(pick4("open") === "2027-01-30 10:00~14:00,2027-02-06 10:00~14:00,2027-02-13 10:00~14:00,2027-02-20 10:00~14:00" && pick4("online") === "2027-02-24 19:00~22:00" && pick4("replay") === "2027-02-01,2027-02-08,2027-02-15,2027-02-22,2027-02-25" &&
+      pick4("deadline") === "2027-02-05,2027-02-12,2027-02-19,2027-02-26,2027-02-26" && cal4.filter((e) => !e.auto).length === 8 && sb4.DB.calChip("moon", cal4.find((e) => e.id === "e-m4-mv1")).l === "19:00 메타버스 1회차" && sb4.DB.calChip("moon", cal4.find((e) => e.type === "online")).l === "5주차 온라인 강의" &&
+      SCH.cohortStatus(n4, 5, "2027-01-27") === "upcoming" && SCH.cohortStatus(n4, 5, "2027-01-30") === "running" && SCH.weekUnlock(n4, 5) === "2027-02-24",
+      "4기 수업 캘린더: 오프라인 1/30 · 2/6 · 2/13 · 2/20 10:00~14:00 · 5주차 2/24 19:00~22:00 온라인 · 녹화본 2/1 · 2/8 · 2/15 · 2/22 · 2/25 · 과제 마감 2/5 · 2/12 · 2/19 · 2/26(4 · 5주차) · 1/27 무료강의는 모집 중 · 1/30부터 진행 중",
+      cal4.map((e) => e.date + " " + e.type + " " + (e.title || "")));
+    // 4기가 없으면 새로 (c5) · 3기가 4주 과정이면 2/24 줌은 보너스 강의 특별 일정 · 이미 넣은 같은 날 일정은 그대로 · 4기가 둘이거나 날짜가 다르면 건드리지 않음
+    const d5 = base4(); d5["cohorts:moon"] = d5["cohorts:moon"].slice(0, 2); d5["cohorts:moon"][1].weeks = 4;
+    d5["content:moon"].schedule.push({ id: "mine", type: "free", title: "무료 특강", time: "20:00", scope: "cohort", cohortId: "c5", date: "2027-01-27" });
+    const r5 = run4(d5), c5 = (r5.writes["cohorts:moon"] || []).find((x) => x.name === "4기") || {}, e5 = r5.writes["content:moon"].schedule.filter((e) => e.cohortId === "c5");
+    const d6 = base4(); d6["cohorts:moon"].push({ id: "cy4", name: "4기", startDate: "2027-02-01" });
+    const d7 = base4(); d7["cohorts:moon"][2].startDate = "2027-04-03";
+    const d8 = base4(); d8["content:moon"].schedule = d8["content:moon"].schedule.filter((e) => e.type !== "free"); d8["content:moon"].freeClass = { liveAt: "2026-11-17T19:30" };
+    const d9 = base4(); d9["content:moon"].schedule = d9["content:moon"].schedule.filter((e) => e.type !== "free");
+    const fr8 = (run4(d8).writes["content:moon"].schedule || []).find((e) => e.id === "e-m4-free") || {}, fr9 = (run4(d9).writes["content:moon"].schedule || []).find((e) => e.id === "e-m4-free") || {};
+    ok(c5.id === "c5" && c5.weeks === 4 && !c5.classDates && !c5.classOver[5] && e5.some((e) => e.id === "e-m4-bonus" && e.type === "bonus" && e.date === "2027-02-24" && e.time === "19:00") && e5.filter((e) => e.type === "free").length === 1 && e5.find((e) => e.type === "free").id === "mine" &&
+      r5.result.kept.length === 1 && /새로 만듦/.test(r5.result.cohort) && !Object.keys(run4(d6).writes).length && !Object.keys(run4(d7).writes).length && /1주차 강의일이 2027-04-03/.test(run4(d7).result.skipped) &&
+      fr8.time === "19:30" && fr8.date === "2027-01-27" && fr9.time === "" && fr9.date === "2027-01-27",
+      "4기가 없으면 새로(c5 · 3기와 같은 진행 주차) · 5주차가 없는 과정이면 2/24 줌은 ‘5주차 보너스 강의’ 특별 일정 · 4기에 이미 넣은 같은 날 같은 종류 일정은 그대로 · 4기가 둘이거나 1주차 강의일이 2027년 1~2월이 아니면 건드리지 않아요 · 3기 일정에 무료강의가 없으면 시간은 무료강의 페이지(3기) 시간", { r5: r5.result, e5 });
+  }
   console.log("\n결과: " + pass + "개 통과 · " + failN + "개 실패");
   fs.rmSync(TMP, { recursive: true, force: true });
   process.exit(failN ? 1 : 0);
