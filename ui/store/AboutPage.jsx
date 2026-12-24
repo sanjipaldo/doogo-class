@@ -112,7 +112,7 @@ export default function AboutPage({ n, moved }) {
         <section className="ab2-pr">
           <div className="vd-wrap">
             <p className="ab2-k" data-rv="fade">WHY DOOGO CLASS</p>
-            <Eg as="h2">돈을 내고 들을 이유,<br /><span data-accent="">세 가지</span>로 증명해요.</Eg>
+            <Eg as="h2">{VOD().appTxt("돈을 내고 들을 이유,", "믿고 들을 이유,") /* 앱(2026-12-24)에서는 결제 대신 다른 말 (예전 pageAbout 과 같게) */}<br /><span data-accent="">세 가지</span>로 증명해요.</Eg>
             <div className="ab2-pr-g" data-rv-kids="">
               <article className="ab2-pc"><span className="ab2-pc-n">01</span><small>검증된 강사</small><b>직접 해서 번 사람만 가르쳐요.</b><p>이론만 아는 사람이 아니라, 지금도 그 일로 돈을 버는 사람이에요. 강의를 열기 전에 실제 경험과 결과를 함께 확인해요.</p></article>
               <article className="ab2-pc"><span className="ab2-pc-n">02</span><small>단계별 커리큘럼</small><b>처음부터 첫 매출까지, 순서대로.</b><p>준비 → 실행 → 판매 → 확장. 무엇부터 해야 할지 고민하지 않도록, 해 본 순서 그대로 Part를 나눴어요.</p></article>
@@ -122,12 +122,12 @@ export default function AboutPage({ n, moved }) {
         </section>
         <section className="ab-sec ab2-sys">
           <div className="vd-wrap">
-            <p className="ab-dot"><i />결제한 순간부터 첫 성과까지</p>
+            <p className="ab-dot"><i />{VOD().appTxt("결제한 순간부터 첫 성과까지", "시작한 순간부터 첫 성과까지")}</p>
             <Eg as="h2">DOOGO CLASS VOD는<br /><span data-accent="">이렇게</span>{" 배워요."}</Eg>
-            <p className="ab-sub" data-rv="">{"영상만 보고 끝나는 VOD가 아니에요. 결제하면 강사님의 "}<b>두잉고 강의실</b>이 열리고,<br />끝까지 가는 데 필요한 도구가 함께 열려요.</p>
+            <p className="ab-sub" data-rv="">{"영상만 보고 끝나는 VOD가 아니에요. " + VOD().appTxt("결제하면", "수강을 시작하면") + " 강사님의 "}<b>두잉고 강의실</b>이 열리고,<br />끝까지 가는 데 필요한 도구가 함께 열려요.</p>
             <div className="ab2-rows">
               <div className="ab2-row" data-rv="">
-                <div className="ab2-row-t"><small>01 · 두잉고 강의실</small><b>결제하면 바로 열리는 나만의 강의실</b><p>영상 · 진도 · 이어 보기 · 완료 표시를 한 곳에서. 어디까지 들었는지 기억하지 않아도, 들어가면 멈춘 곳부터 이어져요.</p></div>
+                <div className="ab2-row-t"><small>01 · 두잉고 강의실</small><b>{VOD().appTxt("결제하면 바로 열리는 나만의 강의실", "언제든 이어 보는 나만의 강의실")}</b><p>영상 · 진도 · 이어 보기 · 완료 표시를 한 곳에서. 어디까지 들었는지 기억하지 않아도, 들어가면 멈춘 곳부터 이어져요.</p></div>
                 <div className="ab2-row-m">
                   <div className="vd-mk vd-mk-room vd-mk-lg" aria-hidden="true"><SysMock k="room" /></div>
                 </div>
@@ -170,7 +170,7 @@ export default function AboutPage({ n, moved }) {
             <Eg as="h2">고르는 순간부터<br /><span data-accent="">첫 매출</span>까지.</Eg>
             <ol className="ab2-road" data-rv="">
               <li style={{ "--k": "0" }}><span>01</span><b>미리보기로 맛보기</b><p>강의마다 미리보기 영상으로 나에게 맞는지 먼저 확인해요.</p></li>
-              <li style={{ "--k": "1" }}><span>02</span><b>결제하면 바로 시작</b><p>결제 즉시 두잉고 강의실이 열려요. 기다릴 필요 없어요.</p></li>
+              <li style={{ "--k": "1" }}><span>02</span>{VOD().appOn() ? <><b>바로 시작</b><p>수강을 시작하면 두잉고 강의실이 바로 열려요. 기다릴 필요 없어요.</p></> : <><b>결제하면 바로 시작</b><p>결제 즉시 두잉고 강의실이 열려요. 기다릴 필요 없어요.</p></>}</li>
               <li style={{ "--k": "2" }}><span>03</span><b>Part별로 따라 하기</b><p>순서대로 듣고, 자료로 실습하고, 노트에 남겨요.</p></li>
               <li style={{ "--k": "3" }}><span>04</span><b>막히면 바로 질문</b><p>AI 조교에게 묻고, 필요하면 1:1 코칭으로 강사님께.</p></li>
               <li style={{ "--k": "4" }}><span>05</span><b>강사님과 첫 매출까지</b><p>1:1 코칭 · TEA TIME으로 강사님과 점검하며, 배운 그대로 첫 매출에 도전해요.</p></li>

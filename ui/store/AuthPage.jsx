@@ -93,7 +93,7 @@ function Auth({ signup, n }) {
             : <div className="vd-find"><button type="button" className="vd-tl-btn" data-v="pw-find" onClick={() => setPop("find")}>비밀번호 찾기</button></div>}
           <div className="vd-ts" data-ts="" /><p className="vd-err" id="vd-auth-err" role="alert" /><button className="vd-btn vd-btn-p vd-btn-xl" type="submit" disabled>{signup ? "가입하기" : "로그인"}</button></form>
         {signup ? <p className="vd-auth-alt">이미 회원이신가요? <a href={"#/vod/login" + nx}>로그인</a></p> : <><a className="vd-btn vd-btn-line vd-btn-xl" href={"#/vod/signup" + nx}>이메일로 회원가입</a>{X.V().settings.demoLogin === false ? null : <p className="vd-auth-demo">체험 계정 · vod@gmail.com / vod</p>}</>}
-        {signup ? <p className="vd-auth-gift"><span className="vd-ag-ic"><Icon n="gift" c="sm" /></span><span className="vd-ag-t"><b>가입하면 5,000원 할인 쿠폰을 바로 드려요</b><small>가입일부터 30일 동안 쓸 수 있어요</small></span></p> : null}
+        {signup && !X.appOn() ? <p className="vd-auth-gift"><span className="vd-ag-ic"><Icon n="gift" c="sm" /></span><span className="vd-ag-t"><b>가입하면 5,000원 할인 쿠폰을 바로 드려요</b><small>가입일부터 30일 동안 쓸 수 있어요</small></span></p> : null}
       </div></div>
       <p className="vd-auth-faq">로그인 · 가입에 문제가 있나요? <button type="button" data-v="auth-faq" onClick={() => setPop("faq")}>자주 묻는 질문</button></p>
       <p className="vd-auth-note"><Icon n="alert" c="xs" />두잉고 기수 수강생 계정과는 따로예요. 기수 수강생은 위 <a href={"#/vod/" + page + "?tab=dg"} data-v="svc" data-k="dg" onClick={sw("dg")}>‘두잉고’ 탭</a>에서 로그인해 주세요.</p>

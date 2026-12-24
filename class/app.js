@@ -922,15 +922,19 @@
   const addPid = (fn) => { const X = VX(); if (!X) return ""; const x = vodList().find((v) => X[fn](v.p)); return x ? x.p.id : ""; };
   const coachEnd = () => { const ps = me && me.vodMid ? VX().coachPasses(me.vodMid, INS.id).filter((x) => x.left > 0) : []; return ps.length ? fmtFull(DB.date.toStr(new Date(ps[ps.length - 1].end))) : ""; };
   const myCoachQs = () => (me ? DB.requests(INS.id, preview ? me : null).filter((x) => x.s.id === me.id) : []);
+  // 앱(2026-12-24 · 구글 결제 연동 전): 두고클래스 앱에서는 1:1 코칭권 · TEA TIME(디지털 서비스)을 팔지 않아요 → 사는 버튼 · 가격 없이 (이미 산 코칭권 · 신청 내역은 그대로 · shared/appsell.js)
+  const appAddOff = () => !!(window.DCS && window.DCS.appsell && window.DCS.appsell.hideAddon());
   function coachCard(compact) {
     const X = VX(), pid = addPid("coachOf"); if (!X || !pid) return "";
     const c = X.coachOf(X.product(pid)), n = coachN();
+    if (!n && appAddOff()) return "";
     return '<section class="card vh-add vh-coach' + (compact ? " sm" : "") + '"><span class="vh-add-ic">' + icon("message") + '</span><div class="vh-add-t"><small>1:1 코칭권</small><b>' + (n ? "남은 코칭 <em>" + n + "회</em>" : esc(INS.displayName) + " 강사에게 직접 질문하기") + "</b><p>" + (n ? esc(coachEnd()) + "까지 · 강의 내용 · 내 사업 적용 무엇이든 물어보세요" : c.n + "회 · " + c.days + "일 · " + won(c.price) + " (1회 " + won(c.per) + ") · 강사님이 직접 답해요") + '</p></div><div class="vh-add-b">' +
       (n ? '<a class="btn btn-primary btn-sm" href="#/qna/requests/new">' + icon("pen", "sm") + '질문 남기기</a><a class="btn btn-secondary btn-sm" href="#/qna/requests">내 코칭 질문</a>' : '<a class="btn btn-primary btn-sm" href="#/vod/checkout/' + esc(pid) + '?item=coach">' + icon("message", "sm") + "코칭권 사기</a>" + (myCoachQs().length ? '<a class="btn btn-secondary btn-sm" href="#/qna/requests">지난 코칭 질문</a>' : "")) + "</div></section>";
   }
   function teaCard() {
     const X = VX(), pid = addPid("teaOf"); if (!X || !pid) return "";
     const t = X.teaOf(X.product(pid)), list = me && me.vodMid ? X.teasOf(me.vodMid, INS.id) : [], cur = list.find((o) => ["req", "ok"].indexOf((o.tea || {}).st) >= 0);
+    if (!cur && appAddOff()) return "";
     return '<section class="card vh-add vh-tea"><span class="vh-add-ic tea">' + X.icx("coffee") + '</span><div class="vh-add-t"><small>강사님과 TEA TIME</small><b>' + (cur ? esc(X.TEA_ST[cur.tea.st][0]) : t.min + "분 1:1 만남") + "</b><p>" + (cur ? esc(X.teaStTxt(cur)) : esc(X.TEA_MODE[t.mode]) + " · " + won(t.price) + " · 희망 날짜를 남기면 강사님이 확정해요") + '</p></div><div class="vh-add-b">' +
       (cur ? '<a class="btn btn-secondary btn-sm" href="#/vod/my/addons">신청 내역</a>' : '<a class="btn btn-secondary btn-sm" href="#/vod/checkout/' + esc(pid) + '?item=tea">' + X.icx("coffee", "sm") + "TEA TIME 신청</a>") + "</div></section>";
   }
@@ -938,7 +942,7 @@
     const X = VX(); if (!X || !me || !me.vodMid) return "";
     // 수강 기간이 30일 안으로 남은 강의: 끝나면 재수강 할인으로 다시 들을 수 있다고 미리 알려요 (예전 1년 연장권 대신)
     const x = vodList().find((v) => { if (!v.o) return false; const d = X.daysLeft(me.vodMid, v.p.id); return d !== Infinity && d <= 30; }); if (!x) return "";
-    const rs = X.rebuySet ? X.rebuySet() : { on: false };
+    const rs = X.rebuySet && !appAddOff() ? X.rebuySet() : { on: false }; // 앱(2026-12-24): 재수강 할인(결제) 안내는 빼요
     return '<div class="callout callout-warn vh-ext">' + icon("clock") + "<div><b>‘" + esc(x.p.title) + "’ 수강 기간이 " + Math.max(0, X.daysLeft(me.vodMid, x.p.id)) + '일 남았어요</b><span>' + (rs.on ? "기간이 끝나면 재수강 " + rs.pct + "% 할인가로 진도 그대로 다시 들을 수 있어요." : "기간 안에 꼭 끝까지 들어 보세요.") + "</span></div></div>";
   }
   function pageVodHome() {
@@ -1061,7 +1065,7 @@
     const f = findNote(id); if (!f) return;
     const x = vodList().find((v) => v.p.id === f.pid), l = x ? VX().lessons(x.p).find((y) => y.id === f.n.lid) : null;
     const ref = (x ? x.p.title : "") + (l ? " · " + l.title : "") + (f.n.t != null ? " (" + fmtT(f.n.t) + ")" : "");
-    if (!preview && coachN() <= 0) { const cp = addPid("coachOf"); toast("코칭권이 있으면 강사님께 보낼 수 있어요.", "warn"); if (cp) ROUTE.hash = "#/vod/checkout/" + cp + "?item=coach"; return; }
+    if (!preview && coachN() <= 0) { const cp = addPid("coachOf"); toast("코칭권이 있으면 강사님께 보낼 수 있어요.", "warn"); if (cp && !appAddOff()) ROUTE.hash = "#/vod/checkout/" + cp + "?item=coach"; return; } // 앱: 결제 화면으로 넘기지 않아요
     try { sessionStorage.setItem("vt-ask", JSON.stringify({ title: f.n.text.split("\n")[0].slice(0, 70), body: "[강의] " + ref + "\n\n" + f.n.text, nid: f.n.id })); } catch (e2) {}
     ROUTE.hash = "#/qna/requests/new";
   }
@@ -1705,7 +1709,7 @@
   function pageRequests() {
     const vod = TRACK === "vod", list = vod ? myCoachQs() : myRequests(), n = vod ? coachN() : 0, cp = vod ? addPid("coachOf") : "", pg = reqPaging(list);
     return '<div class="page">' + pageHead(ML("qna"), vod ? "강사님께 남긴 1:1 코칭 질문이에요. 질문 1개에 코칭권 1회가 차감돼요." : "화면 오류나 불편한 점을 남기면 강사님이 직접 확인하고 답해 드려요.") + qnaTabs("req") +
-      '<div class="req-bar"><span class="muted">총 <b>' + list.length + "</b>건의 " + (vod ? "코칭 질문" + (n ? " · 남은 코칭 <b>" + n + "회</b>" : "") : "1:1 요청") + "</span>" + (vod && !n ? (cp ? '<a class="btn btn-primary" href="#/vod/checkout/' + esc(cp) + '?item=coach">' + icon("message", "sm") + "코칭권 사기</a>" : "") : '<a class="btn btn-primary" href="#/qna/requests/new">' + icon("pen", "sm") + (vod ? "질문 남기기" : "요청 남기기") + "</a>") + "</div>" +
+      '<div class="req-bar"><span class="muted">총 <b>' + list.length + "</b>건의 " + (vod ? "코칭 질문" + (n ? " · 남은 코칭 <b>" + n + "회</b>" : "") : "1:1 요청") + "</span>" + (vod && !n ? (cp && !appAddOff() ? '<a class="btn btn-primary" href="#/vod/checkout/' + esc(cp) + '?item=coach">' + icon("message", "sm") + "코칭권 사기</a>" : "") : '<a class="btn btn-primary" href="#/qna/requests/new">' + icon("pen", "sm") + (vod ? "질문 남기기" : "요청 남기기") + "</a>") + "</div>" +
       '<div class="callout callout-ok req-note">' + icon("lock", "sm") + "<div>" + (vod ? "코칭 질문은 <b>비공개</b>예요. 나와 강사님만 볼 수 있어요." + (n ? " 코칭권은 " + esc(coachEnd()) + "까지 쓸 수 있어요." : "") : "모든 1:1 요청은 <b>비공개</b>예요. 작성자와 강사님만 볼 수 있어요. 수업 내용 질문은 라이브 시간이나 " + esc(D.brand.botName) + "에게 물어보면 더 빨라요.") + "</div></div>" +
       '<section class="card req-card">' + (list.length
         ? '<table class="req-table"><thead><tr><th class="c-no">번호</th><th class="c-st">상태</th><th>제목</th><th class="c-au">작성자</th><th class="c-dt">작성일</th><th class="c-an">답변</th></tr></thead><tbody>' +
@@ -3123,7 +3127,7 @@
     // VOD 강의실(극장형): 탭 · 노트 거르기 · 노트 검색(예전처럼 남아요) · 노트 · 영상 · 완료 · 내려받기
     vtTab: (k) => { if (k !== undefined) vtTab = k; return vtTab; }, vtFilter: (k) => { if (k !== undefined) vtFilter = k; return vtFilter; }, vtQ: (q) => { if (q !== undefined) vtQ = q; return vtQ; },
     NOTE_TAGS, notesAll, notesOf, byTime, fmtT, hhmm, draftGet, draftSet, vtVideo, vtWatermark, vtSaveNote, vtAfter, vtReset: () => { vtLast = { t: 0, at: 0 }; },
-    noteTodo, noteDel, noteEditSave, noteAsk, noteDl, noteCopy, notePrint, vtNowBtn, vtSeekBtn, vtFocusFill, vtFs, vodDone, opsKkBtn,
+    noteTodo, noteDel, noteEditSave, noteAsk, appAddOff, noteDl, noteCopy, notePrint, vtNowBtn, vtSeekBtn, vtFocusFill, vtFs, vodDone, opsKkBtn,
     customOf: (key) => { const item = DB.menuConfig(MID()).items.find((x) => x.key === key); return item ? { item, pg: D.pages[item.key] || {} } : null; },
     wmLabel: () => (me.name || "") + " · " + (CO ? CO.name : "") + " · " + fmtStamp(Date.now()),
     // 마진 계산기: 숫자(다시 그려도 남아요) · 고치는 제품 · 내 제품 마진표 · 계산 · 저장 · 불러오기 · 새 제품 · 지우기

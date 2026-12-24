@@ -77,7 +77,7 @@ function AddonBtns({ p, m }) {
 }
 function CpBtn({ p, m, onOpen }) {
   const X = VOD();
-  if (!(X.priceOf(p) > 0) || p.status !== "on" || X.isBook(p) || (m && X.owns(m.id, p.id))) return null;
+  if (!(X.priceOf(p) > 0) || p.status !== "on" || X.isBook(p) || (m && X.owns(m.id, p.id)) || X.appNoSell(p)) return null; // 앱(2026-12-24): 팔지 않는 상품은 쿠폰 받기도 없이
   const cs = X.dlCoupons(p), left = m ? cs.filter((c) => !X.hasCp(m.id, c)).length : cs.length;
   if (!cs.length) return null;
   return <button type="button" className={"vd-cpdl" + (left ? "" : " got")} data-v="cp-open" data-p={p.id} onClick={onOpen}><Icon n={left ? "download" : "check"} c="xs" />{left ? "사용 가능한 쿠폰이 있어요!" : "받은 쿠폰 " + cs.length + "장 · 결제할 때 적용돼요"}</button>;
@@ -105,12 +105,13 @@ function PcHead({ p, act }) {
   </>;
 }
 function BuyCard({ p, act }) {
-  const X = VOD(), { m, own, pr, left, isLiked, pvs, best, ps, rb } = X.buyView(p);
+  const X = VOD(), { m, own, pr, left, isLiked, pvs, best, ps, rb, ns } = X.buyView(p); // ns: 앱(2026-12-24)에서 팔지 않는 상품 — 가격 · 수강권 · 쿠폰 · 환불 안내 없이 찜하기만 (예전 buyCard 와 같게)
   const bc = !m && X.isBook(p) ? X.bookSignupCp(p) : null;
   const signup = !m && !X.isBook(p) ? <p className="vd-buy-cp"><span className="vd-tag vd-tag-red">쿠폰</span>가입하면 바로 쓰는 5,000원 할인 쿠폰을 드려요</p> : bc ? <p className="vd-buy-cp"><span className="vd-tag vd-tag-red">쿠폰</span>{"가입하면 바로 쓰는 ‘" + bc.name + "’ 쿠폰을 드려요 · 쿠폰 적용가 " + won(X.priceOf(p) - X.couponOff(bc, p, X.priceOf(p)))}</p> : null;
   let price = null;
   if (p.status === "soon" || pr === 0) price = null;
   else if (own && ps.length) price = <OwnBox p={p} m={m} />;
+  else if (ns) price = null;
   else if (rb) price = <><p className="vd-pc-exp vd-rb-note"><Icon n="refresh" c="xs" /><span>{fmtDay(X.accessEnd(m.id, p.id))}에 수강 기간이 끝났어요. <b>재수강 {rb}% 할인</b>이 자동으로 적용돼요 · 진도 · 노트는 그대로 이어져요.</span></p><PlanBox p={p} sfx="a" onPlan={act.plan} /><p className="vd-buy-cp vd-rb-cp">재수강 할인은 쿠폰과 함께 쓸 수 없어요 (포인트는 쓸 수 있어요)</p></>;
   else if (ps.length && p.status === "on") price = <><PlanBox p={p} sfx="a" onPlan={act.plan} />{best ? <p className="vd-buy-cp"><span className="vd-tag vd-tag-red">쿠폰</span>‘{best.c.name}’ 쿠폰은 결제 화면에서 수강권에 적용돼요</p> : signup}</>;
   else price = own ? null : best ? <dl className="vd-pc-rows"><div><dt>쿠폰 적용가</dt><dd><b>{won(pr - best.off)}</b></dd></div></dl> : signup;
@@ -120,9 +121,10 @@ function BuyCard({ p, act }) {
       {X.isEvent(p) && left != null ? <div className="vd-seat"><div><span>신청 현황</span><b>{p.seats - left} / {p.seats}명</b></div><i><u style={{ width: Math.round((p.seats - left) / p.seats * 100) + "%" }} /></i>{left && left <= 5 ? <small>마감까지 {left}자리 남았어요</small> : null}</div> : null}
       <CpBtn p={p} m={m} onOpen={act.cpOpen} />
       {X.plgView(p).give ? <button type="button" className="vd-plnudge" data-v="jump" data-to="vd-s-pledge" onClick={() => jump("vd-s-pledge")}><Icon n="pen" c="sm" /><span><b>다짐 한마디 쓰고 {won(window.DCS.price.PLEDGE.value)} 쿠폰 받기</b><small>{window.DCS.price.PLEDGE.min}자 이상 · 이 강의 전용 쿠폰</small></span><Icon n="chevRight" c="xs" /></button> : null}
-      <div className="vd-pc-btns"><Cta p={p} c={X.ctaOf(p, m)} cls="vd-btn-xl" onLike={act.like} />{own ? <AddonBtns p={p} m={m} /> : null}{pvs.length && !own ? <button type="button" className="vd-btn vd-btn-o vd-btn-xl" data-v="pv-open" data-p={p.id} data-l={pvs[0].id} onClick={() => act.pv(pvs[0].id)}><Icon n="play" c="sm" />무료 미리보기 {pvs.length}개</button> : null}</div>
-      <div className="vd-pc-sub"><button type="button" className={"vd-pc-like" + (isLiked ? " on" : "")} data-v="like" data-id={p.id} onClick={() => act.like(p.id)}><Icon n="heart" c="sm" />{"찜" + (X.likeNum(X.likeCount(p)) ? " " + X.likeNum(X.likeCount(p)) : "")}</button><button type="button" className="vd-pc-like" data-v="share" data-id={p.id} onClick={act.share}><Icon n="share" c="sm" />공유하기</button></div>
-      <p className="vd-buy-note"><Icon n="shieldCheck" c="xs" />{rk === "vod" ? "결제 후 " + X.rfSet().days + "일 이내 · 강의를 듣기 전이면 100% 환불" : rk === "ebook" ? "내려받기 전 7일 이내 전액 환불" : rk === "book" ? "보내기 전이면 바로 취소 · 받은 날부터 7일 안 반품" : rk === "event" ? "강의 3일 전까지 전액 환불" : "무료 강의 · 신청 즉시 수강"} <button type="button" className="vd-link" data-v="jump" data-to="vd-s-refund" onClick={() => jump("vd-s-refund")}>환불 규정</button></p></div>
+      <div className="vd-pc-btns"><Cta p={p} c={X.ctaOf(p, m)} cls="vd-btn-xl" onLike={act.like} />{own && !X.appOn() ? <AddonBtns p={p} m={m} /> : null}{pvs.length && !own ? <button type="button" className="vd-btn vd-btn-o vd-btn-xl" data-v="pv-open" data-p={p.id} data-l={pvs[0].id} onClick={() => act.pv(pvs[0].id)}><Icon n="play" c="sm" />무료 미리보기 {pvs.length}개</button> : null}</div>
+      {/* 앱(2026-12-24)에서 팔지 않는 상품은 위 버튼이 ‘찜하기’라 아래 ‘찜’은 빼고 ‘공유하기’만 (vod.js buyCard) */}
+      <div className={"vd-pc-sub" + (ns ? " vd-pc-sub1" : "")}>{ns ? null : <button type="button" className={"vd-pc-like" + (isLiked ? " on" : "")} data-v="like" data-id={p.id} onClick={() => act.like(p.id)}><Icon n="heart" c="sm" />{"찜" + (X.likeNum(X.likeCount(p)) ? " " + X.likeNum(X.likeCount(p)) : "")}</button>}<button type="button" className="vd-pc-like" data-v="share" data-id={p.id} onClick={act.share}><Icon n="share" c="sm" />공유하기</button></div>
+      {ns ? null : <p className="vd-buy-note"><Icon n="shieldCheck" c="xs" />{rk === "vod" ? "결제 후 " + X.rfSet().days + "일 이내 · 강의를 듣기 전이면 100% 환불" : rk === "ebook" ? "내려받기 전 7일 이내 전액 환불" : rk === "book" ? "보내기 전이면 바로 취소 · 받은 날부터 7일 안 반품" : rk === "event" ? "강의 3일 전까지 전액 환불" : "무료 강의 · 신청 즉시 수강"} <button type="button" className="vd-link" data-v="jump" data-to="vd-s-refund" onClick={() => jump("vd-s-refund")}>환불 규정</button></p>}</div>
   );
 }
 
@@ -199,7 +201,7 @@ function Intro({ p, v }) {
 }
 function Plans({ p }) {
   const X = VOD(), m = X.me(), ps = X.plansFor(p, m && m.id);
-  if (!ps.length) return null;
+  if (!ps.length || X.appDig(p)) return null; // 앱(2026-12-24): 수강권 · 코칭권 가격 칸은 앱에서 빼요 (예전 plansSec 와 같게)
   const c = X.coachOf(p), t = X.teaOf(p), rs = X.rebuySet(), dp = ps.find((y) => y.d === 365) || ps[0];
   const feats = [c ? ["message", "1:1 코칭권 " + c.n + "회", won(c.price), c.days + "일 동안 " + p.creator + " 강사에게 직접 질문하고 답을 받아요. 두잉고 강의실 ‘1:1 코칭 질문’에서 쓰면 1회씩 차감돼요. (1회 " + won(c.per) + ")"] : null,
     t ? ["coffee", "강사님과 TEA TIME " + t.min + "분", won(t.price), "수강생만 신청하는 1:1 만남이에요 (" + X.TEA_MODE[t.mode] + "). 희망 날짜 · 주제를 남기면 강사님이 일정을 확정해요."] : null,
@@ -256,7 +258,7 @@ function Pledges({ p, v, act }) {
   return (
     <Sec k="pledge" ttl="나의 다짐 한마디">
       {g.give ? <div className="vd-plcp"><span className="vd-plcp-tk"><b>{Number(g.amt).toLocaleString()}<small>원</small></b><em>할인 쿠폰</em></span><div className="vd-plcp-t"><b>다짐 한마디 남기면 <em>{won(g.amt)} 할인 쿠폰</em>을 바로 드려요</b><small>{g.min}자 이상 · 이 강의 결제에 바로 사용 · 받은 날부터 {g.days}일</small></div></div>
-        : g.mc && !g.mc.usedAt ? <div className="vd-plcp got"><Icon n="check" c="sm" /><div className="vd-plcp-t"><b>다짐 쿠폰 {won(Number(g.mc.value) || g.amt)}을 받았어요</b><small>{(g.mc.exp ? DB().date.fmtFull(g.mc.exp) + "까지 · " : "") + "결제할 때 바로 쓸 수 있어요"}</small></div></div> : null}
+        : g.mc && !g.mc.usedAt && !g.ns ? <div className="vd-plcp got"><Icon n="check" c="sm" /><div className="vd-plcp-t"><b>다짐 쿠폰 {won(Number(g.mc.value) || g.amt)}을 받았어요</b><small>{(g.mc.exp ? DB().date.fmtFull(g.mc.exp) + "까지 · " : "") + "결제할 때 바로 쓸 수 있어요"}</small></div></div> : null}
       <form className="vd-plform" data-vd-pledge={p.id} onSubmit={send}><label><span>{v.myNick} · 나의 다짐 한마디</span><textarea ref={ref} name="text" rows="3" maxLength="500" placeholder="예) 매일 30분씩 강의를 듣고 4주 안에 첫 결과를 만들어 볼게요!" defaultValue={g.draft} onInput={(e) => paint(e.currentTarget)} /></label>
         <div className="vd-plex"><small>예시를 누르면 바로 채워져요</small>{g.ex.map((x) => <button key={x} type="button" data-v="pl-ex" data-t={x} onClick={() => ex(x)}>{x}</button>)}</div>
         <i className="vd-pl-bar"><u style={{ width: X.plPct(len, g) + "%" }} /></i>
@@ -281,7 +283,7 @@ function Refund({ p, v }) {
 
 /* ---------- 휴대폰 결제 막대 (예전 fbarHtml · wireFbar) ---------- */
 function Fbar({ p, st, setSt, act }) {
-  const X = VOD(), { m, c, pr, pct, pvs, own, end, best, toCheckout, fy } = X.fbarView(p), many = X.plansOf(p).length;
+  const X = VOD(), { m, c, pr, pct, pvs, own, end, best, toCheckout, fy, ns } = X.fbarView(p), many = X.plansOf(p).length; // ns: 앱(2026-12-24)에서 팔지 않는 상품 → 가격 없이 · 버튼은 찜하기 하나
   const tog = () => setSt((s) => ({ on: true, open: !s.open }));
   return (
     <div className={"vd-fbar" + (st.on ? " on" : "") + (st.open ? " open" : "")} id="vd-fbar">
@@ -291,8 +293,8 @@ function Fbar({ p, st, setSt, act }) {
         {many ? null : <div className="vd-fbp-tot"><span>총 상품 금액</span>{pct ? <em>{pct}%</em> : null}<strong>{won(pr)}</strong></div>}
         <div className="vd-fbp-btns"><button type="button" className="vd-btn vd-btn-o vd-btn-xl" data-v="fbar" onClick={tog}>닫기</button><a className="vd-btn vd-btn-p vd-btn-xl" href={c.href} data-co-link={c.co ? p.id : undefined}>{pr === 0 ? (X.isEvent(p) ? "무료 LIVE 신청하기" : "무료로 수강 시작") : "결제하기"}</a></div></div></div> : null}
       <div className="vd-wrap vd-fbar-in"><span className="vd-fbar-th"><RawOne html={X.thumbArt(p)} /></span><div className="vd-fbar-t"><b>{p.title}</b><small>{X.TYPE[X.typeOf(p)][0] + " · " + X.accessTxt(p)}</small></div>
-        <div className="vd-fbar-p">{p.status === "soon" ? <strong>오픈 예정</strong> : pr === 0 ? <strong className="free">무료</strong> : fy ? <><small className="vd-fbar-from">{(fy.rb ? "재수강 " + fy.rb + "% · " : "") + fy.label + " · 총 " + won(fy.sale)}</small><strong>월 {won(fy.month)}</strong></> : <>{pct ? <em>{pct}%</em> : null}<strong>{won(pr)}</strong></>}{end ? <small><Icon n="clock" c="xs" /><Cd end={end} /> 남음</small> : null}</div>
-        <button type="button" className={"vd-likebtn" + (X.liked(m && m.id, p.id) ? " on" : "")} data-v="like" data-id={p.id} aria-label="찜하기" onClick={() => act.like(p.id)}><Icon n="heart" c="sm" /><small>{X.likeNum(X.likeCount(p))}</small></button>
+        <div className="vd-fbar-p">{p.status === "soon" ? <strong>오픈 예정</strong> : pr === 0 ? <strong className="free">무료</strong> : ns ? null : fy ? <><small className="vd-fbar-from">{(fy.rb ? "재수강 " + fy.rb + "% · " : "") + fy.label + " · 총 " + won(fy.sale)}</small><strong>월 {won(fy.month)}</strong></> : <>{pct ? <em>{pct}%</em> : null}<strong>{won(pr)}</strong></>}{end ? <small><Icon n="clock" c="xs" /><Cd end={end} /> 남음</small> : null}</div>
+        {ns ? null : <button type="button" className={"vd-likebtn" + (X.liked(m && m.id, p.id) ? " on" : "")} data-v="like" data-id={p.id} aria-label="찜하기" onClick={() => act.like(p.id)}><Icon n="heart" c="sm" /><small>{X.likeNum(X.likeCount(p))}</small></button>}
         {pvs.length && !own ? <button type="button" className="vd-btn vd-btn-o vd-fbar-pv" data-v="pv-open" data-p={p.id} data-l={pvs[0].id} onClick={() => act.pv(pvs[0].id)}><Icon n="play" c="sm" /><span>미리보기</span></button> : null}
         {toCheckout ? <button type="button" className="vd-btn vd-btn-p vd-fbar-cta" data-v="fbar" onClick={tog}>{c.txt}<Icon n="chevDown" c="xs" /></button> : <Cta p={p} c={c} cls="vd-fbar-cta" onLike={act.like} />}</div>
     </div>
@@ -307,13 +309,13 @@ function PvModal({ p, lid, onClose }) {
   useEffect(() => { X.heroPause(true); return () => X.heroPause(false); }, [X]);
   if (!cur) return null;
   const vid = (l) => (ebook ? '<div class="vd-pl-ph">' + window.icon("book") + "<b>" + DB().esc(l.title) + "</b><small>전자책 미리보기 페이지는 정식 오픈 때 PDF로 연결해요</small></div>" : X.videoHtml(l, true, "미리보기 영상을 준비하고 있어요"));
-  const ch = X.chapOf(p, cur), c = X.ctaOf(p, X.me());
+  const ch = X.chapOf(p, cur), c = X.ctaOf(p, X.me()), ns = X.appNoSell(p); // ns: 앱(2026-12-24)에서 팔지 않는 상품 → 아래 버튼은 닫기 (예전 previewModal 과 같게)
   return (
     <Modal title={"미리보기 · " + p.title} cls="vd-modal-pv" onClose={onClose}>
       <div className="vd-pvm"><div className="vd-pvm-v"><Raw as="div" className="vd-modal-video" id="vd-pvm-v" html={vid(cur)} /><div className="vd-pvm-now"><small>Part {ch.ci + 1} · {(ch.ch || {}).title || ""}</small><b>{cur.title}</b>{cur.desc ? <p>{cur.desc}</p> : null}</div></div>
         <aside className="vd-pvm-l"><b>미리보기 <em>{pvs.length}</em> / 전체 {lz.length}개</b>{pvs.map((l) => <button key={l.id} type="button" className={l.id === cur.id ? "on" : ""} data-v="pv-pick" data-p={p.id} data-l={l.id} onClick={() => setCur(l)}><i><Icon n="play" c="xs" /></i><span>{l.title}</span><Raw as="small" html={ebook ? (Number(l.min) || 0) + "쪽" : X.lLen(l)} /></button>)}
-          <p className="vd-pvm-lock"><Icon n="lock" c="xs" />나머지 {Math.max(0, lz.length - pvs.length)}개 강의는 수강신청 후 볼 수 있어요</p></aside></div>
-      <div className="vd-pvm-f"><div><small>{X.TYPE[X.typeOf(p)][0] + " · " + X.accessTxt(p) + " · 강의 " + lz.length + "개"}</small><Raw as="span" className="vd-price" html={X.priceHtml(p)} /></div>{p.status === "on" ? <a className="vd-btn vd-btn-p" href={c.href || "#/vod/p/" + p.id} data-v="close">{c.txt || "수강신청 하기"}</a> : <button type="button" className="vd-btn vd-btn-o" data-v="close">닫기</button>}</div>
+          <p className="vd-pvm-lock"><Icon n="lock" c="xs" />나머지 {Math.max(0, lz.length - pvs.length)}개 강의는 {ns ? "수강생만" : "수강신청 후"} 볼 수 있어요</p></aside></div>
+      <div className="vd-pvm-f"><div><small>{X.TYPE[X.typeOf(p)][0] + " · " + X.accessTxt(p) + " · 강의 " + lz.length + "개"}</small><Raw as="span" className="vd-price" html={X.priceHtml(p)} /></div>{p.status === "on" && !c.v ? <a className="vd-btn vd-btn-p" href={c.href || "#/vod/p/" + p.id} data-v="close">{c.txt || "수강신청 하기"}</a> : <button type="button" className="vd-btn vd-btn-o" data-v="close">닫기</button>}</div>
     </Modal>
   );
 }

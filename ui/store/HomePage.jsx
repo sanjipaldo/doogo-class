@@ -109,7 +109,7 @@ function Rail({ r, items, onLike }) {
   if (!items.length) return null;
   const id = "vd-r-" + (r.k === "best" ? "now" : r.k);
   return (
-    <section className="vd-sec"><div className="vd-sec-h"><div className="vd-sec-t"><Tag r={r} /><Eg as="h2" t={r.t} /></div>
+    <section className="vd-sec"><div className="vd-sec-h"><div className="vd-sec-t"><Tag r={r} /><Eg as="h2" t={VOD().railT(r) /* 앱: 오픈 예정 칸 기본 제목의 ‘할인’ 빼기 */} /></div>
       <div className="vd-sec-r">{r.more ? <a className="vd-more" href={r.more}>전체보기<Icon n="chevRight" c="xs" /></a> : null}<Pager id={id} /></div></div>
       <div className="vd-row" id={id} data-rv-kids="">{items.map((it, i) => <AnyCard key={i} it={it} o={r.rank && i < 3 ? { rank: i + 1 } : null} onLike={onLike} />)}</div></section>
   );
@@ -117,8 +117,8 @@ function Rail({ r, items, onLike }) {
 function Why({ r }) {
   const X = VOD();
   return (
-    <section className="vd-sec vd-why"><div className="vd-why-in"><div className="vd-why-h">{r.tag ? <span className="vd-why-k" data-rv="fade">{r.tag}</span> : null}<Eg as="h2" t={r.t} /><p data-rv="fade">강의만 팔지 않아요. 결제한 날부터 실제로 해 보는 날까지, 강의실 · 자료 · AI 조교 · 강사님 코칭이 함께 움직여요.</p><a className="vd-why-more" href={r.more || "#/vod/about"}>DOOGO CLASS가 다른 이유 <Icon n="arrowRight" c="xs" /></a></div>
-      <div className="vd-why-g" data-rv-kids="">{X.SYS.map((x, i) => <div key={x[0]} className="vd-why-c"><div className={"vd-mk vd-mk-" + x[0]} aria-hidden="true"><SysMock k={x[0]} /></div><small>0{i + 1}</small><b>{x[1]}</b><p>{x[2]}</p></div>)}</div></div></section>
+    <section className="vd-sec vd-why"><div className="vd-why-in"><div className="vd-why-h">{r.tag ? <span className="vd-why-k" data-rv="fade">{r.tag}</span> : null}<Eg as="h2" t={r.t} /><p data-rv="fade">강의만 팔지 않아요. {X.appTxt("결제한 날부터", "수강을 시작한 날부터")} 실제로 해 보는 날까지, 강의실 · 자료 · AI 조교 · 강사님 코칭이 함께 움직여요.</p><a className="vd-why-more" href={r.more || "#/vod/about"}>DOOGO CLASS가 다른 이유 <Icon n="arrowRight" c="xs" /></a></div>
+      <div className="vd-why-g" data-rv-kids="">{X.SYS.map((x, i) => <div key={x[0]} className="vd-why-c"><div className={"vd-mk vd-mk-" + x[0]} aria-hidden="true"><SysMock k={x[0]} /></div><small>0{i + 1}</small><b>{x[1]}</b><p>{X.sysTxt(x)}</p></div>)}</div></div></section>
   );
 }
 // 분야별: 탭을 누르면 그 분야의 판매 중인 클래스만 (줄은 새로 — 넘기던 자리는 처음으로) · VOD 강의만(전자책 · 종이책 · LIVE · 오프라인 빼요 · 2026-12-13)

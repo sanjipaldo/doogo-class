@@ -2088,6 +2088,7 @@ body[data-mode="vod"]:has(.vd-player) { background: #0c0c0c; }
 .vd-pc-btns { display: flex; flex-direction: column; gap: 8px; }
 .vd-pc-btns .vd-btn { width: 100%; justify-content: center; }
 .vd-pc-sub { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.vd-pc-sub.vd-pc-sub1 { grid-template-columns: 1fr; } /* 앱(2026-12-24): 팔지 않는 상품은 ‘공유하기’만 */
 .vd-pc-like { display: inline-flex; align-items: center; justify-content: center; gap: 6px; height: 40px; border-radius: 10px; border: 1px solid var(--ln10, #e5e7eb); background: #fff; font-size: 13px; font-weight: 700; color: var(--on2, #333); }
 .vd-pc-like.on { color: var(--vd-pri, #fc1c49); border-color: #ffc2cf; background: #fff5f7; }
 .vd-pc-like.on .icon { fill: currentColor; }

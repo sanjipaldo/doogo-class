@@ -28,6 +28,8 @@ function gate(p, m, k, id, X) {
   } else if (k === "extend") return { to: "#/vod/checkout/" + p.id }; // 1년 연장권은 재수강 할인으로 바뀌었어요
   else if (k === "coach" && !(X.coachOf(p) && X.owns(m.id, p.id))) return back("이 강의를 수강 중인 회원만 1:1 코칭권을 살 수 있어요.");
   else if (k === "tea" && !(X.teaOf(p) && X.owns(m.id, p.id))) return back("이 강의를 수강 중인 회원만 TEA TIME을 신청할 수 있어요.");
+  // 앱(2026-12-24 · 구글 결제 연동 전): 앱에서는 종이책 · 오프라인 클래스 수강권만 결제해요 — 디지털 상품 · 코칭권 · TEA TIME 주소로 들어오면 상세로 (서버 api/vod-pay.js 도 막아요 · 예전 pageCheckout 과 같게)
+  if (X.appOn() && (k !== "course" || X.appNoSell(p))) return back();
   return null;
 }
 

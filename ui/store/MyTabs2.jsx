@@ -69,7 +69,7 @@ export function Ebooks({ m, d }) {
 /* ---------- LIVE · 오프라인 ---------- */
 function EbAct({ p, xl }) {
   const X = VOD(), fn = X.bizOn("flive") && X.eventPast(p) && X.funnelOf(p), nx = fn && X.product(fn.next);
-  if (!nx || nx.status !== "on") return null;
+  if (!nx || nx.status !== "on" || X.appNoSell(nx)) return null; // 앱(2026-12-24): 팔지 않는 다음 강의는 얼리버드 · 이어지는 강의 버튼 없이 (예전 ebAct 와 같게)
   const e = X.ebOf(nx);
   return <a className={"vd-btn " + (e ? "vd-btn-p" : "vd-btn-o") + (xl ? " vd-btn-xl" : "")} href={"#/vod/p/" + nx.id}><Icon n={e ? "sparkles" : "arrowRight"} c={xl ? "sm" : "xs"} />{e ? "얼리버드 " + X.pctOf(nx) + "% · " + X.ebDayTxt(e.ebDay) + "까지" : "이어지는 강의 보기"}</a>;
 }

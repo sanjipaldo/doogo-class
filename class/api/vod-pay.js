@@ -44,6 +44,7 @@ const BM = require("./_lib/bank");
 const PA = require("./_lib/payaction");
 const MD = require("./_lib/media");
 const RF = require("../shared/refund");
+const AS = require("../shared/appsell"); // 앱에서 파는 상품 (2026-12-24 · 구글 결제 연동 전: 종이책 · 오프라인 클래스만)
 
 const fail = (res, status, message) => send(res, status, { ok: false, message });
 const ordersOf = async (idx) => (await Promise.all(idx.nos.map((no) => V.get(V.K.order(no))))).filter(Boolean);
@@ -260,6 +261,9 @@ async function prepare(res, m, b, req) {
   // 체험 계정(demo · 누구나 쓰는 공개 계정)의 주문은 1시간 뒤 지워져요(_lib/demoorders.js) — 그래서 토스 라이브 키(실제 돈)가 들어간 뒤로는 체험 계정의 유료 결제를 막아요
   // (토스 시험 키 · 키 없는 시험 서버는 그대로 · 0원 · 포인트 · 쿠폰 전액 주문은 그대로 · 2026-11-15)
   if (m.demo && q.total > 0 && toss.on() && !toss.testKey()) return fail(res, 403, "체험 계정으로는 실제 결제를 할 수 없어요. 회원가입한 뒤 결제해 주세요.");
+  // 앱(2026-12-24): 구글 결제(결제 선택) 연동 전까지 앱에서는 디지털 상품(VOD · 전자책 · 온라인 LIVE · 1:1 코칭권 · TEA TIME)을 팔지 않아요
+  //  → 앱 화면에는 그 구매 버튼이 없고(shared/appsell.js), 서버도 앱에서 온 유료 주문은 종이책 · 오프라인 클래스 수강권만 받아요 (0원 · 포인트 · 쿠폰 전액 주문은 그대로)
+  if (app && q.total > 0 && !AS.sellable(q.ptype, q.items.map((it) => it.kind))) return fail(res, 403, "앱에서는 구매할 수 없는 상품이에요.");
   if (q.total > 0) {
     if (isPgMethod(method) && !(toss.on() && toss.methods().indexOf(method) >= 0)) return fail(res, 409, toss.on() ? "이 결제수단은 받지 않아요. 다른 결제 방법을 골라 주세요." : "결제 준비 중이에요. 결제가 열리면 바로 알려 드릴게요.");
     if (!isPgMethod(method) && method !== "bank") return fail(res, 400, "결제 방법을 골라 주세요.");
