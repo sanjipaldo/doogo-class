@@ -38,10 +38,10 @@
   const weekIsOpen = (co, no, today) => (FIRST_ALWAYS && Number(no) === 1) || today >= weekUnlock(co, no);
   /** 기수가 끝나는 날 (마지막 주차 마감까지) */
   const cohortEnd = (co, weeks) => { const n = Math.max(1, weeks), e = addDays(co.startDate, n * 7 - 1), d = weekDeadline(co, n); return d > e ? d : e; };
-  /** 강사가 ‘이 기수 종료’를 누른 날 (co.closedOn · YYYY-MM-DD · 2026-12-24 3기 · 4기 함께 운영) — 없으면 null
-   *  끝나는 날(cohortEnd · 수료증 교육 기간)은 그대로 두고, 상태만 그날부터 ‘종료’로 보여요 */
+  /** 강사가 ‘졸업 처리’를 누른 날 (co.closedOn · YYYY-MM-DD · 2026-12-24 3기 · 4기 함께 운영 · 12-25 ‘종료’ → ‘졸업’) — 없으면 null
+   *  끝나는 날(cohortEnd · 수료증 교육 기간)은 그대로 두고, 상태만 그날부터 ‘졸업’으로 보여요 */
   const closedOn = (co) => { const v = co && co.closedOn; return typeof v === "string" && ISO_D.test(v) ? v : null; };
-  /** 오늘(today) 기준 기수 상태: upcoming(모집 중) · running(진행 중) · ended(종료 — 마지막 주차가 끝났거나 강사가 종료한 날부터) */
+  /** 오늘(today) 기준 기수 상태: upcoming(모집 중) · running(진행 중) · ended(졸업 — 마지막 주차가 끝났거나 강사가 졸업 처리한 날부터 · 화면 글씨는 db.js STATUS_LABEL · STU_ROLE) */
   function cohortStatus(co, weeks, today) {
     if (today < co.startDate) return "upcoming";
     if (today > cohortEnd(co, weeks)) return "ended";

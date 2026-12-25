@@ -7,6 +7,7 @@ import Icon from "../lib/Icon.jsx";
 import Raw, { RawOne } from "../lib/Raw.jsx";
 import { DGA, st } from "./bits.jsx";
 import { BotFab } from "./Bot.jsx";
+import { StuCardModal } from "./More.jsx";
 
 /** 한국 · 뉴질랜드 시계 (15초마다) */
 function Clock({ cls }) {
@@ -77,6 +78,9 @@ export default function Shell({ r, hkey, n, children }) {
   const X = DGA(), S = st(), D = S.D, lv = X.LV(), top = r.parts[0];
   const [nav, setNav] = useState(false);
   const [, bump] = useState(0);
+  // 학생증 팝업 (2026-12-25): 머리띠 칩 · 홈 학적 줄(‘dc:stu-card’)에서 열어요
+  const [stu, setStu] = useState(false);
+  useEffect(() => { const o = () => setStu(true); window.addEventListener("dc:stu-card", o); return () => window.removeEventListener("dc:stu-card", o); }, []);
   // 예전처럼 화면을 그릴 때마다 휴대폰 메뉴는 닫혀요
   useEffect(() => { setNav(false); }, [n, hkey]);
   const vt = S.TRACK === "vod" && top === "vodclass" && !!r.parts[1] && r.parts[1] !== "notes";
@@ -98,7 +102,7 @@ export default function Shell({ r, hkey, n, children }) {
           {S.TRACK === "vod" || window.DC_APP ? <a className="dc-back" href="#/vod" title="DOOGO CLASS 스토어로 이동"><span className="dc-back-t"><b>DOOGO CLASS</b> 바로가기</span>{window.DC_APP ? <span className="dc-back-s">두고클래스</span> : null}<Icon n="arrowUpRight" c="xs" /></a> : null}
           {S.TRACK === "vod" ? <button type="button" className="vmode" data-action="vod-mode" aria-label="블랙 / 화이트 화면 바꾸기" title="블랙 / 화이트 화면 바꾸기" onClick={mode}><svg className="icon sm" viewBox="0 0 24 24" aria-hidden="true" dangerouslySetInnerHTML={{ __html: X.vodMode() === "dark" ? SUN : MOON }} /><span className="vmode-t">{X.vodMode() === "dark" ? "화이트" : "블랙"}</span></button> : null}
           <span className="hello"><span className={"sprout lv-" + lv.cur.key} title={"성장 레벨 · " + lv.cur.name}><Icon n={lv.cur.icon} c="sm" /></span><b>{S.me.name}</b><span className="txt">{S.preview ? "님 (미리보기)" : "님 환영합니다"}</span></span>
-          <span className="cohort-chip">{S.CO.name}</span>
+          {X.stuOn() ? <button type="button" className={"cohort-chip st-" + X.stuSt()} data-action="stu-card" title="내 학생증 보기" onClick={() => setStu(true)}>{X.stuRole()}</button> : <span className="cohort-chip">{S.CO.name}</span>}
           {S.preview ? null : <button className="logout" type="button" data-action="logout" aria-label="로그아웃" onClick={() => X.logout()}><Icon n="logout" c="sm" /><span>로그아웃</span></button>}
         </div>
       </header>
@@ -110,6 +114,7 @@ export default function Shell({ r, hkey, n, children }) {
       </div>
       <div className={"bot-fab" + (botShow && S.botOpen ? " open" : "")} id="bot-fab"><BotFab show={botShow} /></div>
       <nav className="bw-tabbar" aria-label="빠른 메뉴">{tabs.map((x) => <a key={x[0]} className="bw-tab" href={x[0]}><Icon n={x[1]} /><span>{x[2]}</span></a>)}<button type="button" className="bw-tab" data-action="toggle-nav" onClick={tog}><Icon n="menu" /><span>전체</span></button></nav>
+      {stu ? <StuCardModal onClose={() => setStu(false)} /> : null}
     </div>
   );
 }

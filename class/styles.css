@@ -2752,3 +2752,47 @@ a.login-vod:hover { filter: brightness(.97); }
 .lib-cat.on .n { background: rgba(255, 255, 255, .24); color: inherit; }
 .lib-cat:focus-visible { outline: 3px solid var(--primary-pale); outline-offset: 2px; }
 @media (max-width: 640px) { .lib-cats { gap: 6px 8px; } .lib-cat { min-height: 40px; padding: 6px 12px 6px 14px; font-size: 14px; } }
+
+/* 내 학적 · 학생증 (2026-12-25 대표님 요청: 대학교 학번처럼 — ‘3기 졸업생’ · ‘4기 재학생’ · ‘4기 신입생’ · 끝난 기수도 ‘종료’ 대신 ‘졸업’)
+ *  머리띠 칩(PC) · 홈 맨 위 학적 줄(PC · 휴대폰) · 학생증 팝업 — 예전 화면 app.js · React ui/dg 같은 모양 */
+button.cohort-chip { border: 0; font-family: inherit; line-height: inherit; cursor: pointer; }
+button.cohort-chip:hover { filter: brightness(1.1); }
+button.cohort-chip:focus-visible { outline: 3px solid var(--primary-pale); outline-offset: 2px; }
+.cohort-chip.st-ended { background: linear-gradient(135deg, #f7e08a, #d9a930); color: #3d2a05; }
+.stu-strip { display: flex; align-items: center; gap: 12px; width: 100%; margin: 0 0 14px; padding: 12px 16px; border: 1px solid var(--line); border-radius: var(--r-lg); background: var(--canvas); color: var(--ink); font: inherit; text-align: left; cursor: pointer; transition: border-color .15s; }
+.stu-strip:hover { border-color: var(--ink); }
+.stu-strip:focus-visible { outline: 3px solid var(--primary-pale); outline-offset: 2px; }
+.stu-strip .ss-ic { width: 38px; height: 38px; flex: none; display: grid; place-items: center; border-radius: 50%; background: var(--primary-pale); color: var(--ink); }
+.stu-strip .ss-t { flex: 1; min-width: 0; display: grid; gap: 1px; }
+.stu-strip .ss-t b { font-size: 15.5px; font-weight: 800; line-height: 1.35; }
+.stu-strip .ss-t small { font-size: 13px; line-height: 1.45; color: var(--body); }
+.stu-strip .ss-go { flex: none; display: inline-flex; align-items: center; gap: 2px; font-size: 13px; font-weight: 700; color: var(--mute); white-space: nowrap; }
+.stu-strip.st-ended { background: linear-gradient(135deg, #fffaf0, #fff1cf); border-color: #ecd29a; }
+.stu-strip.st-ended:hover { border-color: #c99a2e; }
+.stu-strip.st-ended .ss-ic { background: linear-gradient(135deg, #f7e08a, #d9a930); color: #3d2a05; }
+.th-night .stu-strip.st-ended { background: rgba(217, 169, 48, .14); border-color: rgba(217, 169, 48, .5); }
+.stu-card { white-space: normal; border: 1px solid var(--line); border-radius: 18px; overflow: hidden; background: var(--canvas); box-shadow: 0 10px 28px rgba(14, 15, 12, .12); }
+.stu-card .sc-top { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 14px 18px; background: #0e0f0c; color: #fff; }
+.stu-card.st-ended .sc-top { box-shadow: inset 0 -3px 0 #d9a930; }
+.stu-card .sc-logo svg { display: block; width: auto; height: 18px; }
+.stu-card .sc-kind { font-size: 11px; font-weight: 800; letter-spacing: .08em; opacity: .85; white-space: nowrap; }
+.stu-card .sc-main { display: flex; align-items: center; gap: 14px; padding: 18px 18px 8px; }
+.stu-card .sc-av { width: 56px; height: 56px; flex: none; display: grid; place-items: center; border-radius: 14px; background: var(--primary); color: var(--on-primary); font-size: 24px; font-weight: 900; }
+.stu-card .sc-who { flex: 1; min-width: 0; display: grid; gap: 2px; }
+.stu-card .sc-nm { font-size: 20px; font-weight: 900; line-height: 1.3; color: var(--ink); overflow-wrap: anywhere; }
+.stu-card .sc-role { font-size: 14px; font-weight: 700; color: var(--body); }
+.stu-card .sc-st { flex: none; padding: 4px 10px; border-radius: 999px; background: var(--primary-pale); color: var(--ink); font-size: 12.5px; font-weight: 800; white-space: nowrap; }
+.stu-card.st-ended .sc-st { background: linear-gradient(135deg, #f7e08a, #d9a930); color: #3d2a05; }
+.stu-card.st-upcoming .sc-st { background: #e0f2fe; color: #075985; }
+.stu-card .sc-meta { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px 16px; margin: 0; padding: 12px 18px 14px; }
+.stu-card .sc-meta > div { min-width: 0; }
+.stu-card .sc-meta .sc-wide { grid-column: 1 / -1; }
+.stu-card .sc-meta dt { font-size: 12px; font-weight: 700; color: var(--mute); }
+.stu-card .sc-meta dd { margin: 1px 0 0; font-size: 14.5px; font-weight: 700; line-height: 1.45; color: var(--ink); overflow-wrap: anywhere; }
+.stu-card .sc-note { margin: 0; padding: 12px 18px 16px; border-top: 1px dashed var(--line); font-size: 13.5px; line-height: 1.6; color: var(--body); }
+@media (max-width: 380px) {
+  .stu-strip { padding: 11px 12px; gap: 10px; }
+  .stu-strip .ss-ic { width: 34px; height: 34px; }
+  .stu-card .sc-top, .stu-card .sc-main, .stu-card .sc-meta, .stu-card .sc-note { padding-left: 14px; padding-right: 14px; }
+  .stu-card .sc-av { width: 48px; height: 48px; font-size: 21px; }
+}

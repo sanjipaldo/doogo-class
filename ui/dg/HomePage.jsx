@@ -80,7 +80,7 @@ function LevelCard({ lv }) {
 // 이번 주(열린 주차) · 다음 주(잠긴 주차)
 function WeekFocus() {
   const X = DGA(), S = st(), D = S.D, DB = DBX(), t = todayStr();
-  if (!D.weeks.length) return null;
+  if (!D.weeks.length || X.stuSt() === "ended") return null; /* 졸업한 기수: ‘이번 주 · 다음 주’ 없음 (예전 weekFocusCard 와 같게) */
   const cur = D.weeks.find((w) => X.isOpen(w) && t <= X.deadlineOf(w)), next = D.weeks.find((w) => !X.isOpen(w));
   const card = (w, kind) => {
     const s2 = X.weekStats(w), open = kind === "now", go = open && X.on("missions"), dd = X.daysUntil(X.openOf(w));
@@ -115,15 +115,22 @@ function Upcoming({ upcoming, today }) {
         : <p className="muted" style={{ margin: "0" }}>예정된 일정이 없습니다.</p>}</section>
   );
 }
+// 홈 맨 위 학적 줄 (2026-12-25 · 예전 app.js stuStrip) — ‘3기 졸업생’ · ‘4기 재학생’ · ‘4기 신입생’ · 누르면 학생증(Shell 이 열어요)
+function StuStrip() {
+  const X = DGA(); if (!X.stuOn()) return null;
+  const s = X.stuSt();
+  return <button type="button" className={"stu-strip st-" + s} data-action="stu-card" onClick={() => window.dispatchEvent(new Event("dc:stu-card"))}><span className="ss-ic"><Icon n={s === "ended" ? "award" : "user"} c="sm" /></span><span className="ss-t"><b>{X.stuRole()}</b><small>{X.stuLine()}</small></span><span className="ss-go">학생증<Icon n="chevRight" c="xs" /></span></button>;
+}
 function LiveHome() {
   const X = DGA(), S = st(), D = S.D, DB = DBX(), today = todayStr();
   const nm = X.nextMissionOverall(), evs = X.myEvents().filter((e) => e.date >= today), upcoming = evs.slice(0, 4);
   const quote = D.quotes.length ? D.quotes[DB.date.parseDate(today).getDate() % D.quotes.length] : "";
-  const mv = X.on("motivation") ? D.motivation[0] : null, wk = DB.currentWeek(S.CO), lv = X.LV();
+  const mv = X.on("motivation") ? D.motivation[0] : null, lv = X.LV();
   const todayLive = evs.find((e) => e.date === today && e.url);
   return (
     <div className="page">
-      <Greet lv={lv} text={quote || S.CO.name + " · " + (wk ? wk + "주차 진행 중" : fmtMD(S.CO.startDate) + " 시작")} />
+      <Greet lv={lv} text={quote || X.stuGreet()} />
+      <StuStrip />
       <MainLecCard />
       <Guide />
       {todayLive ? <section className="card live-today"><Icon n="video" /><div><b>오늘 {todayLive.time ? todayLive.time + " " : ""}{todayLive.title}</b><span className="tiny">시간이 되면 아래 버튼으로 바로 들어오세요.</span></div><LiveBtn e={todayLive} /></section> : null}

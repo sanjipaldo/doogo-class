@@ -91,7 +91,7 @@ function Curriculum({ r }) {
   return (
     <div className="page"><PageHead title={X.ML("curriculum")} sub={ml ? "메인 강의는 " + (ml.platform || "외부 강의실") + "에서 듣고, 여기서는 주차마다 " + X.lessonWord() + "을 보며 과제를 바로 따라 해요." : "주차마다 무엇을 배우고 어떤 과제를 하는지 순서대로 정리했어요."} />
       <MainLecCard compact />
-      {D.weeks.length ? <><CwPager w={pick} D={D} /><div className="cw-one"><CwSide w={pick} D={D} d={-1} /><CurWeek key={pick.no} w={pick} now={cur === pick} /><CwSide w={pick} D={D} d={1} /></div></> : <section className="card"><Empty ic="book">커리큘럼을 준비하고 있어요.</Empty></section>}</div>
+      {D.weeks.length ? <><CwPager w={pick} D={D} /><div className="cw-one"><CwSide w={pick} D={D} d={-1} /><CurWeek key={pick.no} w={pick} now={cur === pick && X.stuSt() !== "ended"} /><CwSide w={pick} D={D} d={1} /></div></> : <section className="card"><Empty ic="book">커리큘럼을 준비하고 있어요.</Empty></section>}</div>
   );
 }
 function Lesson({ id }) {

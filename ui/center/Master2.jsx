@@ -77,7 +77,7 @@ export function MasterCalendar() {
   const A = ADM(), DB = DBX(), ui = A.ui, today = DB.date.todayStr(), ym = ui.calMonth || today.slice(0, 7), ff = DB.date.fmtFull;
   const cos = DB.data.cohorts.filter((c) => A.insOk(c.instructorId) && c.startDate).map((co) => ({ co, ins: DB.instructor(co.instructorId), start: co.startDate, end: DB.cohortEnd(co), st: DB.cohortStatus(co), color: A.insTheme(co.instructorId), n: A.cohortStudents(co).length, weeks: DB.weeksOf(co).length }));
   const inM = (d) => d && d.slice(0, 7) === ym, y = Number(ym.slice(0, 4)), m = Number(ym.slice(5, 7)), days = new Date(y, m, 0).getDate(), lead = new Date(y, m - 1, 1).getDay(), ds = (d) => ym + "-" + String(d).padStart(2, "0");
-  const Chip = ({ x, kind }) => <span className={"mc-chip " + kind} style={{ "--c": x.color }} title={x.ins.displayName + " " + x.co.name + (kind === "s" ? " 시작" : " 종료 · 수료")}><i />{x.ins.displayName + " " + x.co.name}<em>{kind === "s" ? "시작" : "수료"}</em></span>;
+  const Chip = ({ x, kind }) => <span className={"mc-chip " + kind} style={{ "--c": x.color }} title={x.ins.displayName + " " + x.co.name + (kind === "s" ? " 시작" : " 졸업 · 수료")}><i />{x.ins.displayName + " " + x.co.name}<em>{kind === "s" ? "시작" : "수료"}</em></span>;
   const cells = [];
   for (let i = 0; i < lead; i++) cells.push(<div key={"o" + i} className="mc-day off" />);
   for (let d = 1; d <= days; d++) {
@@ -87,15 +87,15 @@ export function MasterCalendar() {
   const startM = cos.filter((x) => inM(x.start)), endM = cos.filter((x) => inM(x.end)), list = cos.slice().sort((a, b) => b.start.localeCompare(a.start));
   const stPill = (s) => <Pill cls={s === "running" ? "ok" : s === "upcoming" ? "info" : "mute"}>{DB.STATUS_LABEL[s]}</Pill>;
   return <>
-    <Head title="전체 기수 일정" sub="모든 강사 플랫폼의 기수 시작 · 종료(수료) 날짜를 한 달력에서 봐요. 대학의 학사 일정처럼, 겹치는 기수와 다가오는 개강을 미리 챙길 수 있어요." right={<a className="a-btn a-btn-primary" href="#/center/master/plan"><Icon n="layers" c="sm" />기수 · 일정 설계</a>} />
+    <Head title="전체 기수 일정" sub="모든 강사 플랫폼의 기수 개강 · 졸업(수료) 날짜를 한 달력에서 봐요. 대학의 학사 일정처럼, 겹치는 기수와 다가오는 개강을 미리 챙길 수 있어요." right={<a className="a-btn a-btn-primary" href="#/center/master/plan"><Icon n="layers" c="sm" />기수 · 일정 설계</a>} />
     <div className="a-kpis">
       <Kpi label="모집 중 기수" value={cos.filter((x) => x.st === "upcoming").length + "개"} sub="개강 전" href="#/center/master/calendar" />
       <Kpi label="진행 중 기수" value={cos.filter((x) => x.st === "running").length + "개"} sub={"수강생 " + cos.filter((x) => x.st === "running").reduce((a, x) => a + x.n, 0) + "명 학습 중"} href="#/center/master/calendar" tone="ok" />
       <Kpi label={m + "월 개강"} value={startM.length + "개"} sub={startM.map((x) => x.ins.displayName).slice(0, 3).join(" · ") || "없어요"} href="#/center/master/calendar" />
-      <Kpi label={m + "월 종료 · 수료"} value={endM.length + "개"} sub={endM.map((x) => x.ins.displayName).slice(0, 3).join(" · ") || "없어요"} href="#/center/master/certs" />
+      <Kpi label={m + "월 졸업 · 수료"} value={endM.length + "개"} sub={endM.map((x) => x.ins.displayName).slice(0, 3).join(" · ") || "없어요"} href="#/center/master/certs" />
     </div>
     <section className="a-card mc"><div className="mc-head"><Btn action="cal-m" cls="a-btn-ghost a-btn-sm" data-dir="-1" aria-label="이전 달"><Icon n="chevLeft" c="sm" /></Btn><h2>{y}년 {m}월</h2><Btn action="cal-m" cls="a-btn-ghost a-btn-sm" data-dir="1" aria-label="다음 달"><Icon n="chevRight" c="sm" /></Btn>{ym !== today.slice(0, 7) ? <Btn action="cal-m" cls="a-btn-outline a-btn-sm" data-dir="0">이번 달</Btn> : null}
-      <span className="mc-legend"><span className="mc-chip s"><i />개강</span><span className="mc-chip e"><i />종료 · 수료</span></span></div>
+      <span className="mc-legend"><span className="mc-chip s"><i />개강</span><span className="mc-chip e"><i />졸업 · 수료</span></span></div>
       <div className="mc-grid">{["일", "월", "화", "수", "목", "금", "토"].map((w, i) => <div key={w} className={"mc-w" + (i === 0 ? " sun" : i === 6 ? " sat" : "")}>{w}</div>)}{cells}</div></section>
     <section className="a-card"><div className="a-card-head"><h2>기수 목록</h2><span className="a-muted">{list.length}개 · 최근 개강 순</span></div>{list.length ? <div className="a-table-wrap"><table className="a-table"><thead><tr><th>강사</th><th>기수</th><th>기간</th><th className="num">주차</th><th className="num">수강생</th><th>상태</th><th className="right" /></tr></thead><tbody>
       {list.map((x) => <tr key={x.co.id}><td><span className="mc-dot" style={{ "--c": x.color }} /><b>{x.ins.displayName}</b></td><td>{x.co.name}</td><td>{ff(x.start) + " ~ " + ff(x.end)}{x.st === "upcoming" ? <> <small className="a-muted">개강 {A.dLeft(x.start)}</small></> : null}</td><td className="num">{x.weeks}주</td><td className="num">{x.n}명</td><td>{stPill(x.st)}</td>

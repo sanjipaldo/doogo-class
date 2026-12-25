@@ -285,7 +285,7 @@
     window.applyStudentTheme(null);
     const tc = document.querySelector('meta[name="theme-color"]'); if (tc) tc.setAttribute("content", "#ffffff");
     const lock = (cls) => (window.doogoClassLock ? window.doogoClassLock(cls) : window.doogoLogo("color"));
-    const pts = [["book", "주차별 튜토리얼 · 과제 피드백"], ["award", "진행률 · 수료증"], ["heart", "수료 후에도 평생 이용"]];
+    const pts = [["book", "주차별 튜토리얼 · 과제 피드백"], ["award", "진행률 · 수료증"], ["heart", "졸업 후에도 평생 이용"]];
     const opt = (x) => {
       const b = (DB.content(x.id) || {}).brand || {};
       const av = b.photo ? '<img src="' + esc(b.photo) + '" alt="" decoding="async">' : esc(x.displayName.slice(0, 1));
@@ -300,7 +300,7 @@
           '<div class="dc-hero">' +
             '<p class="dc-eyebrow"><i></i>DOINGGO · 수강생 로그인</p>' +
             '<h2 class="dc-headline">따라만 하면 완성되는<br><span>튜토리얼 강의 플랫폼</span></h2>' +
-            '<p class="dc-sub">내 강사님이 준비해 둔 1주차부터 수료까지의 튜토리얼이 기다리고 있어요. 회원가입 없이, 수강 신청할 때 적은 정보로 들어와요.</p>' +
+            '<p class="dc-sub">내 강사님이 준비해 둔 1주차부터 졸업까지의 튜토리얼이 기다리고 있어요. 회원가입 없이, 수강 신청할 때 적은 정보로 들어와요.</p>' +
             '<ul class="dc-pts">' + pts.map((x) => "<li>" + icon(x[0], "sm") + x[1] + "</li>").join("") + "</ul>" +
           "</div>" +
           '<div class="dc-foot"><span>© 2026 DOOGO HOLDINGS</span><a href="#/doinggo">두잉고 소개 ' + icon("arrowRight", "xs") + "</a></div>" +
@@ -675,7 +675,7 @@
             (TRACK === "vod" || window.DC_APP ? '<a class="dc-back" href="#/vod" title="DOOGO CLASS 스토어로 이동"><span class="dc-back-t"><b>DOOGO CLASS</b> 바로가기</span>' + (window.DC_APP ? '<span class="dc-back-s">두고클래스</span>' : "") + icon("arrowUpRight", "xs") + "</a>" : "") +
             (TRACK === "vod" ? '<button type="button" class="vmode" data-action="vod-mode" aria-label="블랙 / 화이트 화면 바꾸기" title="블랙 / 화이트 화면 바꾸기">' + modeInner() + "</button>" : "") +
             '<span class="hello"><span class="sprout lv-' + LV().cur.key + '" title="성장 레벨 · ' + esc(LV().cur.name) + '">' + icon(LV().cur.icon, "sm") + "</span><b>" + esc(me.name) + '</b><span class="txt">' + (preview ? "님 (미리보기)" : "님 환영합니다") + "</span></span>" +
-            '<span class="cohort-chip">' + esc(CO.name) + "</span>" +
+            (stuOn() ? '<button type="button" class="cohort-chip st-' + stuSt() + '" data-action="stu-card" title="내 학생증 보기">' + esc(stuRole()) + "</button>" : '<span class="cohort-chip">' + esc(CO.name) + "</span>") +
             (preview ? "" : '<button class="logout" type="button" data-action="logout" aria-label="로그아웃">' + icon("logout", "sm") + "<span>로그아웃</span></button>") +
           "</div>" +
         "</header>" +
@@ -741,6 +741,58 @@
   /* ---------------- 홈 ---------------- */
   // 시간대마다 다른 인사
   const greetWord = () => { const h = new Date().getHours(); return h >= 5 && h < 11 ? "좋은 아침이에요" : h >= 11 && h < 17 ? "오늘도 한 걸음 더 가 볼까요?" : h >= 17 && h < 22 ? "오늘 하루도 수고 많았어요" : "늦은 시간까지 공부 중이시네요"; };
+  /* ---------------- 내 학적 · 학생증 (2026-12-25 대표님 요청) ----------------
+   * 대학교 학번처럼: 기수 = 학번 · 수강생은 ‘4기 신입생’ → ‘4기 재학생’ → ‘3기 졸업생’ — 끝난 기수도 ‘종료’라고 쓰지 않아요
+   * 졸업 후에도 강의실은 그대로(수강 기간을 정한 수강생만 그날까지) · 머리띠 칩 · 홈 학적 줄 · 학생증 팝업 — React 화면(ui/dg)도 같은 글 · 같은 모양 */
+  const stuOn = () => !!CO && TRACK !== "vod" && CO.kind !== "vod";
+  const stuSt = () => (stuOn() ? DB.cohortStatus(CO) : "");
+  const stuRole = () => (stuOn() ? CO.name + " " + DB.STU_ROLE[stuSt()] : CO ? CO.name : "");
+  // 강의실을 언제까지 쓰는지: 수강 기간이 없으면 ‘평생’ · 있으면 그 날까지
+  const stuKeep = () => { const u = me ? DB.accessUntil(me) : ""; return u ? fmtFull(u) + "까지" : "평생"; };
+  function stuLine() {
+    const st = stuSt(), g = DB.gradDate(CO);
+    return st === "ended" ? fmtMD(g) + " 졸업 · 졸업 후에도 강의실을 " + stuKeep() + " 그대로 써요"
+      : st === "running" ? (DB.currentWeek(CO) || 1) + "주차 수업 중 · " + fmtMD(g) + " 졸업 예정"
+      : fmtMD(CO.startDate) + " 개강 · " + CO.name + " 입학을 환영해요";
+  }
+  // 홈 맨 위 학적 줄 — 휴대폰에서도 보여요(머리띠 칩은 PC만) · 누르면 학생증
+  function stuStrip() {
+    if (!stuOn()) return "";
+    const st = stuSt();
+    return '<button type="button" class="stu-strip st-' + st + '" data-action="stu-card">' +
+      '<span class="ss-ic">' + icon(st === "ended" ? "award" : "user", "sm") + "</span>" +
+      '<span class="ss-t"><b>' + esc(stuRole()) + "</b><small>" + esc(stuLine()) + "</small></span>" +
+      '<span class="ss-go">학생증' + icon("chevRight", "xs") + "</span></button>";
+  }
+  // 학생증 팝업 안쪽 (이름 · 기수(학번) · 학적 · 과정 · 강사 · 입학 · 졸업 · 이용 기간)
+  function stuCardHtml() {
+    const st = stuSt(), g = DB.gradDate(CO), nm = String((me && me.name) || "").trim();
+    const note = st === "ended" ? CO.name + " 졸업을 축하해요! 졸업 후에도 강의실 · 녹화 강의 · 과제 제출 · 1:1 요청을 " + stuKeep() + " 그대로 이용할 수 있어요."
+      : st === "running" ? "지금 " + (DB.currentWeek(CO) || 1) + "주차 수업 중이에요. 마지막 주차가 끝나면 " + CO.name + " 졸업생이 되고, 졸업 후에도 강의실을 " + stuKeep() + " 그대로 써요."
+      : fmtMD(CO.startDate) + "에 개강해요. " + CO.name + " 입학을 환영해요! 졸업 후에도 강의실을 " + stuKeep() + " 그대로 써요.";
+    return '<div class="stu-card st-' + st + '">' +
+      '<div class="sc-top">' + window.doinggoB("white", "sc-logo") + '<span class="sc-kind">STUDENT ID · 학생증</span></div>' +
+      '<div class="sc-main"><span class="sc-av" aria-hidden="true">' + esc(nm.charAt(0) || "?") + '</span><div class="sc-who"><b class="sc-nm">' + esc(nm) + '</b><span class="sc-role">' + esc(stuRole()) + "</span></div>" +
+        '<span class="sc-st">' + esc(DB.STU_STATUS[st]) + "</span></div>" +
+      '<dl class="sc-meta">' +
+        "<div><dt>학번</dt><dd>" + esc(CO.name) + "</dd></div>" +
+        "<div><dt>학적</dt><dd>" + esc(DB.STU_STATUS[st]) + "</dd></div>" +
+        '<div class="sc-wide"><dt>과정</dt><dd>' + esc(D.brand.courseTitle) + "</dd></div>" +
+        "<div><dt>강사</dt><dd>" + esc(D.brand.instructor) + "</dd></div>" +
+        "<div><dt>이용 기간</dt><dd>" + esc(stuKeep()) + "</dd></div>" +
+        "<div><dt>입학</dt><dd>" + fmtFull(CO.startDate) + "</dd></div>" +
+        "<div><dt>" + (st === "ended" ? "졸업" : "졸업 예정") + "</dt><dd>" + fmtFull(g) + "</dd></div>" +
+      "</dl>" +
+      '<p class="sc-note">' + esc(note) + "</p></div>";
+  }
+  const stuCardActions = () => (on("certificate") ? '<a class="btn btn-secondary" href="#/certificate" data-action="modal-close">' + icon("award", "sm") + esc(ML("certificate")) + "</a>" : "") + '<button class="btn btn-primary" data-action="modal-close">닫기</button>';
+  function openStuCard() { if (stuOn()) openModal("학생증", stuCardHtml(), stuCardActions()); }
+  // 홈 인사 아래 한 줄(오늘의 한마디가 없을 때): ‘3기 졸업생 · …’ · ‘4기 재학생 · 2주차 진행 중’ · ‘4기 신입생 · 1/30 (토) 개강’
+  function stuGreet() {
+    if (!stuOn()) { const wk = DB.currentWeek(CO); return CO.name + " · " + (wk ? wk + "주차 진행 중" : fmtMD(CO.startDate) + " 시작"); }
+    const st = stuSt();
+    return stuRole() + " · " + (st === "ended" ? "졸업 후에도 강의실을 " + stuKeep() + " 그대로 써요" : st === "running" ? (DB.currentWeek(CO) || 1) + "주차 진행 중" : fmtMD(CO.startDate) + " 개강");
+  }
   function pageHome() {
     const o = overallStats();
     const nm = nextMissionOverall();
@@ -752,12 +804,12 @@
     const quote = D.quotes.length ? D.quotes[parseDate(today).getDate() % D.quotes.length] : "";
     const mv = on("motivation") ? D.motivation[0] : null;
     const dday = nextLive ? daysUntil(nextLive.date) : null;
-    const wk = DB.currentWeek(CO);
     const lv = LV();
     const todayLive = evs.find((e) => e.date === today && e.url);
     const guideCard = guideBlock();
     return '<div class="page">' +
-      '<header class="page-head greet"><span class="greet-icon lv-' + lv.cur.key + '" title="성장 단계 · ' + esc(lv.cur.name) + '">' + icon(lv.cur.icon, "lg") + '</span><div><h1>' + esc(me.name) + "님, " + greetWord() + "</h1><p>" + esc(quote || (CO.name + " · " + (wk ? wk + "주차 진행 중" : fmtMD(CO.startDate) + " 시작"))) + "</p></div></header>" +
+      '<header class="page-head greet"><span class="greet-icon lv-' + lv.cur.key + '" title="성장 단계 · ' + esc(lv.cur.name) + '">' + icon(lv.cur.icon, "lg") + '</span><div><h1>' + esc(me.name) + "님, " + greetWord() + "</h1><p>" + esc(quote || stuGreet()) + "</p></div></header>" +
+      stuStrip() +
       mainLecCard() +
       guideCard +
       (todayLive ? '<section class="card live-today">' + icon("video") + '<div><b>오늘 ' + (todayLive.time ? esc(todayLive.time) + " " : "") + esc(todayLive.title) + '</b><span class="tiny">시간이 되면 아래 버튼으로 바로 들어오세요.</span></div>' + liveBtn(todayLive) + "</section>" : "") +
@@ -829,7 +881,8 @@
   }
   // 이번 주(열린 주차) 또는 다음 주(아직 안 열린 주차) 한 장: 과제 공개일은 그 주 강의일 5일 전에 자동으로 열린다 (2026-11-09 · openOf)
   function weekFocusCard() {
-    if (!D.weeks.length) return "";
+    // 졸업한 기수(2026-12-25 · 학번): ‘이번 주 · 다음 주’가 없어요 — 일찍 졸업 처리해도 ‘이번 주’ 카드가 남지 않게
+    if (!D.weeks.length || stuSt() === "ended") return "";
     const t = todayStr();
     const cur = D.weeks.find((w) => isOpen(w) && t <= deadlineOf(w));
     const next = D.weeks.find((w) => !isOpen(w));
@@ -1201,7 +1254,7 @@
     const pick = cwPick(r, cur);
     return '<div class="page">' + pageHead(ML("curriculum"), mainLec() ? "메인 강의는 " + (mainLec().platform || "외부 강의실") + "에서 듣고, 여기서는 주차마다 " + lessonWord() + "을 보며 과제를 바로 따라 해요." : "주차마다 무엇을 배우고 어떤 과제를 하는지 순서대로 정리했어요.") +
       mainLecCard(true) +
-      (D.weeks.length ? cwPager(pick) + '<div class="cw-one">' + cwSide(pick, -1) + curWeekCard(pick, cur === pick) + cwSide(pick, 1) + "</div>"
+      (D.weeks.length ? cwPager(pick) + '<div class="cw-one">' + cwSide(pick, -1) + curWeekCard(pick, cur === pick && stuSt() !== "ended") + cwSide(pick, 1) + "</div>"
         : '<section class="card">' + empty("book", "커리큘럼을 준비하고 있어요.") + "</section>") + "</div>";
   }
   /* 주차별 강의는 한 주씩 (2026-11-15 대표님 요청): 왼쪽 · 오른쪽 화살표로 이전 · 다음 주차 — 주소 #/curriculum?w=2 (공유 · 뒤로 가기 · 새로 고침 그대로)
@@ -1847,7 +1900,8 @@
       if (on("glossary") && (D.glossary || [])[0]) v.push("‘" + D.glossary[0].term + "’ 뜻이 뭐예요?");
       return v;
     }
-    const out = ["이번 주 과제 마감은?", "내 진도 알려줘", "다음 라이브 언제예요?"];
+    // 졸업생은 ‘이번 주 과제 마감’ 대신 졸업 뒤 이용 질문부터 (2026-12-25 · 학번)
+    const out = stuSt() === "ended" ? ["졸업 후에도 계속 볼 수 있어요?", "내 진도 알려줘", "다음 라이브 언제예요?"] : ["이번 주 과제 마감은?", "내 진도 알려줘", "다음 라이브 언제예요?"];
     if (on("replays") && replaysSorted().length) out.push("지난 라이브 다시 볼래요");
     if (on("glossary") && (D.glossary || [])[0]) out.push("‘" + D.glossary[0].term + "’ 뜻이 뭐예요?");
     if (on("certificate")) out.push("수료하려면 뭘 해야 해요?");
@@ -1932,6 +1986,14 @@
     if (!defOnly(t) && kbRoute(t)) return Object.assign({ nz: true }, faqMatch(t));
     if (TRACK === "vod") { const vr = askBotVod(t); if (vr) return vr; }
     if (/^(안녕|hi|hello|하이|ㅎㅇ)/i.test(t)) return { text: me.name + "님 안녕하세요! 과제, 서류, 일정 무엇이든 물어보세요." };
+    // 내 학적 (2026-12-25): ‘나 몇 기예요?’ · ‘졸업하면 못 봐요?’ · ‘학번이 뭐예요?’ — 기수 = 학번 · 졸업 후에도 강의실 그대로
+    if (stuOn() && /(졸업|학번|학생증|몇\s*기(야|예요|에요|인가요|죠|지)|내\s*기수)/.test(t)) {
+      const st = stuSt();
+      return { text: me.name + "님은 " + stuRole() + "이에요 (기수가 학번이에요). " + (st === "ended" ? DB.date.fmtMD(DB.gradDate(CO)) + "에 졸업했고, 졸업 후에도 강의실 · 녹화 강의 · 과제 제출 · 1:1 요청을 " + stuKeep() + " 그대로 쓸 수 있어요."
+        : st === "running" ? "지금 " + (DB.currentWeek(CO) || 1) + "주차 수업 중이고, " + DB.date.fmtMD(DB.gradDate(CO)) + "에 졸업해요. 졸업 후에도 강의실은 " + stuKeep() + " 그대로예요."
+        : DB.date.fmtMD(CO.startDate) + "에 개강해요. 졸업 후에도 강의실은 " + stuKeep() + " 그대로예요.") + " 학생증은 홈 맨 위 줄을 누르면 볼 수 있어요.",
+        links: on("certificate") ? [[ML("certificate"), "#/certificate"]] : [] };
+    }
     if (/(마감|언제까지)/.test(t)) {
       const w = D.weeks.find((x) => isOpen(x) && deadlineOf(x) >= today) || D.weeks.find((x) => !isOpen(x));
       return w ? { text: w.no + "주차 과제 마감은 " + fmtMD(deadlineOf(w)) + "입니다. 마감이 지나도 제출은 할 수 있지만 수료 전까지 필수 과제를 모두 통과해야 해요.", links: [[w.no + "주차 과제", "#/missions/" + w.no]] } : { text: "모든 주차의 마감이 지났어요. 남은 필수 과제를 확인해 보세요.", links: [[ML("certificate"), "#/certificate"]] };
@@ -2554,7 +2616,7 @@
         const ans = (J[w.no] || {}).a || {};
         const memos = w.lessons.filter((l) => (N[l.id] || "").trim());
         const filled = promptsOf(w.no).filter((p) => (ans[p.id] || "").trim()).length;
-        return '<details class="card nt-week"' + (w === cur ? " open" : "") + '><summary class="nt-head"><span class="nt-no">' + w.no + '</span><div><b>' + w.no + "주차 · " + esc(w.title) + "</b><small>" + (filled ? "회고 " + filled + "개 작성" : "아직 비어 있어요") + (memos.length ? " · 강의 메모 " + memos.length + "개" : "") + (w === cur ? " · 이번 주" : "") + "</small></div>" + icon("chevDown", "sm chev") + "</summary>" +
+        return '<details class="card nt-week"' + (w === cur ? " open" : "") + '><summary class="nt-head"><span class="nt-no">' + w.no + '</span><div><b>' + w.no + "주차 · " + esc(w.title) + "</b><small>" + (filled ? "회고 " + filled + "개 작성" : "아직 비어 있어요") + (memos.length ? " · 강의 메모 " + memos.length + "개" : "") + (w === cur && stuSt() !== "ended" ? " · 이번 주" : "") + "</small></div>" + icon("chevDown", "sm chev") + "</summary>" +
           '<div class="nt-qs">' + promptsOf(w.no).map((p, i) => '<label class="nt-q"><span class="nt-q-t"><i>Q' + (i + 1) + "</i>" + esc(p.q) + '</span><textarea class="textarea" rows="3" data-journal="' + w.no + '" data-q="' + esc(p.id) + '" placeholder="생각나는 대로 짧게 적어도 좋아요">' + esc(ans[p.id] || "") + "</textarea></label>").join("") +
             '<p class="tiny nt-state" id="nt-state-' + w.no + '">' + ((J[w.no] || {}).at ? fmtStamp((J[w.no] || {}).at) + " 저장됨" : "적으면 자동으로 저장돼요") + "</p></div>" +
           (memos.length ? '<div class="nt-memos"><p class="side-label">' + icon("pen", "xs") + " 강의 메모</p>" + memos.map((l) => '<a class="nt-memo" href="#/curriculum/' + esc(l.id) + '"><b>' + esc(l.title) + "</b><span>" + esc(N[l.id]) + "</span></a>").join("") + "</div>"
@@ -2860,6 +2922,7 @@
       case "forgot": openModal("로그인 정보를 잊으셨나요?", FORGOT_TXT, '<button class="btn btn-primary" data-action="modal-close">확인</button>'); break;
       case "legal": { const doc = LEGAL[a.dataset.doc]; openModal(doc[0], legalHtml(a.dataset.doc), '<button class="btn btn-primary" data-action="modal-close">확인</button>', true); break; }
       case "modal-close": closeModal(); break;
+      case "stu-card": openStuCard(); break;
       case "logout": logout(); break;
       case "exit-preview": if (INS) { loginPick = INS.id; DB.session.setInstructorPick(INS.id); } DB.session.setStudent(null); me = null; ROUTE.hash = "#/login"; break;
       case "toggle-nav": document.getElementById("app").classList.toggle("nav-open"); break;
@@ -3081,6 +3144,8 @@
     // 지금 상태 (수강생 · 강사 · 콘텐츠 · 기수 · 진행 기록 · 버전 · 미리보기 · VOD 강의실)
     st: () => ({ me, INS, D, CO, P, TRACK, preview, previewBy, VP, botOpen, botThinking, chipTab }),
     prep, route, setVp, NAV, NAV_DEFS, navLabel, on, ML, NT, libList, LV, unreadNotices, newAnswers, newFixes,
+    // 내 학적 · 학생증 (2026-12-25 · 졸업생 · 재학생 · 신입생)
+    stuOn, stuSt, stuRole, stuLine, stuKeep, stuGreet, stuCardHtml,
     lessonLong, readyFirst, resReady, resDoc, resExts, resFilesTop, resTagHtml, isDrive,
     isOpen, weekStats, overallStats, nextMissionOverall, myEvents, isUnread, kindOf, kindCount, findWeek, findMission, openOf, deadlineOf, missionState, lastSub, isDone, daysUntil, greetWord, reviewerName,
     guideGroup, guideDoneCheck, quickList: () => DB.quickLinksOf(D).filter((l) => l.url && (/^https?:/i.test(l.url) || linkOk([l.title, l.url]))), linkOk, mainLec,

@@ -22,7 +22,7 @@ export function MasterCerts() {
     <Head title="수료 관리" sub="기수별 수료율과 수료생 명단을 봐요. 필수 과제를 모두 통과하면 수료증이 자동으로 발급되고, 수료번호로 진위를 확인할 수 있어요. 수료가 얼마 안 남은 수강생은 강사님께 알려 챙기게 해 주세요." />
     <div className="a-kpis">
       <Kpi label="누적 수료생" value={data.reduce((a, x) => a + x.earned.length, 0) + "명"} sub="필수 과제 모두 통과" href={H} tone="ok" />
-      <Kpi label="종료 기수 평균 수료율" value={(ended.length ? Math.round(ended.reduce((a, x) => a + rate(x), 0) / ended.length) : 0) + "%"} sub={"종료된 기수 " + ended.length + "개"} href={H} />
+      <Kpi label="졸업 기수 평균 수료율" value={(ended.length ? Math.round(ended.reduce((a, x) => a + rate(x), 0) / ended.length) : 0) + "%"} sub={"졸업한 기수 " + ended.length + "개"} href={H} />
       <Kpi label="수료 임박" value={nearList.length + "명"} sub="필수 과제 1~2개 남음 · 진행 중 기수" href={H} tone={nearList.length ? "warn" : ""} />
       <Kpi label="발급 기준" value="필수 과제 100%" sub="수강생 화면 ‘수료증 발급’ 메뉴" href="#/center/master/menus" />
     </div>

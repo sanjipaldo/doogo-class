@@ -59,13 +59,13 @@ function Picker({ list, vod, pickSvc, cardRef, setModal }) {
   const pick = (id) => { X.pickIns(id); redraw(); setTimeout(() => { const el = document.getElementById("lg-name"); if (el) el.focus(); }, 0); };
   const name = (raw) => { const at = v ? raw.replace(/\s+/g, "").toLowerCase().indexOf(v) : -1; return at >= 0 && !/\s/.test(raw) ? <>{raw.slice(0, at)}<mark>{raw.slice(at, at + v.length)}</mark>{raw.slice(at + v.length)}</> : raw; };
   const key = (e) => { if (e.key === "Enter") { e.preventDefault(); const hit = rows.filter((r) => r.hit); if (hit.length === 1) pick(hit[0].x.id); } if (e.key === "Escape") { e.currentTarget.value = ""; setQ(""); } };
-  const pts = [["book", "주차별 튜토리얼 · 과제 피드백"], ["award", "진행률 · 수료증"], ["heart", "수료 후에도 평생 이용"]];
+  const pts = [["book", "주차별 튜토리얼 · 과제 피드백"], ["award", "진행률 · 수료증"], ["heart", "졸업 후에도 평생 이용"]];
   return (
     <main className="login login-dc">
       <section className="dc-brand">
         <a className="dc-logo" href="#/doinggo" aria-label="두잉고 홈으로 — Doing + GO"><Lock /><span className="dc-tag" aria-hidden="true">DOING <b>+</b> GO</span></a>
         <div className="dc-hero"><p className="dc-eyebrow"><i />DOINGGO · 수강생 로그인</p><h2 className="dc-headline">따라만 하면 완성되는<br /><span>튜토리얼 강의 플랫폼</span></h2>
-          <p className="dc-sub">내 강사님이 준비해 둔 1주차부터 수료까지의 튜토리얼이 기다리고 있어요. 회원가입 없이, 수강 신청할 때 적은 정보로 들어와요.</p>
+          <p className="dc-sub">내 강사님이 준비해 둔 1주차부터 졸업까지의 튜토리얼이 기다리고 있어요. 회원가입 없이, 수강 신청할 때 적은 정보로 들어와요.</p>
           <ul className="dc-pts">{pts.map((x) => <li key={x[0]}><Icon n={x[0]} c="sm" />{x[1]}</li>)}</ul></div>
         <div className="dc-foot"><span>© 2026 DOOGO HOLDINGS</span><a href="#/doinggo">두잉고 소개 <Icon n="arrowRight" c="xs" /></a></div>
       </section>

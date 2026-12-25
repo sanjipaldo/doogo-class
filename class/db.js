@@ -561,7 +561,13 @@
   const { baseClassDate, weekOpen, weekUnlock, weekIsOpen, weekDeadline, classDate } = SCH;
   const cohortEnd = (co) => SCH.cohortEnd(co, cohortWeeks(co));
   const cohortStatus = (co) => SCH.cohortStatus(co, cohortWeeks(co), todayStr());
-  const STATUS_LABEL = { upcoming: "모집 중", running: "진행 중", ended: "종료" };
+  /* 기수 상태 이름 (2026-12-25 대표님 요청: 대학교처럼 — 기수 = 학번 · 끝난 기수는 ‘종료’ 대신 ‘졸업’ · 졸업생도 평생 이용)
+   *  STATUS_LABEL: 강사센터 · 마스터 · STU_STATUS: 수강생 학적 · STU_ROLE: ‘3기 졸업생’ · ‘4기 재학생’ · ‘4기 신입생’처럼 기수 뒤에 붙는 말 */
+  const STATUS_LABEL = { upcoming: "모집 중", running: "진행 중", ended: "졸업" };
+  const STU_STATUS = { upcoming: "입학 예정", running: "재학 중", ended: "졸업" };
+  const STU_ROLE = { upcoming: "신입생", running: "재학생", ended: "졸업생" };
+  /** 졸업일: 강사가 ‘졸업 처리’한 날(마지막 주차가 끝나기 전에 했으면) · 아니면 마지막 주차가 끝나는 날(cohortEnd · 수료증 교육 기간 끝) */
+  const gradDate = (co) => { const e = cohortEnd(co), c = SCH.closedOn(co); return c && c < e ? c : e; };
   const currentWeek = (co) => SCH.currentWeek(co, cohortWeeks(co), todayStr());
   /** 그 기수 수강생에게 보이는 공지 (2026-12-24 · 3기 · 4기 함께 운영) — n.cohortIds 가 비면 모든 기수 · 있으면 그 기수만
    *  (예: ‘3기 수강 안내’는 3기만 · 4기 수강생 화면에는 안 보여요) */
@@ -1298,7 +1304,7 @@
     instructor, activeInstructors, liveInstructors, tracksOf, content, cohort, cohortsOf, studentsOf, student, certNo,
     VOD_MENUS, VOD_LIVE_ONLY, VOD_KEYS, vodContent, vodView, vodOwn, vodEnsure, vodCopy, vodCohortId, vodStudentsOf, isVodStudent, splitMid,
     curricula, curriculum, curriculumOf, weeksOf, cohortWeeks, studentCohort,
-    weekOpen, weekUnlock, weekIsOpen, weekDeadline, baseClassDate, cohortEnd, cohortStatus, STATUS_LABEL, currentWeek, noticesFor, LEVEL_SET, levelSteps, level, currentCohort, nextCohortName,
+    weekOpen, weekUnlock, weekIsOpen, weekDeadline, baseClassDate, cohortEnd, cohortStatus, STATUS_LABEL, STU_STATUS, STU_ROLE, gradDate, currentWeek, noticesFor, LEVEL_SET, levelSteps, level, currentCohort, nextCohortName,
     EVENT_TYPES, events, ruleText, evLabel, calTypes, calManual, calShort, calChip, calMain, CAL_ORDER, classOverOf, replayOver, calCfg, lectureOf, evTime, isWeekLec,
     REQUEST_CATEGORIES, maskName, requests, inquiries, saveInquiry, removeInquiry, applyPartner, applyTrack, siteInfo, saveSite, SITE_DEFAULT, opsKakao,
     BILLING_DEFAULT, BILL_VAT, BILL_STATE, billingInfo, saveBilling, bills, saveBill, removeBill, billMoney, billState, won,

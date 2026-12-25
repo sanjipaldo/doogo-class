@@ -3612,9 +3612,9 @@ const hookDeposit = (oid, secret) => hook({ createdAt: new Date().toISOString(),
     console.log("60) 주차별 강의 한 주씩(화살표) · 성장 단계 색 = 강사 강의실 색 · 응원 영상 썸네일 원래 색 (2026-11-15)");
     const ap60 = fs.readFileSync(path.join(ROOT, "app.js"), "utf8"), ln60 = fs.readFileSync(path.join(ROOT, "../ui/dg/Learn.jsx"), "utf8"), st60 = fs.readFileSync(path.join(ROOT, "styles.css"), "utf8"),
       ad60 = fs.readFileSync(path.join(ROOT, "admin.js"), "utf8"), ac60 = fs.readFileSync(path.join(ROOT, "admin.css"), "utf8");
-    ok(/cwPager\(pick\) \+ '<div class="cw-one">' \+ cwSide\(pick, -1\) \+ curWeekCard\(pick, cur === pick\) \+ cwSide\(pick, 1\)/.test(ap60) && !/D\.weeks\.map\(\(w\) => curWeekCard/.test(ap60) &&
+    ok(/cwPager\(pick\) \+ '<div class="cw-one">' \+ cwSide\(pick, -1\) \+ curWeekCard\(pick, cur === pick && stuSt\(\) !== "ended"\) \+ cwSide\(pick, 1\)/.test(ap60) && !/D\.weeks\.map\(\(w\) => curWeekCard/.test(ap60) &&
       /const n = Number\(r\.params\.get\("w"\)\);\s*return D\.weeks\.find\(\(w\) => w\.no === n\) \|\| cur \|\| D\.weeks\[0\];/.test(ap60) &&
-      /<CwPager w=\{pick\} D=\{D\} \/><div className="cw-one"><CwSide w=\{pick\} D=\{D\} d=\{-1\} \/><CurWeek key=\{pick\.no\} w=\{pick\} now=\{cur === pick\} \/><CwSide w=\{pick\} D=\{D\} d=\{1\} \/><\/div>/.test(ln60) &&
+      /<CwPager w=\{pick\} D=\{D\} \/><div className="cw-one"><CwSide w=\{pick\} D=\{D\} d=\{-1\} \/><CurWeek key=\{pick\.no\} w=\{pick\} now=\{cur === pick && X\.stuSt\(\) !== "ended"\} \/><CwSide w=\{pick\} D=\{D\} d=\{1\} \/><\/div>/.test(ln60) &&
       /pick = D\.weeks\.find\(\(w\) => w\.no === n\) \|\| cur \|\| D\.weeks\[0\]/.test(ln60) && /<Curriculum r=\{r\} \/>/.test(ln60) && /\.cw-side\.prev \{ left: -68px; \}/.test(st60),
       "주차별 강의: 한 주만 보여요 · 위 줄(이전 · 주차 점 · 다음) + 카드 양옆 화살표 · #/curriculum?w=N · 처음엔 이번 주 (예전 화면 = React)");
     const last60 = (sel) => st60.lastIndexOf(sel);
@@ -6790,8 +6790,8 @@ const hookDeposit = (oid, secret) => hook({ createdAt: new Date().toISOString(),
     const stOpen = DA.cohortStatus(Object.assign(far, { startDate: DT.addDays(DA.date.todayStr(), -3) })), stClosed = DA.cohortStatus(Object.assign(far, { closedOn: DT.addDays(DA.date.todayStr(), -1) })), stLater = DA.cohortStatus(Object.assign(far, { closedOn: DT.addDays(DA.date.todayStr(), 2) }));
     DA.data.cohorts.splice(sv - 1, 1);
     ok(DA.noticesFor(nl, { id: "c4" }).map((n) => n && n.id).join(",") === "n1,n2,n3," && DA.noticesFor(nl, { id: "c5" }).map((n) => n && n.id).join(",") === "n1,n3," && DA.noticesFor(nl, null).map((n) => n && n.id).join(",") === "n1,n3," &&
-      DA.noticesFor(undefined, { id: "c4" }).length === 0 && stOpen === "running" && stClosed === "ended" && stLater === "running" && DA.STATUS_LABEL.ended === "종료",
-      "기수별 공지(DB.noticesFor): 보이는 기수를 안 정한 공지는 모든 기수 · 정한 공지는 그 기수만 · 강사가 종료한 기수는 그날부터 ‘종료’", { stOpen, stClosed, stLater });
+      DA.noticesFor(undefined, { id: "c4" }).length === 0 && stOpen === "running" && stClosed === "ended" && stLater === "running" && DA.STATUS_LABEL.ended === "졸업",
+      "기수별 공지(DB.noticesFor): 보이는 기수를 안 정한 공지는 모든 기수 · 정한 공지는 그 기수만 · 강사가 졸업 처리한 기수는 그날부터 ‘졸업’", { stOpen, stClosed, stLater });
     const appA = fs.readFileSync(path.join(ROOT, "app.js"), "utf8"), admA = fs.readFileSync(path.join(ROOT, "admin.js"), "utf8"), cssA = fs.readFileSync(path.join(ROOT, "admin.css"), "utf8");
     const rx = (f) => fs.readFileSync(path.join(ROOT, "..", "ui", "center", f), "utf8");
     ok(/const cohortContent = \(insId, co\) => \{ const c = DB\.content\(insId\); return Object\.assign\(\{\}, c, \{ weeks: DB\.weeksOf\(co\), notices: DB\.noticesFor\(c && c\.notices, co\) \}\); \};/.test(appA),
@@ -6814,9 +6814,9 @@ const hookDeposit = (oid, secret) => hook({ createdAt: new Date().toISOString(),
       /@media \(min-width: 721px\) and \(max-width: 900px\) \{\s*\.a-top\.has-cosw \.a-cosw-st, \.a-top\.has-cosw \.a-logo > em, \.a-top\.has-cosw \.a-user-t \{ display: none; \}/.test(cssA) &&
       /@media \(max-width: 374px\) \{\s*\.a-top\.has-cosw \.a-pv-btn \.a-only-sm, \.a-top\.has-cosw \.a-cosw-btn > \.icon:first-child \{ display: none; \}/.test(cssA),
       "머리띠 기수 칩: 예전 · React 같은 .has-cosw · 폭이 모자라면 ‘강사센터’ 글자 · 상태 글자 · 이름칸 글자 · ‘수강생 화면’ 글자 순으로 줄여요 (겹치지 않게)", null);
-    ok(cloA.indexOf("을(를)") < 0 && reoA.indexOf("을(를)") < 0 && /josa\(co\.name, "을", "를"\) \+ " 종료했어요\."/.test(cloA) && /josa\(now\.name, "이에요", "예요"\)/.test(cloA) &&
+    ok(cloA.indexOf("을(를)") < 0 && reoA.indexOf("을(를)") < 0 && /josa\(co\.name, "을", "를"\) \+ " 졸업 처리했어요\."/.test(cloA) && /josa\(now\.name, "이에요", "예요"\)/.test(cloA) &&
       /toast\("이제 " \+ josa\(co\.name, "을", "를"\) \+ " 보고 있어요 · "/.test(admA) && /btn\(esc\(josa\(x\.co\.name, "으로", "로"\)\) \+ " 보기", "co-focus"/.test(admA) && /수료증 교육 기간은 " \+ fmtMD\(co\.startDate\)/.test(cloA),
-      "기수 종료 · 되돌리기 · 기수 바꾸기 안내: 받침에 맞는 조사 (3기를 · 4기예요 · 3기로 보기) — ‘을(를)’ 없이", null);
+      "기수 졸업 처리 · 되돌리기 · 기수 바꾸기 안내: 받침에 맞는 조사 (3기를 · 4기예요 · 3기로 보기) — ‘을(를)’ 없이", null);
     // 일회성: 3기 종료 · ‘3기’ 공지는 3기만 · 코치 · 수강생 수 (이름 안 남김)
     const today = new Date(Date.now() + 9 * 36e5).toISOString().slice(0, 10), s3 = DT.addDays(today, -20);
     const baseC = () => ({
@@ -6838,6 +6838,49 @@ const hookDeposit = (oid, secret) => hook({ createdAt: new Date().toISOString(),
     const dC4 = baseC(); dC4["cohorts:moon"].pop(); const rC4 = runC(dC4);
     ok(!Object.keys(rC2.writes).length && /이미 종료/.test(rC2.result.c3) && !rC3.writes["cohorts:moon"] && /이미 종료/.test(rC3.result.c3) && !!rC3.writes["content:moon"] && !Object.keys(rC4.writes).length && /4기/.test(rC4.result.skipped) && OO.moon3Close(() => null).result.skipped,
       "일회성 3기 종료: 다시 돌려도 그대로 · 이미 끝난 3기는 그대로(공지만) · 4기가 없으면 건너뛰기", { r2: rC2.result.c3, r3: rC3.result.c3, r4: rC4.result });
+  }
+  { // 졸업 · 학번 (2026-12-25 대표님 요청): 끝난 기수는 ‘종료’ 대신 ‘졸업’ · 수강생은 ‘3기 졸업생’ · ‘4기 재학생’ · ‘4기 신입생’ · 학생증
+    const vmG = require("vm"), sbG = { console, Date, Math, JSON, Intl, localStorage: { getItem: () => null, setItem: () => {}, removeItem: () => {}, key: () => null, length: 0 } };
+    sbG.window = sbG; vmG.createContext(sbG); ["shared/dates.js", "shared/data-rules.js", "shared/schedule.js", "data.js", "coach-perms.js", "db.js"].forEach((f) => vmG.runInContext(fs.readFileSync(path.join(ROOT, f), "utf8"), sbG, { filename: f })); sbG.DB.load();
+    const DG = sbG.DB, DT = require(path.join(ROOT, "shared/dates.js")), tdy = DG.date.todayStr();
+    const gA = { id: "gA", instructorId: "moon", startDate: DT.addDays(tdy, -60), classDow: 6 }, gB = Object.assign({}, gA, { id: "gB", startDate: DT.addDays(tdy, -10) }), gC = Object.assign({}, gB, { id: "gC", closedOn: DT.addDays(tdy, -1) }), gD = Object.assign({}, gA, { id: "gD", startDate: DT.addDays(tdy, 20) });
+    const nP = DG.data.cohorts.push(gA, gB, gC, gD);
+    const stG = [gA, gB, gC, gD].map((c) => DG.cohortStatus(c)), endB = DG.cohortEnd(gB);
+    const grad = { a: DG.gradDate(gA) === DG.cohortEnd(gA), c: DG.gradDate(gC) === gC.closedOn, b: DG.gradDate(gB) === endB, late: DG.gradDate(Object.assign({}, gB, { closedOn: DT.addDays(endB, 3) })) === endB };
+    DG.data.cohorts.splice(nP - 4, 4);
+    ok(JSON.stringify(stG) === '["ended","running","ended","upcoming"]' && DG.STATUS_LABEL.ended === "졸업" && DG.STATUS_LABEL.running === "진행 중" &&
+      JSON.stringify(DG.STU_ROLE) === '{"upcoming":"신입생","running":"재학생","ended":"졸업생"}' && JSON.stringify(DG.STU_STATUS) === '{"upcoming":"입학 예정","running":"재학 중","ended":"졸업"}' && grad.a && grad.b && grad.c && grad.late,
+      "학적(DB): 기수 상태 ‘졸업’ · 수강생 ‘신입생 · 재학생 · 졸업생’ · 졸업일 = 마지막 주차 끝(일찍 졸업 처리했으면 그날)", { stG, grad });
+    const appG = fs.readFileSync(path.join(ROOT, "app.js"), "utf8"), uiG = (f) => fs.readFileSync(path.join(ROOT, "..", "ui", "dg", f), "utf8"), cssG = fs.readFileSync(path.join(ROOT, "styles.css"), "utf8");
+    ok(/const stuOn = \(\) => !!CO && TRACK !== "vod" && CO\.kind !== "vod";/.test(appG) && /const stuRole = \(\) => \(stuOn\(\) \? CO\.name \+ " " \+ DB\.STU_ROLE\[stuSt\(\)\]/.test(appG) &&
+      /\(stuOn\(\) \? '<button type="button" class="cohort-chip st-' \+ stuSt\(\) \+ '" data-action="stu-card" title="내 학생증 보기">' \+ esc\(stuRole\(\)\)/.test(appG) &&
+      /esc\(quote \|\| stuGreet\(\)\) \+ "<\/p><\/div><\/header>" \+\s*stuStrip\(\) \+\s*mainLecCard\(\)/.test(appG) && /case "stu-card": openStuCard\(\); break;/.test(appG) &&
+      /openModal\("학생증", stuCardHtml\(\), stuCardActions\(\)\)/.test(appG) && /stuOn, stuSt, stuRole, stuLine, stuKeep, stuGreet, stuCardHtml,/.test(appG) &&
+      /curWeekCard\(pick, cur === pick && stuSt\(\) !== "ended"\)/.test(appG) && /\(w === cur && stuSt\(\) !== "ended" \? " · 이번 주" : ""\)/.test(appG) &&
+      /\["heart", "졸업 후에도 평생 이용"\]/.test(appG) && /1주차부터 졸업까지의 튜토리얼이/.test(appG) && /const u = me \? DB\.accessUntil\(me\) : ""; return u \? fmtFull\(u\) \+ "까지" : "평생";/.test(appG),
+      "수강생 화면(예전): 머리띠 ‘3기 졸업생’ 칩(누르면 학생증) · 홈 학적 줄 · 학생증 팝업 · 졸업 뒤 ‘이번 주’ 없음 · 로그인 ‘졸업 후에도 평생 이용’ · 수강 기간을 정한 수강생은 그날까지", null);
+    ok(/\{X\.stuOn\(\) \? <button type="button" className=\{"cohort-chip st-" \+ X\.stuSt\(\)\} data-action="stu-card" title="내 학생증 보기" onClick=\{\(\) => setStu\(true\)\}>\{X\.stuRole\(\)\}<\/button>/.test(uiG("Shell.jsx")) &&
+      /window\.addEventListener\("dc:stu-card", o\)/.test(uiG("Shell.jsx")) && /\{stu \? <StuCardModal onClose=\{\(\) => setStu\(false\)\} \/> : null\}/.test(uiG("Shell.jsx")) &&
+      /<Greet lv=\{lv\} text=\{quote \|\| X\.stuGreet\(\)\} \/>\s*<StuStrip \/>\s*<MainLecCard \/>/.test(uiG("HomePage.jsx")) && /window\.dispatchEvent\(new Event\("dc:stu-card"\)\)/.test(uiG("HomePage.jsx")) &&
+      /export function StuCardModal\(\{ onClose \}\)/.test(uiG("More.jsx")) && /bodyHtml=\{X\.stuCardHtml\(\)\}/.test(uiG("More.jsx")) && /\(w === cur && X\.stuSt\(\) !== "ended" \? " · 이번 주" : ""\)/.test(uiG("More.jsx")) &&
+      /now=\{cur === pick && X\.stuSt\(\) !== "ended"\}/.test(uiG("Learn.jsx")) && /\["heart", "졸업 후에도 평생 이용"\]/.test(uiG("Login.jsx")) && /1주차부터 졸업까지의 튜토리얼이/.test(uiG("Login.jsx")) &&
+      /\.stu-strip \{/.test(cssG) && /\.stu-card \.sc-meta \{/.test(cssG) && /button\.cohort-chip \{ border: 0;/.test(cssG) && /\.cohort-chip\.st-ended \{/.test(cssG),
+      "수강생 화면(React): 예전 화면과 같은 칩 · 학적 줄 · 학생증 팝업(Shell) · ‘이번 주’ · 로그인 문구 · CSS", null);
+    // 수강생에게 보이는 코드에 ‘종료’가 없어요 (주석 · 체험 버전 개인정보 예비 글만 빼고)
+    const noCom = (src) => src.split("\n").filter((l) => !/^\s*(\/\/|\/?\*)/.test(l) && !/privacy: \["개인정보처리방침"/.test(l)).join("\n");
+    const leftG = ["app.js"].filter((f) => /종료/.test(noCom(appG))).concat(fs.readdirSync(path.join(ROOT, "..", "ui", "dg")).filter((f) => /\.jsx$/.test(f) && /종료/.test(noCom(uiG(f)))));
+    ok(!leftG.length, "수강생 화면(예전 app.js · React ui/dg)에 ‘종료’ 글자 없음 — 끝난 기수는 ‘졸업’", { leftG });
+    const admG = fs.readFileSync(path.join(ROOT, "admin.js"), "utf8"), rxG = (f) => fs.readFileSync(path.join(ROOT, "..", "ui", "center", f), "utf8");
+    ok(/btn\(icon\("award", "sm"\) \+ "졸업 처리", "cohort-close"/.test(admG) && /confirmModal\(esc\(co\.name\) \+ " 졸업 처리", /.test(admG) && /수강생 화면에는 ‘" \+ esc\(co\.name\) \+ " 졸업생’으로 보이고/.test(admG) &&
+      /fmtMD\(co\.closedOn\) \+ " 졸업" : ""/.test(admG) && /fmtMD\(co\.closedOn\) \+ " 졸업" : ""/.test(rxG("Cohorts.jsx")) && /저절로 ‘졸업’이 돼요/.test(admG) && /\["졸업 기수", co\.name, "졸업 · 평생 강의실 이용"/.test(admG) &&
+      /\(st === "ended" \? "졸업생 " : "수강생 "\) \+ nStu\(c\)/.test(admG) && /kpi\("졸업 기수 평균 수료율"/.test(admG) && /label="졸업 기수 평균 수료율"/.test(rxG("MasterOps.jsx")) && /label=\{m \+ "월 졸업 · 수료"\}/.test(rxG("Master2.jsx")) &&
+      !/이 기수 종료|" 종료했어요|‘종료’로|월 종료 · 수료|종료 기수 평균|종료된 기수|끝난 기수 · 평생/.test(admG + rxG("Cohorts.jsx") + rxG("Master2.jsx") + rxG("MasterOps.jsx")),
+      "강사센터 · 마스터(예전 · React): ‘이 기수 종료’ → ‘졸업 처리’ · 기수 상태 ‘졸업’ · 졸업생 N명 · 졸업 기수 평균 수료율", null);
+    ok(/if \(!D\.weeks\.length \|\| stuSt\(\) === "ended"\) return "";/.test(appG) && /if \(!D\.weeks\.length \|\| X\.stuSt\(\) === "ended"\) return null;/.test(uiG("HomePage.jsx")) &&
+      /const out = stuSt\(\) === "ended" \? \["졸업 후에도 계속 볼 수 있어요\?", "내 진도 알려줘", "다음 라이브 언제예요\?"\] : \["이번 주 과제 마감은\?"/.test(appG) && /X\.botChips\(\)/.test(uiG("Bot.jsx")),
+      "졸업생 홈: ‘이번 주 · 다음 주’ 카드 없음(일찍 졸업 처리해도 · 예전 · React) · AI 조교 추천 질문 ‘졸업 후에도 계속 볼 수 있어요?’", null);
+    ok(/if \(stuOn\(\) && \/\(졸업\|학번\|학생증\|몇\\s\*기/.test(appG) && /님은 " \+ stuRole\(\) \+ "이에요 \(기수가 학번이에요\)\. "/.test(appG),
+      "AI 조교: ‘나 몇 기예요?’ · ‘졸업하면 못 봐요?’ → ‘3기 졸업생이에요 · 졸업 후에도 강의실 그대로’", null);
   }
   console.log("\n결과: " + pass + "개 통과 · " + failN + "개 실패");
   fs.rmSync(TMP, { recursive: true, force: true });

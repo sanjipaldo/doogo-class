@@ -25,6 +25,12 @@ export function DgModal({ title, wide, actions, onClose, bodyHtml, children }) {
       {bodyHtml != null ? <div className="modal-body" dangerouslySetInnerHTML={{ __html: bodyHtml }} /> : <div className="modal-body">{children}</div>}{actions ? <div className="modal-actions">{actions}</div> : null}</div></div>, box);
 }
 
+/** 학생증 팝업 (2026-12-25 · 예전 app.js openStuCard 와 같은 모양) — 머리띠 칩 · 홈 학적 줄에서 열어요 (Shell) */
+export function StuCardModal({ onClose }) {
+  const X = DGA();
+  return <DgModal title="학생증" bodyHtml={X.stuCardHtml()} onClose={onClose} actions={<>{X.on("certificate") ? <a className="btn btn-secondary" href="#/certificate" data-action="modal-close" onClick={onClose}><Icon n="award" c="sm" />{X.ML("certificate")}</a> : null}<button className="btn btn-primary" data-action="modal-close" onClick={onClose}>닫기</button></>} />;
+}
+
 /* ---------- 동기부여 ---------- */
 export function MotivationPage() {
   const X = DGA(), S = st(), D = S.D, DB = DBX(), quote = D.quotes.length ? D.quotes[DB.date.parseDate(todayStr()).getDate() % D.quotes.length] : "";
@@ -249,7 +255,7 @@ function NotesBody() {
         if (!X.isOpen(w)) return <section key={w.no} className="card nt-week locked"><div className="nt-head"><span className="nt-no">{w.no}</span><div><b>{w.no}주차 · {w.title}</b><small><Icon n="lock" c="xs" /> {fmtMD(X.openOf(w))}에 열려요</small></div></div></section>;
         const ans = (J[w.no] || {}).a || {}, memos = w.lessons.filter((l) => (N[l.id] || "").trim()), ps = X.promptsOf(w.no), filled = ps.filter((p) => (ans[p.id] || "").trim()).length;
         return (
-          <details key={w.no} className="card nt-week" open={w === cur || undefined}><summary className="nt-head"><span className="nt-no">{w.no}</span><div><b>{w.no}주차 · {w.title}</b><small>{(filled ? "회고 " + filled + "개 작성" : "아직 비어 있어요") + (memos.length ? " · 강의 메모 " + memos.length + "개" : "") + (w === cur ? " · 이번 주" : "")}</small></div><Icon n="chevDown" c="sm chev" /></summary>
+          <details key={w.no} className="card nt-week" open={w === cur || undefined}><summary className="nt-head"><span className="nt-no">{w.no}</span><div><b>{w.no}주차 · {w.title}</b><small>{(filled ? "회고 " + filled + "개 작성" : "아직 비어 있어요") + (memos.length ? " · 강의 메모 " + memos.length + "개" : "") + (w === cur && X.stuSt() !== "ended" ? " · 이번 주" : "")}</small></div><Icon n="chevDown" c="sm chev" /></summary>
             <div className="nt-qs">{ps.map((p, i) => <label key={p.id} className="nt-q"><span className="nt-q-t"><i>Q{i + 1}</i>{p.q}</span><textarea className="textarea" rows="3" data-journal={w.no} data-q={p.id} placeholder="생각나는 대로 짧게 적어도 좋아요" defaultValue={ans[p.id] || ""} onInput={() => type(w.no)} /></label>)}
               <p className="tiny nt-state" id={"nt-state-" + w.no}>{state[w.no] || ((J[w.no] || {}).at ? DB.date.fmtStamp((J[w.no] || {}).at) + " 저장됨" : "적으면 자동으로 저장돼요")}</p></div>
             {memos.length ? <div className="nt-memos"><p className="side-label"><Icon n="pen" c="xs" /> 강의 메모</p>{memos.map((l) => <a key={l.id} className="nt-memo" href={"#/curriculum/" + l.id}><b>{l.title}</b><span>{N[l.id]}</span></a>)}</div>
