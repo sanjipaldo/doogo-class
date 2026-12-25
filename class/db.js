@@ -678,13 +678,24 @@
     c.schedule.forEach((e) => {
       let date = null;
       if (e.scope === "cohort") { if (e.cohortId === co.id) date = e.date; }
+      else if (e.scope === "grad") date = gradEventDate(co, e);
       else if ((Number(e.week) || 1) <= cohortWeeks(co)) date = SCH.weekDow(co, e.week, e.dow);
-      if (date) out.push({ date, time: e.time || "", end: e.time ? e.end || "" : "", type: e.type, week: e.scope === "cohort" ? null : Number(e.week), title: e.title, url: e.url || "", place: e.place || "", id: e.id });
+      if (date) out.push({ date, time: e.time || "", end: e.time ? e.end || "" : "", type: e.type, week: e.scope === "cohort" || e.scope === "grad" ? null : Number(e.week), title: e.title, url: e.url || "", place: e.place || "", id: e.id });
     });
     return out.sort((a, b) => (a.date + (a.time || "99")).localeCompare(b.date + (b.time || "99")));
   }
+  /** ‘졸업 다음 주’ 일정의 날짜 (scope: "grad" · 2026-12-25 대표님 ‘졸업 다음주 목요일로’ — 문대표 졸업식 · 성과 발표):
+   *  그 기수 졸업일(gradDate — 강사가 ‘졸업 처리’를 먼저 누르면 그날)이 있는 주(월~일) 다음 주의 그 요일.
+   *  since(일정을 ‘졸업 다음 주’로 정한 날)보다 앞선 날짜는 만들지 않아요 — 예전에 졸업한 기수에 없던 졸업식이 생기지 않게.
+   *  옛 화면(배포 전에 열어 둔 창)은 scope 를 몰라 ‘N주차’로 계산하니, 저장할 때 week 를 99로 둬서 어느 기수에도 안 걸려요 (admin.js GRAD_OLD_WEEK) */
+  function gradEventDate(co, e) {
+    const d = SCH.nextWeekDow(gradDate(co), Number(e.dow) || 0);
+    // 시작일이 없는 기수(졸업일 계산 불가)면 날짜를 만들지 않아요 — ‘NaN-…’ 이 since 비교를 통과하지 않게
+    return /^\d{4}-\d{2}-\d{2}$/.test(d) && (!e.since || d >= e.since) ? d : null;
+  }
   function ruleText(e, instId) {
     if (e.scope === "cohort") { const co = cohort(e.cohortId); return (co ? co.name : "삭제된 기수") + " · " + (e.date ? fmtMD(e.date) : "-"); }
+    if (e.scope === "grad") return "모든 기수 · 졸업 다음 주 " + DOW[Number(e.dow) || 0] + "요일";
     return "모든 기수 · " + e.week + "주차 " + DOW[Number(e.dow)] + "요일";
   }
 
@@ -1305,7 +1316,7 @@
     VOD_MENUS, VOD_LIVE_ONLY, VOD_KEYS, vodContent, vodView, vodOwn, vodEnsure, vodCopy, vodCohortId, vodStudentsOf, isVodStudent, splitMid,
     curricula, curriculum, curriculumOf, weeksOf, cohortWeeks, studentCohort,
     weekOpen, weekUnlock, weekIsOpen, weekDeadline, baseClassDate, cohortEnd, cohortStatus, STATUS_LABEL, STU_STATUS, STU_ROLE, gradDate, currentWeek, noticesFor, LEVEL_SET, levelSteps, level, currentCohort, nextCohortName,
-    EVENT_TYPES, events, ruleText, evLabel, calTypes, calManual, calShort, calChip, calMain, CAL_ORDER, classOverOf, replayOver, calCfg, lectureOf, evTime, isWeekLec,
+    EVENT_TYPES, events, gradEventDate, ruleText, evLabel, calTypes, calManual, calShort, calChip, calMain, CAL_ORDER, classOverOf, replayOver, calCfg, lectureOf, evTime, isWeekLec,
     REQUEST_CATEGORIES, maskName, requests, inquiries, saveInquiry, removeInquiry, applyPartner, applyTrack, siteInfo, saveSite, SITE_DEFAULT, opsKakao,
     BILLING_DEFAULT, BILL_VAT, BILL_STATE, billingInfo, saveBilling, bills, saveBill, removeBill, billMoney, billState, won,
     THEMES, themeOf, STUDENT_MENUS, LIB_MENUS, CUSTOM_ICONS, menuConfig, menuOn, libOn, isCustom, NOTE_PROMPTS, botNameOf,

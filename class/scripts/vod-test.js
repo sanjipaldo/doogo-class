@@ -6980,6 +6980,58 @@ const hookDeposit = (oid, secret) => hook({ createdAt: new Date().toISOString(),
       djG.indexOf("졸업식 전까지 필수 과제를 모두 통과해야 수료증이 나와요.") > 0 && djG.indexOf("수료식") < 0,
       "졸업식: 다시 돌려도 그대로 · 콘텐츠가 없으면 건너뜀 · 작업 목록에 3기 · 4기 함께 운영 다음으로 · 체험 데이터 FAQ도 ‘졸업식 전까지’", againG.result);
   }
+  { // 졸업식 = 졸업 다음 주 목요일 저녁 8시 (2026-12-25 대표님 ‘졸업 다음주 목요일로’): 일정 범위 ‘졸업 다음 주’(scope: "grad") · 일회성 2026-12-25-moon-grad-thu
+    console.log("졸업식 = 졸업 다음 주 목요일 (기수마다 자동 · 3기 12/31 · 4기 3/11)");
+    const SCHt = require(path.join(ROOT, "shared/schedule.js")), MT = OO.MOON_GRAD_THU, nw = (d, w) => SCHt.nextWeekDow(d, w);
+    ok(nw("2026-12-25", 4) === "2026-12-31" && nw("2027-03-05", 4) === "2027-03-11" && nw("2026-12-26", 4) === "2026-12-31" && nw("2026-12-27", 4) === "2026-12-31" &&
+      nw("2026-12-28", 4) === "2027-01-07" && nw("2026-12-24", 4) === "2026-12-31" && nw("2026-12-25", 0) === "2027-01-03" && nw("2026-12-25", 1) === "2026-12-28" && nw("2026-12-31", 4) === "2027-01-07",
+      "졸업 다음 주 그 요일: 졸업일이 있는 주(월~일)의 다음 주 — 12/25(금) → 12/31(목) · 3/5(금) → 3/11(목) · 토 · 일 졸업도 같은 다음 주 · 월요일 졸업이면 그다음 주 목요일 · 일요일은 다음 주 끝");
+    // 수강생 화면(db.js events) — 예전 화면 · React 수업 캘린더 · 다가오는 일정 · AI 조교 · 강사센터 캘린더가 모두 이걸 써요
+    const vmT = require("vm"), sbT = { console, Date, Math, JSON, Intl, localStorage: { getItem: () => null, setItem: () => {}, removeItem: () => {}, key: () => null, length: 0 } };
+    sbT.window = sbT; vmT.createContext(sbT); ["shared/dates.js", "shared/data-rules.js", "shared/schedule.js", "data.js", "coach-perms.js", "db.js"].forEach((f) => vmT.runInContext(fs.readFileSync(path.join(ROOT, f), "utf8"), sbT, { filename: f })); sbT.DB.load();
+    const DT = sbT.DB, coT = (id, name, startDate, x) => Object.assign({ id, instructorId: "moon", name, startDate, classDow: 6 }, x || {});
+    const c1T = coT("t1", "1기", "2026-06-06"), c3T = coT("t3", "3기", "2026-11-21", { closedOn: "2026-12-25" }), c4T = coT("t4", "4기", "2027-01-30"), c5T = coT("t5", "5기", "2027-04-03", { closedOn: "2027-04-21" });
+    const gEv = { id: "gT", type: "event", title: "졸업식 · 성과 발표", time: "20:00", scope: "grad", week: 99, dow: 4, since: "2026-12-25" };
+    DT.content("moon").schedule.push(gEv);
+    const onT = (co) => DT.events("moon", co).filter((e) => e.id === "gT"), e3 = onT(c3T), e4 = onT(c4T);
+    ok(e3.length === 1 && e3[0].date === "2026-12-31" && e3[0].time === "20:00" && e3[0].week === null && e3[0].title === "졸업식 · 성과 발표" && e4.length === 1 && e4[0].date === "2027-03-11" &&
+      DT.gradDate(c3T) === "2026-12-25" && DT.gradDate(c4T) === "2027-03-05" && onT(c1T).length === 0 && DT.gradDate(c1T) === "2026-07-10" && DT.gradDate(c5T) === "2027-04-21" && onT(c5T)[0].date === "2027-04-29",
+      "수강생 캘린더 · 다가오는 일정: 3기 12/31(목) 20:00 · 4기 3/11(목) 20:00 · 예전 기수(1기 7/10 졸업)는 since(2026-12-25)보다 앞서 안 생겨요 · 강사가 ‘졸업 처리’를 먼저 누르면 그날 기준(4/21(수) → 4/29(목))", { e3, e4 });
+    const chipT = DT.calChip("moon", e3[0]);
+    ok(chipT.s === "행사" && chipT.l === "20:00 졸업식 · 성과 발표" && (chipT.s + chipT.l).indexOf("주차") < 0 && DT.ruleText(gEv) === "모든 기수 · 졸업 다음 주 목요일" &&
+      DT.ruleText(Object.assign({}, gEv, { dow: "0" })) === "모든 기수 · 졸업 다음 주 일요일" && DT.gradEventDate(c1T, Object.assign({}, gEv, { since: "" })) === "2026-07-16" && DT.gradEventDate({ id: "c-nostart", name: "시작일 없음" }, gEv) === null,
+      "달력 칸 · 강사센터 ‘반복 일정’ 글: 주차 표시 없이 · ‘모든 기수 · 졸업 다음 주 목요일’ · since 가 없으면 예전 기수에도 날짜가 생겨요(그래서 저장 때 since 를 넣어요)", { chipT, rule: DT.ruleText(gEv) });
+    // 옛 화면(배포 전에 열어 둔 창 · scope 를 몰라 ‘N주차’로 계산): 99주차라 어느 기수에도 안 걸려요 (week 가 없으면 1주차로 잡혀 엉뚱한 날 보였을 것)
+    const oldShow = (e, co) => e.scope !== "cohort" && (Number(e.week) || 1) <= DT.cohortWeeks(co);
+    ok([c1T, c3T, c4T, c5T].every((co) => !oldShow(gEv, co)) && oldShow(Object.assign({}, gEv, { week: undefined }), c3T) && DT.curricula("moon").every((cu) => cu.weeks.length < 99),
+      "옛 화면 대비: 졸업 다음 주 일정은 week 99 로 저장해서, 새 코드를 아직 못 받은 화면에서도 엉뚱한 주차에 안 보여요");
+    // 강사센터 일정 칸 (예전 화면 · React 강사센터 공통 — admin.js 폼)
+    const adT = fs.readFileSync(path.join(ROOT, "admin.js"), "utf8");
+    ok(/\["grad", "모든 기수 졸업 다음 주 \(요일로 지정 · 졸업식 등\)"\]/.test(adT) && /F\("dow", "요일", "select", \{ showIf: "scope!=cohort"/.test(adT) && /F\("week", "주차", "number", \{ showIf: "scope=all", min: 1, get: \(m\) => \(m\.scope === "grad" \? "" : m\.week\) \}\)/.test(adT) &&
+      /const GRAD_OLD_WEEK = 99;/.test(adT) && /else if \(item\.scope === "grad"\) \{ delete item\.cohortId; delete item\.date; item\.week = GRAD_OLD_WEEK; if \(!item\.since\) item\.since = todayStr\(\); \}/.test(adT) &&
+      /if \(item\.scope === "cohort"\) \{ delete item\.week; delete item\.dow; delete item\.since; \}/.test(adT) && /else \{ delete item\.cohortId; delete item\.date; delete item\.since; item\.week = Math\.max\(1, Number\(item\.week\) \|\| 1\); \}/.test(adT),
+      "강사센터 일정 추가 · 고치기: 반복에 ‘모든 기수 졸업 다음 주’ · 요일만(주차 칸 숨김) · 저장 때 week 99 · since(처음 정한 날 · 고쳐도 그대로) · 다른 범위로 바꾸면 since 지움");
+    // 일회성 2026-12-25-moon-grad-thu
+    const prodT = () => ({ weeks: Array.from({ length: 5 }, (_, i) => ({ no: i + 1, title: (i + 1) + "주차" })),
+      schedule: [{ id: "e6", type: "event", title: "졸업식 · 성과 발표", time: "20:00", scope: "all", week: 6, dow: 4 }, { id: "a2", type: "qna", title: "모든 기수 Q&A", week: 2, dow: 3, time: "20:00" },
+        { id: "k1", scope: "cohort", cohortId: "c4", type: "event", title: "3기 졸업식 리허설", date: "2026-12-26", time: "14:00" }, null, { id: "e7", type: "event", title: "졸업식", scope: "all", week: 5, dow: 6 }] });
+    const cosT = [{ id: "c1", name: "1기", startDate: "2026-06-06", classDow: 6 }, { id: "c4", name: "3기", startDate: "2026-11-21", classDow: 6, classDates: { 5: "2026-12-15" }, closedOn: "2026-12-25" }, { id: "cx4", name: "4기", startDate: "2027-01-30", classDow: 6 }, { id: "v1", name: "VOD", kind: "vod", startDate: "2026-01-01" }];
+    const gT = (c) => (k) => (k === "content:moon" ? JSON.parse(JSON.stringify(c)) : k === "cohorts:moon" ? JSON.parse(JSON.stringify(cosT)) : null);
+    const rT = OO.moonGradThu(gT(prodT())), CT = rT.writes["content:moon"], RT = rT.result, PT = prodT();
+    ok(MT.dow === 4 && MT.time === "20:00" && MT.since === "2026-12-25" && MT.oldWeek === 99 &&
+      JSON.stringify(CT.schedule[0]) === JSON.stringify({ id: "e6", type: "event", title: "졸업식 · 성과 발표", time: "20:00", scope: "grad", week: 99, dow: 4, since: "2026-12-25" }) &&
+      JSON.stringify(CT.schedule[1]) === JSON.stringify(PT.schedule[1]) && JSON.stringify(CT.schedule[2]) === JSON.stringify(PT.schedule[2]) && CT.schedule[3] === null &&
+      CT.schedule[4].scope === "grad" && CT.schedule[4].dow === 4 && CT.schedule[4].time === "20:00" && CT.schedule[4].week === 99 && JSON.stringify(CT.weeks) === JSON.stringify(PT.weeks) &&
+      JSON.stringify(RT.changed) === JSON.stringify(["모든 기수 · 6주차 목요일 20:00 → 졸업 다음 주 목요일 20:00 · 졸업식 · 성과 발표", "모든 기수 · 5주차 토요일 → 졸업 다음 주 목요일 20:00 · 졸업식"]),
+      "일회성(졸업 다음 주 목요일): ‘졸업식’ 모든 기수 일정 → 졸업 다음 주 목요일(시간 그대로 · 없으면 20:00) · week 99 · since 2026-12-25 · 기수 하루 일정 · 다른 일정은 그대로", RT);
+    ok(JSON.stringify(RT.shows) === JSON.stringify(["졸업식 · 성과 발표: 1기 안 보임(2026-07-10 졸업 · 예전 기수) · 3기 2026-12-31(2026-12-25 졸업) · 4기 2027-03-11(2027-03-05 졸업)", "졸업식: 1기 안 보임(2026-07-10 졸업 · 예전 기수) · 3기 2026-12-31(2026-12-25 졸업) · 4기 2027-03-11(2027-03-05 졸업)"]),
+      "일회성(읽기만): 기수마다 졸업식 날짜 — 1기 안 보임 · 3기 12/31 · 4기 3/11 (VOD 빼고 · 수강생 화면과 같은 계산)", RT.shows);
+    const againT = OO.moonGradThu(gT(CT));
+    ok(!Object.keys(againT.writes).length && againT.result.none === "바뀐 것 없음 (이미 ‘졸업 다음 주’)" && againT.result.kept.length === 2 && OO.moonGradThu(() => null).result.skipped === "문대표 콘텐츠 · 일정 없음" &&
+      OO.moonGradThu((k) => (k === "content:moon" ? { schedule: [{ id: "a", title: "Q&A", scope: "all", week: 1, dow: 2 }] } : null)).result.none === "바뀐 것 없음 (‘졸업식’ 모든 기수 일정 없음)" &&
+      OO.OPS.findIndex((x) => x.id === "2026-12-25-moon-grad-thu" && x.run === OO.moonGradThu) === OO.OPS.findIndex((x) => x.id === "2026-12-25-moon-grad-ceremony") + 1,
+      "일회성(졸업 다음 주 목요일): 다시 돌려도 그대로 · 없으면 건너뜀 · 작업 목록에 ‘수료식 → 졸업식’ 바로 다음", againT.result);
+  }
   console.log("\n결과: " + pass + "개 통과 · " + failN + "개 실패");
   fs.rmSync(TMP, { recursive: true, force: true });
   process.exit(failN ? 1 : 0);

@@ -1522,6 +1522,7 @@
   const VID_HINT = "유튜브 · 비메오는 수강생 화면에서 바로 재생돼요. 네이버 카페 · 블로그 등 다른 주소를 넣으면 수강생 화면에 ‘네이버 카페에서 영상 보기’ 같은 버튼(새 창)으로 보여요. 비메오는 영상 설정에서 퍼가기(임베드)를 허용해 주세요.";
   const VID_PH = "https://youtu.be/… · https://vimeo.com/… · https://cafe.naver.com/…";
   const VID_ERR = "영상 주소를 확인해 주세요. 유튜브 · 비메오 · 네이버 카페 등 http(s)로 시작하는 주소를 붙여 넣어 주세요 (띄어쓰기 · 따옴표가 들어가면 안 돼요).";
+  const GRAD_OLD_WEEK = 99;
   const COLL = {
     week: { name: "주차", list: () => CUR().weeks, fields: [F("title", "주차 제목"), F("subtitle", "부제 (제목 아래 한 줄)", "text", { hint: "예: 판매를 시작할 수 있는 ‘몸’ 만들기" }),
       F("goal", "핵심 목표", "textarea", { rows: 2, hint: "이번 주를 마치면 수강생이 어떤 상태가 되는지 한두 문장으로 적어요." }),
@@ -1547,6 +1548,7 @@
         F("minLength", "자동검수: 최소 글자 수 (공백 제외)", "number", { get: (m) => (m.check || {}).minLength || "", set: (m, v) => { (m.check = m.check || {}).minLength = v || undefined; } }),
         F("keywords", "자동검수: 꼭 들어갈 단어 (쉼표로 구분)", "tags", { get: (m) => ((m.check || {}).keywords || []).join(", "), set: (m, v) => { (m.check = m.check || {}).keywords = v.length ? v : undefined; } })
       ] },
+    // GRAD_OLD_WEEK: ‘졸업 다음 주’ 일정(scope: "grad")을 저장할 때 넣는 주차 — 배포 전에 열어 둔 옛 화면은 scope 를 몰라 ‘N주차’로 계산해서, 99주차면 어느 기수에도 안 보여요
     event: { name: "일정", list: (c) => c.schedule, idp: "e",
       init: () => ({ type: DB.calManual(IID())[0] || "qna", scope: "all", week: 1, dow: 2, time: "21:00", cohortId: (focusCo(IID()) || {}).id, date: todayStr() }),
       fields: [
@@ -1556,9 +1558,11 @@
         F("end", "끝나는 시간 (비워도 돼요)", "time", { hint: "넣으면 수강생 일정에 ‘19:00~22:00’ 처럼 보여요." }),
         F("place", "장소 (오프라인 강의 등, 선택)", "text", { hint: "예: 강남 OO스튜디오 3층 — 수강생 일정에 함께 보여요." }),
         F("url", "입장 링크 (줌·유튜브 라이브 등, 선택)", "url", { hint: "넣으면 수강생 일정과 홈에 ‘입장하기’ 버튼이 생겨요." }),
-        F("scope", "반복", "select", { options: [["all", "모든 기수에 반복 (주차·요일로 지정)"], ["cohort", "특정 기수 하루만"]] }),
-        F("week", "주차", "number", { showIf: "scope=all", min: 1 }),
-        F("dow", "요일", "select", { showIf: "scope=all", options: DOW.map((d, i) => [String(i), d + "요일"]) }),
+        F("scope", "반복", "select", { options: [["all", "모든 기수에 반복 (주차·요일로 지정)"], ["grad", "모든 기수 졸업 다음 주 (요일로 지정 · 졸업식 등)"], ["cohort", "특정 기수 하루만"]],
+          hint: "‘졸업 다음 주’는 기수마다 졸업한 주(월~일)의 다음 주 그 요일이에요 — 예: 12/25(금) 졸업 → 12/31(목). 정한 날보다 앞선 날짜(예전에 졸업한 기수)는 만들지 않아요." }),
+        // 졸업 다음 주(2026-12-25 대표님 ‘졸업 다음주 목요일로’): 주차 칸은 숨기고 요일만 — 저장은 week 99(옛 화면 대비 · GRAD_OLD_WEEK)라 칸에는 비워 보여요
+        F("week", "주차", "number", { showIf: "scope=all", min: 1, get: (m) => (m.scope === "grad" ? "" : m.week) }),
+        F("dow", "요일", "select", { showIf: "scope!=cohort", options: DOW.map((d, i) => [String(i), d + "요일"]) }),
         F("cohortId", "기수", "select", { showIf: "scope=cohort", options: () => DB.cohortsOf(IID()).map((co) => [co.id, co.name + " · " + fmtMD(co.startDate) + " 시작"]) }),
         F("date", "날짜", "date", { showIf: "scope=cohort" })
       ] },
@@ -1868,7 +1872,10 @@
       if (item.end && !item.time) { err.textContent = "끝나는 시간을 넣으려면 시작 시간도 골라 주세요."; return; }
       if (item.end && item.end <= item.time) { err.textContent = "끝나는 시간은 시작 시간(" + item.time + ")보다 뒤여야 해요."; return; }
       if (!item.end) delete item.end;
-      if (item.scope === "cohort") { delete item.week; delete item.dow; } else { delete item.cohortId; delete item.date; item.week = Math.max(1, Number(item.week) || 1); }
+      if (item.scope === "cohort") { delete item.week; delete item.dow; delete item.since; }
+      // 졸업 다음 주: 날짜는 기수 졸업일로 계산(db.js gradEventDate) · since = 처음 정한 날(그보다 앞선 졸업식은 안 만듦) · week 99 = 옛 화면(scope 모름)에서 어느 기수에도 안 걸리게
+      else if (item.scope === "grad") { delete item.cohortId; delete item.date; item.week = GRAD_OLD_WEEK; if (!item.since) item.since = todayStr(); }
+      else { delete item.cohortId; delete item.date; delete item.since; item.week = Math.max(1, Number(item.week) || 1); }
     }
     if (!id) {
       if (form.dataset.coll === "week") item.no = list.length + 1;

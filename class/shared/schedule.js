@@ -58,5 +58,8 @@
   }
   /** 모든 기수에 들어가는 일정(‘N주차 무슨 요일’)의 날짜 */
   const weekDow = (co, week, dow) => { const open = weekOpen(co, Number(week) || 1); return addDays(open, ((Number(dow) - parseDate(open).getDay()) + 7) % 7); };
-  return { dateOver, dueOver, baseOpen, baseClassDate, weekOpen, weekUnlock, weekIsOpen, OPEN_DOW, FIRST_ALWAYS, weekDeadline, classDate, cohortEnd, closedOn, cohortStatus, currentWeek, weekDow };
+  /** 그 날(date)이 있는 주(월~일) 다음 주의 그 요일(dow · 0 일 ~ 6 토) — ‘졸업 다음 주 목요일’ 졸업식 (2026-12-25 대표님 ‘졸업 다음주 목요일로’)
+   *  예: 12/25(금) 졸업 → 12/31(목) · 3/5(금) → 3/11(목) · 토 · 일 졸업도 다음 주(월~일) 목요일 */
+  const nextWeekDow = (date, dow) => { const mon = addDays(date, -((parseDate(date).getDay() + 6) % 7)); return addDays(mon, 7 + ((Number(dow) + 6) % 7)); };
+  return { dateOver, dueOver, baseOpen, baseClassDate, weekOpen, weekUnlock, weekIsOpen, OPEN_DOW, FIRST_ALWAYS, weekDeadline, classDate, cohortEnd, closedOn, cohortStatus, currentWeek, weekDow, nextWeekDow };
 });
