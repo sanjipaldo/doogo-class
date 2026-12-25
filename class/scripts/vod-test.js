@@ -6797,7 +6797,7 @@ const hookDeposit = (oid, secret) => hook({ createdAt: new Date().toISOString(),
     ok(/const cohortContent = \(insId, co\) => \{ const c = DB\.content\(insId\); return Object\.assign\(\{\}, c, \{ weeks: DB\.weeksOf\(co\), notices: DB\.noticesFor\(c && c\.notices, co\) \}\); \};/.test(appA),
       "수강생 화면(예전 · React 공통 D): 공지는 그 기수에게 보이는 것만 (cohortContent)", null);
     ok(/case "co-menu":/.test(admA) && /case "co-focus":/.test(admA) && /case "cohort-close": closeCohort\(d\.id\)/.test(admA) && /case "cohort-reopen":/.test(admA) && /t\.id === "q-cohort"/.test(admA) &&
-      /focusCo, setFocusCo, coSwOn, coSwitch, coWaits, coWaitHtml, coKpi, rowsAvg, coStateTxt, closeBtns, closedEarly, closeCohort, noticeCoLabel, coachCoNote, coachCoTxt,/.test(admA) &&
+      /focusCo, setFocusCo, coSwOn, coSwitch, coWaits, coWaitHtml, coKpi, rowsAvg, coStateTxt, closeBtns, closedEarly, coKeep, closeCohort, noticeCoLabel, coachCoNote, coachCoTxt,/.test(admA) &&
       /F\("cohortIds", "보이는 기수", "select"/.test(admA) && /\.a-cosw-menu/.test(cssA) && /\.a-cowait/.test(cssA) &&
       (() => { const src = admA.slice(admA.indexOf("function coachCoNote"), admA.indexOf("function pageCoaches")), names = []; (DA.data.instructors || []).forEach((i) => ((i && i.coaches) || []).forEach((c) => c && c.name && names.push(c.name))); return names.length > 0 && names.every((nm) => src.indexOf(nm) < 0); })(),
       "강사센터(예전): 머리띠 기수 바꾸기 메뉴 · 기수 종료 / 되돌리기 · 1:1 요청 기수 고르기 · 공지 ‘보이는 기수’ · React 에 넘기는 함수 · 코치 안내에 이름 없음", null);
@@ -6857,13 +6857,13 @@ const hookDeposit = (oid, secret) => hook({ createdAt: new Date().toISOString(),
       /esc\(quote \|\| stuGreet\(\)\) \+ "<\/p><\/div><\/header>" \+\s*stuStrip\(\) \+\s*mainLecCard\(\)/.test(appG) && /case "stu-card": openStuCard\(\); break;/.test(appG) &&
       /openModal\("학생증", stuCardHtml\(\), stuCardActions\(\)\)/.test(appG) && /stuOn, stuSt, stuRole, stuLine, stuKeep, stuGreet, stuCardHtml,/.test(appG) &&
       /curWeekCard\(pick, cur === pick && stuSt\(\) !== "ended"\)/.test(appG) && /\(w === cur && stuSt\(\) !== "ended" \? " · 이번 주" : ""\)/.test(appG) &&
-      /\["heart", "졸업 후에도 평생 이용"\]/.test(appG) && /1주차부터 졸업까지의 튜토리얼이/.test(appG) && /const u = me \? DB\.accessUntil\(me\) : ""; return u \? fmtFull\(u\) \+ "까지" : "평생";/.test(appG),
-      "수강생 화면(예전): 머리띠 ‘3기 졸업생’ 칩(누르면 학생증) · 홈 학적 줄 · 학생증 팝업 · 졸업 뒤 ‘이번 주’ 없음 · 로그인 ‘졸업 후에도 평생 이용’ · 수강 기간을 정한 수강생은 그날까지", null);
+      /\["heart", "졸업 후에도 강의실 이용"\]/.test(appG) && /1주차부터 졸업까지의 튜토리얼이/.test(appG) && /const u = me \? DB\.accessUntil\(me\) : ""; return u \? fmtFull\(u\) \+ "까지" : "평생";/.test(appG),
+      "수강생 화면(예전): 머리띠 ‘3기 졸업생’ 칩(누르면 학생증) · 홈 학적 줄 · 학생증 팝업 · 졸업 뒤 ‘이번 주’ 없음 · 로그인 ‘졸업 후에도 강의실 이용’(평생을 못 박지 않아요 · 2026-12-25) · 수강 기간을 정한 수강생은 그날까지", null);
     ok(/\{X\.stuOn\(\) \? <button type="button" className=\{"cohort-chip st-" \+ X\.stuSt\(\)\} data-action="stu-card" title="내 학생증 보기" onClick=\{\(\) => setStu\(true\)\}>\{X\.stuRole\(\)\}<\/button>/.test(uiG("Shell.jsx")) &&
       /window\.addEventListener\("dc:stu-card", o\)/.test(uiG("Shell.jsx")) && /\{stu \? <StuCardModal onClose=\{\(\) => setStu\(false\)\} \/> : null\}/.test(uiG("Shell.jsx")) &&
       /<Greet lv=\{lv\} text=\{quote \|\| X\.stuGreet\(\)\} \/>\s*<StuStrip \/>\s*<MainLecCard \/>/.test(uiG("HomePage.jsx")) && /window\.dispatchEvent\(new Event\("dc:stu-card"\)\)/.test(uiG("HomePage.jsx")) &&
       /export function StuCardModal\(\{ onClose \}\)/.test(uiG("More.jsx")) && /bodyHtml=\{X\.stuCardHtml\(\)\}/.test(uiG("More.jsx")) && /\(w === cur && X\.stuSt\(\) !== "ended" \? " · 이번 주" : ""\)/.test(uiG("More.jsx")) &&
-      /now=\{cur === pick && X\.stuSt\(\) !== "ended"\}/.test(uiG("Learn.jsx")) && /\["heart", "졸업 후에도 평생 이용"\]/.test(uiG("Login.jsx")) && /1주차부터 졸업까지의 튜토리얼이/.test(uiG("Login.jsx")) &&
+      /now=\{cur === pick && X\.stuSt\(\) !== "ended"\}/.test(uiG("Learn.jsx")) && /\["heart", "졸업 후에도 강의실 이용"\]/.test(uiG("Login.jsx")) && /1주차부터 졸업까지의 튜토리얼이/.test(uiG("Login.jsx")) &&
       /\.stu-strip \{/.test(cssG) && /\.stu-card \.sc-meta \{/.test(cssG) && /button\.cohort-chip \{ border: 0;/.test(cssG) && /\.cohort-chip\.st-ended \{/.test(cssG),
       "수강생 화면(React): 예전 화면과 같은 칩 · 학적 줄 · 학생증 팝업(Shell) · ‘이번 주’ · 로그인 문구 · CSS", null);
     // 수강생에게 보이는 코드에 ‘종료’가 없어요 (주석 · 체험 버전 개인정보 예비 글만 빼고)
@@ -6872,7 +6872,7 @@ const hookDeposit = (oid, secret) => hook({ createdAt: new Date().toISOString(),
     ok(!leftG.length, "수강생 화면(예전 app.js · React ui/dg)에 ‘종료’ 글자 없음 — 끝난 기수는 ‘졸업’", { leftG });
     const admG = fs.readFileSync(path.join(ROOT, "admin.js"), "utf8"), rxG = (f) => fs.readFileSync(path.join(ROOT, "..", "ui", "center", f), "utf8");
     ok(/btn\(icon\("award", "sm"\) \+ "졸업 처리", "cohort-close"/.test(admG) && /confirmModal\(esc\(co\.name\) \+ " 졸업 처리", /.test(admG) && /수강생 화면에는 ‘" \+ esc\(co\.name\) \+ " 졸업생’으로 보이고/.test(admG) &&
-      /fmtMD\(co\.closedOn\) \+ " 졸업" : ""/.test(admG) && /fmtMD\(co\.closedOn\) \+ " 졸업" : ""/.test(rxG("Cohorts.jsx")) && /저절로 ‘졸업’이 돼요/.test(admG) && /\["졸업 기수", co\.name, "졸업 · 평생 강의실 이용"/.test(admG) &&
+      /fmtMD\(co\.closedOn\) \+ " 졸업" : ""/.test(admG) && /fmtMD\(co\.closedOn\) \+ " 졸업" : ""/.test(rxG("Cohorts.jsx")) && /저절로 ‘졸업’이 돼요/.test(admG) && /\["졸업 기수", co\.name, "졸업 · " \+ k\.txt \+ " 강의실 이용"/.test(admG) &&
       /\(st === "ended" \? "졸업생 " : "수강생 "\) \+ nStu\(c\)/.test(admG) && /kpi\("졸업 기수 평균 수료율"/.test(admG) && /label="졸업 기수 평균 수료율"/.test(rxG("MasterOps.jsx")) && /label=\{m \+ "월 졸업 · 수료"\}/.test(rxG("Master2.jsx")) &&
       !/이 기수 종료|" 종료했어요|‘종료’로|월 종료 · 수료|종료 기수 평균|종료된 기수|끝난 기수 · 평생/.test(admG + rxG("Cohorts.jsx") + rxG("Master2.jsx") + rxG("MasterOps.jsx")),
       "강사센터 · 마스터(예전 · React): ‘이 기수 종료’ → ‘졸업 처리’ · 기수 상태 ‘졸업’ · 졸업생 N명 · 졸업 기수 평균 수료율", null);
@@ -6881,6 +6881,69 @@ const hookDeposit = (oid, secret) => hook({ createdAt: new Date().toISOString(),
       "졸업생 홈: ‘이번 주 · 다음 주’ 카드 없음(일찍 졸업 처리해도 · 예전 · React) · AI 조교 추천 질문 ‘졸업 후에도 계속 볼 수 있어요?’", null);
     ok(/if \(stuOn\(\) && \/\(졸업\|학번\|학생증\|몇\\s\*기/.test(appG) && /님은 " \+ stuRole\(\) \+ "이에요 \(기수가 학번이에요\)\. "/.test(appG),
       "AI 조교: ‘나 몇 기예요?’ · ‘졸업하면 못 봐요?’ → ‘3기 졸업생이에요 · 졸업 후에도 강의실 그대로’", null);
+  }
+  { // 학생증 이용 기간 · 첫 로그인 학생증 (2026-12-25 대표님): 이용 기간 = 강사센터 · 마스터(대신 접속) 수강생 창 ‘수강 기간’ (3기 평생 · 4기 3개월처럼)
+    //   · 졸업하지 않아도 처음 로그인하면 홈에 학생증이 저절로 — 수강생마다 한 번 · 졸업생이 되면 · 다른 기수로 옮기면 한 번 더
+    const vmK = require("vm"), appK = fs.readFileSync(path.join(ROOT, "app.js"), "utf8"), admK = fs.readFileSync(path.join(ROOT, "admin.js"), "utf8");
+    const uiK = (d, f) => fs.readFileSync(path.join(ROOT, "..", "ui", d, f), "utf8");
+    const lineK = (src, name) => { const m = src.match(new RegExp("^[ \\t]*const " + name + " = .+$", "m")); return m ? m[0] : "/* 없음: " + name + " */"; };
+    const fnK = (src, name) => { const i = src.indexOf("function " + name + "("); if (i < 0) return "/* 없음: " + name + " */"; let j = src.indexOf("{", i), n = 0; for (let k = j; k < src.length; k++) { if (src[k] === "{") n++; else if (src[k] === "}" && --n === 0) return src.slice(i, k + 1); } return ""; };
+    const memK = {}, sbK = { console, Date, Math, JSON, Intl, localStorage: { getItem: (k) => (Object.prototype.hasOwnProperty.call(memK, k) ? memK[k] : null), setItem: (k, v) => { memK[k] = String(v); }, removeItem: (k) => { delete memK[k]; }, key: () => null, length: 0 } };
+    sbK.window = sbK; vmK.createContext(sbK);
+    ["shared/dates.js", "shared/data-rules.js", "shared/schedule.js", "data.js", "coach-perms.js", "db.js"].forEach((f) => vmK.runInContext(fs.readFileSync(path.join(ROOT, f), "utf8"), sbK, { filename: f })); sbK.DB.load();
+    // 예전 화면(app.js) 학생증 함수 그대로 — me · CO · P · preview · TRACK 만 바꿔 가며
+    vmK.runInContext("var DB = window.DB, fmtFull = DB.date.fmtFull, fmtMD = DB.date.fmtMD, me = null, CO = null, P = null, preview = false, TRACK = 'live', saved = 0; var saveProgress = function () { saved++; };\n" +
+      ["stuOn", "stuSt", "stuKeep", "stuPeriod", "stuAfter", "STU_CARD_KEY", "stuCardOld", "stuCardLocal"].map((n) => lineK(appK, n)).join("\n") + "\n" + fnK(appK, "stuCardDue") + "\n" + fnK(appK, "stuCardMark") + "\n" + fnK(admK, "coKeep") + "\n" +
+      "window.K = { set: function (o) { if ('me' in o) me = o.me; if ('CO' in o) CO = o.CO; if ('P' in o) P = o.P; if ('preview' in o) preview = o.preview; if ('TRACK' in o) TRACK = o.TRACK; }, saved: function () { return saved; }, P: function () { return P; }, stuPeriod: stuPeriod, stuAfter: stuAfter, stuKeep: stuKeep, stuCardDue: stuCardDue, stuCardMark: stuCardMark, coKeep: coKeep };", sbK, { filename: "stu-card-fns" });
+    const DK = sbK.DB, K = sbK.K, DTK = require(path.join(ROOT, "shared/dates.js")), tdyK = DK.date.todayStr(), FF = DK.date.fmtFull, FM = DK.date.fmtMD;
+    const kR = { id: "kR", instructorId: "moon", startDate: DTK.addDays(tdyK, -10), classDow: 6 }, kU = Object.assign({}, kR, { id: "kU", startDate: DTK.addDays(tdyK, 20) });
+    const kE = Object.assign({}, kR, { closedOn: DTK.addDays(tdyK, -1) }); // 같은 기수(kR)를 일찍 졸업 처리한 모습
+    const nK = DK.data.cohorts.push(kR, kU);
+    const gR = DK.gradDate(kR), uLate = DK.addMonths(tdyK, 6), uEarly = DTK.addDays(gR, -3);
+    const life = { id: "sk1", cohortId: "kR" }, m3 = { id: "sk2", cohortId: "kR", accessMonths: 6, accessFrom: tdyK, accessUntil: uLate }, early = { id: "sk3", cohortId: "kR", accessUntil: uEarly };
+    K.set({ CO: kR, me: life }); const pL = [K.stuPeriod(), K.stuAfter()];
+    K.set({ me: m3 }); const pM = [K.stuPeriod(), K.stuAfter(), DK.accessUntil(m3)];
+    ok(pL[0] === "평생" && pL[1] === "졸업 후에도 강의실을 평생 그대로 써요" && pM[2] === uLate && pM[0] === "6개월 · " + FF(uLate) + "까지" && pM[1] === "졸업 후에도 강의실을 " + FF(uLate) + "까지 그대로 써요",
+      "학생증 이용 기간(예전 · React 같은 함수): 수강 기간 없음 → ‘평생’ · 6개월 → ‘6개월 · YYYY.MM.DD까지’ · 안내 글도 그 기간", { pL, pM });
+    const ue = DK.accessUntil(early); K.set({ me: early }); const pE = [K.stuPeriod(), K.stuAfter()];
+    ok(!!ue && ue < gR && (pE[0] === FF(ue) + "까지" && pE[1] === "강의실은 수강 기간인 " + FF(ue) + "까지 쓸 수 있어요"), "수강 기간이 졸업 전에 끝나면 ‘졸업 후에도’라고 하지 않아요 (날짜만 있으면 개월 수 없이)", { ue, pE });
+    // 저절로 열기: 처음 한 번 · 본 기록(진행 기록 + 이 브라우저) · 졸업생이 되면 · 다른 기수로 옮기면 한 번 더 · 미리보기 · VOD 는 안 열어요
+    Object.keys(memK).forEach((k) => delete memK[k]);
+    K.set({ CO: kR, me: life, P: {}, preview: false, TRACK: "live" });
+    const d0 = K.stuCardDue(); K.stuCardMark(); const st1 = JSON.stringify(K.P().stuCard && { co: K.P().stuCard.co, st: K.P().stuCard.st }), s1 = K.saved(), d1 = K.stuCardDue();
+    Object.keys(memK).forEach((k) => delete memK[k]); const d2 = K.stuCardDue(); // 새 기기(이 브라우저 기록 없음) — 진행 기록에 남아 안 떠요
+    K.stuCardMark(); const pSaved = K.P(); K.set({ P: {} }); const d3 = K.stuCardDue(); // 체험 계정처럼 진행 기록이 처음으로 — 이 기기에선 안 떠요
+    K.set({ P: pSaved, CO: kE }); const d4 = K.stuCardDue(); K.stuCardMark(); const st5 = K.P().stuCard.st, d5 = K.stuCardDue(); // 졸업생이 되면 한 번 더(졸업 축하)
+    K.set({ CO: kU, me: Object.assign({}, life, { cohortId: "kU" }) }); const d6 = K.stuCardDue(); // 다른 기수로 옮기면 한 번 더
+    const s6 = K.saved(); K.set({ preview: true }); const d7 = K.stuCardDue(); K.stuCardMark(); const s7 = K.saved();
+    K.set({ preview: false, TRACK: "vod" }); const d8 = K.stuCardDue(); K.set({ TRACK: "live", me: null }); const d9 = K.stuCardDue();
+    ok(d0 && st1 === '{"co":"kR","st":"running"}' && s1 === 1 && !d1 && !d2 && !d3 && d4 && st5 === "ended" && !d5 && d6 && !d7 && s7 === s6 && !d8 && !d9,
+      "학생증 저절로: 처음 한 번 → 본 기록(진행 기록 · 이 브라우저) → 새 기기 · 체험 계정 초기화에도 다시 안 뜸 · 졸업생이 되면 · 다른 기수로 옮기면 한 번 더 · 미리보기 · VOD · 로그인 전 안 뜸", { d0, st1, s1, d1, d2, d3, d4, st5, d5, d6, d7, s6, s7, d8, d9 });
+    ok(/if \(top === "home" && stuCardDue\(\)\) openStuCard\(\);\n  \}/.test(appK) && /function openStuCard\(\) \{ if \(!stuOn\(\)\) return; openModal\("학생증", stuCardHtml\(\), stuCardActions\(\)\); stuCardMark\(\); \}/.test(appK) &&
+      /useEffect\(\(\) => \{ if \(top === "home" && X\.stuCardDue\(\)\) setStu\(true\); \}, \[top, hkey\]\);/.test(uiK("dg", "Shell.jsx")) && /useEffect\(\(\) => \{ if \(stu\) X\.stuCardMark\(\); \}, \[stu\]\);/.test(uiK("dg", "Shell.jsx")) &&
+      /stuCardHtml, stuPeriod, stuAfter, stuCardDue, stuCardMark,/.test(appK) && /"<div><dt>이용 기간<\/dt><dd>" \+ esc\(stuPeriod\(\)\) \+ "<\/dd><\/div>"/.test(appK) && /bodyHtml=\{X\.stuCardHtml\(\)\}/.test(uiK("dg", "More.jsx")),
+      "학생증 저절로 열기: 예전 화면 render 끝(홈) · React Shell(홈 · 열면 ‘봤음’) · 같은 함수 · 이용 기간 칸 = stuPeriod (React 도 같은 글)", null);
+    const noComK = (src) => src.split("\n").filter((l) => !/^\s*(\/\/|\/?\*)/.test(l)).join("\n");
+    const lifeLeft = ["app.js"].filter(() => /졸업 후에도 평생|평생 그대로 써요"|강의실은 평생/.test(noComK(appK))).concat(fs.readdirSync(path.join(ROOT, "..", "ui", "dg")).filter((f) => /\.jsx$/.test(f) && /평생/.test(noComK(uiK("dg", f)))));
+    ok(!lifeLeft.length && /\["heart", "졸업 후에도 강의실 이용"\]/.test(appK) && /\["heart", "졸업 후에도 강의실 이용"\]/.test(uiK("dg", "Login.jsx")) &&
+      /"지금 " \+ \(DB\.currentWeek\(CO\) \|\| 1\) \+ "주차 수업 중이에요\. 마지막 주차가 끝나면 " \+ CO\.name \+ " 졸업생이 되고, " \+ stuAfter\(\) \+ "\."/.test(appK) && /: DB\.date\.fmtMD\(CO\.startDate\) \+ "에 개강해요\. " \+ stuAfter\(\) \+ "\."\)/.test(appK),
+      "수강생 화면(예전 · React)에 ‘평생’을 못 박은 글 없음 — 로그인 ‘졸업 후에도 강의실 이용’ · 학생증 · AI 조교 안내는 수강생의 수강 기간을 따라요", { lifeLeft });
+    // 강사센터 · 마스터: 졸업한 기수 문구도 그 기수 수강생의 수강 기간 (모두 평생 → ‘평생’ · 모두 같은 날 → ‘4/30 (금)까지’ · 다르면 ‘수강 기간까지’)
+    const nS = DK.data.students.length;
+    const ckE = { id: "ckE", instructorId: "moon" }, addS = (o) => DK.data.students.push(Object.assign({ instructorId: "moon", cohortId: "ckE", status: "approved", name: "시험" }, o));
+    const c0 = K.coKeep(ckE); addS({ id: "ck1" }); addS({ id: "ck2" }); addS({ id: "ck9", status: "pending", accessMonths: 1, accessFrom: tdyK, accessUntil: DK.addMonths(tdyK, 1) }); const cL = K.coKeep(ckE);
+    const u3 = DK.addMonths(tdyK, 3);
+    DK.data.students.splice(nS); addS({ id: "ck1", accessMonths: 3, accessFrom: tdyK, accessUntil: u3 }); addS({ id: "ck2", accessMonths: 3, accessFrom: tdyK, accessUntil: u3 }); const cS = K.coKeep(ckE);
+    DK.data.students.splice(nS); addS({ id: "ck1", accessMonths: 3, accessFrom: tdyK, accessUntil: u3 }); addS({ id: "ck2" }); const cM = K.coKeep(ckE);
+    DK.data.students.splice(nS); DK.data.cohorts.splice(nK - 2, 2);
+    ok(c0.life && c0.txt === "평생" && cL.life && cL.txt === "평생" && !cS.life && cS.txt === FM(u3) + "까지" && !cM.life && cM.txt === "수강 기간까지",
+      "강사센터 coKeep: 기수 수강생이 모두 평생 → ‘평생’(승인 대기는 빼고) · 모두 3개월(같은 날) → ‘M/D (요일)까지’ · 섞이면 ‘수강 기간까지’", { c0, cL, cS, cM });
+    const cohK = uiK("center", "Cohorts.jsx");
+    ok(/\["졸업 기수", co\.name, "졸업 · " \+ k\.txt \+ " 강의실 이용"/.test(admK) && /\(st === "ended" \? \(coKeep\(c\)\.life \? " · 평생 수강" : " · " \+ coKeep\(c\)\.txt \+ " 이용"\) : ""\)/.test(admK) &&
+      /"졸업한 기수 · " \+ \(coKeep\(co\)\.life \? "평생 수강" : coKeep\(co\)\.txt \+ " 이용"\)/.test(admK) && /\(k\.life \? "평생 강의실 · 녹화 강의 · 과제 제출 · 1:1 요청을 계속 써요" : "강의실 · 녹화 강의 · 과제 제출 · 1:1 요청을 " \+ esc\(k\.txt\) \+ " 계속 써요/.test(admK) &&
+      /\(st === "ended" \? \(coKeep\(co\)\.life \? " · 평생 강의실 이용 중" : " · " \+ coKeep\(co\)\.txt \+ " 강의실 이용"\) : ""\)/.test(admK) && /closedEarly, coKeep, closeCohort,/.test(admK) &&
+      /\(st === "ended" \? \(A\.coKeep\(co\)\.life \? " · 평생 강의실 이용 중" : " · " \+ A\.coKeep\(co\)\.txt \+ " 강의실 이용"\) : ""\)/.test(cohK) && !/" · 평생 강의실 이용 중" : ""\)/.test(admK + cohK),
+      "강사센터 · 마스터(예전 · React): 기수 칩 · 대시보드 · 숫자 칸 · 졸업 처리 확인 · 기수 관리의 ‘평생’ = 그 기수 수강생 수강 기간을 따라요", null);
   }
   { // 졸업식 (2026-12-25 대표님 ‘졸업식으로 진행하자’): 일회성 2026-12-25-moon-grad-ceremony · 체험 데이터 FAQ · 5주 기수엔 6주차 행사가 안 보여요
     console.log("문대표 ‘수료식’ → ‘졸업식’ (수업 캘린더 일정 · FAQ · 기수마다 보이는지)");

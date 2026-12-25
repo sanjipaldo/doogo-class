@@ -15,7 +15,7 @@ export default function Cohorts() {
       return (
         <section key={co.id} className={"a-card a-cohort" + (co.id === cur && many ? " is-focus" : "")}><div className="a-card-head"><h2>{co.name}</h2><Pill cls={A.COHORT_CLS[st]}>{DB.STATUS_LABEL[st]}</Pill>{co.recruiting && st !== "ended" ? <Pill cls="info">신청 받는 중</Pill> : null}
           {many ? (co.id === cur ? <Pill cls="dark">지금 보는 기수</Pill> : <Btn action="co-focus" cls="a-btn-ghost a-btn-sm" data-id={co.id}>이 기수로 보기</Btn>) : null}
-          <span className="a-muted">{ff(co.startDate) + " ~ " + ff(DB.cohortEnd(co)) + (st === "running" ? " · " + DB.currentWeek(co) + "주차" : A.closedEarly(co) ? " · " + fmtMD(co.closedOn) + " 졸업" : "") + (st === "ended" ? " · 평생 강의실 이용 중" : "")}</span>
+          <span className="a-muted">{ff(co.startDate) + " ~ " + ff(DB.cohortEnd(co)) + (st === "running" ? " · " + DB.currentWeek(co) + "주차" : A.closedEarly(co) ? " · " + fmtMD(co.closedOn) + " 졸업" : "") + (st === "ended" ? (A.coKeep(co).life ? " · 평생 강의실 이용 중" : " · " + A.coKeep(co).txt + " 강의실 이용") : "")}</span>
           <span className="a-cur-chip"><Icon n="book" c="xs" />{DB.curriculumOf(co).name} · {DB.cohortWeeks(co)}주</span><span className="a-cur-chip"><Icon n="calendar" c="xs" />{A.classText(co)}</span>
           <div className="a-row-actions">{A.closeBtns(co) ? <Isl html={A.closeBtns(co)} /> : null}<Btn action="plan-pv" cls="a-btn-ghost a-btn-sm" data-iid={iid} data-id={co.id}><Icon n="eye" c="sm" />미리보기</Btn><Btn action="cohort-edit" cls="a-btn-primary a-btn-sm" data-id={co.id}><Icon n="pen" c="sm" />일정 설계 · 수정</Btn></div></div>
           <Isl html={A.planChips(iid, co)} />

@@ -18,14 +18,28 @@ const instructor = (page, base, info) => adminLogin(page, base, "instructor", in
 const coach = (page, base, info) => adminLogin(page, base, "coach", info.coach.name, info.coach.pin);
 
 /** 두잉고 수강생 로그인: /login?ins=<강사> → 이름 + 뒷자리 4자리 */
-async function student(page, base, info, pin) {
+async function student(page, base, info, pin, opt) {
   await L.fresh(page, base);
+  // opt.react: 로그인 전에 화면 스위치(쿠키 dc_next = off · all)를 켜 둬요 — 로그인하자마자 뜨는 학생증까지 그 화면으로 보려고 (fresh 가 쿠키를 지워서 그 뒤에)
+  if (opt && opt.react) await L.reactCookie(page, base, opt.react);
   await L.open(page, base, "/login?ins=" + info.student.iid);
   await page.fill("#lg-name", info.student.name);
   await page.fill("#lg-phone", pin || info.student.pin);
   await page.press("#lg-phone", "Enter");
   await page.waitForFunction(() => !document.getElementById("login-form") || /맞지 않|확인|없어요/.test((document.getElementById("lg-error") || {}).textContent || ""), null, { timeout: 10000 }).catch(() => {});
   await page.waitForTimeout(800);
+  // 처음 로그인하면 홈에 학생증이 저절로 떠요(2026-12-25) — 뒤 시험이 화면을 누를 수 있게 닫아요 (opt.keepCard 면 그대로 두고 떴는지만 알려 줘요)
+  return stuCard(page, !(opt && opt.keepCard));
+}
+/** 저절로 뜬 학생증: 떴으면 true (close 면 닫기) */
+async function stuCard(page, close) {
+  const card = await page.waitForSelector("#modal-root .stu-card", { timeout: 1200 }).catch(() => null);
+  if (!card) return false;
+  if (close) {
+    await page.click("#modal-root .modal-head [data-action='modal-close']").catch(() => {});
+    await page.waitForFunction(() => !document.querySelector("#modal-root .stu-card"), null, { timeout: 3000 }).catch(() => {});
+  }
+  return true;
 }
 /** DOOGO CLASS 회원 로그인: /login?tab=vod → 이메일 + 비밀번호 */
 async function member(page, base, email, pw) {
@@ -50,4 +64,4 @@ async function logout(page) {
 /** 서버가 보는 로그인 상태 (이 브라우저 쿠키로 /api/bootstrap) */
 const serverMe = (page) => page.evaluate(() => fetch("/api/bootstrap", { credentials: "same-origin" }).then((r) => r.json()).then((j) => j.me || null));
 
-module.exports = { adminLogin, master, instructor, coach, student, member, logout, serverMe };
+module.exports = { adminLogin, master, instructor, coach, student, stuCard, member, logout, serverMe };

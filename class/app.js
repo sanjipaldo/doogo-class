@@ -285,7 +285,8 @@
     window.applyStudentTheme(null);
     const tc = document.querySelector('meta[name="theme-color"]'); if (tc) tc.setAttribute("content", "#ffffff");
     const lock = (cls) => (window.doogoClassLock ? window.doogoClassLock(cls) : window.doogoLogo("color"));
-    const pts = [["book", "주차별 튜토리얼 · 과제 피드백"], ["award", "진행률 · 수료증"], ["heart", "졸업 후에도 평생 이용"]];
+    // 이용 기간은 수강생마다 강사센터에서 정해요(평생 · N개월 · 2026-12-25) — 로그인 전에는 누군지 모르니 ‘평생’이라고 약속하지 않아요
+    const pts = [["book", "주차별 튜토리얼 · 과제 피드백"], ["award", "진행률 · 수료증"], ["heart", "졸업 후에도 강의실 이용"]];
     const opt = (x) => {
       const b = (DB.content(x.id) || {}).brand || {};
       const av = b.photo ? '<img src="' + esc(b.photo) + '" alt="" decoding="async">' : esc(x.displayName.slice(0, 1));
@@ -748,10 +749,15 @@
   const stuSt = () => (stuOn() ? DB.cohortStatus(CO) : "");
   const stuRole = () => (stuOn() ? CO.name + " " + DB.STU_ROLE[stuSt()] : CO ? CO.name : "");
   // 강의실을 언제까지 쓰는지: 수강 기간이 없으면 ‘평생’ · 있으면 그 날까지
+  //  (2026-12-25 대표님: 이용 기간은 강사센터 · 마스터(대신 접속) 수강생 창 ‘수강 기간’에서 정한 만큼 — 3기는 평생 · 4기는 3개월처럼)
   const stuKeep = () => { const u = me ? DB.accessUntil(me) : ""; return u ? fmtFull(u) + "까지" : "평생"; };
+  // 학생증 ‘이용 기간’ 칸: ‘평생’ · ‘3개월 · 2027.04.30까지’ (개월 수 없이 날짜만 있으면 날짜만)
+  const stuPeriod = () => { const u = me ? DB.accessUntil(me) : "", m = me ? Number(me.accessMonths) || 0 : 0; return u ? (m ? m + "개월 · " : "") + fmtFull(u) + "까지" : "평생"; };
+  // 졸업 뒤 안내 — 수강 기간이 졸업일 전에 끝나면 ‘졸업 후에도’라고 하지 않아요
+  const stuAfter = () => { const u = me ? DB.accessUntil(me) : ""; return !u || u >= DB.gradDate(CO) ? "졸업 후에도 강의실을 " + stuKeep() + " 그대로 써요" : "강의실은 수강 기간인 " + stuKeep() + " 쓸 수 있어요"; };
   function stuLine() {
     const st = stuSt(), g = DB.gradDate(CO);
-    return st === "ended" ? fmtMD(g) + " 졸업 · 졸업 후에도 강의실을 " + stuKeep() + " 그대로 써요"
+    return st === "ended" ? fmtMD(g) + " 졸업 · " + stuAfter()
       : st === "running" ? (DB.currentWeek(CO) || 1) + "주차 수업 중 · " + fmtMD(g) + " 졸업 예정"
       : fmtMD(CO.startDate) + " 개강 · " + CO.name + " 입학을 환영해요";
   }
@@ -768,8 +774,8 @@
   function stuCardHtml() {
     const st = stuSt(), g = DB.gradDate(CO), nm = String((me && me.name) || "").trim();
     const note = st === "ended" ? CO.name + " 졸업을 축하해요! 졸업 후에도 강의실 · 녹화 강의 · 과제 제출 · 1:1 요청을 " + stuKeep() + " 그대로 이용할 수 있어요."
-      : st === "running" ? "지금 " + (DB.currentWeek(CO) || 1) + "주차 수업 중이에요. 마지막 주차가 끝나면 " + CO.name + " 졸업생이 되고, 졸업 후에도 강의실을 " + stuKeep() + " 그대로 써요."
-      : fmtMD(CO.startDate) + "에 개강해요. " + CO.name + " 입학을 환영해요! 졸업 후에도 강의실을 " + stuKeep() + " 그대로 써요.";
+      : st === "running" ? "지금 " + (DB.currentWeek(CO) || 1) + "주차 수업 중이에요. 마지막 주차가 끝나면 " + CO.name + " 졸업생이 되고, " + stuAfter() + "."
+      : fmtMD(CO.startDate) + "에 개강해요. " + CO.name + " 입학을 환영해요! " + stuAfter() + ".";
     return '<div class="stu-card st-' + st + '">' +
       '<div class="sc-top">' + window.doinggoB("white", "sc-logo") + '<span class="sc-kind">STUDENT ID · 학생증</span></div>' +
       '<div class="sc-main"><span class="sc-av" aria-hidden="true">' + esc(nm.charAt(0) || "?") + '</span><div class="sc-who"><b class="sc-nm">' + esc(nm) + '</b><span class="sc-role">' + esc(stuRole()) + "</span></div>" +
@@ -779,14 +785,27 @@
         "<div><dt>학적</dt><dd>" + esc(DB.STU_STATUS[st]) + "</dd></div>" +
         '<div class="sc-wide"><dt>과정</dt><dd>' + esc(D.brand.courseTitle) + "</dd></div>" +
         "<div><dt>강사</dt><dd>" + esc(D.brand.instructor) + "</dd></div>" +
-        "<div><dt>이용 기간</dt><dd>" + esc(stuKeep()) + "</dd></div>" +
+        "<div><dt>이용 기간</dt><dd>" + esc(stuPeriod()) + "</dd></div>" +
         "<div><dt>입학</dt><dd>" + fmtFull(CO.startDate) + "</dd></div>" +
         "<div><dt>" + (st === "ended" ? "졸업" : "졸업 예정") + "</dt><dd>" + fmtFull(g) + "</dd></div>" +
       "</dl>" +
       '<p class="sc-note">' + esc(note) + "</p></div>";
   }
   const stuCardActions = () => (on("certificate") ? '<a class="btn btn-secondary" href="#/certificate" data-action="modal-close">' + icon("award", "sm") + esc(ML("certificate")) + "</a>" : "") + '<button class="btn btn-primary" data-action="modal-close">닫기</button>';
-  function openStuCard() { if (stuOn()) openModal("학생증", stuCardHtml(), stuCardActions()); }
+  function openStuCard() { if (!stuOn()) return; openModal("학생증", stuCardHtml(), stuCardActions()); stuCardMark(); }
+  /* 학생증 저절로 열기 (2026-12-25 대표님: 졸업하지 않아도 처음 로그인하면) — 수강생마다 한 번 · 졸업생이 되면 한 번 더(졸업 축하) · 다른 기수로 옮기면 한 번 더
+   *  본 기록: 진행 기록 P.stuCard { co, st, at }(다른 기기에서도 다시 안 떠요) + 이 브라우저(로그인 · 체험 계정은 진행 기록이 처음으로 돌아가도 이 기기에선 한 번만)
+   *  홈에서만 열어요(알림 · 링크로 다른 화면에 바로 들어오면 홈에 올 때) · 강사센터 미리보기 · VOD 수강생은 안 열어요 — React 화면(ui/dg Shell)도 같은 함수 */
+  const STU_CARD_KEY = "doinggo:stucard:";
+  const stuCardOld = (x) => !x || typeof x !== "object" || x.co !== CO.id || (x.st !== "ended" && stuSt() === "ended");
+  const stuCardLocal = () => { try { return JSON.parse(localStorage.getItem(STU_CARD_KEY + me.id) || "null"); } catch (e) { return null; } };
+  function stuCardDue() { return !preview && !!me && !!P && stuOn() && stuCardOld(P.stuCard) && stuCardOld(stuCardLocal()); }
+  function stuCardMark() {
+    if (preview || !me || !P || !stuOn()) return;
+    const x = { co: CO.id, st: stuSt(), at: Date.now() };
+    try { localStorage.setItem(STU_CARD_KEY + me.id, JSON.stringify(x)); } catch (e) { /* 이 브라우저에 못 남겨도 진행 기록에는 남아요 */ }
+    if (stuCardOld(P.stuCard) || P.stuCard.st !== x.st) { P.stuCard = x; saveProgress(); }
+  }
   // 홈 인사 아래 한 줄(오늘의 한마디가 없을 때): ‘3기 졸업생 · …’ · ‘4기 재학생 · 2주차 진행 중’ · ‘4기 신입생 · 1/30 (토) 개강’
   function stuGreet() {
     if (!stuOn()) { const wk = DB.currentWeek(CO); return CO.name + " · " + (wk ? wk + "주차 진행 중" : fmtMD(CO.startDate) + " 시작"); }
@@ -1990,8 +2009,8 @@
     if (stuOn() && /(졸업|학번|학생증|몇\s*기(야|예요|에요|인가요|죠|지)|내\s*기수)/.test(t)) {
       const st = stuSt();
       return { text: me.name + "님은 " + stuRole() + "이에요 (기수가 학번이에요). " + (st === "ended" ? DB.date.fmtMD(DB.gradDate(CO)) + "에 졸업했고, 졸업 후에도 강의실 · 녹화 강의 · 과제 제출 · 1:1 요청을 " + stuKeep() + " 그대로 쓸 수 있어요."
-        : st === "running" ? "지금 " + (DB.currentWeek(CO) || 1) + "주차 수업 중이고, " + DB.date.fmtMD(DB.gradDate(CO)) + "에 졸업해요. 졸업 후에도 강의실은 " + stuKeep() + " 그대로예요."
-        : DB.date.fmtMD(CO.startDate) + "에 개강해요. 졸업 후에도 강의실은 " + stuKeep() + " 그대로예요.") + " 학생증은 홈 맨 위 줄을 누르면 볼 수 있어요.",
+        : st === "running" ? "지금 " + (DB.currentWeek(CO) || 1) + "주차 수업 중이고, " + DB.date.fmtMD(DB.gradDate(CO)) + "에 졸업해요. " + stuAfter() + "."
+        : DB.date.fmtMD(CO.startDate) + "에 개강해요. " + stuAfter() + ".") + " 학생증은 홈 맨 위 줄을 누르면 볼 수 있어요.",
         links: on("certificate") ? [[ML("certificate"), "#/certificate"]] : [] };
     }
     if (/(마감|언제까지)/.test(t)) {
@@ -2888,6 +2907,8 @@
     renderBotFab(r);
     refreshChats();
     if (document.getElementById("calc")) { updateCalc(); if (prevKey !== key) document.getElementById("calc").scrollIntoView({ block: "start" }); }
+    // 학생증: 처음 로그인하면(졸업생이 되면 한 번 더) 홈에서 저절로 열어요 — 팝업이 열려 있는 동안은 서버 소식이 와도 화면을 다시 그리지 않아요(main.js busy)
+    if (top === "home" && stuCardDue()) openStuCard();
   }
   /** 강사센터에서 돌아올 때: 세션과 데이터를 새로 읽는다 */
   function mount() {
@@ -3145,7 +3166,7 @@
     st: () => ({ me, INS, D, CO, P, TRACK, preview, previewBy, VP, botOpen, botThinking, chipTab }),
     prep, route, setVp, NAV, NAV_DEFS, navLabel, on, ML, NT, libList, LV, unreadNotices, newAnswers, newFixes,
     // 내 학적 · 학생증 (2026-12-25 · 졸업생 · 재학생 · 신입생)
-    stuOn, stuSt, stuRole, stuLine, stuKeep, stuGreet, stuCardHtml,
+    stuOn, stuSt, stuRole, stuLine, stuKeep, stuGreet, stuCardHtml, stuPeriod, stuAfter, stuCardDue, stuCardMark,
     lessonLong, readyFirst, resReady, resDoc, resExts, resFilesTop, resTagHtml, isDrive,
     isOpen, weekStats, overallStats, nextMissionOverall, myEvents, isUnread, kindOf, kindCount, findWeek, findMission, openOf, deadlineOf, missionState, lastSub, isDone, daysUntil, greetWord, reviewerName,
     guideGroup, guideDoneCheck, quickList: () => DB.quickLinksOf(D).filter((l) => l.url && (/^https?:/i.test(l.url) || linkOk([l.title, l.url]))), linkOk, mainLec,

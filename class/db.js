@@ -561,7 +561,7 @@
   const { baseClassDate, weekOpen, weekUnlock, weekIsOpen, weekDeadline, classDate } = SCH;
   const cohortEnd = (co) => SCH.cohortEnd(co, cohortWeeks(co));
   const cohortStatus = (co) => SCH.cohortStatus(co, cohortWeeks(co), todayStr());
-  /* 기수 상태 이름 (2026-12-25 대표님 요청: 대학교처럼 — 기수 = 학번 · 끝난 기수는 ‘종료’ 대신 ‘졸업’ · 졸업생도 평생 이용)
+  /* 기수 상태 이름 (2026-12-25 대표님 요청: 대학교처럼 — 기수 = 학번 · 끝난 기수는 ‘종료’ 대신 ‘졸업’ · 졸업생도 강의실 그대로 — 이용 기간은 수강생 창 ‘수강 기간’(평생 · N개월))
    *  STATUS_LABEL: 강사센터 · 마스터 · STU_STATUS: 수강생 학적 · STU_ROLE: ‘3기 졸업생’ · ‘4기 재학생’ · ‘4기 신입생’처럼 기수 뒤에 붙는 말 */
   const STATUS_LABEL = { upcoming: "모집 중", running: "진행 중", ended: "졸업" };
   const STU_STATUS = { upcoming: "입학 예정", running: "재학 중", ended: "졸업" };

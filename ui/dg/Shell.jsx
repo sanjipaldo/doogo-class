@@ -81,6 +81,9 @@ export default function Shell({ r, hkey, n, children }) {
   // 학생증 팝업 (2026-12-25): 머리띠 칩 · 홈 학적 줄(‘dc:stu-card’)에서 열어요
   const [stu, setStu] = useState(false);
   useEffect(() => { const o = () => setStu(true); window.addEventListener("dc:stu-card", o); return () => window.removeEventListener("dc:stu-card", o); }, []);
+  // 처음 로그인하면(졸업생이 되면 한 번 더) 홈에서 저절로 열고, 열면 ‘봤음’을 남겨요 (2026-12-25 · 예전 app.js stuCardDue · stuCardMark 그대로)
+  useEffect(() => { if (top === "home" && X.stuCardDue()) setStu(true); }, [top, hkey]);
+  useEffect(() => { if (stu) X.stuCardMark(); }, [stu]);
   // 예전처럼 화면을 그릴 때마다 휴대폰 메뉴는 닫혀요
   useEffect(() => { setNav(false); }, [n, hkey]);
   const vt = S.TRACK === "vod" && top === "vodclass" && !!r.parts[1] && r.parts[1] !== "notes";

@@ -59,7 +59,7 @@ function Picker({ list, vod, pickSvc, cardRef, setModal }) {
   const pick = (id) => { X.pickIns(id); redraw(); setTimeout(() => { const el = document.getElementById("lg-name"); if (el) el.focus(); }, 0); };
   const name = (raw) => { const at = v ? raw.replace(/\s+/g, "").toLowerCase().indexOf(v) : -1; return at >= 0 && !/\s/.test(raw) ? <>{raw.slice(0, at)}<mark>{raw.slice(at, at + v.length)}</mark>{raw.slice(at + v.length)}</> : raw; };
   const key = (e) => { if (e.key === "Enter") { e.preventDefault(); const hit = rows.filter((r) => r.hit); if (hit.length === 1) pick(hit[0].x.id); } if (e.key === "Escape") { e.currentTarget.value = ""; setQ(""); } };
-  const pts = [["book", "주차별 튜토리얼 · 과제 피드백"], ["award", "진행률 · 수료증"], ["heart", "졸업 후에도 평생 이용"]];
+  const pts = [["book", "주차별 튜토리얼 · 과제 피드백"], ["award", "진행률 · 수료증"], ["heart", "졸업 후에도 강의실 이용"]];
   return (
     <main className="login login-dc">
       <section className="dc-brand">

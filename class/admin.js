@@ -245,7 +245,7 @@
       '<div class="a-cosw-menu" role="menu" aria-label="보는 기수 바꾸기"><p class="a-cosw-h">보는 기수 바꾸기 <small>대시보드 · 수강생 · 과제 검수 · 1:1 요청이 그 기수로 바뀌어요</small></p>' +
         cos.map((c) => { const st = DB.cohortStatus(c), w = wOf(c), on = c.id === co.id;
           return '<button type="button" role="menuitemradio" aria-checked="' + on + '" class="a-cosw-it' + (on ? " on" : "") + '" data-action="co-focus" data-id="' + esc(c.id) + '"><span class="a-cosw-nm"><b>' + esc(c.name) + "</b>" + pill(coStateTxt(c), COHORT_CLS[st]) + (w ? '<em class="a-cosw-w">' + w + "건 대기</em>" : "") + "</span>" +
-            "<small>" + esc(fmtMD(c.startDate) + " ~ " + fmtMD(DB.cohortEnd(c)) + " · " + (st === "ended" ? "졸업생 " : "수강생 ") + nStu(c) + "명" + (st === "ended" ? " · 평생 수강" : "")) + "</small>" + (on ? icon("check", "sm") : "") + "</button>"; }).join("") + "</div></div>";
+            "<small>" + esc(fmtMD(c.startDate) + " ~ " + fmtMD(DB.cohortEnd(c)) + " · " + (st === "ended" ? "졸업생 " : "수강생 ") + nStu(c) + "명" + (st === "ended" ? (coKeep(c).life ? " · 평생 수강" : " · " + coKeep(c).txt + " 이용") : "")) + "</small>" + (on ? icon("check", "sm") : "") + "</button>"; }).join("") + "</div></div>";
   }
 
   /* ---------------- 로그인 ---------------- */
@@ -639,7 +639,7 @@
     const iid = IID(), co = focusCo(iid), n = counts(iid), wk = co ? DB.currentWeek(co) : 0, cs = co ? DB.cohortStatus(co) : "";
     const stu = DB.studentsOf(iid).filter((s) => s.status === "approved" && (!co || s.cohortId === co.id)).length;
     const cards = [
-      can("cohorts") ? ["cohorts", "layers", "기수 관리", co ? co.name : "-", co ? (cs === "running" ? wk + "주차 진행 중" : cs === "ended" ? "졸업한 기수 · 평생 수강" : fmtMD(co.startDate) + " 시작") : "기수가 아직 없어요", ""] : null,
+      can("cohorts") ? ["cohorts", "layers", "기수 관리", co ? co.name : "-", co ? (cs === "running" ? wk + "주차 진행 중" : cs === "ended" ? "졸업한 기수 · " + (coKeep(co).life ? "평생 수강" : coKeep(co).txt + " 이용") : fmtMD(co.startDate) + " 시작") : "기수가 아직 없어요", ""] : null,
       can("students") ? [n.pending ? "students?status=pending&cohort=all" : "students", "users", "수강생 관리", stu + "명", n.pending ? "승인 대기 " + n.pending + "명" : (co ? co.name + " 수강 중" : "수강 중"), n.pending ? "warn" : ""] : null,
       can("reviews") ? ["reviews", "checks", "과제 검수", n.review + "개", n.review ? "검수를 기다리는 과제" : "검수 대기 없음", n.review ? "info" : ""] : null,
       can("questions") ? ["questions", "bug", "1:1 요청 답변", n.questions + "건", n.questions ? "답변을 기다리는 요청" : "답변 대기 없음", n.questions ? "warn" : ""] : null
@@ -714,13 +714,20 @@
       (co ? '<section class="a-card"><div class="a-card-head"><h2>' + esc(co.name) + " 수강생 진행 현황</h2><span class=\"a-muted\">" + rows.length + "명</span></div>" + progressTable(rows, { weeks: DB.weeksOf(co) }) + "</section>" : "");
   }
   const kpi = (label, value, sub, href, tone) => '<a class="a-kpi ' + (tone || "") + '" href="' + href + '"><span>' + esc(label) + "</span><b>" + esc(value) + "</b><small>" + esc(sub) + "</small></a>";
-  /** 보는 기수 숫자 칸 [이름, 값, 설명, 주소] — 진행 중 ‘N주차 진행 중’ · 모집 중 ‘1/30 (토) 시작 · 모집 중’ · 졸업한 기수 ‘졸업 · 평생 강의실 이용’ */
+  /** 기수 수강생의 이용 기간 한 줄 (2026-12-25 대표님: 이용 기간은 수강생 창 ‘수강 기간’에서 정한 만큼 — 3기는 평생 · 4기는 3개월처럼)
+   *  승인된 수강생이 모두 평생이면 { life: true, txt: "평생" } · 모두 같은 날까지면 ‘4/30 (금)까지’ · 수강생마다 다르면 ‘수강 기간까지’ */
+  function coKeep(co) {
+    const L = co ? DB.studentsOf(co.instructorId).filter((s) => s.cohortId === co.id && s.status === "approved").map((s) => DB.accessUntil(s) || "") : [];
+    if (L.every((u) => !u)) return { life: true, txt: "평생" };
+    return { life: false, txt: L.every((u) => u === L[0]) ? fmtMD(L[0]) + "까지" : "수강 기간까지" };
+  }
+  /** 보는 기수 숫자 칸 [이름, 값, 설명, 주소] — 진행 중 ‘N주차 진행 중’ · 모집 중 ‘1/30 (토) 시작 · 모집 중’ · 졸업한 기수 ‘졸업 · 평생 강의실 이용’(수강 기간을 정했으면 ‘4/30 (금)까지 강의실 이용’) */
   const coKpi = (co) => {
     if (!co) return ["진행 중 기수", "-", "다음 기수를 신청해 주세요", "#/center/billing"];
-    const st = DB.cohortStatus(co);
+    const st = DB.cohortStatus(co), k = coKeep(co);
     return st === "running" ? ["진행 중 기수", co.name, DB.currentWeek(co) + "주차 진행 중", "#/center/cohorts"]
       : st === "upcoming" ? ["다음 기수", co.name, fmtMD(co.startDate) + " 시작 · 모집 중", "#/center/cohorts"]
-      : ["졸업 기수", co.name, "졸업 · 평생 강의실 이용", "#/center/cohorts"];
+      : ["졸업 기수", co.name, "졸업 · " + k.txt + " 강의실 이용", "#/center/cohorts"];
   };
   const rowsAvg = (rows) => (rows.length ? Math.round(rows.reduce((a, r) => a + r.st.pct, 0) / rows.length) : 0);
   const cohortName = (id) => { const c = DB.cohort(id); return c ? c.name : "기수 없음"; };
@@ -922,11 +929,11 @@
   /** ‘졸업 처리’ — 상태만 ‘졸업’으로 (끝나는 날 · 수료증 교육 기간 · 수강생 기록은 그대로 · 수강생은 ‘3기 졸업생’) · 그 기수를 보고 있었으면 머리띠 기수를 지금 기수(다음 기수)로 */
   function closeCohort(id) {
     const co = DB.cohort(id); if (!co || DB.cohortStatus(co) !== "running") return;
-    const ap = DB.studentsOf(co.instructorId).filter((s) => s.cohortId === co.id && s.status === "approved").length;
+    const ap = DB.studentsOf(co.instructorId).filter((s) => s.cohortId === co.id && s.status === "approved").length, k = coKeep(co);
     const jo = (w, a, b) => josa(w, a, b).slice(String(w).length); // 조사만 (3기 → ‘를’ · 받침 있으면 ‘을’)
     confirmModal(esc(co.name) + " 졸업 처리", "<b>" + esc(co.name) + "</b>" + jo(co.name, "을", "를") + " 오늘부터 ‘졸업’으로 바꿀까요?<br><br>" +
       "· 강사센터에는 ‘졸업’, 수강생 화면에는 ‘" + esc(co.name) + " 졸업생’으로 보이고, 수강 신청 화면에서는 빠져요.<br>" +
-      "· " + esc(co.name) + " 수강생" + (ap ? " " + ap + "명" : "") + "은 졸업생이 되어 지금처럼 평생 강의실 · 녹화 강의 · 과제 제출 · 1:1 요청을 계속 써요.<br>" +
+      "· " + esc(co.name) + " 수강생" + (ap ? " " + ap + "명" : "") + "은 졸업생이 되어 지금처럼 " + (k.life ? "평생 강의실 · 녹화 강의 · 과제 제출 · 1:1 요청을 계속 써요" : "강의실 · 녹화 강의 · 과제 제출 · 1:1 요청을 " + esc(k.txt) + " 계속 써요 (수강생 창 ‘수강 기간’)") + ".<br>" +
       "· 과제 검수 · 1:1 요청 답변은 상단 기수 칩에서 " + esc(josa(co.name, "을", "를")) + " 골라 이어서 할 수 있어요.<br>" +
       "· 수료증 교육 기간은 " + fmtMD(co.startDate) + " ~ " + fmtMD(DB.cohortEnd(co)) + " 그대로예요. 마지막 주차 전이면 ‘다시 진행 중으로’ 되돌릴 수 있어요.", "졸업 처리", false, () => {
       const was = (focusCo(co.instructorId) || {}).id === co.id;
@@ -947,7 +954,7 @@
         const ap = ss.filter((s) => s.status === "approved").length, pe = ss.filter((s) => s.status === "pending").length;
         return '<section class="a-card a-cohort' + (co.id === cur && cos.length > 1 ? " is-focus" : "") + '"><div class="a-card-head"><h2>' + esc(co.name) + "</h2>" + pill(DB.STATUS_LABEL[st], COHORT_CLS[st]) + (co.recruiting && st !== "ended" ? pill("신청 받는 중", "info") : "") +
           (cos.length > 1 ? (co.id === cur ? pill("지금 보는 기수", "dark") : btn("이 기수로 보기", "co-focus", "a-btn-ghost a-btn-sm", ' data-id="' + esc(co.id) + '"')) : "") +
-          '<span class="a-muted">' + fmtFull(co.startDate) + " ~ " + fmtFull(DB.cohortEnd(co)) + (st === "running" ? " · " + DB.currentWeek(co) + "주차" : closedEarly(co) ? " · " + fmtMD(co.closedOn) + " 졸업" : "") + (st === "ended" ? " · 평생 강의실 이용 중" : "") + "</span>" +
+          '<span class="a-muted">' + fmtFull(co.startDate) + " ~ " + fmtFull(DB.cohortEnd(co)) + (st === "running" ? " · " + DB.currentWeek(co) + "주차" : closedEarly(co) ? " · " + fmtMD(co.closedOn) + " 졸업" : "") + (st === "ended" ? (coKeep(co).life ? " · 평생 강의실 이용 중" : " · " + coKeep(co).txt + " 강의실 이용") : "") + "</span>" +
           '<span class="a-cur-chip">' + icon("book", "xs") + esc(DB.curriculumOf(co).name) + " · " + DB.cohortWeeks(co) + "주</span>" + '<span class="a-cur-chip">' + icon("calendar", "xs") + esc(classText(co)) + "</span>" +
           '<div class="a-row-actions">' + closeBtns(co) + btn(icon("eye", "sm") + "미리보기", "plan-pv", "a-btn-ghost a-btn-sm", ' data-iid="' + esc(iid) + '" data-id="' + co.id + '"') + btn(icon("pen", "sm") + "일정 설계 · 수정", "cohort-edit", "a-btn-primary a-btn-sm", ' data-id="' + co.id + '"') + "</div></div>" +
           planChips(iid, co) +
@@ -10445,7 +10452,7 @@
     // 수강생 · 기수 · 과제 검수 · 1:1 요청 · 다음 기수 신청
     classText, planChips, billGuide, billCard,
     // 3기 · 4기 함께 운영 (2026-12-24): 보는 기수 · 머리띠 기수 바꾸기 · 다른 기수 대기 띠 · 기수 숫자 칸 · 기수 졸업 처리 · 공지 보이는 기수
-    focusCo, setFocusCo, coSwOn, coSwitch, coWaits, coWaitHtml, coKpi, rowsAvg, coStateTxt, closeBtns, closedEarly, closeCohort, noticeCoLabel, coachCoNote, coachCoTxt,
+    focusCo, setFocusCo, coSwOn, coSwitch, coWaits, coWaitHtml, coKpi, rowsAvg, coStateTxt, closeBtns, closedEarly, coKeep, closeCohort, noticeCoLabel, coachCoNote, coachCoTxt,
     // 수강생 화면 콘텐츠 편집 (커리큘럼 · 과제 · 캘린더 · 공지 · FAQ · 가이드 · 체크리스트 · 상담 채널 …)
     CUR, usedBy, curBar, mlStrip, ytBadge, kindPill, faqCats, coachStats, TRACK_PILL, coachPermChips, menuNote, missionOpts, themePicker, brandPhotoBox,
     // VOD(DOOGO CLASS): 수강생 · 강의 연결 · 판매 내역
