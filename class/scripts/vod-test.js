@@ -3868,7 +3868,7 @@ const hookDeposit = (oid, secret) => hook({ createdAt: new Date().toISOString(),
     ok(rA.json.ok && (meA.json.me || {}).student && meA.json.me.student.sid === "s68a" && !(meA2.json.me || {}).student && !rB.json.ok && rB.json.error === "expired" && rB.json.until === end68.accessUntil && !jar.dc_s,
       "서버: 기간 안이면 로그인 · 마지막 날이 지나면 로그인 막힘(expired + 그 날짜) · 이미 로그인한 세션도 다음 요청부터 막힘", { rA: rA.json, meA: (meA.json || {}).me, meA2: (meA2.json || {}).me, rB: rB.json });
     ok(/r\.error === "expired" \? expiredMsg\(r\.until\)/.test(app68) && /수강 기간\(" \+ DB\.date\.fmtFull\(until\) \+ "까지\)이 끝났어요/.test(app68) && /DB\.accessExpired\(s, DB\.date\.todayStr\(\)\)/.test(app68) &&
-      /accessField\(s, isNew\) \+\s*stuCurField\(iid, s\)/.test(adm68) && /name="accessMonths"/.test(adm68) && /<option value="">평생<\/option>/.test(adm68) && /n <= DB\.ACCESS_MAX/.test(adm68) && /name="accessFrom"/.test(adm68) &&
+      /accessField\(cp \? Object\.assign\(\{\}, s, \{ accessMonths: cp\.months, accessFrom: cp\.from \}\) : s, isNew\) \+\s*'<small class="a-muted a-acc-co" id="sf-access-co">' \+ coAccHint\(co1\) \+ "<\/small>" \+\s*stuCurField\(iid, s\)/.test(adm68) && /name="accessMonths"/.test(adm68) && /<option value="">평생<\/option>/.test(adm68) && /n <= DB\.ACCESS_MAX/.test(adm68) && /name="accessFrom"/.test(adm68) &&
       /Object\.assign\(tgt, \{ accessMonths: am, accessFrom: af, accessUntil: DB\.addMonths\(af, am\) \}\)/.test(adm68) && /delete tgt\.accessMonths; delete tgt\.accessFrom; delete tgt\.accessUntil;/.test(adm68) &&
       /pill\(STU\[s\.status\]\.label, STU\[s\.status\]\.cls\) \+ accessChip\(s\)/.test(adm68) && /<Isl html=\{A\.accessChip\(s\)\} \/>/.test(stu68) && /accessExpired\(s\)\) return fail\(res, 403, "두잉고 수강 기간/.test(vp68),
       "화면: 수강생 창 ‘수강 기간’(평생 · 1~24개월) + 시작일 · 안내 ‘○○까지 들어올 수 있어요’ · 평생이면 칸 지움 · 목록 칩(~날짜 · D-n · 기간 끝남 — 예전 = React) · 로그인 막힘 안내에 날짜 · VOD 강의실 들어가기도 막음");
@@ -6944,6 +6944,86 @@ const hookDeposit = (oid, secret) => hook({ createdAt: new Date().toISOString(),
       /\(st === "ended" \? \(coKeep\(co\)\.life \? " · 평생 강의실 이용 중" : " · " \+ coKeep\(co\)\.txt \+ " 강의실 이용"\) : ""\)/.test(admK) && /closedEarly, coKeep, closeCohort,/.test(admK) &&
       /\(st === "ended" \? \(A\.coKeep\(co\)\.life \? " · 평생 강의실 이용 중" : " · " \+ A\.coKeep\(co\)\.txt \+ " 강의실 이용"\) : ""\)/.test(cohK) && !/" · 평생 강의실 이용 중" : ""\)/.test(admK + cohK),
       "강사센터 · 마스터(예전 · React): 기수 칩 · 대시보드 · 숫자 칸 · 졸업 처리 확인 · 기수 관리의 ‘평생’ = 그 기수 수강생 수강 기간을 따라요", null);
+  }
+  { // 기수 수강 기간 한 번에 정하기 (2026-12-25 대표님 ‘버튼 만들기’): 강사센터 수강생 관리 ‘수강 기간 한 번에’ · 기수 관리 카드 ‘수강 기간’ 칩
+    //   → 그 기수 수강생(수강 중 · 승인 대기 · 체험 계정 빼고)에게 한 번에 · 따로 정한 수강생은 체크해야 · 앞으로 처음 승인 · 추가하는 수강생도 같은 기간
+    console.log("기수 수강 기간 한 번에 정하기 (강사센터 버튼 · 승인 · 수강생 추가 기본값)");
+    const vmA = require("vm"), admA2 = fs.readFileSync(path.join(ROOT, "admin.js"), "utf8"), uiA2 = (d, f) => fs.readFileSync(path.join(ROOT, "..", "ui", d, f), "utf8");
+    const lineA = (src, name) => { const m = src.match(new RegExp("^[ \\t]*const " + name + " = .+$", "m")); return m ? m[0] : "/* 없음: " + name + " */"; };
+    const stmtA = (src, name) => { const i = src.indexOf("  const " + name + " = "); if (i < 0) return "/* 없음: " + name + " */"; return src.slice(i, src.indexOf(";\n", i) + 1); };
+    const fnA = (src, name) => { const i = src.indexOf("function " + name + "("); if (i < 0) return "/* 없음: " + name + " */"; let j = src.indexOf("{", i), n = 0; for (let k = j; k < src.length; k++) { if (src[k] === "{") n++; else if (src[k] === "}" && --n === 0) return src.slice(i, k + 1); } return ""; };
+    const sbA = { console, Date, Math, JSON, Intl, Set, localStorage: { getItem: () => null, setItem: () => {}, removeItem: () => {}, key: () => null, length: 0 } };
+    sbA.window = sbA; vmA.createContext(sbA);
+    ["shared/dates.js", "shared/data-rules.js", "shared/schedule.js", "data.js", "coach-perms.js", "db.js"].forEach((f) => vmA.runInContext(fs.readFileSync(path.join(ROOT, f), "utf8"), sbA, { filename: f })); sbA.DB.load();
+    vmA.runInContext("var DB = window.DB, esc = DB.esc, fmtMD = DB.date.fmtMD, fmtFull = DB.date.fmtFull, todayStr = DB.date.todayStr, coach = false, ui = { stuCohort: 'all', picked: new Set() }, L = { msg: '', modal: null, toast: '', saves: 0, err: { textContent: '' } };\n" +
+      "var isCoach = function () { return coach; }, IID = function () { return 'moon'; }, commit = function (m) { L.msg = m; L.saves++; }, toast = function (m) { L.toast = m; }, openModal = function (t, b, a) { L.modal = { t: t, b: b, a: a }; };\n" +
+      "var focusCo = function (iid) { return DB.cohortsOf(iid).filter(function (c) { return c.id === 'kA'; })[0] || null; }, icon = function (n) { return '[' + n + ']'; }, document = { getElementById: function (id) { return id === 'ca-error' ? L.err : null; } };\n" +
+      "var btn = function (label, action, cls, attrs) { return '<button class=\"a-btn ' + (cls || 'a-btn-ghost') + '\" data-action=\"' + action + '\"' + (attrs || '') + '>' + label + '</button>'; };\n" +
+      [stmtA(admA2, "STU")].concat(["ISO_DAY", "coPlan", "accOf", "accFollows", "setAcc", "coPlanTxt", "coAccHint", "coAccBtn"].map((n) => lineA(admA2, n))).join("\n") + "\n" + stmtA(admA2, "coAccChip") + "\n" +
+      ["accessNote", "accessField", "stuCurField", "coAccGroups", "coAccWho", "coAccessForm", "saveCoAccess", "setStatus", "studentForm"].map((n) => fnA(admA2, n)).join("\n") + "\n" +
+      "window.CA = { L: L, ui: ui, set: function (o) { if ('coach' in o) coach = o.coach; }, coPlan: coPlan, coPlanTxt: coPlanTxt, coAccGroups: coAccGroups, coAccWho: coAccWho, coAccessForm: coAccessForm, saveCoAccess: saveCoAccess, setStatus: setStatus, studentForm: studentForm, coAccChip: coAccChip, coAccBtn: coAccBtn };", sbA, { filename: "co-access-fns" });
+    const DA = sbA.DB, CA = sbA.CA, FMa = DA.date.fmtMD;
+    const coA = { id: "kA", instructorId: "moon", name: "9기", startDate: "2027-01-30", classDow: 6 }, coB = { id: "kB", instructorId: "moon", name: "8기", startDate: "2026-11-21", classDow: 6 };
+    const nCo = DA.data.cohorts.push(coA, coB), nSt = DA.data.students.length;
+    const addA = (o) => { DA.data.students.push(Object.assign({ instructorId: "moon", cohortId: "kA", status: "approved", name: "시험", phone4: "0000" }, o)); return DA.data.students[DA.data.students.length - 1]; };
+    const a1 = addA({ id: "ka1" }), a2 = addA({ id: "ka2", accessMonths: 6, accessFrom: "2026-12-01", accessUntil: DA.addMonths("2026-12-01", 6) }), a3 = addA({ id: "ka3", demo: true });
+    const p1 = addA({ id: "kp1", status: "pending" }), w1 = addA({ id: "kw1", status: "withdrawn", approvedAt: "2026-12-01" }), b1 = addA({ id: "kb1", cohortId: "kB" });
+    const F = (co, m, from, own) => ({ coId: { value: co }, months: { value: String(m || "") }, from: { value: from || "" }, own: { checked: !!own } });
+    const acc = (s) => (s.accessMonths ? s.accessMonths + "@" + s.accessFrom + ">" + s.accessUntil : "평생");
+    // 0) 처음 — 기수 기간이 없으면 평생 · 나누기: 평생 수강생 · 승인 대기는 기수 기간(평생)을 따르고, 6개월 수강생은 따로 정한 수강생 · 체험 계정은 빼요
+    const g0 = CA.coAccGroups(coA, null), t0 = CA.coPlanTxt(coA);
+    CA.coAccessForm("kA"); const m0 = CA.L.modal || { b: "", a: "" };
+    // 1) 3개월 · 개강일부터 (따로 정한 수강생은 그대로)
+    CA.saveCoAccess(F("kA", 3, "2027-01-30")); const r1 = { msg: CA.L.msg, a1: acc(a1), a2: acc(a2), a3: acc(a3), p1: acc(p1), w1: acc(w1), b1: acc(b1), plan: JSON.stringify(coA.accessPlan || null), t: CA.coPlanTxt(coA), b: CA.coPlanTxt(coB) };
+    // 2) 6개월 · 졸업일부터로 바꾸기 — 3개월을 따르던 수강생만 바뀌고, 따로 정한 6개월 수강생(12/1 시작)은 그대로
+    const gd = DA.gradDate(coA); CA.saveCoAccess(F("kA", 6, gd)); const r2 = { msg: CA.L.msg, a1: acc(a1), a2: acc(a2), p1: acc(p1) };
+    // 3) ‘따로 정한 수강생도 바꾸기’를 켜면 그 수강생도
+    const who3 = CA.coAccWho(coA, { months: 12, from: "2027-01-30" }, false);
+    CA.saveCoAccess(F("kA", 12, "2027-01-30", true)); const r3 = { msg: CA.L.msg, a1: acc(a1), a2: acc(a2), a3: acc(a3), p1: acc(p1) };
+    // 4) 처음 승인하는 수강생(수강 기간 없음) → 기수 기간 · 예전에 승인했던 수강생 복구 · 체험 계정 · 이미 기간을 정한 수강생은 그대로
+    const p2 = addA({ id: "kp2", status: "pending" }), d2 = addA({ id: "kd2", status: "pending", demo: true }), p3 = addA({ id: "kp3", status: "pending", accessMonths: 1, accessFrom: "2027-02-01", accessUntil: "2027-03-01" });
+    CA.setStatus(["kp2"], "approved", "OOO님을 승인했어요."); const m4 = CA.L.msg;
+    CA.setStatus(["kw1", "kd2", "kp3"], "approved", "3명을 승인했어요."); const r4 = { p2: acc(p2), w1: acc(w1), d2: acc(d2), p3: acc(p3), m4: m4, m4b: CA.L.msg, st: [p2.status, w1.status, d2.status, p3.status].join() };
+    // 5) 수강생 추가 창: 새 수강생은 기수 기간으로 채워 둬요 (지금 보는 기수 9기 · 12개월 · 1/30)
+    CA.studentForm(null); const sf = (CA.L.modal || {}).b || "";
+    // 6) 평생으로 되돌리기 — 12개월을 따르던 수강생 칸을 지우고 기수 기간도 지워요
+    CA.saveCoAccess(F("kA", "", "")); const r6 = { msg: CA.L.msg, a1: acc(a1), a2: acc(a2), p1: acc(p1), p2: acc(p2), plan: coA.accessPlan === undefined, t: CA.coPlanTxt(coA) };
+    // 7) 잘못된 값 · 코치
+    CA.L.err.textContent = ""; const sv7 = CA.L.saves; CA.saveCoAccess(F("kA", 3, "")); const e7 = CA.L.err.textContent;
+    CA.set({ coach: true }); CA.saveCoAccess(F("kA", 3, "2027-01-30")); const chipC = CA.coAccChip(coA), btnC = CA.coAccBtn("kA"); CA.L.modal = null; CA.coAccessForm("kA"); const mC = CA.L.modal; CA.set({ coach: false });
+    const r7 = { e7, saved: CA.L.saves - sv7, plan: coA.accessPlan === undefined, chipC, btnC, mC: !!mC };
+    const chipI = CA.coAccChip(coA), btnI = CA.coAccBtn("kA"), btnAll = CA.coAccBtn("all");
+    DA.data.students.splice(nSt); DA.data.cohorts.splice(nCo - 2, 2);
+    const u3 = DA.addMonths("2027-01-30", 3), u6 = DA.addMonths(gd, 6), u12 = DA.addMonths("2027-01-30", 12);
+    ok(t0 === "평생" && g0.follow.map((s) => s.id).join() === "ka1,kp1" && g0.own.map((s) => s.id).join() === "ka2" && g0.demo === 1 &&
+      /<form id="co-acc-form"/.test(m0.b) && /<option value="kA" selected>9기 · 지금 평생<\/option>/.test(m0.b) && /<option value="kB">8기 · 지금 평생<\/option>/.test(m0.b) && /<option value="">평생<\/option>/.test(m0.b) && /<option value="24">24개월<\/option>/.test(m0.b) &&
+      /id="ca-from" name="from" value="2027-01-30"/.test(m0.b) && /data-action="ca-from" data-v="2027-01-30">개강일 1\/30 \(토\)</.test(m0.b) && new RegExp('data-action="ca-from" data-v="' + gd + '">졸업일 ').test(m0.b) &&
+      /지금 수강 중인 9기 수강생 <b>1명<\/b>에게 바로 들어가요/.test(m0.b) && /승인 대기 <b>1명<\/b>도 승인하면 이 기간으로 들어가요/.test(m0.b) && /따로 정한 <b>1명<\/b>도 이 기간으로 바꾸기/.test(m0.b) && /체험\(테스트\) 계정 1명은 그대로 둬요/.test(m0.b) &&
+      /앞으로 승인하거나 추가하는 9기 수강생도 같은 기간으로 들어가요/.test(m0.b) && /type="submit" form="co-acc-form">이 기간으로 정하기</.test(m0.a),
+      "창: 기수(지금 기간 함께) · 평생 · 1~24개월 · 시작일(개강일 · 졸업일 버튼) · 누구에게 들어가요(수강 중 · 승인 대기 · 따로 정한 수강생 체크 · 체험 계정 빼기 · 앞으로 승인할 수강생)", { g0: [g0.follow.length, g0.own.length, g0.demo], m0: m0.b.slice(0, 200) });
+    ok(r1.a1 === "3@2027-01-30>" + u3 && r1.p1 === r1.a1 && r1.a2 === "6@2026-12-01>" + DA.addMonths("2026-12-01", 6) && r1.a3 === "평생" && r1.w1 === "평생" && r1.b1 === "평생" &&
+      r1.plan === '{"months":3,"from":"2027-01-30"}' && r1.t === "3개월 · " + FMa(u3) + "까지" && r1.b === "평생" && r1.msg === "9기 수강 기간을 3개월(" + FMa(u3) + "까지)로 정했어요 · 수강생 2명.",
+      "저장: 9기 수강 중 · 승인 대기 수강생에게 3개월(1/30 시작)이 한 번에 · 따로 정한 수강생 · 체험 계정 · 탈퇴 · 다른 기수는 그대로 · 기수 기간 저장", r1);
+    ok(r2.a1 === "6@" + gd + ">" + u6 && r2.p1 === r2.a1 && r2.a2 === r1.a2 && r2.msg === "9기 수강 기간을 6개월(" + FMa(u6) + "까지)로 정했어요 · 수강생 2명." &&
+      /따로 정한 <b>1명<\/b>도 이 기간으로 바꾸기/.test(who3) && r3.a1 === "12@2027-01-30>" + u12 && r3.a2 === r3.a1 && r3.p1 === r3.a1 && r3.a3 === "평생" && /· 수강생 3명\.$/.test(r3.msg),
+      "다시 바꾸기: 기수 기간을 따르던 수강생만 바뀌어요 (따로 정한 6개월 수강생은 그대로) · ‘따로 정한 수강생도 바꾸기’를 켜면 그 수강생도 · 체험 계정은 끝까지 그대로", { r2, r3 });
+    ok(r4.p2 === "12@2027-01-30>" + u12 && r4.w1 === "평생" && r4.d2 === "평생" && r4.p3 === "1@2027-02-01>2027-03-01" && r4.st === "approved,approved,approved,approved" &&
+      r4.m4 === "OOO님을 승인했어요. 수강 기간(12개월 · " + FMa(u12) + "까지)도 기수에 맞춰 넣었어요." && r4.m4b === "3명을 승인했어요.",
+      "승인: 처음 승인하는 수강생(기간 없음)에게 기수 기간이 들어가요 · 예전에 승인했던 수강생 복구 · 체험 계정 · 기간을 따로 정한 수강생은 그대로 · 안내에 기간", r4);
+    ok(/<option value="12" selected>12개월<\/option>/.test(sf) && /id="sf-afrom" name="accessFrom" value="2027-01-30"/.test(sf) && /id="sf-access-co">9기 기본 수강 기간: 12개월 · /.test(sf) && /data-co="kA"/.test(sf),
+      "수강생 추가 창: 기수 기간(12개월 · 1/30 시작)으로 채워 두고 ‘9기 기본 수강 기간’ 안내", sf.slice(sf.indexOf('id="sf-access"'), sf.indexOf('id="sf-access"') + 120));
+    ok(r6.a1 === "평생" && r6.p1 === "평생" && r6.p2 === "평생" && r6.a2 === "평생" && r6.plan && r6.t === "평생" && r6.msg === "9기 수강 기간을 평생으로 정했어요 · 수강생 4명.",
+      "평생으로 되돌리기: 기수 기간을 따르던 수강생 칸을 지우고 기수 기간도 지워요", r6);
+    ok(r7.e7 === "시작일을 골라 주세요." && r7.saved === 0 && r7.plan && !/data-action/.test(r7.chipC) && /수강 기간 · 평생/.test(r7.chipC) && r7.btnC === "" && !r7.mC &&
+      /^<button type="button" class="a-cur-chip a-acc-btn" data-action="co-access" data-id="kA"/.test(chipI) && /\[clock\]수강 기간 · 평생\[pen\]<\/button>$/.test(chipI) &&
+      /data-action="co-access" data-id="kA">\[clock\]수강 기간 한 번에<\/button>$/.test(btnI) && /data-action="co-access">\[clock\]수강 기간 한 번에<\/button>$/.test(btnAll),
+      "시작일 없으면 저장 안 함 · 코치는 칩 보기만 · 버튼 · 창 없음 (강사 · 마스터만) · 칩 · 머리 버튼 모양", { r7, chipI, btnI });
+    const stuA = uiA2("center", "Students.jsx"), cohA = uiA2("center", "Cohorts.jsx");
+    ok(/coAccBtn\(ui\.stuCohort\) \+ btn\(icon\("userPlus", "sm"\) \+ "수강생 추가", "student-add", "a-btn-primary"\)/.test(admA2) && /\+ "<\/span>" \+ coAccChip\(co\) \+\s*'<div class="a-row-actions">'/.test(admA2) &&
+      /"student-form": saveStudent, "co-acc-form": saveCoAccess,/.test(admA2) && /case "co-access": coAccessForm\(d\.id \|\| \(ui\.stuCohort && ui\.stuCohort !== "all" \? ui\.stuCohort : ""\)\); break;/.test(admA2) &&
+      /coachCoTxt, coPlan, coPlanTxt, coAccChip, coAccBtn, coAccessForm,/.test(admA2) && /if \(t\.name === "coId"\) coAccessForm\(t\.value\); else coAccLive\(f\);/.test(admA2) &&
+      /<Isl html=\{A\.coAccBtn\(ui\.stuCohort\)\} \/><Btn action="student-add"/.test(stuA) && /\{A\.classText\(co\)\}<\/span><Isl html=\{A\.coAccChip\(co\)\} \/>/.test(cohA),
+      "예전 화면 = React: 수강생 관리 머리 ‘수강 기간 한 번에’ · 기수 관리 카드 ‘수강 기간’ 칩 (같은 함수) · 창 저장 · 기수 바꾸면 다시 열기", null);
   }
   { // 졸업식 (2026-12-25 대표님 ‘졸업식으로 진행하자’): 일회성 2026-12-25-moon-grad-ceremony · 체험 데이터 FAQ · 5주 기수엔 6주차 행사가 안 보여요
     console.log("문대표 ‘수료식’ → ‘졸업식’ (수업 캘린더 일정 · FAQ · 기수마다 보이는지)");

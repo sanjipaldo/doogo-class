@@ -791,7 +791,7 @@
     const tabs = ["pending", "approved", "rejected", "withdrawn", "all"].map((k) =>
       '<button type="button" class="a-tab' + (ui.stuStatus === k ? " on" : "") + '" data-action="stu-tab" data-k="' + k + '">' + (k === "all" ? "전체" : STU[k].label) + ' <span class="num">' + cnt(k) + "</span></button>").join("");
     const pendingVisible = list.filter((s) => s.status === "pending");
-    return head("수강생 관리", "수강 신청을 승인·거절하고, 기수를 옮기거나 탈퇴 처리할 수 있어요.", btn(icon("userPlus", "sm") + "수강생 추가", "student-add", "a-btn-primary")) +
+    return head("수강생 관리", "수강 신청을 승인·거절하고, 기수를 옮기거나 탈퇴 처리할 수 있어요.", coAccBtn(ui.stuCohort) + btn(icon("userPlus", "sm") + "수강생 추가", "student-add", "a-btn-primary")) +
       '<section class="a-card">' +
         '<div class="a-toolbar"><div class="a-tabs">' + tabs + "</div>" +
           '<div class="a-filters"><select class="a-input a-sm" id="stu-cohort" aria-label="기수">' + '<option value="all">전체 기수</option>' + cos.slice().reverse().map((co) => '<option value="' + co.id + '"' + (ui.stuCohort === co.id ? " selected" : "") + ">" + esc(co.name) + " (" + DB.STATUS_LABEL[DB.cohortStatus(co)] + ")</option>").join("") + "</select>" +
@@ -819,15 +819,24 @@
     return btn("복구", "stu-approve", "a-btn-ghost a-btn-sm", id) + btn("삭제", "stu-delete", "a-btn-ghost a-btn-sm danger", id);
   }
   function setStatus(ids, status, msg) {
-    ids.forEach((id) => { const s = DB.student(id); if (s) { s.status = status; if (status === "approved") s.approvedAt = todayStr(); } });
+    let got = 0, txt = "";
+    ids.forEach((id) => {
+      const s = DB.student(id); if (!s) return;
+      // 기수 수강 기간 (2026-12-25): 처음 승인하는 수강생의 수강 기간이 비어 있으면 그 기수 기간을 넣어요 (체험 계정 · 예전에 승인했던 수강생 복구는 그대로)
+      const co = status === "approved" && s.status !== "approved" && !s.approvedAt && s.demo !== true && !accOf(s) && !DB.accessUntil(s) ? DB.cohort(s.cohortId) : null, p = coPlan(co);
+      s.status = status; if (status === "approved") s.approvedAt = todayStr();
+      if (p) { setAcc(s, p); txt = !got++ || txt === coPlanTxt(co) ? coPlanTxt(co) : ""; }
+    });
     ui.picked.clear();
-    commit(msg);
+    commit(msg + (got ? " 수강 기간" + (txt ? "(" + txt + ")" : "") + "도 기수에 맞춰 넣었어요." : ""));
   }
   function studentForm(s) {
     const iid = IID();
     const cos = DB.cohortsOf(iid);
     const isNew = !s;
     s = s || { name: "", phone4: "", cohortId: (focusCo(iid) || {}).id, status: "approved", memo: "" };
+    // 기수 수강 기간 (2026-12-25): 새 수강생 · 아직 승인 전이고 수강 기간이 비어 있으면 그 기수 기간으로 채워 둬요 (체험 계정은 빼고)
+    const co1 = DB.cohort(s.cohortId), cp = (isNew || s.status !== "approved") && s.demo !== true && !accOf(s) && !DB.accessUntil(s) ? coPlan(co1) : null;
     let extra = "";
     if (!isNew && s.status === "approved") {
       const p = DB.progress(s.id), co0 = DB.studentCohort(s), st = DB.stats(p, iid, co0), c = { weeks: co0 ? DB.weeksOf(co0) : C().weeks };
@@ -838,12 +847,13 @@
     if (!isNew && s.status === "approved") extra += stuActivity(s, DB.progress(s.id), DB.studentCohort(s));
     openModal(isNew ? "수강생 추가" : s.name + " 수강생",
       extra +
-      '<form id="student-form" class="a-form" data-id="' + (isNew ? "" : s.id) + '" novalidate>' +
+      '<form id="student-form" class="a-form" data-id="' + (isNew ? "" : s.id) + '" data-co="' + esc(s.cohortId || "") + '" novalidate>' +
         '<div class="a-form-row"><div class="a-field"><label for="sf-name">이름</label><input class="a-input" id="sf-name" name="name" value="' + esc(s.name) + '"></div>' +
         '<div class="a-field"><label for="sf-phone">전화번호 뒷자리</label><input class="a-input" id="sf-phone" name="phone4" inputmode="numeric" maxlength="4" value="' + esc(s.phone4) + '"></div></div>' +
         '<div class="a-form-row"><div class="a-field"><label for="sf-cohort">기수</label><select class="a-input" id="sf-cohort" name="cohortId">' + cos.map((co) => '<option value="' + co.id + '"' + (co.id === s.cohortId ? " selected" : "") + ">" + esc(co.name) + " · " + fmtMD(co.startDate) + " 시작</option>").join("") + "</select></div>" +
         '<div class="a-field"><label for="sf-status">상태</label><select class="a-input" id="sf-status" name="status">' + Object.keys(STU).map((k) => '<option value="' + k + '"' + (k === s.status ? " selected" : "") + ">" + STU[k].label + "</option>").join("") + "</select></div></div>" +
-        accessField(s, isNew) +
+        accessField(cp ? Object.assign({}, s, { accessMonths: cp.months, accessFrom: cp.from }) : s, isNew) +
+        '<small class="a-muted a-acc-co" id="sf-access-co">' + coAccHint(co1) + "</small>" +
         stuCurField(iid, s) +
         // 체험(테스트) 계정 (2026-11-10): 강의 시연 · 남에게 보여 주기용 — 모든 주차 열림 · 로그인 · 로그아웃마다 진도 기록 처음으로 (서버 api/_lib/demoreset.js)
         '<label class="a-check a-demo-check"><input type="checkbox" name="demo"' + (s.demo === true ? " checked" : "") + '><span><b>체험(테스트) 계정</b> · 강의 시연용이에요. 일정과 상관없이 모든 주차가 열리고, 로그인 · 로그아웃할 때마다 진도 기록(과제 제출 · 체크 완료 · 강의 시청 · 노트)이 처음으로 돌아가요. <em>실제 수강생에게는 켜지 마세요.</em></span></label>' +
@@ -883,6 +893,80 @@
     if (t > u) return '<span class="a-acc a-acc-end" title="' + esc(fmtFull(u)) + '까지 · 로그인이 막혀요">기간 끝남</span>';
     return '<span class="a-acc' + (left <= 7 ? " a-acc-soon" : "") + '" title="수강 기간 ' + esc(fmtFull(u)) + '까지">' + (left <= 7 ? "D-" + left : "~" + fmtMD(u).replace(/ \(.\)$/, "")) + "</span>";
   }
+  /* 기수 수강 기간 한 번에 정하기 (2026-12-25 대표님 ‘버튼 만들기’) — 기수 기본 수강 기간 co.accessPlan = { months, from } (없으면 평생)
+   *  · 수강생 관리 ‘수강 기간 한 번에’ 버튼 · 기수 관리 카드 ‘수강 기간’ 칩 → 기수를 고르고 평생 또는 1~24개월 + 시작일(개강일 · 졸업일 버튼)
+   *  · 저장하면 그 기수 수강생(수강 중 · 승인 대기)에게 한 번에 들어가요 — 체험(테스트) 계정은 빼고, 수강생 창에서 따로 정한 수강생(기수 기간과 다른 수강생)은
+   *    ‘따로 정한 수강생도 바꾸기’를 켜야 바뀌어요
+   *  · 앞으로 처음 승인(승인 버튼)하거나 추가(수강생 추가 창)하는 그 기수 수강생도 같은 기간으로 — 강사 · 마스터(대신 접속)만 (코치는 수강생 창에서 한 명씩) */
+  const ISO_DAY = /^\d{4}-\d{2}-\d{2}$/;
+  const coPlan = (co) => { const p = co && co.accessPlan, m = p ? Math.round(Number(p.months)) || 0 : 0; return m >= 1 && m <= DB.ACCESS_MAX && ISO_DAY.test(String(p.from || "")) ? { months: m, from: p.from } : null; };
+  const accOf = (s) => { const m = Number(s && s.accessMonths) || 0; return m && ISO_DAY.test(String(s.accessFrom || "")) ? { months: m, from: s.accessFrom } : null; };
+  /** 수강생이 기수 기간(p · null = 평생)을 그대로 따르나 — 다르면 ‘따로 정한 수강생’ */
+  const accFollows = (s, p) => { const a = accOf(s); return p ? !!a && a.months === p.months && a.from === p.from : !a && !DB.accessUntil(s); };
+  const setAcc = (s, p) => { if (p) Object.assign(s, { accessMonths: p.months, accessFrom: p.from, accessUntil: DB.addMonths(p.from, p.months) }); else { delete s.accessMonths; delete s.accessFrom; delete s.accessUntil; } };
+  /** 기수 수강 기간 한 줄 — ‘평생’ · ‘3개월 · 4/30 (금)까지’ */
+  const coPlanTxt = (co) => { const p = coPlan(co); return p ? p.months + "개월 · " + fmtMD(DB.addMonths(p.from, p.months)) + "까지" : "평생"; };
+  const coAccHint = (co) => (co ? esc(co.name) + " 기본 수강 기간: " + esc(coPlanTxt(co)) : "");
+  /** 그 기수 수강생(수강 중 · 승인 대기 · 체험 계정 빼고)을 기수 기간(p0)을 따르는 수강생 · 따로 정한 수강생으로 */
+  function coAccGroups(co, p0) {
+    const ss = DB.studentsOf(co.instructorId).filter((s) => s.cohortId === co.id && (s.status === "approved" || s.status === "pending")), live = ss.filter((s) => s.demo !== true);
+    return { follow: live.filter((s) => accFollows(s, p0)), own: live.filter((s) => !accFollows(s, p0)), demo: ss.length - live.length };
+  }
+  /** 창 아래 ‘누구에게 들어가요’ — 기간을 바꿀 때마다 다시 그려요 (따로 정한 수강생 체크는 그대로) */
+  function coAccWho(co, p, withOwn) {
+    const g = coAccGroups(co, coPlan(co)), ownN = g.own.filter((s) => !accFollows(s, p)).length, nm = esc(co.name);
+    const ap = g.follow.filter((s) => s.status === "approved").length, pe = g.follow.length - ap;
+    return (ap ? "<li>지금 수강 중인 " + nm + " 수강생 <b>" + ap + "명</b>에게 바로 들어가요.</li>" : "") + (pe ? "<li>승인 대기 <b>" + pe + "명</b>도 승인하면 이 기간으로 들어가요.</li>" : "") +
+      (ap || pe ? "" : "<li>지금 " + nm + "에 바꿀 수강생이 없어요.</li>") +
+      (ownN ? '<li class="a-ca-own"><label class="a-check"><input type="checkbox" name="own"' + (withOwn ? " checked" : "") + "><span>수강생 창에서 수강 기간을 따로 정한 <b>" + ownN + "명</b>도 이 기간으로 바꾸기</span></label></li>" : "") +
+      "<li>앞으로 승인하거나 추가하는 " + nm + " 수강생도 같은 기간으로 들어가요.</li>" +
+      (g.demo ? "<li>체험(테스트) 계정 " + g.demo + "명은 그대로 둬요.</li>" : "") +
+      "<li>" + (p ? "기간이 끝나면 그 수강생은 로그인할 수 없어요. " : "") + "수강생마다 다르게 하려면 수강생 창 ‘수강 기간’에서 바꿔요.</li>";
+  }
+  function coAccessForm(id) {
+    const cos = DB.cohortsOf(IID());
+    if (isCoach()) return;
+    if (!cos.length) { toast("기수를 먼저 만들어 주세요.", "warn"); return; }
+    const co = cos.find((c) => c.id === id) || focusCo(IID()) || cos[cos.length - 1], p = coPlan(co), m = p ? p.months : 0, from = p ? p.from : co.startDate, gd = DB.gradDate(co);
+    let opts = '<option value="">평생</option>';
+    for (let n = 1; n <= DB.ACCESS_MAX; n++) opts += '<option value="' + n + '"' + (n === m ? " selected" : "") + ">" + n + "개월</option>";
+    openModal("기수 수강 기간 한 번에 정하기",
+      '<form id="co-acc-form" class="a-form" novalidate>' +
+        '<div class="a-form-row"><div class="a-field"><label for="ca-co">기수</label><select class="a-input" id="ca-co" name="coId">' + cos.slice().reverse().map((c) => '<option value="' + esc(c.id) + '"' + (c.id === co.id ? " selected" : "") + ">" + esc(c.name) + " · 지금 " + esc(coPlanTxt(c)) + "</option>").join("") + "</select></div>" +
+        '<div class="a-field"><label for="ca-months">수강 기간</label><select class="a-input" id="ca-months" name="months">' + opts + "</select></div></div>" +
+        '<div class="a-field"><label for="ca-from">시작일</label><input class="a-input" type="date" id="ca-from" name="from" value="' + esc(from) + '">' +
+          '<div class="a-ca-quick">' + btn("개강일 " + esc(fmtMD(co.startDate)), "ca-from", "a-btn-ghost a-btn-sm", ' data-v="' + esc(co.startDate) + '"') + btn("졸업일 " + esc(fmtMD(gd)), "ca-from", "a-btn-ghost a-btn-sm", ' data-v="' + esc(gd) + '"') + "</div></div>" +
+        '<p class="a-access-note" id="ca-note">' + accessNote(m, from) + "</p>" +
+        '<ul class="a-ca-who" id="ca-who">' + coAccWho(co, p, false) + "</ul>" +
+        '<p class="a-error" id="ca-error"></p>' +
+      "</form>",
+      btn("취소", "modal-close") + '<button class="a-btn a-btn-primary" type="submit" form="co-acc-form">이 기간으로 정하기</button>', "md");
+  }
+  /** 기간 · 시작일 · 체크를 바꾸면 안내 두 곳을 바로 다시 */
+  function coAccLive(f) {
+    const co = f && DB.cohort(f.coId.value); if (!co) return;
+    const m = Number(f.months.value) || 0, from = f.from.value, n = document.getElementById("ca-note"), w = document.getElementById("ca-who");
+    if (n) n.innerHTML = accessNote(m, from);
+    if (w) w.innerHTML = coAccWho(co, m && ISO_DAY.test(from) ? { months: m, from } : null, !!(f.own && f.own.checked));
+  }
+  function saveCoAccess(f) {
+    const err = document.getElementById("ca-error"), co = DB.cohort(f.coId.value);
+    if (isCoach()) return;
+    if (!co || co.instructorId !== IID()) { err.textContent = "기수를 골라 주세요."; return; }
+    const m = Math.min(DB.ACCESS_MAX, Number(f.months.value) || 0), from = f.from.value;
+    if (m && !ISO_DAY.test(from)) { err.textContent = "시작일을 골라 주세요."; return; }
+    const p = m ? { months: m, from } : null, g = coAccGroups(co, coPlan(co));
+    const tgt = g.follow.concat(f.own && f.own.checked ? g.own : []).filter((s) => !accFollows(s, p));
+    tgt.forEach((s) => setAcc(s, p));
+    if (p) co.accessPlan = p; else delete co.accessPlan;
+    if (ui.stuCohort && ui.stuCohort !== "all") ui.stuCohort = co.id; // 수강생 관리에서 열었으면 정한 기수가 목록에 바로 보이게
+    commit(co.name + " 수강 기간을 " + (p ? m + "개월(" + fmtMD(DB.addMonths(from, m)) + "까지)로" : "평생으로") + " 정했어요" + (tgt.length ? " · 수강생 " + tgt.length + "명" : "") + ".");
+  }
+  /** 기수 관리 카드 ‘수강 기간’ 칩 — 강사 · 마스터는 누르면 위 창 (코치는 보기만) */
+  const coAccChip = (co) => (isCoach() ? '<span class="a-cur-chip">' + icon("clock", "xs") + "수강 기간 · " + esc(coPlanTxt(co)) + "</span>"
+    : '<button type="button" class="a-cur-chip a-acc-btn" data-action="co-access" data-id="' + esc(co.id) + '" title="이 기수 수강생 수강 기간을 한 번에 정해요">' + icon("clock", "xs") + "수강 기간 · " + esc(coPlanTxt(co)) + icon("pen", "xs") + "</button>");
+  /** 수강생 관리 머리 버튼 — 고른 기수(전체 기수면 지금 보는 기수)로 위 창을 열어요 */
+  const coAccBtn = (coId) => (isCoach() ? "" : btn(icon("clock", "sm") + "수강 기간 한 번에", "co-access", "a-btn-ghost", coId && coId !== "all" ? ' data-id="' + esc(coId) + '"' : ""));
   /** 수강생 커리큘럼 (2026-11-09): 커리큘럼이 2개 이상일 때 — ‘기수 커리큘럼 그대로’ 또는 이 수강생만 다른 커리큘럼 */
   function stuCurField(iid, s) {
     const curs = DB.curricula(iid); if (curs.length < 2 && !s.curriculumId) return "";
@@ -955,7 +1039,7 @@
         return '<section class="a-card a-cohort' + (co.id === cur && cos.length > 1 ? " is-focus" : "") + '"><div class="a-card-head"><h2>' + esc(co.name) + "</h2>" + pill(DB.STATUS_LABEL[st], COHORT_CLS[st]) + (co.recruiting && st !== "ended" ? pill("신청 받는 중", "info") : "") +
           (cos.length > 1 ? (co.id === cur ? pill("지금 보는 기수", "dark") : btn("이 기수로 보기", "co-focus", "a-btn-ghost a-btn-sm", ' data-id="' + esc(co.id) + '"')) : "") +
           '<span class="a-muted">' + fmtFull(co.startDate) + " ~ " + fmtFull(DB.cohortEnd(co)) + (st === "running" ? " · " + DB.currentWeek(co) + "주차" : closedEarly(co) ? " · " + fmtMD(co.closedOn) + " 졸업" : "") + (st === "ended" ? (coKeep(co).life ? " · 평생 강의실 이용 중" : " · " + coKeep(co).txt + " 강의실 이용") : "") + "</span>" +
-          '<span class="a-cur-chip">' + icon("book", "xs") + esc(DB.curriculumOf(co).name) + " · " + DB.cohortWeeks(co) + "주</span>" + '<span class="a-cur-chip">' + icon("calendar", "xs") + esc(classText(co)) + "</span>" +
+          '<span class="a-cur-chip">' + icon("book", "xs") + esc(DB.curriculumOf(co).name) + " · " + DB.cohortWeeks(co) + "주</span>" + '<span class="a-cur-chip">' + icon("calendar", "xs") + esc(classText(co)) + "</span>" + coAccChip(co) +
           '<div class="a-row-actions">' + closeBtns(co) + btn(icon("eye", "sm") + "미리보기", "plan-pv", "a-btn-ghost a-btn-sm", ' data-iid="' + esc(iid) + '" data-id="' + co.id + '"') + btn(icon("pen", "sm") + "일정 설계 · 수정", "cohort-edit", "a-btn-primary a-btn-sm", ' data-id="' + co.id + '"') + "</div></div>" +
           planChips(iid, co) +
           '<div class="a-cohort-stats"><a href="#/center/students?cohort=' + co.id + '&status=approved"><b class="num">' + ap + "</b><span>수강 중</span></a><a href=\"#/center/students?cohort=" + co.id + '&status=pending"><b class="num">' + pe + "</b><span>승인 대기</span></a><div><b class=\"num\">" + ss.length + "</b><span>전체 신청</span></div></div>" +
@@ -2288,6 +2372,19 @@
   document.addEventListener("change", (e) => { const t = e.target; if (!isActive() || t.name !== "ctrack" || !t.form || t.form.id !== "coach-form") return; t.form.dataset.track = t.value; });
   // 수강 기간 · 시작일을 바꾸면 ‘언제까지 들어올 수 있어요’ 안내를 바로 다시 (수강생 추가 · 상세 창)
   document.addEventListener("change", (e) => { const t = e.target; if (!isActive() || !t.form || t.form.id !== "student-form" || (t.name !== "accessMonths" && t.name !== "accessFrom")) return; const n = document.getElementById("sf-access-note"); if (n) n.innerHTML = accessNote(Number(t.form.accessMonths.value) || 0, t.form.accessFrom.value); });
+  // 수강생 창에서 기수를 바꾸면 (2026-12-25): 수강 기간이 바꾸기 전 기수 기간 그대로였으면 새 기수 기간으로 (따로 정한 기간 · 체험 계정은 그대로)
+  document.addEventListener("change", (e) => {
+    const t = e.target, f = t.form; if (!isActive() || !f || f.id !== "student-form" || t.name !== "cohortId") return;
+    const was = DB.cohort(f.dataset.co), now = DB.cohort(t.value), h = document.getElementById("sf-access-co");
+    f.dataset.co = t.value; if (h) h.innerHTML = coAccHint(now);
+    if (!f.accessMonths || !f.accessFrom || (f.demo && f.demo.checked)) return;
+    const m = Number(f.accessMonths.value) || 0, p0 = coPlan(was), p = coPlan(now);
+    if (m ? !(p0 && p0.months === m && p0.from === f.accessFrom.value) : !!p0) return;
+    f.accessMonths.value = p ? String(p.months) : ""; if (p) f.accessFrom.value = p.from;
+    const n = document.getElementById("sf-access-note"); if (n) n.innerHTML = accessNote(p ? p.months : 0, f.accessFrom.value);
+  });
+  // 기수 수강 기간 한 번에 정하기 창: 기수를 바꾸면 그 기수로 다시 열고, 기간 · 시작일 · 체크를 바꾸면 안내만 다시
+  document.addEventListener("change", (e) => { const t = e.target, f = t.form; if (!isActive() || !f || f.id !== "co-acc-form") return; if (t.name === "coId") coAccessForm(t.value); else coAccLive(f); });
   function pagePartners() {
     const c = C(), list = DB.partnersOf(c), G = DB.PARTNER_GROUPS;
     return head("제휴 혜택" + (TRK() === "vod" ? " · VOD 버전" : ""), "수강생 메뉴 ‘제휴 혜택’에 탭(전체보기 · 두고그룹 · 제휴사 · 링크모음)으로 보여요. ‘맨 위에 크게’를 켠 곳(예: 두고 N카페)은 가장 위에 큰 카드와 ‘제휴 혜택 · 할인 코드 안내’ 띠로 보여요. 링크모음은 네이버 · 구글 같은 일반 사이트로 빠르게 가는 작은 칸이에요(비어 있으면 탭이 안 보여요).", addBtn("partner", "링크 추가", "links", "a-btn-ghost") + addBtn("partner", "제휴처 추가")) +
@@ -9934,6 +10031,8 @@
       case "bulk-approve": if (!ui.picked.size) { toast("승인할 수강생을 선택해 주세요.", "warn"); break; } setStatus(Array.from(ui.picked), "approved", ui.picked.size + "명을 승인했어요."); break;
       case "bulk-reject": if (!ui.picked.size) { toast("거절할 수강생을 선택해 주세요.", "warn"); break; } { const ids = Array.from(ui.picked); confirmModal("선택 거절", ids.length + "명의 신청을 거절할까요?", "거절", true, () => setStatus(ids, "rejected", ids.length + "명을 거절했어요.")); } break;
       case "student-add": studentForm(null); break;
+      case "co-access": coAccessForm(d.id || (ui.stuCohort && ui.stuCohort !== "all" ? ui.stuCohort : "")); break;
+      case "ca-from": { const i = document.getElementById("ca-from"); if (i && d.v) { i.value = d.v; coAccLive(i.form); } break; }
       case "student-open": studentForm(DB.student(d.id)); break;
       // 기수
       case "cohort-add": if (S.role !== "master") { if (!isCoach()) billForm(null, false); break; } planForm(IID(), null); break;
@@ -10308,7 +10407,7 @@
       render(); toast("입금 계좌 · 부가세 설정을 저장했어요.");
       return;
     }
-    const forms = { "vda-shipbulk-form": saveShipBulk, "bo-no-form": saveBoNo, "fin-fee-form": saveFinFee, "vda-form": saveVodClass, "vu-form": saveVodUpd, "vda-ban-form": saveVodBanner, "vda-pop-form": saveVodPop, "vda-dgpop-form": saveDgPop,"q-edit-form": saveQEdit, "vda-tile-form": saveVodTiles, "vda-rails-form": saveVodRails, "vda-cat-form": saveVodCats, "vda-topic-form": saveVodTopics, "vda-set-form": saveVodSettings, "vda-paym-form": saveVodPayM, "vp-copy-form": saveVpCopy, "vda-rate-form": saveVodRate, "vda-tax-form": saveVodTax, "vda-ad-form": saveVodAd, "vs-prof-form": saveVsProfile, "vda-ref-form": saveVodRefund, "vs-inv-form": saveVsInvoice, "vda-cp-form": saveVodCoupon, "vda-iq-form": saveVodAnswer, "aff-lead-form": saveAffLead, "an-form": saveAffNotice, "sla-form": saveSla, "ct-form": saveContract, "st-form": saveStaff, "aff-form": saveAff, "aff-set-form": saveAffSet, "aff-pw-form": saveAffPw, "aff-bank-form": saveAffBank, "bill-form": saveBillForm, "pay-form": saveBillStep, "inv-form": saveBillStep, "open-form": saveBillStep, "cur-form": saveCur, "a-login-form": doLogin, "student-form": saveStudent, "plan-form": savePlan, "coll-form": saveItem, "brand-form": saveBrand, "ins-form": saveIns, "ext-link-form": saveLinkExt, "vins-form": saveVodIns, "vins-edit-form": saveVinsEdit, "tpe-form": saveVodTeach, "trk-apply-form": saveTrackApply, "menu-item-form": saveMenuItem, "page-form": savePage, "libnote-form": saveLibNote, "libcat-form": saveLibCat, "coach-form": saveCoach };
+    const forms = { "vda-shipbulk-form": saveShipBulk, "bo-no-form": saveBoNo, "fin-fee-form": saveFinFee, "vda-form": saveVodClass, "vu-form": saveVodUpd, "vda-ban-form": saveVodBanner, "vda-pop-form": saveVodPop, "vda-dgpop-form": saveDgPop,"q-edit-form": saveQEdit, "vda-tile-form": saveVodTiles, "vda-rails-form": saveVodRails, "vda-cat-form": saveVodCats, "vda-topic-form": saveVodTopics, "vda-set-form": saveVodSettings, "vda-paym-form": saveVodPayM, "vp-copy-form": saveVpCopy, "vda-rate-form": saveVodRate, "vda-tax-form": saveVodTax, "vda-ad-form": saveVodAd, "vs-prof-form": saveVsProfile, "vda-ref-form": saveVodRefund, "vs-inv-form": saveVsInvoice, "vda-cp-form": saveVodCoupon, "vda-iq-form": saveVodAnswer, "aff-lead-form": saveAffLead, "an-form": saveAffNotice, "sla-form": saveSla, "ct-form": saveContract, "st-form": saveStaff, "aff-form": saveAff, "aff-set-form": saveAffSet, "aff-pw-form": saveAffPw, "aff-bank-form": saveAffBank, "bill-form": saveBillForm, "pay-form": saveBillStep, "inv-form": saveBillStep, "open-form": saveBillStep, "cur-form": saveCur, "a-login-form": doLogin, "student-form": saveStudent, "co-acc-form": saveCoAccess, "plan-form": savePlan, "coll-form": saveItem, "brand-form": saveBrand, "ins-form": saveIns, "ext-link-form": saveLinkExt, "vins-form": saveVodIns, "vins-edit-form": saveVinsEdit, "tpe-form": saveVodTeach, "trk-apply-form": saveTrackApply, "menu-item-form": saveMenuItem, "page-form": savePage, "libnote-form": saveLibNote, "libcat-form": saveLibCat, "coach-form": saveCoach };
     if (forms[f.id]) { e.preventDefault(); forms[f.id](f); return; }
     if (f.classList.contains("vda-price")) { e.preventDefault(); saveVodPrice(f); return; }
     if (f.classList.contains("a-q-form")) {
@@ -10459,7 +10558,7 @@
     // 수강생 · 기수 · 과제 검수 · 1:1 요청 · 다음 기수 신청
     classText, planChips, billGuide, billCard,
     // 3기 · 4기 함께 운영 (2026-12-24): 보는 기수 · 머리띠 기수 바꾸기 · 다른 기수 대기 띠 · 기수 숫자 칸 · 기수 졸업 처리 · 공지 보이는 기수
-    focusCo, setFocusCo, coSwOn, coSwitch, coWaits, coWaitHtml, coKpi, rowsAvg, coStateTxt, closeBtns, closedEarly, coKeep, closeCohort, noticeCoLabel, coachCoNote, coachCoTxt,
+    focusCo, setFocusCo, coSwOn, coSwitch, coWaits, coWaitHtml, coKpi, rowsAvg, coStateTxt, closeBtns, closedEarly, coKeep, closeCohort, noticeCoLabel, coachCoNote, coachCoTxt, coPlan, coPlanTxt, coAccChip, coAccBtn, coAccessForm,
     // 수강생 화면 콘텐츠 편집 (커리큘럼 · 과제 · 캘린더 · 공지 · FAQ · 가이드 · 체크리스트 · 상담 채널 …)
     CUR, usedBy, curBar, mlStrip, ytBadge, kindPill, faqCats, coachStats, TRACK_PILL, coachPermChips, menuNote, missionOpts, themePicker, brandPhotoBox,
     // VOD(DOOGO CLASS): 수강생 · 강의 연결 · 판매 내역

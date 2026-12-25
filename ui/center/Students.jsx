@@ -1,7 +1,8 @@
 "use client";
 /* 강사센터 수강생 관리 #/center/students(?status=&cohort=) — 승인 · 거절 · 탈퇴 · 복구 · 삭제 · 일괄 승인 · 검색 · 기수 고르기
  * 예전 admin.js pageStudents · stuActions 를 React 로 (Next.js 전환 6단계)
- *  · 탭 · 기수 · 검색 · 체크 · 버튼은 예전 admin.js 이벤트가 그대로 받아요 (stu-tab · #stu-cohort · #stu-q · .stu-pick · #stu-all · data-action) */
+ *  · 탭 · 기수 · 검색 · 체크 · 버튼은 예전 admin.js 이벤트가 그대로 받아요 (stu-tab · #stu-cohort · #stu-q · .stu-pick · #stu-all · data-action)
+ *  · 2026-12-25 ‘수강 기간 한 번에’(A.coAccBtn · 강사 · 마스터만): 고른 기수 수강생 수강 기간을 한 번에 — 창 · 저장은 예전 admin.js coAccessForm 그대로 */
 import Icon from "../lib/Icon.jsx";
 import { ADM, DBX, Btn, Head, Empty, Pill, Isl, fmtMD } from "./bits.jsx";
 
@@ -24,7 +25,7 @@ export default function Students({ r }) {
   const list = all.filter((s) => (ui.stuStatus === "all" || s.status === ui.stuStatus) && (!q || (s.name + s.phone4).indexOf(q) !== -1)).sort((a, b) => (b.appliedAt || "").localeCompare(a.appliedAt || ""));
   const cnt = (k) => all.filter((s) => k === "all" || s.status === k).length, pend = ui.stuStatus === "pending", pendingVisible = list.filter((s) => s.status === "pending");
   return <>
-    <Head title="수강생 관리" sub="수강 신청을 승인·거절하고, 기수를 옮기거나 탈퇴 처리할 수 있어요." right={<Btn action="student-add" cls="a-btn-primary"><Icon n="userPlus" c="sm" />수강생 추가</Btn>} />
+    <Head title="수강생 관리" sub="수강 신청을 승인·거절하고, 기수를 옮기거나 탈퇴 처리할 수 있어요." right={<><Isl html={A.coAccBtn(ui.stuCohort)} /><Btn action="student-add" cls="a-btn-primary"><Icon n="userPlus" c="sm" />수강생 추가</Btn></>} />
     <section className="a-card">
       <div className="a-toolbar"><div className="a-tabs">{["pending", "approved", "rejected", "withdrawn", "all"].map((k) => <button key={k} type="button" className={"a-tab" + (ui.stuStatus === k ? " on" : "")} data-action="stu-tab" data-k={k}>{k === "all" ? "전체" : STU[k].label} <span className="num">{cnt(k)}</span></button>)}</div>
         <div className="a-filters"><select className="a-input a-sm" id="stu-cohort" aria-label="기수" defaultValue={ui.stuCohort} key={"c" + ui.stuCohort}><option value="all">전체 기수</option>{cos.slice().reverse().map((co) => <option key={co.id} value={co.id}>{co.name} ({DB.STATUS_LABEL[DB.cohortStatus(co)]})</option>)}</select>

@@ -1,7 +1,8 @@
 "use client";
 /* 강사센터 기수 관리 #/center/cohorts — 기수 카드(상태 · 기간 · 커리큘럼 · 수업 요일 · 특별 일정 · 수강생 수 · 주차 일정)
  * 예전 admin.js pageCohorts 를 React 로 (Next.js 전환 6단계) · 미리보기 · 일정 설계(팝업)는 예전 admin.js 이벤트가 받아요
- * 2026-12-24 (3기 · 4기 함께 운영): ‘지금 보는 기수’ 표시 · ‘이 기수로 보기’ · ‘졸업 처리’(12-25 ‘종료’ → ‘졸업’) / ‘다시 진행 중으로’(A.closeBtns) · 콘텐츠는 모든 기수가 함께 쓴다는 안내 */
+ * 2026-12-24 (3기 · 4기 함께 운영): ‘지금 보는 기수’ 표시 · ‘이 기수로 보기’ · ‘졸업 처리’(12-25 ‘종료’ → ‘졸업’) / ‘다시 진행 중으로’(A.closeBtns) · 콘텐츠는 모든 기수가 함께 쓴다는 안내
+ * 2026-12-25 기수 수강 기간: 카드 ‘수강 기간 · 평생 / 3개월 · 4/30 (금)까지’ 칩(A.coAccChip) — 강사 · 마스터는 누르면 그 기수 수강생 수강 기간을 한 번에 정하는 창 */
 import Icon from "../lib/Icon.jsx";
 import { ADM, DBX, Btn, Head, Empty, Pill, Isl, fmtMD } from "./bits.jsx";
 
@@ -16,7 +17,7 @@ export default function Cohorts() {
         <section key={co.id} className={"a-card a-cohort" + (co.id === cur && many ? " is-focus" : "")}><div className="a-card-head"><h2>{co.name}</h2><Pill cls={A.COHORT_CLS[st]}>{DB.STATUS_LABEL[st]}</Pill>{co.recruiting && st !== "ended" ? <Pill cls="info">신청 받는 중</Pill> : null}
           {many ? (co.id === cur ? <Pill cls="dark">지금 보는 기수</Pill> : <Btn action="co-focus" cls="a-btn-ghost a-btn-sm" data-id={co.id}>이 기수로 보기</Btn>) : null}
           <span className="a-muted">{ff(co.startDate) + " ~ " + ff(DB.cohortEnd(co)) + (st === "running" ? " · " + DB.currentWeek(co) + "주차" : A.closedEarly(co) ? " · " + fmtMD(co.closedOn) + " 졸업" : "") + (st === "ended" ? (A.coKeep(co).life ? " · 평생 강의실 이용 중" : " · " + A.coKeep(co).txt + " 강의실 이용") : "")}</span>
-          <span className="a-cur-chip"><Icon n="book" c="xs" />{DB.curriculumOf(co).name} · {DB.cohortWeeks(co)}주</span><span className="a-cur-chip"><Icon n="calendar" c="xs" />{A.classText(co)}</span>
+          <span className="a-cur-chip"><Icon n="book" c="xs" />{DB.curriculumOf(co).name} · {DB.cohortWeeks(co)}주</span><span className="a-cur-chip"><Icon n="calendar" c="xs" />{A.classText(co)}</span><Isl html={A.coAccChip(co)} />
           <div className="a-row-actions">{A.closeBtns(co) ? <Isl html={A.closeBtns(co)} /> : null}<Btn action="plan-pv" cls="a-btn-ghost a-btn-sm" data-iid={iid} data-id={co.id}><Icon n="eye" c="sm" />미리보기</Btn><Btn action="cohort-edit" cls="a-btn-primary a-btn-sm" data-id={co.id}><Icon n="pen" c="sm" />일정 설계 · 수정</Btn></div></div>
           <Isl html={A.planChips(iid, co)} />
           <div className="a-cohort-stats"><a href={"#/center/students?cohort=" + co.id + "&status=approved"}><b className="num">{ap}</b><span>수강 중</span></a><a href={"#/center/students?cohort=" + co.id + "&status=pending"}><b className="num">{pe}</b><span>승인 대기</span></a><div><b className="num">{ss.length}</b><span>전체 신청</span></div></div>

@@ -3832,6 +3832,20 @@ body[data-ath="nz"] .a-vpbar-t small { color: #9cc3ee; }
 .a-access-note em { font-style: normal; color: #dc2626; font-weight: 700; }
 .a-acc { display: inline-block; margin-left: 6px; padding: 1px 8px; border-radius: 999px; background: #eef2f7; color: #475569; font-size: 11px; font-weight: 700; vertical-align: middle; white-space: nowrap; }
 .a-acc-soon { background: #fff4e5; color: #b45309; }
+/* 기수 수강 기간 한 번에 정하기 (2026-12-25) — 기수 관리 카드 ‘수강 기간’ 칩 버튼 · 창 안 개강일 · 졸업일 버튼 · ‘누구에게 들어가요’ 목록 · 수강생 창 기수 기본 기간 */
+button.a-cur-chip { border: 0; font-family: inherit; line-height: inherit; cursor: pointer; }
+.a-acc-btn { background: var(--m-primary-soft); color: var(--m-primary-deep, var(--m-primary)); box-shadow: inset 0 0 0 1px var(--m-primary-200, rgba(0, 0, 0, .08)); }
+.a-acc-btn:hover { box-shadow: inset 0 0 0 1px var(--m-primary); }
+.a-acc-btn:focus-visible { outline: 2px solid var(--m-primary); outline-offset: 2px; }
+.a-acc-btn .icon:last-child { opacity: .65; }
+.a-ca-quick { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+.a-ca-who { margin: 0 0 4px; padding: 12px 14px 12px 32px; border-radius: var(--m-r-lg, 12px); background: var(--m-surface, #f6f7f9); font-size: 13px; line-height: 1.6; color: var(--m-ink, #222); }
+.a-ca-who li + li { margin-top: 4px; }
+.a-ca-who b { font-weight: 800; }
+.a-ca-own { list-style: none; margin-left: -18px; }
+.a-ca-own .a-check { align-items: flex-start; gap: 8px; font-size: 13px; }
+.a-ca-own .a-check input { width: 16px; height: 16px; margin-top: 3px; }
+.a-acc-co { display: block; margin: -10px 0 14px; font-size: 12px; }
 .a-acc-end { background: #fee2e2; color: #b91c1c; }
 
 /* 날짜 빠른 버튼 (정규교육 다시보기 볼 수 있는 마지막 날 · 2026-11-23): 라이브 날짜 + 3 · 6개월 · 지우기 */
