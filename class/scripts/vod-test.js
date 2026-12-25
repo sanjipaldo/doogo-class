@@ -6771,8 +6771,8 @@ const hookDeposit = (oid, secret) => hook({ createdAt: new Date().toISOString(),
     const dj27 = fs.readFileSync(path.join(ROOT, "data.js"), "utf8"), PM27 = require(path.join(ROOT, "api/_lib/pagemeta.js"));
     ok(/liveAt: "2027-01-27T19:30"/.test(dj27) && dj27.indexOf('image: "assets/landing/moon-thumb-0127.jpg"') > 0 && dj27.indexOf('openAt: "2027-01-19T19:00"') > 0 && dj27.indexOf('openAt: "2027-01-27T19:00"') > 0 &&
       dj27.indexOf("1월 27일(수) 저녁 7시 30분에 시작해요.") > 0 && dj27.indexOf('"1/27(수) 오후 7시 30분 무료 라이브"') > 0 && !/2026-11-17T19|11월 17일\(화\)|11\/17\(화\)|moon-thumb-1117/.test(dj27) &&
-      dj27.indexOf(M27.faq.open[1]) > 0 && dj27.indexOf(M27.faq.due[1]("과제 마감")) > 0 && dj27.indexOf(M27.faq.open[0]) < 0 && dj27.indexOf(M27.faq.due[0]) < 0 && PM27.whenTxt("2027-01-27T19:30") === "1월 27일 (수) 19:30",
-      "체험 데이터: 무료강의 1/27(수) 19:30 · 포스터 · 선물 공개일 · FAQ 새 글 (11/17 흔적 없음) · 공유 미리보기 날짜 ‘1월 27일 (수) 19:30’", null);
+      dj27.indexOf(M27.faq.open[1]) > 0 && dj27.indexOf(M27.faq.due[1]("과제 마감").split("수료식").join("졸업식")) > 0 && dj27.indexOf(M27.faq.open[0]) < 0 && dj27.indexOf(M27.faq.due[0]) < 0 && PM27.whenTxt("2027-01-27T19:30") === "1월 27일 (수) 19:30",
+      "체험 데이터: 무료강의 1/27(수) 19:30 · 포스터 · 선물 공개일 · FAQ 새 글(12-25부터 ‘졸업식 전까지’) (11/17 흔적 없음) · 공유 미리보기 날짜 ‘1월 27일 (수) 19:30’", null);
   }
   { // 3기 · 4기 함께 운영 (2026-12-24): 기수 종료(closedOn) · 기수별 공지 · 강사센터 기수 바꾸기 · 일회성 2026-12-24-moon-3-close
     const SCH = require(path.join(ROOT, "shared/schedule.js")), DT = require(path.join(ROOT, "shared/dates.js"));
@@ -6881,6 +6881,41 @@ const hookDeposit = (oid, secret) => hook({ createdAt: new Date().toISOString(),
       "졸업생 홈: ‘이번 주 · 다음 주’ 카드 없음(일찍 졸업 처리해도 · 예전 · React) · AI 조교 추천 질문 ‘졸업 후에도 계속 볼 수 있어요?’", null);
     ok(/if \(stuOn\(\) && \/\(졸업\|학번\|학생증\|몇\\s\*기/.test(appG) && /님은 " \+ stuRole\(\) \+ "이에요 \(기수가 학번이에요\)\. "/.test(appG),
       "AI 조교: ‘나 몇 기예요?’ · ‘졸업하면 못 봐요?’ → ‘3기 졸업생이에요 · 졸업 후에도 강의실 그대로’", null);
+  }
+  { // 졸업식 (2026-12-25 대표님 ‘졸업식으로 진행하자’): 일회성 2026-12-25-moon-grad-ceremony · 체험 데이터 FAQ · 5주 기수엔 6주차 행사가 안 보여요
+    console.log("문대표 ‘수료식’ → ‘졸업식’ (수업 캘린더 일정 · FAQ · 기수마다 보이는지)");
+    const MG = OO.MOON_GRAD, dueG = OO.MOON_FREE0127.faq.due[1]("과제 마감"), SCHg = require(path.join(ROOT, "shared/schedule.js"));
+    const prodG = (wk) => ({
+      weeks: Array.from({ length: wk }, (_, i) => ({ no: i + 1, title: (i + 1) + "주차" })),
+      faqs: [{ id: "q6", q: "과제는 언제까지 내야 하나요?", a: dueG, tags: ["과제", "마감"] }, { id: "q7", q: "수료증은 언제 나와요?", a: "필수 과제를 모두 통과하면 수료증이 나와요." }, { id: "q8", q: "수료식은 어디서 해요?", a: "수료식은 줌으로 해요.", tags: ["수료식", "줌"] }, null],
+      notices: [{ id: "n1", title: "수료식 안내", body: "수료식은 6주차 목요일 저녁 8시" }],
+      schedule: [{ id: "e6", type: "event", title: "수료식 · 성과 발표", time: "20:00", scope: "all", week: 6, dow: 4 }, { id: "a2", type: "qna", title: "모든 기수 Q&A", week: 2, dow: 3, time: "20:00" },
+        { id: "k1", scope: "cohort", cohortId: "c4", type: "event", title: "3기 수료식", date: "2026-12-26", time: "14:00" }, null]
+    });
+    const cosG = [{ id: "c4", name: "3기", startDate: "2026-11-21", classDow: 6, classDates: { 5: "2026-12-15" }, closedOn: "2026-12-25" }, { id: "cx4", name: "4기", startDate: "2027-01-30", classDow: 6 }];
+    const gG = (c) => (k) => (k === "content:moon" ? JSON.parse(JSON.stringify(c)) : k === "cohorts:moon" ? JSON.parse(JSON.stringify(cosG)) : null);
+    const rG = OO.moonGradCeremony(gG(prodG(5))), CG = rG.writes["content:moon"], RG = rG.result, P5 = prodG(5);
+    ok(MG.from === "수료식" && MG.to === "졸업식" && CG.schedule[0].title === "졸업식 · 성과 발표" && JSON.stringify(Object.assign({}, CG.schedule[0], { title: P5.schedule[0].title })) === JSON.stringify(P5.schedule[0]) &&
+      JSON.stringify(CG.schedule[1]) === JSON.stringify(P5.schedule[1]) && CG.schedule[2].title === "3기 졸업식" && CG.schedule[2].date === "2026-12-26" && CG.schedule[3] === null &&
+      JSON.stringify(RG.schedule) === JSON.stringify(["모든 기수 · 6주차 목요일 20:00 · 수료식 · 성과 발표 → 졸업식 · 성과 발표", "기수 일정 c4 · 2026-12-26 14:00 · 3기 수료식 → 3기 졸업식"]),
+      "졸업식: 수업 캘린더 일정 이름 ‘수료식 · 성과 발표’ → ‘졸업식 · 성과 발표’(주차 · 요일 · 시간 · 범위는 그대로) · 기수 일정도 · 다른 일정은 그대로", RG);
+    ok(/마감이 지나도 제출은 가능하지만, 졸업식 전까지 필수 과제를 모두 통과해야 수료증이 나와요\.$/.test(CG.faqs[0].a) && CG.faqs[0].a.indexOf("수료식") < 0 && JSON.stringify(CG.faqs[0].tags) === '["과제","마감"]' &&
+      JSON.stringify(CG.faqs[1]) === JSON.stringify(P5.faqs[1]) && CG.faqs[2].q === "졸업식은 어디서 해요?" && CG.faqs[2].a === "졸업식은 줌으로 해요." && JSON.stringify(CG.faqs[2].tags) === '["졸업식","줌"]' && CG.faqs[3] === null &&
+      JSON.stringify(RG.faqs) === '["과제는 언제까지 내야 하나요?","졸업식은 어디서 해요?"]' && JSON.stringify(CG.notices) === JSON.stringify(P5.notices) && JSON.stringify(RG.others) === '["notices 2곳"]',
+      "졸업식: AI 조교 FAQ 질문 · 답 · 태그의 ‘수료식’만 → ‘졸업식’ (‘수료증’은 그대로) · 공지는 고치지 않고 남은 개수만 알려 줘요", { faqs: CG.faqs, others: RG.others });
+    // 기수마다 보이는지 — 수강생 화면(db.js events)과 같은 계산: 그 기수 진행 주차 안일 때만
+    const r6 = OO.moonGradCeremony(gG(prodG(6))).result;
+    ok(JSON.stringify(RG.shows) === '["졸업식 · 성과 발표: 3기 안 보임(5주 과정) · 4기 안 보임(5주 과정)"]' &&
+      JSON.stringify(r6.shows) === JSON.stringify(["졸업식 · 성과 발표: 3기 " + SCHg.weekDow(cosG[0], 6, 4) + " · 4기 " + SCHg.weekDow(cosG[1], 6, 4)]) && SCHg.weekDow(cosG[1], 6, 4) === "2027-03-11" &&
+      SCHg.cohortEnd(cosG[1], 5) === "2027-03-05" && SCHg.cohortEnd(cosG[0], 5) === "2026-12-25",
+      "6주차 ‘모든 기수’ 행사는 5주 과정(3기 · 4기)엔 날짜가 안 생겨 수강생 화면에 안 보여요 — 6주 과정이면 졸업 다음 주 목요일(4기 3/11)", { r5: RG.shows, r6: r6.shows });
+    // 다시 돌려도 그대로 · 없으면 건너뜀 · 작업 목록 순서 · 체험 데이터
+    const againG = OO.moonGradCeremony(gG(CG)), djG = fs.readFileSync(path.join(ROOT, "data.js"), "utf8");
+    ok(!Object.keys(againG.writes).length && /^바뀐 것 없음/.test(againG.result.none) && OO.moonGradCeremony(() => null).result.skipped === "문대표 콘텐츠 없음" &&
+      Object.keys(OO.moonGradCeremony((k) => (k === "content:moon" ? { faqs: [], schedule: [] } : null)).writes).length === 0 &&
+      OO.OPS.findIndex((x) => x.id === "2026-12-25-moon-grad-ceremony" && x.run === OO.moonGradCeremony) > OO.OPS.findIndex((x) => x.id === "2026-12-24-moon-3-close") && OO.OPS.findIndex((x) => x.id === "2026-12-24-moon-3-close") >= 0 &&
+      djG.indexOf("졸업식 전까지 필수 과제를 모두 통과해야 수료증이 나와요.") > 0 && djG.indexOf("수료식") < 0,
+      "졸업식: 다시 돌려도 그대로 · 콘텐츠가 없으면 건너뜀 · 작업 목록에 3기 · 4기 함께 운영 다음으로 · 체험 데이터 FAQ도 ‘졸업식 전까지’", againG.result);
   }
   console.log("\n결과: " + pass + "개 통과 · " + failN + "개 실패");
   fs.rmSync(TMP, { recursive: true, force: true });
