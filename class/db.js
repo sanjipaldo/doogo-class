@@ -254,6 +254,63 @@
   }
   const vdur = { key: vidKey, fmt: vdFmt, known: vdKnown, ask: vdAsk, paint: vdPaint, label: vdLabel, sec: vdSec, fill: vdFill };
 
+  /* ---------------- 영상 링크 한꺼번에 넣기 (2026-12-26 대표님 요청 — VOD 강의 영상을 유튜브 일부 공개로 올리고 링크만 붙여 넣기) ----------------
+   * 한 줄에 영상 하나: ‘강의 이름 + 링크’ · ‘링크 + 강의 이름’ · 링크만 (한 줄에 링크가 여럿이면 하나씩 따로 봐요).
+   * 유튜브(youtu.be · watch?v= · shorts · live · embed · m.) → https://youtu.be/ID · 비메오(일부 공개 해시 그대로) → https://vimeo.com/숫자/해시 ·
+   * https 로 된 .mp4 · .webm 주소는 그대로. 링크가 없는 줄 · 다른 사이트 · 재생목록 링크 · 위에 나온 같은 영상은 bad(이유)로 알려 줘요 */
+  const VB_RE = /(?:https?:\/\/|(?:www\.|m\.)?(?:youtube\.com|youtu\.be|vimeo\.com)\/)[^\s<>"'`]+/gi, VB_SEP = /^[\s|:,·•*\-–—"'<>`]+|[\s|:,·•*\-–—"'<>`]+$/g;
+  // 강의 이름 앞 번호(1. · 2-1) · 3))는 떼요 — ‘1.5배’처럼 점 바로 뒤에 글자가 붙으면 그대로
+  const vbTitle = (s) => String(s || "").replace(VB_SEP, "").replace(/^\d{1,3}(?:-\d{1,3})?(?:\.\s+|\)\s*)/, "").replace(VB_SEP, "").slice(0, 80);
+  function vbOne(s) {
+    s = String(s || "").replace(/[)\],.;!?]+$/, "");
+    const u = urlOf(s);
+    if (!u) return { bad: "유튜브 · 비메오 · mp4 링크가 아니에요" };
+    if (VM_HOST.test(u.host)) { const v = vimeoUrl(s); return v ? { v, k: "vm" } : { bad: "비메오 영상 주소(vimeo.com/숫자)가 아니에요" }; }
+    if (YT_HOST.test(u.host)) { const id = youtubeId(s); return id ? { v: "https://youtu.be/" + id, k: "yt" } : { bad: /[?&]list=/.test(s) ? "재생목록 링크예요 — 영상마다 링크를 넣어 주세요" : "유튜브 영상 주소가 아니에요" }; }
+    return /^https:\/\//.test(u.href) && /\.(mp4|webm)([?#]|$)/i.test(u.href) ? { v: u.href, k: "mp4" } : { bad: "유튜브 · 비메오 · mp4 링크가 아니에요" };
+  }
+  /** 붙여 넣은 글 → [{ n(줄 번호), t(강의 이름), v(저장할 주소), k(yt · vm · mp4) }] · 못 쓰는 것은 { n, raw, bad } */
+  function vbParse(text) {
+    const out = [], seen = {};
+    String(text || "").replace(/\r/g, "").split("\n").forEach((line, i) => {
+      const raw = line.trim(), n = i + 1;
+      if (!raw) return;
+      const urls = raw.match(VB_RE) || [];
+      if (!urls.length) { out.push({ n, raw: raw.slice(0, 80), bad: "링크가 없어요" }); return; }
+      let t = "";
+      if (urls.length === 1) { const at = raw.indexOf(urls[0]); t = vbTitle(raw.slice(0, at)) || vbTitle(raw.slice(at + urls[0].length)); }
+      urls.forEach((x) => {
+        const r = vbOne(x), key = r.v ? vidKey(r.v) || r.v : "";
+        if (!r.v) out.push({ n, raw: x.slice(0, 80), bad: r.bad });
+        else if (seen[key]) out.push({ n, raw: x.slice(0, 80), bad: seen[key] + "번째 줄과 같은 영상이에요" });
+        else { seen[key] = n; out.push({ n, t, v: r.v, k: r.k }); }
+      });
+    });
+    return out;
+  }
+  /** 링크를 강의 순서대로 넣을 계획 — mode "empty": 영상이 빈 강의만 · "all": 첫 강의부터 모두 바꿔요.
+   *  add 면 남는 링크로 마지막 챕터 끝에 새 강의를 더해요(챕터가 없으면 새 챕터). 돌려주는 값 { rows, left }
+   *  rows: [{ ci, li, n, t, v, k, old(지금 영상 · 같은 영상이면 빈 값), same(같은 영상이라 그대로), isNew }] · left: 강의가 모자라 못 넣는 링크 수 */
+  function vbPlan(curriculum, items, mode, add) {
+    const ok = (items || []).filter((x) => x && x.v), rows = [], cur = Array.isArray(curriculum) ? curriculum : [];
+    let q = 0;
+    cur.forEach((c, ci) => ((c && c.lessons) || []).forEach((l, li) => {
+      if (q >= ok.length) return;
+      const old = String((l && l.video) || "").trim();
+      if (mode !== "all" && old) return;
+      const it = ok[q++], same = !!old && (vidKey(old) ? vidKey(old) === vidKey(it.v) : old === it.v);
+      rows.push({ ci, li, n: it.n, t: it.t, v: it.v, k: it.k, old: same ? "" : old, same });
+    }));
+    let left = ok.length - q;
+    if (left && add) {
+      const ci = cur.length ? cur.length - 1 : 0, base = cur.length ? ((cur[ci] && cur[ci].lessons) || []).length : 0;
+      ok.slice(q).forEach((it, j) => rows.push({ ci, li: base + j, n: it.n, t: it.t, v: it.v, k: it.k, old: "", same: false, isNew: true }));
+      left = 0;
+    }
+    return { rows, left };
+  }
+  const vidBulk = { parse: vbParse, plan: vbPlan };
+
   /* ---------------- 처음 데이터 · 데이터 정리 규칙 (공용 모듈 shared/data-rules.js — Next.js 전환 2단계) ----------------
    * 강사별 화면 색 · 수강생 메뉴 · 새 강사 기본 콘텐츠 · 처음 데이터 · 빠진 기본값 채우기는 서버도 같은 규칙을 써서 공용 모듈에 있어요.
    * 여기서는 이 화면의 지금 데이터 · 저장 · 저장소를 넘겨요 (이름은 예전 그대로 DB.THEMES · DB.template · DB.menuConfig …) */
@@ -1310,7 +1367,7 @@
   };
 
   window.DB = {
-    load, save, reset, store, clone, uid, esc, linkify, brief, youtubeId, ytThumb, libCatsOf, addMonths, accessUntil, accessExpired, ACCESS_MAX, untilPassed, replayLocked, studyMode, STUDY_MODE_LABEL, qThread, qLastAt, qImages, vimeoUrl, vimeoSrc, vidVal, vidOk, vidShow, extUrl, extSite, vdur, rich, libNoticeOf, CHANNEL_TYPES, CHANNEL_ICONS, CHANNEL_COLORS, channelType, channelLook, defaultChannels, channelsOf, PARTNER_GROUPS, PARTNER_ICONS, defaultPartners, partnersOf, linkOf, inkOn, coachesOf, coach, findCoachLogin, findCoachLogins, QL_ICONS, defaultQuickLinks, quickLinksOf, csvData, MISSION_KINDS, missionKind, classDate, template, templateFromMoon, moonMenu, normalizeContent, LANDING_SECTIONS, landingOf, FREE_SECTIONS, freeOf,
+    load, save, reset, store, clone, uid, esc, linkify, brief, youtubeId, ytThumb, libCatsOf, addMonths, accessUntil, accessExpired, ACCESS_MAX, untilPassed, replayLocked, studyMode, STUDY_MODE_LABEL, qThread, qLastAt, qImages, vimeoUrl, vimeoSrc, vidVal, vidOk, vidShow, extUrl, extSite, vdur, vidBulk, rich, libNoticeOf, CHANNEL_TYPES, CHANNEL_ICONS, CHANNEL_COLORS, channelType, channelLook, defaultChannels, channelsOf, PARTNER_GROUPS, PARTNER_ICONS, defaultPartners, partnersOf, linkOf, inkOn, coachesOf, coach, findCoachLogin, findCoachLogins, QL_ICONS, defaultQuickLinks, quickLinksOf, csvData, MISSION_KINDS, missionKind, classDate, template, templateFromMoon, moonMenu, normalizeContent, LANDING_SECTIONS, landingOf, FREE_SECTIONS, freeOf,
     get data() { return db; },
     instructor, activeInstructors, liveInstructors, tracksOf, content, cohort, cohortsOf, studentsOf, student, certNo,
     VOD_MENUS, VOD_LIVE_ONLY, VOD_KEYS, vodContent, vodView, vodOwn, vodEnsure, vodCopy, vodCohortId, vodStudentsOf, isVodStudent, splitMid,

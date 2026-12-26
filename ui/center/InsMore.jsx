@@ -38,23 +38,23 @@ export function CustomPages() {
  *  · 다른 강의 칸에 적어 둔 것은 다시 그려도 그대로 (예전 vlSnap · vlRestore 와 같은 결과) — 저장한 강의 칸만 저장된 값으로 새로 그려요(key) */
 export function InsVodLessons() {
   const A = ADM(), DB = window.DB, X = A.VX(), iid = A.IID(), prods = A.VD().products.filter((p) => p.iid === iid && X.typeOf(p) === "vod");
-  const sub = "강의마다 비메오 영상 링크 · 강의 노트 · 수업 자료(PDF · 엑셀 · 한글 등)를 직접 올려요. 저장하면 수강생 두잉고 강의실에 바로 보여요. 어렵다면 마스터에게 말씀해 주세요. 마스터도 같은 내용을 함께 고칠 수 있어요.";
+  const sub = "강의마다 영상 링크(유튜브 일부 공개 · 비메오) · 강의 노트 · 수업 자료(PDF · 엑셀 · 한글 등)를 직접 올려요. 저장하면 수강생 강의실에 바로 보여요. 어렵다면 마스터에게 말씀해 주세요. 마스터도 같은 내용을 함께 고칠 수 있어요.";
   if (!prods.length) return <><Head title="VOD 강의 · 수업 자료" sub={sub} /><section className="a-card"><Empty ic="monitorPlay">아직 DOOGO CLASS에 올라간 내 VOD가 없어요. VOD로 만들고 싶다면 마스터에게 문의해 주세요.</Empty></section></>;
   const p = prods.find((x) => x.id === A.ui.vlP) || prods[0], lz = X.lessons(p), nV = lz.filter((l) => l.video).length, nF = lz.reduce((a, l) => a + (l.files || []).length, 0), H = "#/center/vodlessons";
   const u = X.lastUpd ? X.lastUpd(p) : null;
   return <>
     <Head title="VOD 강의 · 수업 자료" sub={sub} right={<Isl html={A.vdStoreBtn("#/vod/p/" + p.id, "상세 페이지 보기")} />} />
     {prods.length > 1 ? <div className="a-tabs a-vl-tabs">{prods.map((x) => <button key={x.id} type="button" className={"a-tab" + (x.id === p.id ? " on" : "")} data-action="vl-p" data-id={x.id}>{x.title}</button>)}</div> : null}
-    <div className="a-kpis"><Kpi label="강의" value={lz.length + "개"} sub={"파트 " + (p.curriculum || []).length + "개 · 총 " + X.durTxt(X.totalMin(p))} href={H} /><Kpi label="영상 연결" value={nV + " / " + lz.length} sub={nV < lz.length ? "비메오 링크를 넣어 주세요" : "모든 강의에 영상이 있어요"} href={H} tone={nV < lz.length ? "warn" : "ok"} />
+    <div className="a-kpis"><Kpi label="강의" value={lz.length + "개"} sub={"파트 " + (p.curriculum || []).length + "개 · 총 " + X.durTxt(X.totalMin(p))} href={H} /><Kpi label="영상 연결" value={nV + " / " + lz.length} sub={nV < lz.length ? "영상 링크를 넣어 주세요" : "모든 강의에 영상이 있어요"} href={H} tone={nV < lz.length ? "warn" : "ok"} />
       <Kpi label="수업 자료" value={nF + "개"} sub="수강생이 강의실에서 내려받아요" href={H} /><Kpi label="미리보기 강의" value={lz.filter((l) => l.preview).length + "개"} sub="구매 전에도 볼 수 있어요" href={H} /></div>
     <section className="a-card vu-card"><div className="vu-card-b"><span className="vu-card-ic"><Icon n="refresh" c="sm" /></span><div><b>최신성 업데이트</b><p>{u ? String(u.at).replace(/-/g, ".") + " 업데이트 · " + (u.title || "최신 내용 반영") + " — 상세 페이지에 ‘" + X.ymTxt(u.at) + "에 최신 내용으로 업데이트된 강의예요’로 보여요" : "강의 일부를 다시 찍었거나 새 강의를 더했다면 남겨 주세요. 상세 페이지 · 커리큘럼에 NEW · UPDATE로 보이고, 산 수강생에게 알림톡이 가요."}</p></div><Btn action="vu-open" cls="a-btn-primary" data-id={p.id}><Icon n="refresh" c="sm" />최신성 업데이트 하기</Btn></div>{(p.upds || []).length ? <Isl html={A.vuHist(p)} /> : null}</section>
-    <section className="a-card a-vl-howto"><b><Icon n="circlePlay" c="sm" /> 비메오 링크 넣는 법</b><ol><li>비메오(vimeo.com)에 강의 영상을 올려요.</li><li>공개 범위는 ‘링크가 있는 사람만’ 또는 ‘숨김’, 퍼가기 허용 도메인에 doogoclass.com을 넣어요.</li><li>‘공유 → 링크 복사’로 받은 주소(예: https://vimeo.com/76979871)를 아래 ‘영상 링크’ 칸에 붙여 넣고 저장해요.</li></ol></section>
+    <Isl html={A.vlHowto(p)} />
     {(p.curriculum || []).map((c, ci) => <section key={ci} className="a-card a-vl-ch"><div className="a-card-head"><h2><span className="a-vl-no">{String(ci + 1).padStart(2, "0")}</span>{c.title || "파트 " + (ci + 1)}</h2><span className="a-muted">강의 {(c.lessons || []).length}개</span></div>
       {(c.lessons || []).map((l, li) => { const vk = A.vidKind(l.video), at = { "data-p": p.id, "data-ci": ci, "data-li": li }, fl = l.files || [];
         // 저장된 값이 바뀐 강의 칸만 새로 그려요 (적어 둔 다른 칸 · ‘고침’ 표시는 그대로)
         const ver = [l.title, l.min, l.video, l.desc, !!l.preview, fl.length].join("|");
         return <form key={ci + ":" + li + ":" + ver} className="a-vl" {...at} noValidate><div className="a-vl-h"><span className="a-vl-n">{ci + 1}-{li + 1}</span><input className="a-input" name="title" defaultValue={l.title} maxLength={80} aria-label="강의 이름" placeholder="강의 이름" /><span className="a-vl-mw"><input className="a-input" name="min" type="number" min="0" max="600" inputMode="numeric" defaultValue={l.min || ""} aria-label="길이(분)" /><small>분</small></span><Isl html={DB.vdur.label(l.video, l.durSec, "", "vda-dur")} /><Pill cls={vk[1]}>{vk[0]}</Pill></div>
-          <div className="a-field"><label>영상 링크 <small>비메오 추천 · 유튜브 · mp4</small></label><input className="a-input" name="video" defaultValue={l.video || ""} maxLength={300} placeholder="https://vimeo.com/123456789" /></div>
+          <div className="a-field"><label>영상 링크 <small>유튜브 일부 공개 · 비메오 · mp4</small></label><input className="a-input" name="video" defaultValue={l.video || ""} maxLength={300} inputMode="url" placeholder="https://youtu.be/… 또는 https://vimeo.com/…" /></div>
           <div className="a-field"><label>강의 노트 <small>영상 아래에 보여요</small></label><textarea className="a-input" name="desc" rows={2} maxLength={1000} placeholder="이 강의에서 꼭 기억할 내용, 실습 순서를 적어 주세요." defaultValue={l.desc || ""} /></div>
           <div className="a-field"><span className="a-label">수업 자료 <small>{fl.length}개 · 수강생이 강의실 ‘수업 자료’에서 미리보기 · 내려받기</small></span>
             {fl.length ? <ul className="a-vl-fl">{fl.map((f, fi) => <Isl key={fi} html={A.matChip(f, ' data-action="vl-fdel" data-p="' + A.esc(p.id) + '" data-ci="' + ci + '" data-li="' + li + '" data-fi="' + fi + '"')} />)}</ul> : null}

@@ -186,6 +186,7 @@ export function VdEditor({ r, n }) {
       </Sec>
       <Sec no={5} t="커리큘럼 · 목차 · 진행 순서" sub={"챕터 " + cur.length + "개 · 강의 " + ls + "개 · 총 " + X.durTxt(mins) + " · 영상은 유튜브(일부 공개) · 비메오(vimeo.com/숫자 또는 비공개 링크) · mp4 주소를 넣어요. ‘미리보기’를 켠 강의는 구매 전에도 볼 수 있어요. 전자책은 ‘분’ 칸에 쪽수, LIVE · 오프라인은 진행 순서를 적어요."}>
         {cur.map((c, ci) => <Chapter key={ci} c={c} ci={ci} last={ci === cur.length - 1} />)}
+        {X.typeOf(d) === "vod" ? <div className="vda-vb"><Btn action="vda-vbulk" cls="a-btn-ghost a-btn-sm"><Icon n="link" c="sm" />영상 링크 한꺼번에 넣기</Btn><small>유튜브(일부 공개) · 비메오 링크를 한 줄에 하나씩 붙여 넣으면 강의 순서대로 채워요</small></div> : null}
         <Btn action="vda-ch-add" cls="a-btn-outline a-btn-block"><Icon n="plus" c="sm" />챕터 추가</Btn>
       </Sec>
       <Sec no={6} t="자주 묻는 질문" sub="비워 두면 수강 기간 · 기기 안내가 기본으로 보여요.">

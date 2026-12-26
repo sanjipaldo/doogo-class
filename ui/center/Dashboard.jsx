@@ -77,7 +77,7 @@ function VodDash() {
   const steps = [
     ["menus", "메뉴 구성", "VOD 수강생에게 보일 메뉴만 켜 두기", DB.menuConfig(A.MID()).items.filter((x) => x.on).length > 1],
     ["vodlink", "VOD 강의 연결", "어떤 VOD 구매자에게 두잉고를 열지 정하기", prods.some((p) => p.dg !== false)],
-    ["vodlessons", "VOD 강의 · 수업 자료", "강의마다 비메오 링크 · 강의 노트 · 수업 자료(PDF) 올리기", prods.length > 0 && prods.every((p) => X.lessons(p).every((l) => !!l.video))],
+    ["vodlessons", "VOD 강의 · 수업 자료", "강의마다 영상 링크(유튜브 일부 공개 · 비메오) · 강의 노트 · 수업 자료(PDF) 올리기", prods.length > 0 && prods.every((p) => X.lessons(p).every((l) => !!l.video))],
     ["notices", "업데이트 소식", "첫 인사 · 강의 업데이트 소식 올리기", (c.notices || []).length > 0],
     ["faq", "FAQ · 자주 묻는 질문", "FAQ로 먼저 안내 · 직접 질문은 1:1 코칭권으로", (c.faqs || []).length > 0],
     ["library", "강의 자료함", "전자책 · 교재 · 보충 영상 올리기", nRes > 0],

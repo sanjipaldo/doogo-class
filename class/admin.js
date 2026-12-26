@@ -5294,6 +5294,7 @@
             (c.lessons || []).map((l, li) => { const k = ci + "-" + li; return '<div class="vda-ls"><input class="a-input" name="ls-' + k + '-t" value="' + esc(l.title) + '" maxlength="80" placeholder="강의 이름" aria-label="강의 이름"><input class="a-input" name="ls-' + k + '-m" value="' + esc(l.min || "") + '" type="number" min="0" max="600" inputmode="numeric" placeholder="분" aria-label="길이(분)"><input class="a-input" name="ls-' + k + '-v" value="' + esc(l.video || "") + '" maxlength="300" placeholder="유튜브 · 비메오 · mp4 주소" aria-label="영상 주소"><label class="vda-pv"><input type="checkbox" name="ls-' + k + '-p"' + (l.preview ? " checked" : "") + '><span>미리보기</span></label><button type="button" class="a-icon-btn" data-action="vda-ls-del" data-ci="' + ci + '" data-li="' + li + '" aria-label="강의 지우기">' + icon("x", "sm") + "</button>" +
               '<div class="vda-ls-x">' + DB.vdur.label(l.video, l.durSec, "", "vda-dur") + '<input class="a-input" name="ls-' + k + '-d" value="' + esc(l.desc || "") + '" maxlength="500" placeholder="강의 노트 (선택 · 강의 영상 아래에 보여요)" aria-label="강의 노트"></div><div class="vda-mat"><ul class="a-vl-fl">' + (l.files || []).map((x, fi) => matChip(x, ' data-action="vda-fdel" data-ci="' + ci + '" data-li="' + li + '" data-fi="' + fi + '"')).join("") + '</ul><div class="a-vl-add"><label class="a-btn a-btn-ghost a-btn-sm">' + icon("paperclip", "sm") + '수업 자료 올리기<input type="file" class="sr-only" multiple data-vda-up data-ci="' + ci + '" data-li="' + li + '" accept=".pdf,.xlsx,.xls,.csv,.docx,.doc,.hwp,.hwpx,.pptx,.ppt,.zip,.png,.jpg,.jpeg"></label><input class="a-input a-sm" name="ls-' + k + '-ln" placeholder="링크 자료 이름" aria-label="링크 자료 이름"><input class="a-input a-sm" name="ls-' + k + '-lu" type="url" placeholder="https://… (구글 드라이브 등)" aria-label="링크 주소">' + btn("링크 추가", "vda-flink", "a-btn-ghost a-btn-sm", ' data-ci="' + ci + '" data-li="' + li + '"') + "</div></div></div>"; }).join("") +
             btn(icon("plus", "sm") + "강의 추가", "vda-ls-add", "a-btn-ghost a-btn-sm vda-add", ' data-ci="' + ci + '"') + "</div>").join("") +
+          (VX().typeOf(d) === "vod" ? '<div class="vda-vb">' + btn(icon("link", "sm") + "영상 링크 한꺼번에 넣기", "vda-vbulk", "a-btn-ghost a-btn-sm") + "<small>유튜브(일부 공개) · 비메오 링크를 한 줄에 하나씩 붙여 넣으면 강의 순서대로 채워요</small></div>" : "") +
           btn(icon("plus", "sm") + "챕터 추가", "vda-ch-add", "a-btn-outline a-btn-block")) +
         sec(6, "자주 묻는 질문", "비워 두면 수강 기간 · 기기 안내가 기본으로 보여요.",
           (d.faq || []).map((q, i) => '<div class="vda-fq"><div class="vda-fq-in"><input class="a-input" name="fq-' + i + '-q" value="' + esc(q[0] || "") + '" maxlength="100" placeholder="질문" aria-label="질문"><textarea class="a-input" name="fq-' + i + '-a" rows="2" maxlength="500" placeholder="답변" aria-label="답변">' + esc(q[1] || "") + '</textarea></div><button type="button" class="a-icon-btn" data-action="vda-fq-del" data-i="' + i + '" aria-label="질문 지우기">' + icon("trash", "sm") + "</button></div>").join("") +
@@ -6354,7 +6355,7 @@
     const steps = [
       ["menus", "메뉴 구성", "VOD 수강생에게 보일 메뉴만 켜 두기", DB.menuConfig(MID()).items.filter((x) => x.on).length > 1],
       ["vodlink", "VOD 강의 연결", "어떤 VOD 구매자에게 두잉고를 열지 정하기", prods.some((p) => p.dg !== false)],
-      ["vodlessons", "VOD 강의 · 수업 자료", "강의마다 비메오 링크 · 강의 노트 · 수업 자료(PDF) 올리기", prods.length > 0 && prods.every((p) => X.lessons(p).every((l) => !!l.video))],
+      ["vodlessons", "VOD 강의 · 수업 자료", "강의마다 영상 링크(유튜브 일부 공개 · 비메오) · 강의 노트 · 수업 자료(PDF) 올리기", prods.length > 0 && prods.every((p) => X.lessons(p).every((l) => !!l.video))],
       ["notices", "업데이트 소식", "첫 인사 · 강의 업데이트 소식 올리기", (c.notices || []).length > 0],
       ["faq", "FAQ · 자주 묻는 질문", "FAQ로 먼저 안내 · 직접 질문은 1:1 코칭권으로", (c.faqs || []).length > 0],
       ["library", "강의 자료함", "전자책 · 교재 · 보충 영상 올리기", nRes > 0],
@@ -6734,7 +6735,7 @@
     commit("TEA TIME 일정을 확정했어요.");
   });
 
-  /* ---------- VOD 강의 · 수업 자료 (강사가 직접: 비메오 링크 · 강의 노트 · PDF 등) ----------
+  /* ---------- VOD 강의 · 수업 자료 (강사가 직접: 영상 링크(유튜브 일부 공개 · 비메오) · 강의 노트 · PDF 등) ----------
    * 마스터는 VOD 클래스 관리 › 5. 커리큘럼에서 같은 내용을 함께 고쳐요. 올린 파일은 VOD.matPut (시안: 이 브라우저 · 정식: 서버 파일 저장소) */
   const vidKind = (u) => { const t = String(u || ""); return /vimeo\.com\/(?:video\/|channels\/[\w-]+\/|manage\/videos\/)?\d+/i.test(t) ? ["비메오 연결", "ok"] : /youtu\.?be/i.test(t) ? ["유튜브 연결", "ok"] : /\.(mp4|webm)(\?|$)/i.test(t) ? ["mp4 연결", "ok"] : t ? ["주소 확인", "warn"] : ["영상 없음", "mute"]; };
   const matSize = (k) => (!k ? "" : k >= 1024 ? (k / 1024).toFixed(1) + "MB" : k + "KB");
@@ -6772,7 +6773,7 @@
     const c = vuCounts(p), rs = X.rebuySet ? X.rebuySet() : { on: false };
     const rows = (p.curriculum || []).map((ch, ci) => '<div class="vu-ch"><b class="vu-ch-h">Part ' + (ci + 1) + ". " + esc(ch.title || "") + "</b>" +
       (ch.lessons || []).map((l, li) => { const k = "k-" + ci + "-" + li; return '<div class="vu-l" data-ci="' + ci + '" data-li="' + li + '"><div class="vu-l-h"><span class="vu-l-t">' + (ci + 1) + "-" + (li + 1) + ". " + esc(l.title || "") + (X.freshTag ? X.freshTag(l) : "") + '</span><span class="vu-seg" role="radiogroup" aria-label="' + esc(l.title || "") + ' 바뀐 내용"><label><input type="radio" name="' + k + '" value="" checked><span>그대로</span></label><label class="u"><input type="radio" name="' + k + '" value="upd"><span>다시 찍음 · UPDATE</span></label></span></div>' +
-        '<input class="a-input a-sm vu-vid" name="v-' + ci + "-" + li + '" maxlength="300" placeholder="새 영상 링크 (비우면 지금 영상 그대로) — https://vimeo.com/…" hidden></div>'; }).join("") +
+        '<input class="a-input a-sm vu-vid" name="v-' + ci + "-" + li + '" maxlength="300" placeholder="새 영상 링크 (비우면 지금 영상 그대로) — https://youtu.be/… · https://vimeo.com/…" hidden></div>'; }).join("") +
       '<div class="vu-nls" data-ci="' + ci + '"></div>' + btn(icon("plus", "xs") + " 이 파트에 새 강의 추가 (NEW)", "vu-addl", "a-btn-ghost a-btn-sm vu-addl", ' data-ci="' + ci + '"') + "</div>").join("");
     openModal("최신성 업데이트 · " + p.title, '<form id="vu-form" class="a-form vu-form" data-p="' + esc(p.id) + '" novalidate>' +
       '<p class="vu-lead">강의 일부를 다시 찍었거나 새 강의를 더했다면 여기서 남겨요. 저장하면 상세 페이지 위쪽에 <b>“' + esc(X.ymTxt ? X.ymTxt(todayStr()) : "") + '에 최신 내용으로 업데이트된 강의예요”</b>가 보이고, 바뀐 강의에 <b>NEW · UPDATE</b> 배지가 붙어요.</p>' +
@@ -6822,7 +6823,7 @@
     const act = a.dataset.action;
     if (act === "vu-open") { vuModal(a.dataset.id); return; }
     if (act === "vu-send") { vuSend(a.dataset.p, a.dataset.u); return; }
-    if (act === "vu-addl") { const box = document.querySelector('.vu-nls[data-ci="' + a.dataset.ci + '"]'); if (!box) return; const row = document.createElement("div"); row.className = "vu-nl"; row.dataset.ci = a.dataset.ci; row.innerHTML = '<span class="vd-fresh vd-fresh-new">NEW</span><input class="a-input a-sm" name="nt" maxlength="80" placeholder="새 강의 이름"><input class="a-input a-sm" name="nv" maxlength="300" placeholder="영상 링크 https://vimeo.com/…"><input class="a-input a-sm vu-nm" name="nm" type="number" min="0" max="600" inputmode="numeric" placeholder="분"><button type="button" class="a-icon-btn" data-action="vu-dell" aria-label="새 강의 빼기">' + icon("x", "sm") + "</button>"; box.appendChild(row); row.querySelector("[name=nt]").focus(); return; }
+    if (act === "vu-addl") { const box = document.querySelector('.vu-nls[data-ci="' + a.dataset.ci + '"]'); if (!box) return; const row = document.createElement("div"); row.className = "vu-nl"; row.dataset.ci = a.dataset.ci; row.innerHTML = '<span class="vd-fresh vd-fresh-new">NEW</span><input class="a-input a-sm" name="nt" maxlength="80" placeholder="새 강의 이름"><input class="a-input a-sm" name="nv" maxlength="300" placeholder="영상 링크 https://youtu.be/… · https://vimeo.com/…"><input class="a-input a-sm vu-nm" name="nm" type="number" min="0" max="600" inputmode="numeric" placeholder="분"><button type="button" class="a-icon-btn" data-action="vu-dell" aria-label="새 강의 빼기">' + icon("x", "sm") + "</button>"; box.appendChild(row); row.querySelector("[name=nt]").focus(); return; }
     if (act === "vu-dell") { const row = a.closest(".vu-nl"); if (row) row.remove(); return; }
   });
   document.addEventListener("change", (e) => {
@@ -6831,23 +6832,116 @@
     const v = box.querySelector(".vu-vid"), on = t.value === "upd" && t.checked;
     box.classList.toggle("is-upd", on); if (v) { v.hidden = !on; if (on) v.focus(); }
   });
+  /* ---------- 강의 영상 올리는 법 · 영상 링크 한꺼번에 넣기 (2026-12-26 대표님 요청 — 비메오가 유료라 VOD 강의 영상을 유튜브 일부 공개로 쉽게) ----------
+   * 유튜브 일부 공개(무료) · 비메오(유료 요금제 · 퍼가기 도메인 잠금) 두 칸 안내 + 링크를 한 줄에 하나씩 붙여 넣으면 강의 순서대로 채워요 (DB.vidBulk).
+   * 강사센터 VOD 강의 · 수업 자료(t=ins)는 그 클래스에 바로 저장 · 마스터 VOD 클래스 세팅 5번(t=draft)은 고치는 중인 내용에 넣고 ‘저장’을 눌러야 반영 */
+  function vlHowto(p) {
+    return '<section class="a-card a-vl-howto"><div class="a-vl-howto-h"><b>' + icon("circlePlay", "sm") + " 강의 영상 올리는 법</b>" + (p ? btn(icon("link", "sm") + "영상 링크 한꺼번에 넣기", "vl-bulk", "a-btn-primary a-btn-sm", ' data-id="' + esc(p.id) + '"') : "") + "</div>" +
+      '<div class="a-vl-howto-g"><div class="a-vl-howto-c"><b class="a-vl-howto-t">유튜브 · 일부 공개 <small>무료</small></b><ol>' +
+        "<li>유튜브 스튜디오(studio.youtube.com)에서 ‘만들기 → 동영상 업로드’로 강의 영상을 올려요.</li>" +
+        "<li>‘공개 상태’는 <b>일부 공개</b>로 골라요. 비공개로 두면 수강생 화면에서 재생되지 않아요.</li>" +
+        "<li>‘퍼가기 허용’은 켜 둔 그대로 둬요 (기본으로 켜져 있어요).</li>" +
+        "<li>‘링크 복사’로 받은 주소(https://youtu.be/…)를 강의의 ‘영상 링크’ 칸에 붙여 넣고 저장해요. 강의가 많으면 ‘영상 링크 한꺼번에 넣기’로 한 번에 넣어요.</li></ol></div>" +
+      '<div class="a-vl-howto-c"><b class="a-vl-howto-t">비메오 <small>유료 요금제 · 다른 사이트 재생 막기</small></b><ol>' +
+        "<li>비메오(vimeo.com)에 강의 영상을 올려요.</li>" +
+        "<li>공개 범위는 ‘링크가 있는 사람만’ 또는 ‘숨김’, 퍼가기 허용 도메인에 doogoclass.com을 넣어요.</li>" +
+        "<li>‘공유 → 링크 복사’로 받은 주소(예: https://vimeo.com/76979871)를 붙여 넣고 저장해요.</li></ol></div></div>" +
+      '<p class="a-vl-howto-w">' + icon("shieldCheck", "xs") + "<span>영상 링크는 이 강의를 산 수강생에게만 보내요. 다만 유튜브 일부 공개는 링크를 아는 사람이면 누구나 볼 수 있어서, 수강생이 링크를 퍼뜨리면 막을 수 없어요. 퍼진 것 같으면 예전 영상은 비공개로 바꾸고, 다시 올린 영상의 새 링크로 바꿔 주세요.</span></p></section>";
+  }
+  const VLB_KIND = { yt: "유튜브", vm: "비메오", mp4: "mp4" };
+  function vlbCtx(f) {
+    if (f.dataset.t === "draft") { const d = ui.vdDraft; return d ? { cur: d.curriculum || [], add: true } : null; }
+    const p = vdP(f.dataset.p);
+    return p ? { cur: p.curriculum || [], add: false, p } : null;
+  }
+  function vlbPlan(f) {
+    const ctx = vlbCtx(f); if (!ctx) return null;
+    const items = DB.vidBulk.parse(f.text.value), mode = (f.querySelector("input[name=mode]:checked") || {}).value === "all" ? "all" : "empty";
+    return Object.assign(DB.vidBulk.plan(ctx.cur, items, mode, ctx.add), { ctx, items, mode });
+  }
+  function vlbPreview(f) {
+    const box = f.querySelector(".vlb-prev"), go = document.getElementById("vlb-go"), pl = vlbPlan(f);
+    if (!box || !pl) return;
+    const rows = pl.rows.filter((r) => !r.same), nSame = pl.rows.length - rows.length, bad = pl.items.filter((x) => x.bad), nNew = rows.filter((r) => r.isNew).length, nChg = rows.filter((r) => r.old).length;
+    const name = (r) => { const l = !r.isNew && ((pl.ctx.cur[r.ci] || {}).lessons || [])[r.li]; return (l && String(l.title || "").trim()) || r.t || ""; };
+    const thumb = (r) => (r.k === "yt" ? '<img class="vlb-th" src="' + esc(DB.ytThumb(r.v, "mqdefault")) + '" alt="" loading="lazy" width="64" height="36">' : '<span class="vlb-th vlb-th-ic">' + icon(r.k === "vm" ? "circlePlay" : "monitorPlay", "sm") + "</span>");
+    let h = "";
+    if (!pl.items.length) h = '<p class="vlb-empty">링크를 붙여 넣으면 어느 강의에 들어가는지 여기서 먼저 보여 줘요.</p>';
+    else {
+      h = '<p class="vlb-sum">' + (rows.length ? "<b>영상 " + rows.length + "개</b>를 넣어요" + (nChg ? " · 지금 영상을 바꾸는 강의 " + nChg + "개" : "") + (nNew ? " · 새 강의 " + nNew + "개" : "") + (nSame ? " · 지금과 같은 영상 " + nSame + "개는 그대로" : "")
+        : nSame ? "<b>바뀌는 영상이 없어요.</b> 붙여 넣은 링크가 지금 영상과 모두 같아요."
+        : "<b>넣을 강의가 없어요.</b>" + (pl.mode === "empty" && pl.items.some((x) => x.v) ? " 영상이 빈 강의가 없어요. 바꾸려면 ‘첫 강의부터 차례로 모두 바꾸기’를 골라 주세요." : "")) + "</p>";
+      if (rows.length) h += '<ol class="vlb-list">' + rows.map((r) => '<li class="vlb-r' + (r.isNew ? " is-new" : r.old ? " is-chg" : "") + '"><span class="vlb-no">' + (r.ci + 1) + "-" + (r.li + 1) + "</span>" + thumb(r) +
+        '<span class="vlb-t"><b>' + (esc(name(r)) || "<i>이름 없음 · 저장 전에 적어 주세요</i>") + "</b><small>" + VLB_KIND[r.k] + " · " + esc(r.v.replace(/^https:\/\//, "")) + (r.old ? " · 지금 영상을 바꿔요" : "") + (r.isNew ? " · 새 강의로 더해요" : "") + "</small></span></li>").join("") + "</ol>";
+      if (pl.left) h += '<p class="vlb-warn">' + icon("alert", "xs") + "<span>강의가 모자라 링크 " + pl.left + "개는 넣지 않아요. 강의 추가는 마스터가 VOD 클래스 관리 › 5. 커리큘럼에서 해요.</span></p>";
+      if (bad.length) h += '<details class="vlb-bad"' + (rows.length ? "" : " open") + "><summary>넣지 않는 줄 " + bad.length + "개</summary><ul>" + bad.map((x) => "<li><b>" + x.n + "번째 줄</b> " + esc(x.bad) + " <small>" + esc(x.raw) + "</small></li>").join("") + "</ul></details>";
+    }
+    box.innerHTML = h;
+    if (go) { go.disabled = !rows.length; go.innerHTML = icon("check", "sm") + (rows.length ? "영상 " + rows.length + "개 넣기" : "넣기"); }
+  }
+  function vlBulkModal(t, pid) {
+    const draft = t === "draft";
+    let title = "영상 링크 한꺼번에 넣기";
+    if (draft) { const form = document.getElementById("vda-form"); if (form) vdSync(form); if (!ui.vdDraft) return; title += " · " + (ui.vdDraft.title || "새 클래스"); }
+    else { const p = vdP(pid); if (!p) return; title += " · " + p.title; }
+    openModal(title, '<form id="vlb-form" class="a-form vlb" data-t="' + (draft ? "draft" : "ins") + '" data-p="' + esc(pid || "") + '" novalidate>' +
+      '<p class="vlb-lead">유튜브(일부 공개) · 비메오 영상 링크를 <b>한 줄에 하나씩</b> 붙여 넣어 주세요. 위에서부터 강의 순서대로 들어가요. 링크 앞에 강의 이름을 적으면 이름이 빈 강의에 함께 넣어요' + (draft ? ". 강의보다 링크가 많으면 마지막 챕터에 새 강의로 더해요" : "") + ".</p>" +
+      '<div class="a-field"><label for="vlb-text">영상 링크 <small>예: 1. 오리엔테이션 https://youtu.be/…</small></label><textarea class="a-input vlb-text" id="vlb-text" name="text" rows="7" spellcheck="false" autocomplete="off" placeholder="https://youtu.be/…&#10;https://youtu.be/…&#10;https://vimeo.com/…"></textarea></div>' +
+      '<div class="a-field"><span class="a-label">넣는 방법</span><div class="a-radio-cards vlb-mode" role="radiogroup" aria-label="넣는 방법"><label><input type="radio" name="mode" value="empty" checked><span><b>영상이 빈 강의만 차례로 채우기</b><small>이미 영상이 있는 강의는 그대로 둬요.</small></span></label>' +
+        '<label><input type="radio" name="mode" value="all"><span><b>첫 강의부터 차례로 모두 바꾸기</b><small>영상을 새로 올렸을 때 · 지금 영상도 새 링크로 바꿔요.</small></span></label></div></div>' +
+      '<div class="vlb-prev" aria-live="polite"></div></form>',
+      btn("취소", "modal-close") + '<button class="a-btn a-btn-primary" type="submit" form="vlb-form" id="vlb-go" disabled>' + icon("check", "sm") + "넣기</button>", "lg");
+    const f = document.getElementById("vlb-form");
+    if (f) vlbPreview(f);
+  }
+  function vlbApply(f) {
+    const pl = vlbPlan(f); if (!pl) return;
+    const rows = pl.rows.filter((r) => !r.same);
+    if (!rows.length) { toast("넣을 영상 링크가 없어요.", "warn"); return; }
+    const put = (l, r) => { l.video = r.v; if (!String(l.title || "").trim() && r.t) l.title = r.t; delete l.durSec; delete l.durKey; };
+    if (f.dataset.t === "draft") {
+      const d = ui.vdDraft; if (!d) return;
+      if (!Array.isArray(d.curriculum)) d.curriculum = [];
+      let noName = 0;
+      rows.forEach((r) => {
+        const c = d.curriculum[r.ci] || (d.curriculum[r.ci] = { id: "", title: "", lessons: [] });
+        c.lessons = c.lessons || [];
+        if (r.isNew) { c.lessons.push({ id: "", title: r.t || "", min: 0, video: r.v, preview: false }); if (!r.t) noName++; }
+        else if (c.lessons[r.li]) put(c.lessons[r.li], r);
+      });
+      closeModal(); render();
+      toast("영상 링크 " + rows.length + "개를 넣었어요." + (noName ? " 이름이 빈 강의 " + noName + "개는 이름을 적어 주세요." : "") + " 아래 ‘저장’을 눌러야 반영돼요.");
+      return;
+    }
+    const p = pl.ctx.p, keep = vlSnap(null);
+    rows.forEach((r) => {
+      const l = (((p.curriculum || [])[r.ci] || {}).lessons || [])[r.li]; if (!l) return;
+      put(l, r);
+      const kk = p.id + ":" + r.ci + ":" + r.li; if (keep[kk]) { keep[kk].video = l.video; if (!keep[kk].title) keep[kk].title = l.title || ""; }
+    });
+    commit("‘" + p.title + "’ 영상 링크 " + rows.length + "개를 넣었어요."); vlRestore(keep);
+  }
+  let vlbT = 0;
+  document.addEventListener("input", (e) => { const f = e.target.closest && e.target.closest("#vlb-form"); if (!f) return; clearTimeout(vlbT); vlbT = setTimeout(() => vlbPreview(f), 120); });
+  document.addEventListener("change", (e) => { const f = e.target.closest && e.target.closest("#vlb-form"); if (f && e.target.name === "mode") vlbPreview(f); });
+  document.addEventListener("submit", (e) => { const f = e.target; if (!f || f.id !== "vlb-form" || !isActive()) return; e.preventDefault(); vlbApply(f); });
   function pageVodLessons() {
     const iid = IID(), X = VX(), prods = VD().products.filter((p) => p.iid === iid && X.typeOf(p) === "vod");
-    const sub = "강의마다 비메오 영상 링크 · 강의 노트 · 수업 자료(PDF · 엑셀 · 한글 등)를 직접 올려요. 저장하면 수강생 두잉고 강의실에 바로 보여요. 어렵다면 마스터에게 말씀해 주세요. 마스터도 같은 내용을 함께 고칠 수 있어요.";
+    const sub = "강의마다 영상 링크(유튜브 일부 공개 · 비메오) · 강의 노트 · 수업 자료(PDF · 엑셀 · 한글 등)를 직접 올려요. 저장하면 수강생 강의실에 바로 보여요. 어렵다면 마스터에게 말씀해 주세요. 마스터도 같은 내용을 함께 고칠 수 있어요.";
     if (!prods.length) return head("VOD 강의 · 수업 자료", sub) + '<section class="a-card">' + emptyBox("monitorPlay", "아직 DOOGO CLASS에 올라간 내 VOD가 없어요. VOD로 만들고 싶다면 마스터에게 문의해 주세요.") + "</section>";
     const p = prods.find((x) => x.id === ui.vlP) || prods[0], lz = X.lessons(p), nV = lz.filter((l) => l.video).length, nF = lz.reduce((a, l) => a + (l.files || []).length, 0);
     return head("VOD 강의 · 수업 자료", sub, vdStoreBtn("#/vod/p/" + p.id, "상세 페이지 보기")) +
       (prods.length > 1 ? '<div class="a-tabs a-vl-tabs">' + prods.map((x) => '<button type="button" class="a-tab' + (x.id === p.id ? " on" : "") + '" data-action="vl-p" data-id="' + esc(x.id) + '">' + esc(x.title) + "</button>").join("") + "</div>" : "") +
       '<div class="a-kpis">' + kpi("강의", lz.length + "개", "파트 " + (p.curriculum || []).length + "개 · 총 " + X.durTxt(X.totalMin(p)), "#/center/vodlessons") +
-        kpi("영상 연결", nV + " / " + lz.length, nV < lz.length ? "비메오 링크를 넣어 주세요" : "모든 강의에 영상이 있어요", "#/center/vodlessons", nV < lz.length ? "warn" : "ok") +
+        kpi("영상 연결", nV + " / " + lz.length, nV < lz.length ? "영상 링크를 넣어 주세요" : "모든 강의에 영상이 있어요", "#/center/vodlessons", nV < lz.length ? "warn" : "ok") +
         kpi("수업 자료", nF + "개", "수강생이 강의실에서 내려받아요", "#/center/vodlessons") +
         kpi("미리보기 강의", lz.filter((l) => l.preview).length + "개", "구매 전에도 볼 수 있어요", "#/center/vodlessons") + "</div>" +
       (() => { const u = X.lastUpd ? X.lastUpd(p) : null; return '<section class="a-card vu-card"><div class="vu-card-b"><span class="vu-card-ic">' + icon("refresh", "sm") + '</span><div><b>최신성 업데이트</b><p>' + (u ? esc(String(u.at).replace(/-/g, ".")) + " 업데이트 · " + esc(u.title || "최신 내용 반영") + " — 상세 페이지에 ‘" + esc(X.ymTxt(u.at)) + "에 최신 내용으로 업데이트된 강의예요’로 보여요" : "강의 일부를 다시 찍었거나 새 강의를 더했다면 남겨 주세요. 상세 페이지 · 커리큘럼에 NEW · UPDATE로 보이고, 산 수강생에게 알림톡이 가요.") + "</p></div>" + btn(icon("refresh", "sm") + "최신성 업데이트 하기", "vu-open", "a-btn-primary", ' data-id="' + esc(p.id) + '"') + "</div>" + ((p.upds || []).length ? vuHist(p) : "") + "</section>"; })() +
-      '<section class="a-card a-vl-howto"><b>' + icon("circlePlay", "sm") + " 비메오 링크 넣는 법</b><ol><li>비메오(vimeo.com)에 강의 영상을 올려요.</li><li>공개 범위는 ‘링크가 있는 사람만’ 또는 ‘숨김’, 퍼가기 허용 도메인에 doogoclass.com을 넣어요.</li><li>‘공유 → 링크 복사’로 받은 주소(예: https://vimeo.com/76979871)를 아래 ‘영상 링크’ 칸에 붙여 넣고 저장해요.</li></ol></section>" +
+      vlHowto(p) +
       (p.curriculum || []).map((c, ci) => '<section class="a-card a-vl-ch"><div class="a-card-head"><h2><span class="a-vl-no">' + String(ci + 1).padStart(2, "0") + "</span>" + esc(c.title || "파트 " + (ci + 1)) + '</h2><span class="a-muted">강의 ' + (c.lessons || []).length + "개</span></div>" +
         (c.lessons || []).map((l, li) => { const vk = vidKind(l.video), at = ' data-p="' + esc(p.id) + '" data-ci="' + ci + '" data-li="' + li + '"';
           return '<form class="a-vl"' + at + ' novalidate><div class="a-vl-h"><span class="a-vl-n">' + (ci + 1) + "-" + (li + 1) + '</span><input class="a-input" name="title" value="' + esc(l.title) + '" maxlength="80" aria-label="강의 이름" placeholder="강의 이름"><span class="a-vl-mw"><input class="a-input" name="min" type="number" min="0" max="600" inputmode="numeric" value="' + esc(l.min || "") + '" aria-label="길이(분)"><small>분</small></span>' + DB.vdur.label(l.video, l.durSec, "", "vda-dur") + pill(vk[0], vk[1]) + "</div>" +
-            '<div class="a-field"><label>영상 링크 <small>비메오 추천 · 유튜브 · mp4</small></label><input class="a-input" name="video" value="' + esc(l.video || "") + '" maxlength="300" placeholder="https://vimeo.com/123456789"></div>' +
+            '<div class="a-field"><label>영상 링크 <small>유튜브 일부 공개 · 비메오 · mp4</small></label><input class="a-input" name="video" value="' + esc(l.video || "") + '" maxlength="300" inputmode="url" placeholder="https://youtu.be/… 또는 https://vimeo.com/…"></div>' +
             '<div class="a-field"><label>강의 노트 <small>영상 아래에 보여요</small></label><textarea class="a-input" name="desc" rows="2" maxlength="1000" placeholder="이 강의에서 꼭 기억할 내용, 실습 순서를 적어 주세요.">' + esc(l.desc || "") + "</textarea></div>" +
             '<div class="a-field"><span class="a-label">수업 자료 <small>' + (l.files || []).length + "개 · 수강생이 강의실 ‘수업 자료’에서 미리보기 · 내려받기</small></span>" +
               ((l.files || []).length ? '<ul class="a-vl-fl">' + l.files.map((f, fi) => matChip(f, ' data-action="vl-fdel"' + at + ' data-fi="' + fi + '"')).join("") + "</ul>" : "") +
@@ -6880,6 +6974,7 @@
     const a = e.target.closest("[data-action]"); if (!a) return;
     const act = a.dataset.action;
     if (act === "vl-p") { ui.vlP = a.dataset.id; render(); return; }
+    if (act === "vl-bulk") { vlBulkModal("ins", a.dataset.id); return; }
     if (act === "vl-fdel") { const l = vlLesson(a.dataset); if (!l) return; const f = (l.files || [])[Number(a.dataset.fi)]; confirmModal("수업 자료 지우기", "‘" + esc((f || {}).name || "") + "’ 자료를 지울까요? 수강생 강의실에서도 사라져요.", "지우기", true, () => { const keep = vlSnap(null); l.files.splice(Number(a.dataset.fi), 1); commit("수업 자료를 지웠어요."); vlRestore(keep); }); return; }
     if (act === "vl-flink") { const fm = a.closest("form.a-vl"), l = vlLesson(a.dataset); if (!fm || !l) return; const u = fm.lurl.value.trim(); if (!/^https?:\/\//.test(u)) { toast("https:// 주소를 넣어 주세요.", "warn"); return; } (l.files = l.files || []).push({ name: fm.lname.value.trim() || "링크 자료", url: u }); fm.lname.value = ""; fm.lurl.value = ""; const keep = vlSnap(null); commit("링크 자료를 추가했어요."); vlRestore(keep); }
   });
@@ -7073,6 +7168,7 @@
         ui.vdDraft = c; ROUTE.hash = "#/center/master/vod-classes/new"; toast("복사했어요. 고쳐서 ‘클래스 만들기’를 눌러 주세요."); break; }
       case "vda-new-fl": ui.vdDraft = Object.assign(vdBlank(), { __id: "new", type: "live", price: 0, accessDays: null, via: "youtube", eventMin: 90, kakao: "", ytLive: "", hook: "LIVE 무료 특강", ebDays: 3, next: "", gate: false, curriculum: [{ id: "", title: "LIVE 진행 순서", lessons: [{ id: "", title: "오프닝 · 오늘 배울 것", min: 10, video: "", preview: false }, { id: "", title: "핵심 강의", min: 60, video: "", preview: false }, { id: "", title: "실시간 Q&A · LIVE 참여자 혜택 안내", min: 20, video: "", preview: false }] }] }); ROUTE.hash = "#/center/master/vod-classes/new"; break;
       case "vda-jump": { e.preventDefault(); const s = document.getElementById(d.to); if (s) window.scrollTo({ top: s.getBoundingClientRect().top + window.scrollY - 80, behavior: "smooth" }); break; }
+      case "vda-vbulk": vlBulkModal("draft"); break;
       case "vda-ch-add": edit((x) => { x.curriculum.push({ id: "", title: "", lessons: [{ id: "", title: "", min: 10, video: "", preview: false }] }); }); setTimeout(() => { const ins = document.querySelectorAll(".vda-ch-h input"); if (ins.length) ins[ins.length - 1].focus(); }, 30); break;
       case "vda-ch-del": { const ci = Number(d.ci); vdSync(form); const c = ui.vdDraft.curriculum[ci]; if (!c) break; confirmModal("챕터 지우기", "‘" + esc(c.title || (ci + 1) + "번째 챕터") + "’와 안의 강의 " + (c.lessons || []).length + "개를 지울까요? (저장해야 반영돼요)", "지우기", true, () => { ui.vdDraft.curriculum.splice(ci, 1); closeModal(); render(); }); break; }
       case "vda-ch-move": edit((x) => { const i = Number(d.ci), j = i + Number(d.dir); if (j < 0 || j >= x.curriculum.length) return; const t = x.curriculum[i]; x.curriculum[i] = x.curriculum[j]; x.curriculum[j] = t; }); break;
@@ -10573,7 +10669,7 @@
     vodProds, VD_ST, vdMember, VD_OST, vdMask, vdRsTag, vdRbTag, VD_PAY, vdOnline, vdLive, vdYM, vdYMtxt, vdPayDate, vuChip, vdP, SALES_SUB, adTypeName,
     vdKey, vdKeep, vdStmt, vdStState, vdRefundsOf, vdRfAmt, vdRfKind, vdRfSettle, vdRfSum, vdRfCases, vdYMadd, vcMan, vsPayLine, vsPaySchedule, vdProf, vsMarkSeen, vsThisMonth, vsPayCard, vsRateCard, vdChTags, vdAdCell, vdNextTxt, teaItem, annSeenKey,
     // 마스터: 대시보드 · 강사 플랫폼 · 전체 수강생 (운영자 계정이면 맡지 않은 버튼 · 링크를 빼요 — staffStrip)
-    sumMoney, dgSplitBtn, insName, billKpis, masterLevels, staffStrip, SITE_FIELDS, tagCard, serverBackups, snapshot, insOk, insTheme, cohortStudents, dLeft, SLA, slaRows, hoursTxt, ageH, allRequests, reqWhere, ES_PLAN, esignPending, esignState, esignGate, inqDocsHtml, ctEsBtn, ctEsMemo, esInsCardHtml, ctInsDocTail, ctPeriod, myPwCan, myPwCardHtml, insPwCell, insPwDd, vdRecruitNew, vdAlarmOf, vdShipAll, boClaimOn, vdRefReqs, adTypeShort, HM_CUT, HM_ALL_NOTE, RAIL_MODE, BAN_PC, BAN_M, vdCpStat, vdSrv, rkRange, rkAgg, RK_PER, FIN_KIND, vdKeyName, vdRateIns, vdRoas, roasTxt, vdAdLocked, AD_CH, adChName, vdName, vdStmtKeys, vdKindsOf, vdKindChips, vdTaxCell, vdProfPill, vdRuleTxt, vdRateKeys, vdRateNextTxt, pageSlice, finMemoRun, vdFin, vdNetBetween, ymStart, finShort, vdSold, vdPayKey, vdKeep, vdFee, vdFeeRate, VD_PAY_KEYS, vdKindKey, vdLive, vdRefAmt, vdYM, vdRefWait, VD_BANK_MODES, vdBankMode, vdCash, vdCashTodo, vdCashMemo, vdAcctTxt, RF_KIND, rfKindOf, rfPg, BO_ST, BO_TABS, boIn, boTab, boPickable, boWhen, boPayTxt, boCash, boEsc, vdDue, vdDep, vdGrpAmt, vdBankLoad, vdWhen, vdCare, vdExpired, vdPending, vdRqTxt, adTypeName, vdFunMemo, vuChip, vdRoster, crmF, crmAll, crmList, crmSelIds, crmIn, CRM_CHIPS, crmStage, crmChs, crmAv, crmE, crmVia, crmDate, CRM_SRC, crmSrcK, crmAgo, CH3n, CRM, KK_IC, crmStamp, crmTest, CRM_FIELDS, crmFld, crmOpts, crmRuleTxt, CRM_AUTO, crmReach, CRM_CH, crmCfg, crmSendCfg, crmLive, CRM_LINK, VU_TPL, crmConv, crmChipName, CRM_ORDER, mdSeed, mdList, mdStmt, mdOrders, manTxt, mdYtLink, mdSubsTxt, mdRateWhy, mdSum, mdRs, mdPeriod, mdInPeriod, mdBase, mdOf, mdLinkProducts, MD_PERIODS, mdCreator, mdLinkRow, mdRange, mdRangeOrders, MD_RANGES, mdRangeOf, mdOrderTable, mdStState, billTodo, CAL_TYPES, billEvents, paidIn, BILL_KIND, dayOf, BILL_TABS, planEvs, certData, certNoOf, certNoLegacy, CONTRACTS, DOCS, contractState, docMissing, STAFF, masterNavRaw, masterDcNavRaw, affList, affSum, affMonths, inqAff, affNet, affRate, monthKo, TAX, affTaxKey, AFFN, affNoticeList, inqStatus, vidKind, matChip, vuHist, esc, crmProf, crmPh, crmSrc, customPages, inqIsVod, INQ_TODO, msgUnreadM, inqIsPt, markInqSeen, inqLink, inqFormRows, inqDeckTx, inqLogHtml, INQ_STATUS, TRACK_TAB, refUrl, affInsCell, AFF_ST, affRows, affInqs, inqUpdated, findInq, inqTrack, inqRegHtml, inqAcc, inqTodo, inqThread, maskPhone, maskMail, drawAffQr, affKitT, AFF_FAQ, mdPaidOut, mdOst, mdMonths, lpDraft, FREE_TABS, LP_HINT, vdDraft, vdPrevHtml, vdFunPrev, vdDimgs, DM_OPTS, IMG_SPEC, adKind, adWhere, pageTrack, VOD_ONLY_PAGES, trackLockCard,
+    sumMoney, dgSplitBtn, insName, billKpis, masterLevels, staffStrip, SITE_FIELDS, tagCard, serverBackups, snapshot, insOk, insTheme, cohortStudents, dLeft, SLA, slaRows, hoursTxt, ageH, allRequests, reqWhere, ES_PLAN, esignPending, esignState, esignGate, inqDocsHtml, ctEsBtn, ctEsMemo, esInsCardHtml, ctInsDocTail, ctPeriod, myPwCan, myPwCardHtml, insPwCell, insPwDd, vdRecruitNew, vdAlarmOf, vdShipAll, boClaimOn, vdRefReqs, adTypeShort, HM_CUT, HM_ALL_NOTE, RAIL_MODE, BAN_PC, BAN_M, vdCpStat, vdSrv, rkRange, rkAgg, RK_PER, FIN_KIND, vdKeyName, vdRateIns, vdRoas, roasTxt, vdAdLocked, AD_CH, adChName, vdName, vdStmtKeys, vdKindsOf, vdKindChips, vdTaxCell, vdProfPill, vdRuleTxt, vdRateKeys, vdRateNextTxt, pageSlice, finMemoRun, vdFin, vdNetBetween, ymStart, finShort, vdSold, vdPayKey, vdKeep, vdFee, vdFeeRate, VD_PAY_KEYS, vdKindKey, vdLive, vdRefAmt, vdYM, vdRefWait, VD_BANK_MODES, vdBankMode, vdCash, vdCashTodo, vdCashMemo, vdAcctTxt, RF_KIND, rfKindOf, rfPg, BO_ST, BO_TABS, boIn, boTab, boPickable, boWhen, boPayTxt, boCash, boEsc, vdDue, vdDep, vdGrpAmt, vdBankLoad, vdWhen, vdCare, vdExpired, vdPending, vdRqTxt, adTypeName, vdFunMemo, vuChip, vdRoster, crmF, crmAll, crmList, crmSelIds, crmIn, CRM_CHIPS, crmStage, crmChs, crmAv, crmE, crmVia, crmDate, CRM_SRC, crmSrcK, crmAgo, CH3n, CRM, KK_IC, crmStamp, crmTest, CRM_FIELDS, crmFld, crmOpts, crmRuleTxt, CRM_AUTO, crmReach, CRM_CH, crmCfg, crmSendCfg, crmLive, CRM_LINK, VU_TPL, crmConv, crmChipName, CRM_ORDER, mdSeed, mdList, mdStmt, mdOrders, manTxt, mdYtLink, mdSubsTxt, mdRateWhy, mdSum, mdRs, mdPeriod, mdInPeriod, mdBase, mdOf, mdLinkProducts, MD_PERIODS, mdCreator, mdLinkRow, mdRange, mdRangeOrders, MD_RANGES, mdRangeOf, mdOrderTable, mdStState, billTodo, CAL_TYPES, billEvents, paidIn, BILL_KIND, dayOf, BILL_TABS, planEvs, certData, certNoOf, certNoLegacy, CONTRACTS, DOCS, contractState, docMissing, STAFF, masterNavRaw, masterDcNavRaw, affList, affSum, affMonths, inqAff, affNet, affRate, monthKo, TAX, affTaxKey, AFFN, affNoticeList, inqStatus, vidKind, matChip, vlHowto, vuHist, esc, crmProf, crmPh, crmSrc, customPages, inqIsVod, INQ_TODO, msgUnreadM, inqIsPt, markInqSeen, inqLink, inqFormRows, inqDeckTx, inqLogHtml, INQ_STATUS, TRACK_TAB, refUrl, affInsCell, AFF_ST, affRows, affInqs, inqUpdated, findInq, inqTrack, inqRegHtml, inqAcc, inqTodo, inqThread, maskPhone, maskMail, drawAffQr, affKitT, AFF_FAQ, mdPaidOut, mdOst, mdMonths, lpDraft, FREE_TABS, LP_HINT, vdDraft, vdPrevHtml, vdFunPrev, vdDimgs, DM_OPTS, IMG_SPEC, adKind, adWhere, pageTrack, VOD_ONLY_PAGES, trackLockCard,
     /** 아직 React 로 옮기지 않은 화면 · 다른 영역 안내 화면의 본문 (예전 HTML — React 틀 안에 그대로) */
     legacyPage: (p) => { const r = p.r; if (p.area === "partner") return (PPAGES[r.parts[1] || ""] || pagePartnerHome)(r); if (p.area === "media") return (MDPAGES[r.parts[1] || ""] || pageMediaHome)(r);
       const fn = p.master ? (MPAGES[r.parts[1] || ""] || pageMasterHome) : p.offTrack ? trackOffPage : (PAGES[p.k0] || pageDashboard);

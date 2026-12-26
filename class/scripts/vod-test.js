@@ -5231,6 +5231,38 @@ const hookDeposit = (oid, secret) => hook({ createdAt: new Date().toISOString(),
         /const VID_HINT = "유튜브 · 비메오는 수강생 화면에서 바로 재생돼요\. 네이버 카페/.test(ad10) && /placeholder="' \+ VID_PH \+ '"/.test(ad10) && /err\.textContent = VID_ERR; return false;/.test(ad10) && /pf-error"\)\.textContent = VID_ERR;/.test(ad10) && (ad10.match(/hint: VID_HINT \}/g) || []).length === 3,
         "수강생 화면(예전 = React): 바깥 링크 영상은 같은 카드 → 누르면 그 사이트가 새 창(‘네이버 카페에서 영상 보기’ · 안내 한 줄) · 강사센터 영상 칸 이름 · 안내 · 예시 주소 · 잘못된 주소 안내 (강의 · 다시보기 · 응원 영상 · 자료실 · 추가 메뉴)");
     }
+    // 10-2) VOD 영상 링크 한꺼번에 넣기 (2026-12-26 대표님 요청 — 비메오가 유료라 VOD 강의 영상을 유튜브 일부 공개 링크로 쉽게) · 가짜 영상 ID만 써요
+    {
+      const vm102 = require("vm"), ls102 = new Map(), sb102 = { console, Date, Math, JSON, Intl, URL, localStorage: { getItem: (k) => (ls102.has(k) ? ls102.get(k) : null), setItem: (k, v) => ls102.set(k, String(v)), removeItem: (k) => ls102.delete(k) } };
+      sb102.window = sb102; vm102.createContext(sb102); ["shared/dates.js", "shared/data-rules.js", "shared/schedule.js", "data.js", "coach-perms.js", "db.js"].forEach((f) => vm102.runInContext(fs.readFileSync(path.join(ROOT, f), "utf8"), sb102, { filename: f }));
+      const VB = sb102.DB.vidBulk, it102 = VB.parse(["1. 오리엔테이션 - https://youtu.be/AAAAAAAAAA1?si=x", "https://www.youtube.com/watch?v=AAAAAAAAAA2&list=PLx&index=2 | 상세페이지 기초", "youtube.com/shorts/AAAAAAAAAA3", "",
+        "그냥 글만 있는 줄", "https://vimeo.com/111111111/abcdef1234", "https://youtu.be/AAAAAAAAAA1", "https://www.youtube.com/playlist?list=PLabc", "https://cafe.naver.com/xx/1",
+        "https://cdn.example.com/a.mp4 https://youtu.be/AAAAAAAAAA4", "m.youtube.com/watch?v=AAAAAAAAAA5).", "http://cdn.example.com/b.mp4"].join("\r\n"));
+      const good102 = it102.filter((x) => x.v), bad102 = it102.filter((x) => x.bad), more102 = VB.parse("2-1) 상품 등록: https://youtu.be/AAAAAAAAAB1\n• 촬영 팁 https://youtube.com/live/AAAAAAAAAB2?feature=share\nhttps://player.vimeo.com/video/222222222?h=abc123\nhttps://youtu.be/AAAAAAAAAB3 강의 3 - 마무리\n1.5배 성장 https://youtu.be/AAAAAAAAAB4");
+      ok(good102.map((x) => x.v).join(" ") === "https://youtu.be/AAAAAAAAAA1 https://youtu.be/AAAAAAAAAA2 https://youtu.be/AAAAAAAAAA3 https://vimeo.com/111111111/abcdef1234 https://cdn.example.com/a.mp4 https://youtu.be/AAAAAAAAAA4 https://youtu.be/AAAAAAAAAA5" &&
+        good102.map((x) => x.k).join(",") === "yt,yt,yt,vm,mp4,yt,yt" && good102[0].t === "오리엔테이션" && good102[1].t === "상세페이지 기초" && good102[2].t === "" && good102[4].t === "" && good102[5].t === "" &&
+        bad102.map((x) => x.n).join(",") === "5,7,8,9,12" && /링크가 없어요/.test(bad102[0].bad) && /1번째 줄과 같은 영상/.test(bad102[1].bad) && /재생목록/.test(bad102[2].bad) && /아니에요/.test(bad102[3].bad) && /아니에요/.test(bad102[4].bad) &&
+        more102.map((x) => x.t + "=" + x.v).join(" | ") === "상품 등록=https://youtu.be/AAAAAAAAAB1 | 촬영 팁=https://youtu.be/AAAAAAAAAB2 | =https://vimeo.com/222222222/abc123 | 강의 3 - 마무리=https://youtu.be/AAAAAAAAAB3 | 1.5배 성장=https://youtu.be/AAAAAAAAAB4" &&
+        VB.parse("").length === 0 && VB.parse("javascript:alert(1)\nhttps://youtu.be/AAAAAAAAAA1\"><img src=x onerror=alert(1)>").every((x) => (x.v ? x.v === "https://youtu.be/AAAAAAAAAA1" && !/[<>"]/.test(x.t) : !!x.bad)),
+        "영상 링크 한꺼번에 넣기 · 읽기: 한 줄에 하나(이름 + 링크 · 링크 + 이름 · 링크만) · 유튜브(youtu.be · watch · shorts · live · m.) → https://youtu.be/ID · 비메오(해시 그대로) · https mp4 · 앞 번호(1. · 2-1)) 떼기 · 링크 없는 줄 · 같은 영상 · 재생목록 · 다른 사이트 · http mp4 는 이유와 함께 빼기");
+      const cur102 = [{ title: "1장", lessons: [{ title: "", video: "" }, { title: "있음", video: "https://www.youtube.com/watch?v=AAAAAAAAAA2" }, { title: "", video: "" }] }, { title: "2장", lessons: [{ title: "x", video: "" }] }];
+      const pe = VB.plan(cur102, it102, "empty", false), pa = VB.plan(cur102, it102, "all", false), pn = VB.plan(cur102, it102, "empty", true), p0 = VB.plan([], it102.slice(0, 2), "empty", true);
+      ok(pe.rows.map((r) => r.ci + "-" + r.li).join(",") === "0-0,0-2,1-0" && pe.left === 4 && pe.rows.every((r) => !r.old && !r.isNew && !r.same) &&
+        pa.rows.map((r) => r.ci + "-" + r.li).join(",") === "0-0,0-1,0-2,1-0" && pa.rows[1].same === true && pa.rows[1].old === "" && pa.left === 3 &&
+        pn.left === 0 && pn.rows.filter((r) => r.isNew).map((r) => r.ci + "-" + r.li).join(",") === "1-1,1-2,1-3,1-4" &&
+        p0.rows.map((r) => r.ci + "-" + r.li + (r.isNew ? "n" : "")).join(",") === "0-0n,0-1n" && VB.plan(null, null, "all", true).rows.length === 0 &&
+        VB.plan([{ lessons: [{ video: "https://vimeo.com/333333333" }] }], VB.parse("https://youtu.be/AAAAAAAAAC1"), "all", false).rows[0].old === "https://vimeo.com/333333333",
+        "영상 링크 한꺼번에 넣기 · 순서: ‘빈 강의만’은 영상 있는 강의 건너뜀 · ‘모두 바꾸기’는 첫 강의부터(같은 영상은 그대로 · 바뀌는 영상은 지금 주소 표시) · 강의가 모자라면 남은 수(강사센터) · 마스터는 마지막 챕터에 새 강의(챕터 없으면 새 챕터)");
+      const ad102 = fs.readFileSync(path.join(ROOT, "admin.js"), "utf8"), ix102 = fs.readFileSync(path.join(ROOT, "../ui/center/InsMore.jsx"), "utf8"), ve102 = fs.readFileSync(path.join(ROOT, "../ui/center/VdEditor.jsx"), "utf8"), ac102 = fs.readFileSync(path.join(ROOT, "admin.css"), "utf8");
+      ok(/function vlHowto\(p\)/.test(ad102) && /‘공개 상태’는 <b>일부 공개<\/b>로 골라요\. 비공개로 두면 수강생 화면에서 재생되지 않아요\./.test(ad102) && /‘퍼가기 허용’은 켜 둔 그대로 둬요/.test(ad102) &&
+        /유튜브 일부 공개는 링크를 아는 사람이면 누구나 볼 수 있어서, 수강생이 링크를 퍼뜨리면 막을 수 없어요/.test(ad102) && /"vl-bulk", "a-btn-primary a-btn-sm"/.test(ad102) &&
+        /if \(act === "vl-bulk"\) \{ vlBulkModal\("ins", a\.dataset\.id\); return; \}/.test(ad102) && /case "vda-vbulk": vlBulkModal\("draft"\); break;/.test(ad102) && /VX\(\)\.typeOf\(d\) === "vod" \? '<div class="vda-vb">'/.test(ad102) &&
+        /const put = \(l, r\) => \{ l\.video = r\.v; if \(!String\(l\.title \|\| ""\)\.trim\(\) && r\.t\) l\.title = r\.t; delete l\.durSec; delete l\.durKey; \};/.test(ad102) && /아래 ‘저장’을 눌러야 반영돼요\./.test(ad102) && /: nSame \? "<b>바뀌는 영상이 없어요\.<\/b> 붙여 넣은 링크가 지금 영상과 모두 같아요\."/.test(ad102) &&
+        /vidKind, matChip, vlHowto, vuHist,/.test(ad102) && /      vlHowto\(p\) \+/.test(ad102) && !/비메오 추천/.test(ad102 + ix102) && /<Isl html=\{A\.vlHowto\(p\)\} \/>/.test(ix102) &&
+        /X\.typeOf\(d\) === "vod" \? <div className="vda-vb"><Btn action="vda-vbulk"/.test(ve102) && (ad102.match(/placeholder="https:\/\/youtu\.be\/… 또는 https:\/\/vimeo\.com\/…"/g) || []).length === 1 && /placeholder="https:\/\/youtu\.be\/… 또는 https:\/\/vimeo\.com\/…"/.test(ix102) &&
+        /\.a-vl-howto-g \{ display: grid; grid-template-columns: repeat\(2, minmax\(0, 1fr\)\);/.test(ac102) && /@media \(max-width: 720px\) \{ \.a-vl-howto-g \{ grid-template-columns: 1fr; \}/.test(ac102) && !/\n\.a-vl-howto b \{/.test(ac102),
+        "강의 영상 올리는 법: 유튜브 일부 공개(무료) · 비메오(유료) 두 칸 + 링크 퍼짐 주의 · ‘영상 링크 한꺼번에 넣기’ 강사센터(바로 저장) · 마스터 커리큘럼(VOD만 · 저장 눌러야 반영) · 영상이 바뀌면 길이 다시 읽기 · 예전 화면 = React · 휴대폰 한 칸");
+    }
     // 11) 결제수단 · 상품 종류별 (2026-12-01 · 토스: 서비스 기간 6개월 넘는 상품은 가상계좌 불가 → 기본 VOD 가상계좌 끔 · 마스터에서 종류마다)
     {
       const ad11 = fs.readFileSync(path.join(ROOT, "admin.js"), "utf8"), ms11 = fs.readFileSync(path.join(ROOT, "../ui/center/MasterStore.jsx"), "utf8"), vp11 = fs.readFileSync(path.join(ROOT, "api/vod-pay.js"), "utf8"), sv11 = fs.readFileSync(path.join(ROOT, "api/_lib/vod.js"), "utf8"), cs11 = fs.readFileSync(path.join(ROOT, "admin.css"), "utf8");
