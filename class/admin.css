@@ -3839,6 +3839,8 @@ button.a-cur-chip { border: 0; font-family: inherit; line-height: inherit; curso
 .a-acc-btn:focus-visible { outline: 2px solid var(--m-primary); outline-offset: 2px; }
 .a-acc-btn .icon:last-child { opacity: .65; }
 .a-ca-quick { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+/* 마스터 화면에서 연 창 맨 위 ‘○○ 강사님 기수예요’ 한 줄 (2026-12-26) */
+.a-ca-ins { margin: 0; font-size: 13px; line-height: 1.5; }
 .a-ca-who { margin: 0 0 4px; padding: 12px 14px 12px 32px; border-radius: var(--m-r-lg, 12px); background: var(--m-surface, #f6f7f9); font-size: 13px; line-height: 1.6; color: var(--m-ink, #222); }
 .a-ca-who li + li { margin-top: 4px; }
 .a-ca-who b { font-weight: 800; }

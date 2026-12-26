@@ -72,9 +72,9 @@ export function MasterStudents() {
       <select key={"i" + ui.mIns} className="a-input a-sm" id="m-ins" aria-label="강사" defaultValue={ui.mIns}><option value="all">전체 강사</option>{ins.map((x) => <option key={x.id} value={x.id}>{x.displayName}</option>)}</select>
       <select key={"s" + ui.mStatus} className="a-input a-sm" id="m-status" aria-label="상태" defaultValue={ui.mStatus}><option value="all">전체 상태</option>{Object.keys(STU).map((k) => <option key={k} value={k}>{STU[k].label}</option>)}</select>
     </div><span className="a-muted">{list.length}명</span></div>
-      {list.length ? <div className="a-table-wrap"><table className="a-table"><thead><tr><th>이름</th><th>강사</th><th>기수</th><th>신청일</th><th>상태</th><th>성장 단계</th><th>진행률</th></tr></thead><tbody>
+      {list.length ? <div className="a-table-wrap"><table className="a-table"><thead><tr><th>이름</th><th>강사</th><th>기수</th><th>신청일</th><th>상태</th><th>수강 기간</th><th>성장 단계</th><th>진행률</th></tr></thead><tbody>
         {list.map((s) => { const x = DB.instructor(s.instructorId), on = s.status === "approved" && DB.cohort(s.cohortId), lv = on ? A.levelOfStudent(s) : null; return (
-          <tr key={s.id}><td><b>{s.name}</b> <span className="a-muted num">{s.phone4}</span></td><td>{x ? x.displayName : "-"}</td><td>{A.cohortName(s.cohortId)}</td><td className="num">{s.appliedAt ? fmtMD(s.appliedAt) : "-"}</td><td><Pill cls={STU[s.status].cls}>{STU[s.status].label}</Pill></td>
+          <tr key={s.id}><td><b>{s.name}</b> <span className="a-muted num">{s.phone4}</span></td><td>{x ? x.displayName : "-"}</td><td>{A.cohortName(s.cohortId)}</td><td className="num">{s.appliedAt ? fmtMD(s.appliedAt) : "-"}</td><td><Pill cls={STU[s.status].cls}>{STU[s.status].label}</Pill></td><td><Isl html={A.mAccCell(s)} /></td>
             {lv ? <><td><Isl html={A.lvBadge(lv)} /></td><td><div className="a-bar"><span style={{ width: lv.pct + "%" }} /></div><small className="num">{lv.pct}% · 필수 {lv.stats.reqDone}/{lv.stats.reqTotal}</small></td></> : <><td><span className="a-muted">-</span></td><td><span className="a-muted">-</span></td></>}</tr>); })}
       </tbody></table></div> : <Empty ic="users">조건에 맞는 수강생이 없어요.</Empty>}</section>
   </>;

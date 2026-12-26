@@ -2,7 +2,8 @@
  *  · 강사센터 기수 관리 카드 ‘수강 기간 · 평생’ 칩 / 수강생 관리 ‘수강 기간 한 번에’ 버튼 → 기수 · 평생 또는 1~24개월 · 시작일(개강일 · 졸업일 버튼)
  *  · 저장하면 그 기수 수강생에게 한 번에 (체험 계정은 빼고) · 새로 고쳐도(서버 저장) 그대로
  *  · 앞으로 수강 신청 → 승인하는 수강생도 같은 기간 · 학생증 이용 기간도 그 기간
- *  · 예전 화면 = React 화면 (같은 칩 · 버튼 · 창) · 휴대폰 너비에서 버튼 · 창이 화면 안에 */
+ *  · 예전 화면 = React 화면 (같은 칩 · 버튼 · 창) · 휴대폰 너비에서 버튼 · 창이 화면 안에
+ *  · 마스터 화면(2026-12-26 대표님 ‘마스터 화면에서 수정’): 기수 · 일정 설계 카드 칩 → 같은 창 · 저장 → 강사센터 · 전체 수강생 ‘수강 기간’ 칸에도 */
 "use strict";
 const FL = require("./_flows");
 
@@ -13,7 +14,7 @@ const cardPeriod = (page) => page.evaluate(() => {
 const untilOf = (page, sid) => page.evaluate((sid) => { const s = window.DB.student(sid); return s ? window.DB.accessUntil(s) || "평생" : "없음"; }, sid);
 
 module.exports = {
-  title: "기수 수강 기간 한 번에: 기수 관리 칩 · 수강생 관리 버튼 → 그 기수 수강생 전체 · 승인할 때도 · 학생증 이용 기간 (예전 = React)",
+  title: "기수 수강 기간 한 번에: 기수 관리 칩 · 수강생 관리 버튼 · 마스터 기수 · 일정 설계 칩 → 그 기수 수강생 전체 · 승인할 때도 · 학생증 이용 기간 · 전체 수강생 칸 (예전 = React)",
   async run({ base, info, browser, run, L }) {
     const iid = info.instructor.iid, sid = info.student.sid;
     const ap = await L.newPage(browser), page = await L.newPage(browser);
@@ -113,6 +114,50 @@ module.exports = {
       await run.check(hb.length === 2 && hb.every((b) => b.l >= 0 && b.r <= 390 && b.h <= 48) && !!mb && mb.l >= 0 && mb.r <= 390 && mb.sw <= 390, (mode === "all" ? "React" : "예전") + " 휴대폰(390px): 머리 버튼 두 개 · 창이 화면 안에 (가로 넘침 없음)", JSON.stringify({ hb, mb }), ap);
       await ap.click('#modal-root [data-action="modal-close"]').catch(() => {});
     }
-    await ap.close(); await page.close();
+
+    // 9) 마스터 화면 (2026-12-26 대표님 ‘마스터 화면에서 수정할 수 있게’): 학사 관리 › 기수 · 일정 설계 카드 ‘수강 기간’ 칩 → 같은 창 → 저장
+    //    → 강사센터 기수 관리 칩 · 수강생 수강 기간 · 마스터 전체 수강생 ‘수강 기간’ 칸에도 (예전 · React · 휴대폰 너비)
+    const mp = await L.newPage(browser); run.watch(mp, "마스터");
+    const mChip = async () => ((await mp.textContent(chipSel(co.id)).catch(() => "")) || "").replace(/\s+/g, " ").trim();
+    const mSubmit = async () => { await mp.click('button[type="submit"][form="co-acc-form"]'); await mp.waitForTimeout(600); await L.flushed(mp); };
+    const mForm = () => mp.evaluate(() => { const f = document.getElementById("co-acc-form"); return f ? { iid: f.dataset.iid, co: f.coId.value, m: f.months.value, from: f.from.value, ins: ((f.querySelector(".a-ca-ins") || {}).textContent || "").trim() } : null; });
+    const toPlan = async () => { await L.open(mp, base, "/center/master/plan?ins=" + iid); await mp.waitForTimeout(600); await mp.click('[data-action="plan-ins"][data-id="' + iid + '"]').catch(() => {}); await mp.waitForTimeout(400); };
+    const stuCell = async () => { await L.open(mp, base, "/center/master/students"); await mp.waitForTimeout(600);
+      return mp.evaluate((nm) => { const t = document.querySelector(".a-table"); if (!t) return null; const i = Array.from(t.querySelectorAll("thead th")).map((h) => h.textContent.trim()).indexOf("수강 기간");
+        const tr = Array.from(t.querySelectorAll("tbody tr")).find((r) => { const b = r.querySelector("td b"); return b && b.textContent.trim() === nm; }); return { i, cell: tr && i >= 0 ? tr.children[i].textContent.replace(/\s+/g, " ").trim() : null }; }, info.student.name); };
+    await FL.master(mp, base, info);
+    const co6 = await mp.evaluate((d) => window.DB.addMonths(d, 6), co.start), want6 = await mp.evaluate((u) => window.DB.date.fmtMD(u), co6), cell6 = "~" + want6.replace(/ \(.\)$/, "");
+    for (const mode of ["off", "all"]) {
+      const nm = mode === "all" ? "React" : "예전", want0 = mode === "off" ? "수강 기간 · 평생" : "수강 기간 · 6개월 · " + want6 + "까지";
+      await L.reactCookie(mp, base, mode); await toPlan();
+      const m0 = await mChip();
+      await run.check(m0 === want0, nm + " 마스터 › 기수 · 일정 설계: " + co.name + " 카드에 ‘" + want0 + "’ 칩", m0, mp);
+      await mp.click(chipSel(co.id)); await mp.waitForSelector("#co-acc-form", { timeout: 4000 }).catch(() => {});
+      const mf = await mForm();
+      await run.check(!!mf && mf.iid === iid && mf.co === co.id && mf.m === (mode === "off" ? "" : "6") && mf.from === co.start && /강사님 기수예요/.test(mf.ins),
+        nm + " 칩을 누르면 같은 창: 그 강사 기수 · 지금 기간 · ‘○○ 강사님 기수예요’ 안내", JSON.stringify(mf), mp);
+      await mp.selectOption("#ca-months", mode === "off" ? "6" : ""); await mSubmit();
+      const tm = await L.toasts(mp), cm = await mChip(), um = await untilOf(mp, sid);
+      const okSave = mode === "off" ? tm.indexOf(co.name + " 수강 기간을 6개월(" + want6 + "까지)로 정했어요") >= 0 && cm === "수강 기간 · 6개월 · " + want6 + "까지" && um === co6
+        : tm.indexOf(co.name + " 수강 기간을 평생으로 정했어요") >= 0 && cm === "수강 기간 · 평생" && um === "평생";
+      await run.check(okSave, nm + " 마스터에서 저장: " + (mode === "off" ? "6개월(" + want6 + "까지)" : "평생") + " · 칩 · 그 기수 수강생 수강 기간", JSON.stringify({ tm, cm, um }), mp);
+      if (mode === "off") {
+        await toPlan();
+        const plan = await mp.evaluate((id) => JSON.stringify(window.DB.cohort(id).accessPlan || null), co.id), cr = await mChip();
+        await ap.setViewportSize({ width: 1280, height: 900 }); await L.open(ap, base, "/center/cohorts"); await ap.waitForTimeout(600);
+        const ci = await chipText(co.id), ui6 = await untilOf(ap, sid);
+        await run.check(plan === JSON.stringify({ months: 6, from: co.start }) && cr === cm && ci === cm && ui6 === co6, "새로 고쳐도 그대로(서버 저장) · 강사센터 기수 관리 칩 · 수강생 수강 기간도 6개월", JSON.stringify({ plan, cr, ci, ui6 }), mp);
+      }
+      const sc = await stuCell();
+      await run.check(!!sc && sc.i >= 0 && sc.cell === (mode === "off" ? cell6 : "평생"), nm + " 마스터 › 전체 수강생 ‘수강 기간’ 칸: " + (mode === "off" ? cell6 : "평생"), JSON.stringify(sc), mp);
+    }
+    // 휴대폰 너비(390px · React): 카드 칩 · 창이 화면 안에
+    await mp.setViewportSize({ width: 390, height: 844 }); await toPlan();
+    const mc = await mp.evaluate((sel) => { const b = document.querySelector(sel), r = b ? b.getBoundingClientRect() : null; return r ? { l: Math.round(r.left), r: Math.round(r.right) } : null; }, chipSel(co.id));
+    await mp.click(chipSel(co.id)); await mp.waitForSelector("#co-acc-form", { timeout: 4000 }).catch(() => {});
+    const mm = await mp.evaluate(() => { const m = document.querySelector("#modal-root .a-modal"), r = m ? m.getBoundingClientRect() : null; return r ? { l: Math.round(r.left), r: Math.round(r.right) } : null; });
+    await run.check(!!mc && mc.l >= 0 && mc.r <= 390 && !!mm && mm.l >= 0 && mm.r <= 390, "휴대폰(390px) 마스터 기수 · 일정 설계: ‘수강 기간’ 칩 · 창이 화면 안에", JSON.stringify({ mc, mm }), mp);
+    await mp.click('#modal-root [data-action="modal-close"]').catch(() => {});
+    await mp.close(); await ap.close(); await page.close();
   },
 };

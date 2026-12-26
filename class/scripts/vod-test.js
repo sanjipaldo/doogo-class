@@ -6955,13 +6955,13 @@ const hookDeposit = (oid, secret) => hook({ createdAt: new Date().toISOString(),
     const sbA = { console, Date, Math, JSON, Intl, Set, localStorage: { getItem: () => null, setItem: () => {}, removeItem: () => {}, key: () => null, length: 0 } };
     sbA.window = sbA; vmA.createContext(sbA);
     ["shared/dates.js", "shared/data-rules.js", "shared/schedule.js", "data.js", "coach-perms.js", "db.js"].forEach((f) => vmA.runInContext(fs.readFileSync(path.join(ROOT, f), "utf8"), sbA, { filename: f })); sbA.DB.load();
-    vmA.runInContext("var DB = window.DB, esc = DB.esc, fmtMD = DB.date.fmtMD, fmtFull = DB.date.fmtFull, todayStr = DB.date.todayStr, coach = false, ui = { stuCohort: 'all', picked: new Set() }, L = { msg: '', modal: null, toast: '', saves: 0, err: { textContent: '' } };\n" +
-      "var isCoach = function () { return coach; }, IID = function () { return 'moon'; }, commit = function (m) { L.msg = m; L.saves++; }, toast = function (m) { L.toast = m; }, openModal = function (t, b, a) { L.modal = { t: t, b: b, a: a }; };\n" +
+    vmA.runInContext("var DB = window.DB, esc = DB.esc, fmtMD = DB.date.fmtMD, fmtFull = DB.date.fmtFull, todayStr = DB.date.todayStr, coach = false, ui = { stuCohort: 'all', picked: new Set() }, L = { msg: '', modal: null, toast: '', saves: 0, err: { textContent: '' } }, S = { role: 'instructor', instructorId: 'moon' }, deny = false;\n" +
+      "var isCoach = function () { return coach; }, IID = function () { return S.role === 'master' ? S.actingAs : 'moon'; }, staffDeny = function () { if (deny) L.toast = '맡은 메뉴가 아니에요. 마스터에게 요청해 주세요.'; return deny; }, commit = function (m) { L.msg = m; L.saves++; }, toast = function (m) { L.toast = m; }, openModal = function (t, b, a) { L.modal = { t: t, b: b, a: a }; };\n" +
       "var focusCo = function (iid) { return DB.cohortsOf(iid).filter(function (c) { return c.id === 'kA'; })[0] || null; }, icon = function (n) { return '[' + n + ']'; }, document = { getElementById: function (id) { return id === 'ca-error' ? L.err : null; } };\n" +
       "var btn = function (label, action, cls, attrs) { return '<button class=\"a-btn ' + (cls || 'a-btn-ghost') + '\" data-action=\"' + action + '\"' + (attrs || '') + '>' + label + '</button>'; };\n" +
-      [stmtA(admA2, "STU")].concat(["ISO_DAY", "coPlan", "accOf", "accFollows", "setAcc", "coPlanTxt", "coAccHint", "coAccBtn"].map((n) => lineA(admA2, n))).join("\n") + "\n" + stmtA(admA2, "coAccChip") + "\n" +
-      ["accessNote", "accessField", "stuCurField", "coAccGroups", "coAccWho", "coAccessForm", "saveCoAccess", "setStatus", "studentForm"].map((n) => fnA(admA2, n)).join("\n") + "\n" +
-      "window.CA = { L: L, ui: ui, set: function (o) { if ('coach' in o) coach = o.coach; }, coPlan: coPlan, coPlanTxt: coPlanTxt, coAccGroups: coAccGroups, coAccWho: coAccWho, coAccessForm: coAccessForm, saveCoAccess: saveCoAccess, setStatus: setStatus, studentForm: studentForm, coAccChip: coAccChip, coAccBtn: coAccBtn };", sbA, { filename: "co-access-fns" });
+      [stmtA(admA2, "STU")].concat(["ISO_DAY", "coAccM", "coAccIid", "coPlan", "accOf", "accFollows", "setAcc", "coPlanTxt", "coAccHint", "coAccBtn", "mAccCell"].map((n) => lineA(admA2, n))).join("\n") + "\n" + stmtA(admA2, "coAccChip") + "\n" +
+      ["accessNote", "accessField", "accessChip", "stuCurField", "coAccGroups", "coAccWho", "coAccessForm", "saveCoAccess", "setStatus", "studentForm"].map((n) => fnA(admA2, n)).join("\n") + "\n" +
+      "window.CA = { L: L, ui: ui, set: function (o) { if ('coach' in o) coach = o.coach; if ('S' in o) S = o.S; if ('deny' in o) deny = o.deny; }, coPlan: coPlan, mAccCell: mAccCell, coPlanTxt: coPlanTxt, coAccGroups: coAccGroups, coAccWho: coAccWho, coAccessForm: coAccessForm, saveCoAccess: saveCoAccess, setStatus: setStatus, studentForm: studentForm, coAccChip: coAccChip, coAccBtn: coAccBtn };", sbA, { filename: "co-access-fns" });
     const DA = sbA.DB, CA = sbA.CA, FMa = DA.date.fmtMD;
     const coA = { id: "kA", instructorId: "moon", name: "9기", startDate: "2027-01-30", classDow: 6 }, coB = { id: "kB", instructorId: "moon", name: "8기", startDate: "2026-11-21", classDow: 6 };
     const nCo = DA.data.cohorts.push(coA, coB), nSt = DA.data.students.length;
@@ -6993,6 +6993,17 @@ const hookDeposit = (oid, secret) => hook({ createdAt: new Date().toISOString(),
     CA.set({ coach: true }); CA.saveCoAccess(F("kA", 3, "2027-01-30")); const chipC = CA.coAccChip(coA), btnC = CA.coAccBtn("kA"); CA.L.modal = null; CA.coAccessForm("kA"); const mC = CA.L.modal; CA.set({ coach: false });
     const r7 = { e7, saved: CA.L.saves - sv7, plan: coA.accessPlan === undefined, chipC, btnC, mC: !!mC };
     const chipI = CA.coAccChip(coA), btnI = CA.coAccBtn("kA"), btnAll = CA.coAccBtn("all");
+    // 8) 마스터 화면(대신 접속 없이 · 기수 · 일정 설계 카드 · 2026-12-26 대표님 ‘마스터 화면에서 수정’): 그 기수 강사의 기수로 같은 창 · 저장 · 운영자 계정은 맡은 메뉴일 때만 · 강사센터에서 고른 기수는 그대로
+    CA.set({ S: { role: "master" } }); CA.ui.stuCohort = "kA"; CA.L.modal = null;
+    CA.coAccessForm("kB"); const mM = (CA.L.modal || { b: "" }).b, chipM = CA.coAccChip(coB);
+    const svM = CA.L.saves; CA.saveCoAccess(F("kB", 2, "2026-11-21")); const u2m = DA.addMonths("2026-11-21", 2);
+    const rM = { msg: CA.L.msg, b1: acc(b1), a1: acc(a1), plan: JSON.stringify(coB.accessPlan || null), saved: CA.L.saves - svM, stuCo: CA.ui.stuCohort };
+    CA.set({ deny: true }); CA.L.toast = ""; const svD = CA.L.saves; CA.saveCoAccess(F("kB", 5, "2026-11-21")); const rD = { saved: CA.L.saves - svD, plan: JSON.stringify(coB.accessPlan || null), toast: CA.L.toast, b1: acc(b1) }; CA.set({ deny: false });
+    CA.L.modal = null; CA.L.toast = ""; CA.coAccessForm(""); const rE = { modal: !!CA.L.modal, toast: CA.L.toast };
+    const cells = { a1: CA.mAccCell(a1), b1: CA.mAccCell(b1), p: CA.mAccCell(Object.assign({}, b1, { status: "pending" })), pn: CA.mAccCell({ status: "pending" }), w: CA.mAccCell({ status: "withdrawn", accessMonths: 2, accessFrom: "2026-11-21", accessUntil: u2m }) };
+    CA.set({ S: { role: "master", actingAs: "moon" } }); CA.L.modal = null; CA.coAccessForm("kA"); const mA = (CA.L.modal || { b: "" }).b; // 대신 접속(강사센터)은 예전과 같아요
+    CA.set({ S: { role: "instructor", instructorId: "moon" } });
+    const insNm = DA.instructor("moon").displayName;
     DA.data.students.splice(nSt); DA.data.cohorts.splice(nCo - 2, 2);
     const u3 = DA.addMonths("2027-01-30", 3), u6 = DA.addMonths(gd, 6), u12 = DA.addMonths("2027-01-30", 12);
     ok(t0 === "평생" && g0.follow.map((s) => s.id).join() === "ka1,kp1" && g0.own.map((s) => s.id).join() === "ka2" && g0.demo === 1 &&
@@ -7024,6 +7035,21 @@ const hookDeposit = (oid, secret) => hook({ createdAt: new Date().toISOString(),
       /coachCoTxt, coPlan, coPlanTxt, coAccChip, coAccBtn, coAccessForm,/.test(admA2) && /if \(t\.name === "coId"\) coAccessForm\(t\.value\); else coAccLive\(f\);/.test(admA2) &&
       /<Isl html=\{A\.coAccBtn\(ui\.stuCohort\)\} \/><Btn action="student-add"/.test(stuA) && /\{A\.classText\(co\)\}<\/span><Isl html=\{A\.coAccChip\(co\)\} \/>/.test(cohA),
       "예전 화면 = React: 수강생 관리 머리 ‘수강 기간 한 번에’ · 기수 관리 카드 ‘수강 기간’ 칩 (같은 함수) · 창 저장 · 기수 바꾸면 다시 열기", null);
+    ok(/<form id="co-acc-form" class="a-form" data-iid="moon" novalidate>/.test(mM) && mM.indexOf('<p class="a-muted a-ca-ins">' + insNm + " 강사님 기수예요 · 정하면 강사센터 기수 관리 · 수강생 관리에도 똑같이 보여요.</p>") >= 0 &&
+      /<option value="kB" selected>8기 · 지금 평생<\/option>/.test(mM) && /<option value="kA">9기 · /.test(mM) && /강사센터 수강생 창 ‘수강 기간’에서 바꿔요/.test(mM) && /data-action="co-access" data-id="kB"/.test(chipM) &&
+      rM.msg === "8기 수강 기간을 2개월(" + FMa(u2m) + "까지)로 정했어요 · 수강생 1명." && rM.b1 === "2@2026-11-21>" + u2m && rM.a1 === "평생" && rM.plan === '{"months":2,"from":"2026-11-21"}' && rM.saved === 1 && rM.stuCo === "kA",
+      "마스터 화면(대신 접속 없이): 그 기수 강사(" + insNm + ")의 기수로 같은 창 · ‘강사님 기수예요’ 안내 · 저장하면 그 기수 수강생에게 · 강사센터에서 고른 기수는 그대로", { rM, mM: mM.slice(0, 160) });
+    ok(rD.saved === 0 && rD.plan === rM.plan && rD.b1 === rM.b1 && /맡은 메뉴가 아니에요/.test(rD.toast) && !rE.modal && rE.toast === "기수를 먼저 만들어 주세요." &&
+      /<form id="co-acc-form" class="a-form" data-iid="moon" novalidate>/.test(mA) && mA.indexOf("a-ca-ins") < 0 && mA.indexOf("강사센터 수강생 창") < 0 && /<option value="kA" selected>9기/.test(mA),
+      "운영자 계정이 ‘기수 · 일정’ 메뉴를 안 맡았으면 저장 안 함 · 기수 없이 열면 창 대신 안내 · 마스터 대신 접속(강사센터)은 예전 창 그대로", { rD, rE, mA: mA.slice(0, 120) });
+    ok(cells.a1 === '<span class="a-muted">평생</span>' && /^<span class="a-acc/.test(cells.b1) && cells.p === '<span class="a-muted" title="승인하면 이 기간으로 들어가요">~' + FMa(u2m).replace(/ \(.\)$/, "") + "</span>" &&
+      cells.pn === '<span class="a-muted">-</span>' && cells.w === '<span class="a-muted">-</span>',
+      "마스터 › 전체 수강생 ‘수강 기간’ 칸: 수강 중 평생 → ‘평생’ · 기간 있으면 칩 · 승인 대기는 정해 둔 기간 · 탈퇴 등은 ‘-’", cells);
+    const mbA = uiA2("center", "MasterBilling.jsx"), msA = uiA2("center", "Master.jsx");
+    ok(/esc\(DB\.curriculumOf\(co\)\.name\) \+ "<\/span> " \+ coAccChip\(co\) \+ "<\/p>"/.test(admA2) && /<th>상태<\/th><th>수강 기간<\/th><th>성장 단계<\/th>/.test(admA2) && /"<\/td><td>" \+ mAccCell\(s\) \+ "<\/td>"/.test(admA2) &&
+      /if \(coAccM\(\) && staffDeny\("master\/plan"\)\) return;/.test(admA2) && /coAccBtn, coAccessForm, mAccCell,/.test(admA2) &&
+      /\{DB\.curriculumOf\(co\)\.name\}<\/span> <Isl html=\{A\.coAccChip\(co\)\} \/><\/p>/.test(mbA) && /<th>상태<\/th><th>수강 기간<\/th><th>성장 단계<\/th>/.test(msA) && /<td><Isl html=\{A\.mAccCell\(s\)\} \/><\/td>/.test(msA),
+      "예전 화면 = React: 마스터 기수 · 일정 설계 카드 ‘수강 기간’ 칩 · 전체 수강생 ‘수강 기간’ 칸 (같은 함수)", null);
   }
   { // 졸업식 (2026-12-25 대표님 ‘졸업식으로 진행하자’): 일회성 2026-12-25-moon-grad-ceremony · 체험 데이터 FAQ · 5주 기수엔 6주차 행사가 안 보여요
     console.log("문대표 ‘수료식’ → ‘졸업식’ (수업 캘린더 일정 · FAQ · 기수마다 보이는지)");

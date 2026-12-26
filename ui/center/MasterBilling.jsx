@@ -98,14 +98,15 @@ export function MasterBilling({ r, n }) {
 }
 
 /* ---------------- 기수 · 일정 설계 #/center/master/plan (예전 pageMasterPlan · planCard) ----------------
- *  · 설계 · 수정 창은 아직 예전 창이에요 · 주차 줄(weekStrip) · 일정 칩(planChips)은 강사센터와 같이 쓰는 예전 조각 */
+ *  · 설계 · 수정 창은 아직 예전 창이에요 · 주차 줄(weekStrip) · 일정 칩(planChips)은 강사센터와 같이 쓰는 예전 조각
+ *  · ‘수강 기간’ 칩(2026-12-26 대표님 ‘마스터 화면에서 수정’)도 예전 coAccChip 그대로 — 누르면 예전 ‘기수 수강 기간 한 번에 정하기’ 창 */
 function PlanCard({ iid, co }) {
   const A = ADM(), DB = DBX(), st = DB.cohortStatus(co), wk = DB.weeksOf(co), sp = A.planEvs(iid, co.id);
   const ss = DB.studentsOf(iid).filter((s) => s.cohortId === co.id), ap = ss.filter((s) => s.status === "approved").length, at = { "data-iid": iid, "data-id": co.id };
   return <section className="a-card pl-card"><div className="a-card-head"><h2>{co.name}</h2><Pill cls={A.COHORT_CLS[st]}>{DB.STATUS_LABEL[st]}</Pill>{co.recruiting && st !== "ended" ? <Pill cls="info">신청 받는 중</Pill> : null}
       <span className="a-muted">수강생 {ap}명{ss.length > ap ? " · 대기 " + (ss.length - ap) + "명" : ""}</span>
       <div className="a-row-actions"><Btn action="plan-pv" cls="a-btn-ghost a-btn-sm" {...at}><Icon n="eye" c="sm" />미리보기</Btn><Btn action="plan-edit" cls="a-btn-primary a-btn-sm" {...at}><Icon n="pen" c="sm" />설계 · 수정</Btn></div></div>
-    <p className="pl-when"><Icon n="calendar" c="xs" /> 1주차 <b>{A.mdDow(DB.classDate(co, 1))}</b> → {wk.length}주차 <b>{A.mdDow(DB.classDate(co, wk.length))}</b> · {wk.length}주 · {A.classText(co)} <span className="a-cur-chip"><Icon n="book" c="xs" />{DB.curriculumOf(co).name}</span></p>
+    <p className="pl-when"><Icon n="calendar" c="xs" /> 1주차 <b>{A.mdDow(DB.classDate(co, 1))}</b> → {wk.length}주차 <b>{A.mdDow(DB.classDate(co, wk.length))}</b> · {wk.length}주 · {A.classText(co)} <span className="a-cur-chip"><Icon n="book" c="xs" />{DB.curriculumOf(co).name}</span> <Isl html={A.coAccChip(co)} /></p>
     {sp.length ? <Isl html={A.planChips(iid, co)} /> : <p className="a-muted p-small">특별 일정 없음 · ‘설계 · 수정’에서 무료 강의 · 오프라인 강의 · 챌린지 날짜를 넣을 수 있어요.</p>}
     <Isl html={A.weekStrip(co)} /></section>;
 }

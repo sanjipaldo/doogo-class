@@ -899,6 +899,10 @@
    *    ‘따로 정한 수강생도 바꾸기’를 켜야 바뀌어요
    *  · 앞으로 처음 승인(승인 버튼)하거나 추가(수강생 추가 창)하는 그 기수 수강생도 같은 기간으로 — 강사 · 마스터(대신 접속)만 (코치는 수강생 창에서 한 명씩) */
   const ISO_DAY = /^\d{4}-\d{2}-\d{2}$/;
+  /* 마스터 화면에서도 (2026-12-26 대표님 ‘마스터 화면에서 수정할 수 있게’) — 마스터 › 학사 관리 › 기수 · 일정 설계 카드에 같은 칩 · 같은 창 (대신 접속 없이)
+   *  · 창의 강사: 강사센터는 지금 강사(IID), 마스터 화면은 그 기수 강사 · 운영자 계정은 ‘기수 · 일정’ 메뉴를 맡았을 때만 저장 */
+  const coAccM = () => !!S && S.role === "master" && !S.actingAs;
+  const coAccIid = (co) => (coAccM() ? (co ? co.instructorId : ui.planIns || "") : IID());
   const coPlan = (co) => { const p = co && co.accessPlan, m = p ? Math.round(Number(p.months)) || 0 : 0; return m >= 1 && m <= DB.ACCESS_MAX && ISO_DAY.test(String(p.from || "")) ? { months: m, from: p.from } : null; };
   const accOf = (s) => { const m = Number(s && s.accessMonths) || 0; return m && ISO_DAY.test(String(s.accessFrom || "")) ? { months: m, from: s.accessFrom } : null; };
   /** 수강생이 기수 기간(p · null = 평생)을 그대로 따르나 — 다르면 ‘따로 정한 수강생’ */
@@ -921,17 +925,18 @@
       (ownN ? '<li class="a-ca-own"><label class="a-check"><input type="checkbox" name="own"' + (withOwn ? " checked" : "") + "><span>수강생 창에서 수강 기간을 따로 정한 <b>" + ownN + "명</b>도 이 기간으로 바꾸기</span></label></li>" : "") +
       "<li>앞으로 승인하거나 추가하는 " + nm + " 수강생도 같은 기간으로 들어가요.</li>" +
       (g.demo ? "<li>체험(테스트) 계정 " + g.demo + "명은 그대로 둬요.</li>" : "") +
-      "<li>" + (p ? "기간이 끝나면 그 수강생은 로그인할 수 없어요. " : "") + "수강생마다 다르게 하려면 수강생 창 ‘수강 기간’에서 바꿔요.</li>";
+      "<li>" + (p ? "기간이 끝나면 그 수강생은 로그인할 수 없어요. " : "") + "수강생마다 다르게 하려면 " + (coAccM() ? "강사센터 " : "") + "수강생 창 ‘수강 기간’에서 바꿔요.</li>";
   }
   function coAccessForm(id) {
-    const cos = DB.cohortsOf(IID());
     if (isCoach()) return;
+    const c0 = id ? DB.cohort(id) : null, iid = coAccIid(c0), cos = iid ? DB.cohortsOf(iid) : [], ins = coAccM() ? DB.instructor(iid) : null;
     if (!cos.length) { toast("기수를 먼저 만들어 주세요.", "warn"); return; }
-    const co = cos.find((c) => c.id === id) || focusCo(IID()) || cos[cos.length - 1], p = coPlan(co), m = p ? p.months : 0, from = p ? p.from : co.startDate, gd = DB.gradDate(co);
+    const co = cos.find((c) => c.id === id) || focusCo(iid) || cos[cos.length - 1], p = coPlan(co), m = p ? p.months : 0, from = p ? p.from : co.startDate, gd = DB.gradDate(co);
     let opts = '<option value="">평생</option>';
     for (let n = 1; n <= DB.ACCESS_MAX; n++) opts += '<option value="' + n + '"' + (n === m ? " selected" : "") + ">" + n + "개월</option>";
     openModal("기수 수강 기간 한 번에 정하기",
-      '<form id="co-acc-form" class="a-form" novalidate>' +
+      '<form id="co-acc-form" class="a-form" data-iid="' + esc(iid) + '" novalidate>' +
+        (ins ? '<p class="a-muted a-ca-ins">' + esc(ins.displayName) + " 강사님 기수예요 · 정하면 강사센터 기수 관리 · 수강생 관리에도 똑같이 보여요.</p>" : "") +
         '<div class="a-form-row"><div class="a-field"><label for="ca-co">기수</label><select class="a-input" id="ca-co" name="coId">' + cos.slice().reverse().map((c) => '<option value="' + esc(c.id) + '"' + (c.id === co.id ? " selected" : "") + ">" + esc(c.name) + " · 지금 " + esc(coPlanTxt(c)) + "</option>").join("") + "</select></div>" +
         '<div class="a-field"><label for="ca-months">수강 기간</label><select class="a-input" id="ca-months" name="months">' + opts + "</select></div></div>" +
         '<div class="a-field"><label for="ca-from">시작일</label><input class="a-input" type="date" id="ca-from" name="from" value="' + esc(from) + '">' +
@@ -952,14 +957,15 @@
   function saveCoAccess(f) {
     const err = document.getElementById("ca-error"), co = DB.cohort(f.coId.value);
     if (isCoach()) return;
-    if (!co || co.instructorId !== IID()) { err.textContent = "기수를 골라 주세요."; return; }
+    if (coAccM() && staffDeny("master/plan")) return;
+    if (!co || co.instructorId !== coAccIid(co)) { err.textContent = "기수를 골라 주세요."; return; }
     const m = Math.min(DB.ACCESS_MAX, Number(f.months.value) || 0), from = f.from.value;
     if (m && !ISO_DAY.test(from)) { err.textContent = "시작일을 골라 주세요."; return; }
     const p = m ? { months: m, from } : null, g = coAccGroups(co, coPlan(co));
     const tgt = g.follow.concat(f.own && f.own.checked ? g.own : []).filter((s) => !accFollows(s, p));
     tgt.forEach((s) => setAcc(s, p));
     if (p) co.accessPlan = p; else delete co.accessPlan;
-    if (ui.stuCohort && ui.stuCohort !== "all") ui.stuCohort = co.id; // 수강생 관리에서 열었으면 정한 기수가 목록에 바로 보이게
+    if (!coAccM() && ui.stuCohort && ui.stuCohort !== "all") ui.stuCohort = co.id; // 수강생 관리에서 열었으면 정한 기수가 목록에 바로 보이게 (마스터 화면은 강사센터 고른 기수 그대로)
     commit(co.name + " 수강 기간을 " + (p ? m + "개월(" + fmtMD(DB.addMonths(from, m)) + "까지)로" : "평생으로") + " 정했어요" + (tgt.length ? " · 수강생 " + tgt.length + "명" : "") + ".");
   }
   /** 기수 관리 카드 ‘수강 기간’ 칩 — 강사 · 마스터는 누르면 위 창 (코치는 보기만) */
@@ -967,6 +973,8 @@
     : '<button type="button" class="a-cur-chip a-acc-btn" data-action="co-access" data-id="' + esc(co.id) + '" title="이 기수 수강생 수강 기간을 한 번에 정해요">' + icon("clock", "xs") + "수강 기간 · " + esc(coPlanTxt(co)) + icon("pen", "xs") + "</button>");
   /** 수강생 관리 머리 버튼 — 고른 기수(전체 기수면 지금 보는 기수)로 위 창을 열어요 */
   const coAccBtn = (coId) => (isCoach() ? "" : btn(icon("clock", "sm") + "수강 기간 한 번에", "co-access", "a-btn-ghost", coId && coId !== "all" ? ' data-id="' + esc(coId) + '"' : ""));
+  /** 마스터 › 전체 수강생 ‘수강 기간’ 칸 (2026-12-26) — 수강 중: 칩(~4/30 · D-n · 기간 끝남) 또는 ‘평생’ · 승인 대기: 정해 둔 기간(승인하면 그 기간) · 그 밖 ‘-’ */
+  const mAccCell = (s) => { const u = DB.accessUntil(s); return s.status === "approved" ? accessChip(s) || '<span class="a-muted">평생</span>' : s.status === "pending" && u ? '<span class="a-muted" title="승인하면 이 기간으로 들어가요">~' + esc(fmtMD(u).replace(/ \(.\)$/, "")) + "</span>" : '<span class="a-muted">-</span>'; };
   /** 수강생 커리큘럼 (2026-11-09): 커리큘럼이 2개 이상일 때 — ‘기수 커리큘럼 그대로’ 또는 이 수강생만 다른 커리큘럼 */
   function stuCurField(iid, s) {
     const curs = DB.curricula(iid); if (curs.length < 2 && !s.curriculumId) return "";
@@ -1245,7 +1253,7 @@
     return '<section class="a-card pl-card"><div class="a-card-head"><h2>' + esc(co.name) + "</h2>" + pill(DB.STATUS_LABEL[st], COHORT_CLS[st]) + (co.recruiting && st !== "ended" ? pill("신청 받는 중", "info") : "") +
         '<span class="a-muted">수강생 ' + ap + "명" + (ss.length > ap ? " · 대기 " + (ss.length - ap) + "명" : "") + "</span>" +
         '<div class="a-row-actions">' + btn(icon("eye", "sm") + "미리보기", "plan-pv", "a-btn-ghost a-btn-sm", ' data-iid="' + esc(iid) + '" data-id="' + esc(co.id) + '"') + btn(icon("pen", "sm") + "설계 · 수정", "plan-edit", "a-btn-primary a-btn-sm", ' data-iid="' + esc(iid) + '" data-id="' + esc(co.id) + '"') + "</div></div>" +
-      '<p class="pl-when">' + icon("calendar", "xs") + " 1주차 <b>" + mdDow(DB.classDate(co, 1)) + "</b> → " + wk.length + "주차 <b>" + mdDow(DB.classDate(co, wk.length)) + "</b> · " + wk.length + "주 · " + esc(classText(co)) + ' <span class="a-cur-chip">' + icon("book", "xs") + esc(DB.curriculumOf(co).name) + "</span></p>" +
+      '<p class="pl-when">' + icon("calendar", "xs") + " 1주차 <b>" + mdDow(DB.classDate(co, 1)) + "</b> → " + wk.length + "주차 <b>" + mdDow(DB.classDate(co, wk.length)) + "</b> · " + wk.length + "주 · " + esc(classText(co)) + ' <span class="a-cur-chip">' + icon("book", "xs") + esc(DB.curriculumOf(co).name) + "</span> " + coAccChip(co) + "</p>" +
       (sp.length ? planChips(iid, co) : '<p class="a-muted p-small">특별 일정 없음 · ‘설계 · 수정’에서 무료 강의 · 오프라인 강의 · 챌린지 날짜를 넣을 수 있어요.</p>') +
       weekStrip(co) + "</section>";
   }
@@ -3891,8 +3899,8 @@
         '<select class="a-input a-sm" id="m-ins" aria-label="강사"><option value="all">전체 강사</option>' + ins.map((x) => '<option value="' + x.id + '"' + (ui.mIns === x.id ? " selected" : "") + ">" + esc(x.displayName) + "</option>").join("") + "</select>" +
         '<select class="a-input a-sm" id="m-status" aria-label="상태"><option value="all">전체 상태</option>' + Object.keys(STU).map((k) => '<option value="' + k + '"' + (ui.mStatus === k ? " selected" : "") + ">" + STU[k].label + "</option>").join("") + "</select>" +
       '</div><span class="a-muted">' + list.length + "명</span></div>" +
-      (list.length ? '<div class="a-table-wrap"><table class="a-table"><thead><tr><th>이름</th><th>강사</th><th>기수</th><th>신청일</th><th>상태</th><th>성장 단계</th><th>진행률</th></tr></thead><tbody>' +
-        list.map((s) => { const x = DB.instructor(s.instructorId); return "<tr><td><b>" + esc(s.name) + '</b> <span class="a-muted num">' + esc(s.phone4) + "</span></td><td>" + esc(x ? x.displayName : "-") + "</td><td>" + esc(cohortName(s.cohortId)) + '</td><td class="num">' + (s.appliedAt ? fmtMD(s.appliedAt) : "-") + "</td><td>" + pill(STU[s.status].label, STU[s.status].cls) + "</td>" +
+      (list.length ? '<div class="a-table-wrap"><table class="a-table"><thead><tr><th>이름</th><th>강사</th><th>기수</th><th>신청일</th><th>상태</th><th>수강 기간</th><th>성장 단계</th><th>진행률</th></tr></thead><tbody>' +
+        list.map((s) => { const x = DB.instructor(s.instructorId); return "<tr><td><b>" + esc(s.name) + '</b> <span class="a-muted num">' + esc(s.phone4) + "</span></td><td>" + esc(x ? x.displayName : "-") + "</td><td>" + esc(cohortName(s.cohortId)) + '</td><td class="num">' + (s.appliedAt ? fmtMD(s.appliedAt) : "-") + "</td><td>" + pill(STU[s.status].label, STU[s.status].cls) + "</td><td>" + mAccCell(s) + "</td>" +
           (s.status === "approved" && DB.cohort(s.cohortId) ? (() => { const lv = levelOfStudent(s); return "<td>" + lvBadge(lv) + '</td><td><div class="a-bar"><span style="width:' + lv.pct + '%"></span></div><small class="num">' + lv.pct + "% · 필수 " + lv.stats.reqDone + "/" + lv.stats.reqTotal + "</small></td>"; })() : '<td><span class="a-muted">-</span></td><td><span class="a-muted">-</span></td>') + "</tr>"; }).join("") +
         "</tbody></table></div>" : emptyBox("users", "조건에 맞는 수강생이 없어요.")) + "</section>";
   }
@@ -10558,7 +10566,7 @@
     // 수강생 · 기수 · 과제 검수 · 1:1 요청 · 다음 기수 신청
     classText, planChips, billGuide, billCard,
     // 3기 · 4기 함께 운영 (2026-12-24): 보는 기수 · 머리띠 기수 바꾸기 · 다른 기수 대기 띠 · 기수 숫자 칸 · 기수 졸업 처리 · 공지 보이는 기수
-    focusCo, setFocusCo, coSwOn, coSwitch, coWaits, coWaitHtml, coKpi, rowsAvg, coStateTxt, closeBtns, closedEarly, coKeep, closeCohort, noticeCoLabel, coachCoNote, coachCoTxt, coPlan, coPlanTxt, coAccChip, coAccBtn, coAccessForm,
+    focusCo, setFocusCo, coSwOn, coSwitch, coWaits, coWaitHtml, coKpi, rowsAvg, coStateTxt, closeBtns, closedEarly, coKeep, closeCohort, noticeCoLabel, coachCoNote, coachCoTxt, coPlan, coPlanTxt, coAccChip, coAccBtn, coAccessForm, mAccCell,
     // 수강생 화면 콘텐츠 편집 (커리큘럼 · 과제 · 캘린더 · 공지 · FAQ · 가이드 · 체크리스트 · 상담 채널 …)
     CUR, usedBy, curBar, mlStrip, ytBadge, kindPill, faqCats, coachStats, TRACK_PILL, coachPermChips, menuNote, missionOpts, themePicker, brandPhotoBox,
     // VOD(DOOGO CLASS): 수강생 · 강의 연결 · 판매 내역
