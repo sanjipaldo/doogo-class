@@ -7138,6 +7138,65 @@ const hookDeposit = (oid, secret) => hook({ createdAt: new Date().toISOString(),
       OO.OPS.findIndex((x) => x.id === "2026-12-25-moon-grad-thu" && x.run === OO.moonGradThu) === OO.OPS.findIndex((x) => x.id === "2026-12-25-moon-grad-ceremony") + 1,
       "일회성(졸업 다음 주 목요일): 다시 돌려도 그대로 · 없으면 건너뜀 · 작업 목록에 ‘수료식 → 졸업식’ 바로 다음", againT.result);
   }
+  // ---------- 문대표 4기 안내 공지 (2026-12-26 · 대표님 ‘좋아 이렇게 최종 배포 진행해줘’) — 4기 오픈 · 졸업식(졸업 다음 주 목요일) 뒤 운영과 같은 모양에서 (시험 이름은 모두 가짜) ----------
+  {
+    console.log("문대표 4기 안내 공지 (4기에게만 · 상단 고정 · 글과 지금 일정이 같을 때만)");
+    const c3o = { 1: { time: "13:30", end: "18:30", place: "3층", topic: "해외 건기식 OT" }, 2: { time: "09:00", end: "13:30", place: "3층", topic: "브랜딩" }, 3: { time: "09:00", end: "13:00", place: "3층", topic: "자사몰" }, 4: { time: "09:00", end: "13:30", place: "2층", topic: "자동화" }, 5: { time: "19:00", end: "22:00", mode: "online", place: "ZOOM 라이브", topic: "광고의 모든것" } };
+    const base = () => ({
+      "cohorts:moon": [{ id: "c1", instructorId: "moon", name: "1기", startDate: "2026-01-24", recruiting: false, classDow: 6 }, { id: "c4", instructorId: "moon", name: "3기", startDate: "2026-11-21", recruiting: true, classDow: 6, classTime: "10:30", classOver: c3o, classDates: { 5: "2026-12-15" } },
+        { id: "cx4", instructorId: "moon", name: "4기", startDate: "2027-01-27", recruiting: true, classDow: 6, classTime: "10:30" }],
+      "content:moon": { weeks: [1, 2, 3, 4, 5].map((n) => ({ no: n, title: n + "주" })), brand: { instructor: "문대표", botName: "문대표 AI 조교" },
+        schedule: [{ id: "m3g1", type: "guest", title: "오대표 - 네이버 광고", time: "19:00", scope: "cohort", cohortId: "c4", date: "2026-12-14" },
+          { id: "e6", type: "event", title: "졸업식 · 성과 발표", scope: "grad", dow: 4, time: "20:00", week: 99, since: "2026-12-25" }],
+        notices: [{ id: "n1", title: "[필독] 3기 수강 안내", body: "3기", date: "2026-10-01", pinned: true, cohortIds: ["c4"] }, { id: "n2", title: "강의 자료함 이용 시 주의사항", body: "모두", date: "2026-10-02", pinned: true }, { id: "n3", title: "11월 일정", body: "x", date: "2026-11-01", pinned: false }] },
+      "ins:moon": { id: "moon", displayName: "문대표", status: "active", menu: { items: [{ key: "home", on: true }, { key: "replays", on: true, label: "라이브 다시보기" }, { key: "bot", on: true }] } },
+      "stu:moon:s1": { id: "s1", instructorId: "moon", cohortId: "c4", name: "체험", phone4: "0000", status: "approved", demo: true }
+    });
+    const g = (d) => (k) => (k in d ? JSON.parse(JSON.stringify(d[k])) : null), ks = (d) => (p) => Object.keys(d).filter((k) => k.indexOf(p) === 0);
+    const opened = (mut) => { const d = base(); Object.assign(d, OO.moon4Open(g(d), ks(d)).writes); if (mut) mut(d); return d; };
+    const M = OO.MOON4_NOTICE, kst = new Date(Date.now() + 9 * 36e5).toISOString().slice(0, 10), c4of = (d) => d["cohorts:moon"].find((x) => x.name === "4기");
+    const d1 = opened(), r1 = OO.moon4Notice(g(d1)), C1 = r1.writes["content:moon"] || { notices: [] }, N = C1.notices[0] || {}, before = d1["content:moon"].notices;
+    ok(Object.keys(r1.writes).join() === "content:moon" && C1.notices.length === before.length + 1 && N.id === "n-m4-guide" && N.title === M.title && N.body === M.body && N.pinned === true && JSON.stringify(N.cohortIds) === '["cx4"]' && N.date === kst &&
+      JSON.stringify(N.images) === "[]" && JSON.stringify(N.videos) === "[]" && JSON.stringify(C1.notices.slice(1)) === JSON.stringify(before) && JSON.stringify(Object.assign({}, C1, { notices: 0 })) === JSON.stringify(Object.assign({}, d1["content:moon"], { notices: 0 })) &&
+      /^넣음 · cx4\(4기\)만 · 상단 고정 · 게시일 \d{4}-\d{2}-\d{2} · 4기 입학 안내 .* 공지 3 → 4개$/.test(r1.result.notice) && r1.result.grad === "3/11 20:00" && r1.result.lectures.every((x) => x.indexOf("←") < 0) && r1.result.events.every((x) => x.indexOf("←") < 0) &&
+      r1.result.menus.join(" | ") === "주차별 강의 | 과제 · 미션 | 정규교육 다시보기 | 수업 캘린더 | 질문 · 요청 | 강의 자료함 | 수료증 발급 | 문대표 AI 조교",
+      "일회성 2026-12-26-moon-4th-notice: ‘4기 입학 안내’ 공지 하나를 목록 맨 앞에 — 4기만 · 상단 고정 · 게시일 오늘(한국) · 사진 · 영상 없음 · 다른 공지 · 콘텐츠는 그대로 · 예전 메뉴 이름(라이브 다시보기)은 지금 이름으로 확인", r1.result);
+    const nz = (s) => String(s).replace(/\s+/g, ""), bz = nz(M.body), md = (d) => Number(d.slice(5, 7)) + "/" + Number(d.slice(8, 10));
+    ok(!/\[[^\]]*\]|○/.test(M.body) && /^- 장소: 3층 강의장$/m.test(M.body) && !/이용 기간:/.test(M.body) && /이용 기간도 학생증에 적혀 있어요/.test(M.body) &&
+      M.lec.every((L, i) => bz.indexOf(nz((i + 1) + "주차 · " + md(L[0]))) >= 0 && bz.indexOf(nz(L[1] + "~" + L[2] + " · " + L[4] + " · " + L[3])) >= 0 && bz.indexOf(md(L[5])) >= 0) &&
+      M.evs.every((E) => bz.indexOf(md(E[0])) >= 0 && (/메타버스/.test(E[2]) || bz.indexOf(nz(E[2])) >= 0)) && bz.indexOf("3월11일(목)저녁8시") >= 0 && M.grad.join() === "2027-03-11,20:00" &&
+      M.menus.every((m) => M.body.indexOf(m[1]) >= 0) && M.same.test(M.title),
+      "공지 글: 12-26 초안 그대로 — 빈칸(대괄호 · ○) 없이 ‘3층 강의장’ · ‘이용 기간’ 줄은 뺌(학생증 안내는 그대로) · 글의 주차 날짜 · 시간 · 주제 · 장소 · 마감 · 특별 일정 · 졸업식 · 메뉴 이름이 확인 목록과 같음");
+    const d2 = Object.assign({}, d1, { "content:moon": C1 }), r2 = OO.moon4Notice(g(d2));
+    const d3 = opened((d) => { d["content:moon"].notices.push({ id: "nX", title: "4기 입학 안내 (직접 쓴 글)", body: "x", date: "2026-12-26", pinned: true }); }), r3 = OO.moon4Notice(g(d3));
+    const d4 = opened((d) => { d["content:moon"].notices.push({ id: "n-m4-guide", title: "예전 공지", body: "x", date: "2026-01-01" }); }), r4 = OO.moon4Notice(g(d4)), N4 = ((r4.writes["content:moon"] || {}).notices || [])[0] || {};
+    ok(!Object.keys(r2.writes).length && /^바뀐 것 없음 \(이미 있는 공지: \d{4}-\d{2}-\d{2} 4기 입학 안내/.test(r2.result.none) && !Object.keys(r3.writes).length && /이미 있는 공지: 2026-12-26 4기 입학 안내 \(직접 쓴 글\)/.test(r3.result.none) &&
+      /^n-m4-guide-[0-9a-z]+$/.test(N4.id) && N4.title === M.title,
+      "다시 돌려도 그대로 · 제목이 ‘4기 입학 안내’로 시작하는 공지가 이미 있으면(대표님이 직접 올린 글도) 넣지 않음 · 같은 id 가 있으면 새 id", [r2.result.none, r3.result.none, N4.id]);
+    const bad = (mut) => { const r = OO.moon4Notice(g(opened(mut))); return Object.keys(r.writes).length ? "넣음" : String(r.result.skipped || r.result.none || ""); };
+    const sk = [
+      bad((d) => { c4of(d).classOver["2"].place = "5층"; }),
+      bad((d) => { c4of(d).startDate = "2027-02-06"; }),
+      bad((d) => { c4of(d).weeks = 4; }),
+      bad((d) => { d["content:moon"].schedule.find((e) => e.id === "e-m4-g2").time = "20:00"; }),
+      bad((d) => { d["content:moon"].schedule = d["content:moon"].schedule.filter((e) => e.scope !== "grad"); }),
+      bad((d) => { d["content:moon"].schedule.find((e) => e.scope === "grad").dow = 5; }),
+      bad((d) => { d["ins:moon"].menu.items = [{ key: "missions", on: false }]; }),
+      bad((d) => { d["content:moon"].brand.botName = "문대표 봇"; }),
+      bad((d) => { d["cohorts:moon"] = d["cohorts:moon"].filter((x) => x.name !== "4기"); }),
+      bad((d) => { d["cohorts:moon"].push({ id: "cy4", instructorId: "moon", name: "4기", startDate: "2027-02-01" }); })
+    ];
+    ok(/2주차 .* 5층/.test(sk[0]) && /1주차 강의일 2027-02-06 \(글: 2027-01-30\)/.test(sk[1]) && /진행 주차 4주 \(글: 5주\)/.test(sk[2]) && /특별 일정 2\/25 19:00 김대표 - 쿠팡 광고 없음/.test(sk[3]) && /졸업식 일정 없음/.test(sk[4]) && /졸업식 3\/12 20:00/.test(sk[5]) &&
+      /메뉴 과제 · 미션 \(꺼짐\)/.test(sk[6]) && /메뉴 문대표 봇/.test(sk[7]) && sk[8] === "4기가 0개예요 (대표님 확인)" && sk[9] === "4기가 2개예요 (대표님 확인)" && sk.slice(0, 8).every((s) => /^글과 다른 곳이 있어 넣지 않았어요/.test(s)) &&
+      OO.moon4Notice(() => null).result.skipped === "문대표 기수 · 콘텐츠 없음",
+      "글과 지금 데이터가 다르면 넣지 않고 다른 곳을 적음 — 주차 장소 · 개강일 · 진행 주차 · 특강 시간 · 졸업식(없음 · 요일) · 메뉴 꺼짐 · AI 조교 이름 · 4기 없음 · 4기 둘 · 데이터 없음", sk);
+    const vmN = require("vm"), sbN = { console, Date, Math, JSON, Intl, localStorage: { getItem: () => null, setItem: () => {}, removeItem: () => {}, key: () => null, length: 0 } };
+    sbN.window = sbN; vmN.createContext(sbN); ["shared/dates.js", "shared/data-rules.js", "shared/schedule.js", "data.js", "coach-perms.js", "db.js"].forEach((f) => vmN.runInContext(fs.readFileSync(path.join(ROOT, f), "utf8"), sbN, { filename: f })); sbN.DB.load();
+    const vis = (cid) => sbN.DB.noticesFor(C1.notices, { id: cid }).filter(Boolean), top = (l) => l.slice().sort((a, b) => (b.pinned - a.pinned) || b.date.localeCompare(a.date))[0] || {};
+    ok(vis("cx4").map((n) => n.id).join(",") === "n-m4-guide,n2,n3" && vis("c4").map((n) => n.id).join(",") === "n1,n2,n3" && top(vis("cx4")).id === "n-m4-guide" &&
+      OO.OPS.findIndex((x) => x.id === "2026-12-26-moon-4th-notice" && x.run === OO.moon4Notice) === OO.OPS.findIndex((x) => x.id === "2026-12-25-moon-grad-thu") + 1,
+      "수강생 화면(DB.noticesFor · 필독 먼저 · 최신 먼저): 4기 수강생에게만 맨 위 · 3기에게는 안 보임 · 작업 목록에 ‘졸업 다음 주 목요일’ 바로 다음", [vis("cx4").map((n) => n.id), vis("c4").map((n) => n.id)]);
+  }
   console.log("\n결과: " + pass + "개 통과 · " + failN + "개 실패");
   fs.rmSync(TMP, { recursive: true, force: true });
   process.exit(failN ? 1 : 0);
