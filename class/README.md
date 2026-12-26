@@ -743,7 +743,7 @@ CLASS_SQLITE=/tmp/class.db MASTER_PASSWORD=test node scripts/dev-server.js 4400 
 - **로컬 화면 확인** (시험 DB 복사본 · Next.js 서버 · PC 1280px · 휴대폰 390px · 예전 · React): 65개 확인 통과 · 사진 17장 — 안내 카드 · 창(빈 강의만 · 모두 바꾸기 · 넣지 않는 줄 2개 · 모자란 링크 안내) · 강사센터 넣기(9개 모두 새 링크 · 강의 수 그대로 · 길이 다시 읽기 · 저장 안 한 노트 그대로 · 새로 열어도 그대로) · 같은 링크만이면 버튼 꺼짐 · 마스터(새 강의 2개 · 저장 전엔 판매 데이터 그대로 · 저장하면 11개 · 강의 id 생김).
 - **e2e** (Next.js 서버): center 21/21 · reactct 14/14 — 강사센터 ‘VOD 강의 · 수업 자료’ · 마스터 클래스 세팅이 React 화면도 예전 화면과 같은 모양.
 - **미리보기**: next `cca105d` READY.
-- **운영 반영**: 일회성 작업 없음 · 대표님 ‘배포해줘’(12-26) → 운영 배포 main `fd77fad` READY — 빌드 기록 ‘새로 할 일회성 작업 없음’ · 결제수단 그대로(transfer, toss, card, vbank) · 운영 admin.js · admin.css · db.js · React 화면에 새 코드 확인 · 서버 오류 0.
+- **운영 반영**: 일회성 작업 없음 · 대표님 ‘배포해줘’(12-26) → 운영 배포 main `fd77fad` READY — 빌드 기록 ‘새로 할 일회성 작업 없음’ · 결제수단 그대로(transfer, toss, card, vbank) · 운영 admin.js · admin.css · db.js · React 화면에 새 코드 확인 · 서버 오류 0 · 대표님이 운영 강사센터에서 새 버튼이 보이는 것 확인(12-26).
 
 ## 마스터 화면 편의
 
