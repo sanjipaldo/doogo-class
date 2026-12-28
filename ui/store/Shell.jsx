@@ -13,6 +13,15 @@ const KAKAO = '<path fill="currentColor" d="M12 3.6c-5.1 0-9.2 3.2-9.2 7.2 0 2.6
 const SW_DG = '<circle cx="9" cy="8" r="3.2"/><path d="M3.5 19c.6-3.2 2.8-5 5.5-5s4.9 1.8 5.5 5"/><circle cx="17" cy="9" r="2.4"/><path d="M15.6 14.2c2.4.2 4.2 1.8 4.7 4.8"/>';
 const SW_VOD = '<rect x="3" y="5" width="18" height="14" rx="4"/><path d="M10.2 9.4v5.2l4.4-2.6z" fill="currentColor" stroke="none"/>';
 
+/** 계정 동그라미 — 카카오 프로필 사진(선택 동의 · 2027-01-05 처리방침 5차 개정부터)이 있으면 사진, 없거나 못 불러오면 이름 첫 글자
+ *  예전 vod.js avHtml() 과 같은 모양 (사진 주소 검사도 같은 VOD().avPic) — img 에 data-av-img 는 붙이지 않아요(예전 화면 전용 오류 처리) */
+export function MeAv({ m, lg }) {
+  const X = VOD(), u = X.avPic ? X.avPic(m) : "";
+  const [bad, setBad] = useState("");
+  const pic = !!u && bad !== u;
+  return <span className={"vd-me-av" + (lg ? " lg" : "") + (pic ? " pic" : "")}>{String((m && m.name) || "").slice(0, 1)}{pic ? <img src={u} alt="" referrerPolicy="no-referrer" decoding="async" onError={() => setBad(u)} /> : null}</span>;
+}
+
 export function KakaoBtn({ cls, label }) {
   return <a className={cls} href={VOD().opsKk().chat} target="_blank" rel="noopener" data-kk-ops=""><svg viewBox="0 0 24 24" aria-hidden="true" className="vd-kk-ic" dangerouslySetInnerHTML={{ __html: KAKAO }} /><span>{label || "문의하기"}</span></a>;
 }
@@ -101,7 +110,7 @@ function AcctMenu({ m, onClose }) {
   return (
     <Modal title="내 계정" cls="vd-modal-acct" onClose={onClose}>
       <div className="vd-acct-in">
-        <div className="vd-acct-hd"><span className="vd-me-av lg">{m.name.slice(0, 1)}</span><div><b>{m.name}님, 안녕하세요</b><small>{m.email || ""}</small></div></div>
+        <div className="vd-acct-hd"><MeAv m={m} lg /><div><b>{m.name}님, 안녕하세요</b><small>{m.email || ""}</small></div></div>
         <div className="vd-acct-st">
           <a href="#/vod/my/classes" data-v="close"><b>{d.mine.length}</b><small>내 강의</small></a>
           <a href="#/vod/my/coupons" data-v="close"><b>{cps}</b><small>쿠폰</small></a>
@@ -126,7 +135,7 @@ function Drawer({ m, onClose }) {
     <Modal title="전체 메뉴" cls="vd-modal-drawer" onClose={onClose} head={<a className="vd-dr-logo" href="#/vod" data-v="close"><img className="vd-logo-img" src={LOGO_SRC} alt="DOOGO CLASS" /><small>{X.STORE_TAG}</small></a>}>
       <div className="vd-drawer">
         <SearchForm cls="vd-search vd-dr-search" value={undefined} onDone={onClose} />
-        {m ? <a className="vd-dr-me" href="#/vod/my" data-v="close"><span className="vd-me-av lg">{m.name.slice(0, 1)}</span><div><b>{m.name} 님</b><small>{m.email} · {(Number(m.points) || 0).toLocaleString()}P</small></div><Icon n="chevRight" c="sm" /></a> : <a className="vd-btn vd-btn-p vd-btn-xl" href="#/vod/login" data-v="close">로그인 · 회원가입</a>}
+        {m ? <a className="vd-dr-me" href="#/vod/my" data-v="close"><MeAv m={m} lg /><div><b>{m.name} 님</b><small>{m.email} · {(Number(m.points) || 0).toLocaleString()}P</small></div><Icon n="chevRight" c="sm" /></a> : <a className="vd-btn vd-btn-p vd-btn-xl" href="#/vod/login" data-v="close">로그인 · 회원가입</a>}
         {X.drawerSecs(m).map((s) => <div key={s[0]} className="vd-dr-sec"><p>{s[0]}</p>{s[1].map(it)}</div>)}
       </div>
     </Modal>
@@ -170,7 +179,7 @@ function Header({ nav, open }) {
         <a className={"vd-ptl vd-ic-pc" + (nav === "partners" ? " on" : "")} href="#/vod/partners">파트너스 지원{nav === "partners" ? null : <span className="vd-ptl-tip" aria-hidden="true">파트너 강사로 지원하기</span>}</a>
         <a className="vd-tl vd-ic-pc" href="#/vod/my/classes" aria-label="내 강의실" title="내 강의실"><svg className="icon sm" viewBox="0 0 24 24" aria-hidden="true" dangerouslySetInnerHTML={{ __html: BOOK }} /><span>내 강의실</span></a>
         <a className="vd-ic vd-ic-pc" href="#/vod/my/likes" aria-label="찜한 강의" title="찜한 강의"><Icon n="heart" c="sm" /></a>
-        {m ? <button type="button" className="vd-acct" data-v="acct" aria-haspopup="dialog" aria-label={m.name + "님 내 계정 메뉴"} onClick={() => open("acct")}><span className="vd-me-av">{m.name.slice(0, 1)}</span><span className="vd-acct-n"><small>안녕하세요</small><b>{m.name}님</b></span><Icon n="chevDown" c="xs" /></button>
+        {m ? <button type="button" className="vd-acct" data-v="acct" aria-haspopup="dialog" aria-label={m.name + "님 내 계정 메뉴"} onClick={() => open("acct")}><MeAv m={m} /><span className="vd-acct-n"><small>안녕하세요</small><b>{m.name}님</b></span><Icon n="chevDown" c="xs" /></button>
           : <a className="vd-login" href="#/vod/login"><span className="vd-ic-pc">로그인 · 회원가입</span><span className="vd-m-only">로그인</span></a>}
       </div></div>
       <nav className="vd-nav" aria-label="메뉴"><div className="vd-wrap vd-nav-in"><div className="vd-nav-l"><button type="button" className="vd-allcat" data-v="mega" aria-haspopup="true" aria-expanded={mega !== null ? "true" : "false"} aria-controls="vd-mega" onClick={megaBtn}><Icon n="menu" c="sm" /><span>전체 카테고리</span></button>

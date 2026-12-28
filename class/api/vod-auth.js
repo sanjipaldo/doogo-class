@@ -78,7 +78,14 @@ async function kakaoOff(req, res) {
   if (!m.pwHash) return send(res, 400, { ok: false, message: "카카오로 가입한 계정은 연결을 끊으면 로그인할 수 없어요." });
   if (process.env.KAKAO_ADMIN_KEY) { try { await kakao.unlink(m.kakaoId); } catch (e) { console.error("[vod-auth] kakao unlink", e.message); } }
   await V.update(V.K.kakao(m.kakaoId), () => null);
-  const next = await V.update(V.K.member(m.id), (cur) => cur && Object.assign(cur, { kakaoId: "", kakaoUnlinkedAt: Date.now(), kakaoUnlinkWhy: "member" }));
+  const next = await V.update(V.K.member(m.id), (cur) => cur && Object.assign(cur, { kakaoId: "", kakaoUnlinkedAt: Date.now(), kakaoUnlinkWhy: "member", kakaoPic: "", kakaoPicAsk: false }));
+  send(res, 200, { ok: true, member: V.pub(next || m) });
+}
+/** 카카오 프로필 사진 빼기 — 다시 ‘사진 불러오기’를 누를 때까지 카카오로 로그인해도 사진을 받지 않아요 (vod-kakao.js picPatch) */
+async function kakaoPicOff(req, res) {
+  const m = await V.current(req); if (!m) return send(res, 401, { ok: false, message: "로그인이 필요해요." });
+  if (m.demo) return send(res, 403, { ok: false, message: "체험 계정은 바꿀 수 없어요." });
+  const next = await V.update(V.K.member(m.id), (cur) => cur && Object.assign(cur, { kakaoPic: "", kakaoPicOff: true }));
   send(res, 200, { ok: true, member: V.pub(next || m) });
 }
 // 떠나는 이유: 정해 둔 보기 중 하나만 남겨요 (자유 글 · 개인정보 없이 — 화면 vod.js WD_WHY 와 같은 목록 · 2026-11-24)
@@ -151,9 +158,12 @@ module.exports = handler(["GET", "POST"], async (req, res) => {
     const home = kakao.home(), here = String(req.headers.host || "").toLowerCase();
     if (home && here && here !== home && !/^(localhost|127\.0\.0\.1)(:|$)/.test(here)) { res.statusCode = 302; res.setHeader("Location", "https://" + home + "/api/vod-auth?" + new URLSearchParams(q).toString()); return res.end(); }
     const st = crypto.randomBytes(16).toString("hex"), cur = q.link === "1" ? await V.current(req) : null;
+    // 마이페이지 ‘카카오 프로필 사진 불러오기’: 로그인한 카카오 연결 회원만 · 처리방침 5차 개정 시행일부터 (vod-kakao.js 0번 · _lib/kakao.js)
+    const pm = q.pic === "1" ? await V.current(req) : null;
+    if (q.pic === "1" && !(pm && pm.kakaoId && kakao.picOn())) { res.statusCode = 302; res.setHeader("Location", pm ? "/?vodlogin=nopic#/vod/my/account" : "/?vodlogin=fail#/vod/login"); return res.end(); }
     const next = /^#\/vod[\w\-/?=&%.]*$/.test(String(q.next || "")) ? String(q.next) : "#/vod";
     // 카카오 다녀오기는 10분 안에 (쿠키도 토큰도 10분)
-    V.setCookie(req, res, "dc_ks", auth.sign({ r: "kakao-state", st, next, link: cur ? cur.id : "", until: Date.now() + 600e3 }), 600);
+    V.setCookie(req, res, "dc_ks", auth.sign({ r: "kakao-state", st, next, link: cur ? cur.id : "", pic: pm ? pm.id : "", until: Date.now() + 600e3 }), 600);
     res.statusCode = 302; res.setHeader("Location", kakao.authorizeUrl(st)); return res.end();
   }
   const b = await body(req), a = String(b.action || "");
@@ -168,6 +178,7 @@ module.exports = handler(["GET", "POST"], async (req, res) => {
   if (a === "withdraw") return withdraw(req, res, b);
   if (a === "pw") return changePw(req, res, b);
   if (a === "kakao-off") return kakaoOff(req, res);
+  if (a === "kakao-pic-off") return kakaoPicOff(req, res);
   if (a === "me") { const m = await V.current(req); return send(res, 200, { ok: !!m, member: m ? V.pub(m) : null }); }
   send(res, 400, { ok: false, message: "action" });
 });

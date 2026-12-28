@@ -6,7 +6,7 @@ import { useState, useRef, useEffect } from "react";
 import Icon from "../lib/Icon.jsx";
 import { RawOne } from "../lib/Raw.jsx";
 import Modal from "../lib/Modal.jsx";
-import { KakaoBtn } from "./Shell.jsx";
+import { KakaoBtn, MeAv } from "./Shell.jsx";
 import { Empty, RcCard, RcSt } from "./MyTabs.jsx";
 import { VOD, DB, today, storeRoute, toast } from "../lib/legacy.js";
 
@@ -179,10 +179,18 @@ export function Help({ m, d }) {
 }
 
 /* ---------- 회원 정보 수정 ---------- */
+/** 회원 정보 수정: 카카오 프로필 사진 줄 — 예전 vod.js kkPicRow() 와 같은 모양 · 글자 (카카오 연결 회원 · 사진 받기 시작한 뒤에만) */
+function KkPic({ m }) {
+  const X = VOD();
+  if (!m.kakaoId || !(X.kpicOn && X.kpicOn())) return null;
+  const u = X.avPic(m);
+  return <div className="vd-kkp"><MeAv m={m} lg /><div><b>카카오 프로필 사진</b><small>{u ? "내 계정 동그라미에 카카오 프로필 사진이 보여요. 빼면 이름 첫 글자로 보여요." : "카카오 프로필 사진을 내 계정 동그라미에 쓸 수 있어요. 처음 한 번은 카카오에서 ‘프로필 사진’ 제공에 동의해 주세요. (선택)"}</small></div>
+    {u ? <button type="button" className="vd-btn vd-btn-line vd-btn-sm" data-v="kk-pic-off" onClick={(e) => X.kakaoPicOff(e.currentTarget)}>사진 빼기</button> : <button type="button" className="vd-btn vd-btn-kakao vd-btn-sm" data-v="kk-pic" onClick={() => X.kakaoPic()}>사진 불러오기</button>}</div>;
+}
 function KkCard({ m }) {
   const X = VOD();
-  if (m.via === "kakao") return <div className="vd-kkc on"><span className="vd-kkc-ic"><KkIc /></span><div><b>카카오 계정으로 가입했어요</b><small>로그인은 ‘카카오로 1초 만에 시작하기’로 해요.</small></div><span className="vd-st vd-st-ok">연결됨</span></div>;
-  if (m.kakaoId) return <div className="vd-kkc on"><span className="vd-kkc-ic"><KkIc /></span><div><b>카카오 연결됨</b><small>{"이메일 · 비밀번호와 카카오, 둘 다로 로그인할 수 있어요." + (m.kakaoLinkedAt ? " · " + fmtFull(m.kakaoLinkedAt) + " 연결" : "")}</small></div><ArmBtn cls="vd-btn vd-btn-line vd-btn-sm" v="kk-off" label="연결 끊기" armed="한 번 더 누르면 연결을 끊어요" onGo={(el) => { el.dataset.arm = "1"; X.kakaoUnlink(el); }} /></div>;
+  if (m.via === "kakao") return <><div className="vd-kkc on"><span className="vd-kkc-ic"><KkIc /></span><div><b>카카오 계정으로 가입했어요</b><small>로그인은 ‘카카오로 1초 만에 시작하기’로 해요.</small></div><span className="vd-st vd-st-ok">연결됨</span></div><KkPic m={m} /></>;
+  if (m.kakaoId) return <><div className="vd-kkc on"><span className="vd-kkc-ic"><KkIc /></span><div><b>카카오 연결됨</b><small>{"이메일 · 비밀번호와 카카오, 둘 다로 로그인할 수 있어요." + (m.kakaoLinkedAt ? " · " + fmtFull(m.kakaoLinkedAt) + " 연결" : "")}</small></div><ArmBtn cls="vd-btn vd-btn-line vd-btn-sm" v="kk-off" label="연결 끊기" armed="한 번 더 누르면 연결을 끊어요" onGo={(el) => { el.dataset.arm = "1"; X.kakaoUnlink(el); }} /></div><KkPic m={m} /></>;
   return <div className="vd-kkc"><span className="vd-kkc-ic"><KkIc /></span><div><b>카카오 계정 연결</b><small>연결하면 다음부터 비밀번호 없이 카카오로 1초 만에 로그인해요. 강의 · 주문 · 쿠폰은 그대로예요.</small></div><button type="button" className="vd-btn vd-btn-kakao vd-btn-sm" data-v="kk-link" onClick={() => X.kakaoLink()}>카카오 연결하기</button></div>;
 }
 function PwField({ name, ac, ph }) {

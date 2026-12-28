@@ -4,7 +4,7 @@
  *  · 오른쪽: 지금은 ‘홈’만 React — 다른 메뉴(내 강의실 · 주문 · 쿠폰 …)는 하나씩 옮겨요 (그 전까지는 예전 화면이 열려요: class/shared/screens.js)
  *  · 계산(내 강의 · 진도 · 배지 · 쿠폰 · 연속 수강일)은 예전 것과 같은 코드(window.VOD)를 써요 */
 import { useEffect, useState, useCallback } from "react";
-import Shell from "./Shell.jsx";
+import Shell, { MeAv } from "./Shell.jsx";
 import Card from "./Card.jsx";
 import Icon from "../lib/Icon.jsx";
 import Raw from "../lib/Raw.jsx";
@@ -68,7 +68,7 @@ function Home({ m, d, onLike, onTopic }) {
 function Side({ m, d, sub, cnt, onLogout }) {
   const X = VOD();
   return (
-    <aside className="vd-my-side"><div className="vd-my-prof"><div className="vd-my-me"><span className="vd-me-av lg">{m.name.slice(0, 1)}</span><div><b>{m.name}</b><small>{m.email}</small></div></div><a className="vd-my-pt" href="#/vod/my/points"><span>포인트</span><b>{(Number(m.points) || 0).toLocaleString()}P</b><Icon n="chevRight" c="xs" /></a>
+    <aside className="vd-my-side"><div className="vd-my-prof"><div className="vd-my-me"><MeAv m={m} lg /><div><b>{m.name}</b><small>{m.email}</small></div></div><a className="vd-my-pt" href="#/vod/my/points"><span>포인트</span><b>{(Number(m.points) || 0).toLocaleString()}P</b><Icon n="chevRight" c="xs" /></a>
       <div className="vd-my-stat"><a href="#/vod/my/classes"><b>{d.ing.length}</b>진행중 강의</a><a href="#/vod/my/coupons"><b>{d.cpOk.length}</b>쿠폰</a><a href="#/vod/my/pending"><b>{d.pending.length}</b>결제대기</a>{d.orders.some((o) => o.ship) ? <a href="#/vod/my/ship"><b>{d.orders.filter((o) => ["ready", "prep", "ship"].indexOf(X.shipStOf(o)) >= 0).length}</b>배송중</a> : null}</div><a className="vd-btn vd-btn-line vd-btn-sm vd-my-pf" href="#/vod/my/account">내 프로필</a></div>
       <nav className="vd-my-nav"><a href="#/vod/my" className={"vd-my-home" + (sub === "" ? " on" : "")}><Icon n="home" c="sm" /><span>홈</span></a>
         {X.MYNAV.map((g) => [<p key={"g" + g[0]}>{g[0]}</p>].concat(g[1].filter((x) => !((x[0] === "free" && !X.bizOn("free")) || (x[0] === "live" && !X.bizOn("live"))) || cnt[x[0]]).map((x) => <a key={x[0]} href={"#/vod/my/" + x[0]} className={sub === x[0] ? "on" : ""}><Icon n={x[2]} c="sm" /><span>{x[1]}</span>{cnt[x[0]] ? <small>{cnt[x[0]]}</small> : null}</a>)))}

@@ -431,6 +431,105 @@ const hookDeposit = (oid, secret) => hook({ createdAt: new Date().toISOString(),
   ok(r.status === 401, "연결 끊기 알림: Admin 키가 틀리면 거절");
   r = await call("vod-kakao", { method: "POST", query: { user_id: "4123456789", referrer_type: "UNLINK_FROM_APPS" }, headers: { authorization: "KakaoAK admin-test" } });
   ok(r.status === 200, "연결 끊기 알림 처리");
+  console.log("6-1) 카카오 프로필 사진 (선택 동의 · 개인정보처리방침 5차 개정 시행일부터 · 내 계정 동그라미)");
+  { const K = require(path.join(TMP, "class/api/_lib/kakao.js"));
+    const PIC = "https://k.kakaocdn.net/dn/FAKE/img_110x110.jpg", PIC_HTTP = PIC.replace("https:", "http:");
+    const kpf = (pf, extra) => ({ id: 1, kakao_account: Object.assign({ profile: Object.assign({ nickname: "닉OO", is_default_image: false }, pf) }, extra) });
+    const picUser = (pf, extra) => ({ id: 4123450001, kakao_account: Object.assign({ email: "pic@example.com", is_email_valid: true, is_email_verified: true, name: "사OO", profile: Object.assign({ nickname: "사OO", is_default_image: false }, pf) }, extra) });
+    const go = (q) => call("vod-auth", { method: "GET", query: q });
+    const back = (code, from, extra) => call("vod-kakao", { method: "GET", query: Object.assign({ code, state: new URL(from.location).searchParams.get("state") }, extra) });
+    ok(K.KPHOTO_FROM === "2027-01-05" && K.profileOf(kpf({ thumbnail_image_url: PIC_HTTP }), "2027-01-04").pic === "" && K.profileOf(kpf({ thumbnail_image_url: PIC_HTTP }), "2027-01-05").pic === PIC,
+      "사진은 처리방침 5차 개정 시행일(2027-01-05)부터만 받아요 · http 주소는 https 로");
+    ok(K.profileOf(kpf({ profile_image_url: PIC }), "2027-02-01").pic === PIC && K.profileOf(kpf({ thumbnail_image_url: PIC, is_default_image: true }), "2027-02-01").pic === "" &&
+      K.profileOf(kpf({ thumbnail_image_url: "https://evil.example.com/a.jpg" }), "2027-02-01").pic === "" && K.profileOf(kpf({}), "2027-02-01").pic === "",
+      "작은 사진이 없으면 큰 사진 · 카카오 기본 사진 · 카카오 주소가 아닌 사진 · 사진 없음은 안 받아요");
+    ok(K.picUrl('https://k.kakaocdn.net/a"onerror="b.jpg') === "" && K.picUrl("javascript:alert(1)") === "" && K.picUrl("https://k.kakaocdn.net.evil.com/a.jpg") === "" && K.picUrl("https://k.kakaocdn.net@evil.com/a.jpg") === "" &&
+      K.picUrl("https://img1.kakaocdn.net/thumb/R110x110/a.jpg") === "https://img1.kakaocdn.net/thumb/R110x110/a.jpg",
+      "사진 주소: 따옴표 · 다른 스킴 · 비슷한 다른 주소는 안 받아요");
+    ok(K.profileOf({ id: 1, kakao_account: { profile_image_needs_agreement: true } }, "2027-02-01").picAsk === true && K.profileOf({ id: 1, kakao_account: { profile_image_needs_agreement: true } }, "2027-01-04").picAsk === false &&
+      K.profileOf({ id: 1, kakao_account: {} }, "2027-02-01").picAsk === false,
+      "‘추가 동의 필요’는 카카오가 needs_agreement 를 줄 때만 (콘솔에 동의항목이 없으면 안 물어봐요)");
+    ok(!/scope=/.test(K.authorizeUrl("s")) && /[?&]scope=profile_image(&|$)/.test(K.authorizeUrl("s", "profile_image")) && !/scope=/.test(K.authorizeUrl("s", "talk_message")),
+      "카카오 동의 화면: profile_image 만 따로 물어봐요 (콘솔에 없는 항목을 보내면 KOE205)");
+    process.env.KAKAO_PIC_FROM = "2000-01-01"; // 시험: 사진 받기 시작일을 지난 날로
+    r = await call("vod-config", { method: "GET" });
+    ok(r.json.cfg.kpic === true, "config: 사진 받기 시작한 뒤에는 kpic (마이페이지 ‘사진 불러오기’ 버튼)", r.json.cfg);
+    delete jar.dc_v;
+    kakaoUser = picUser({ thumbnail_image_url: PIC_HTTP });
+    r = await back("p1", await go({ action: "kakao", next: "#/vod" }));
+    ok(/vodlogin=ok/.test(r.location), "사진 동의한 카카오 회원 가입", r.location);
+    r = await call("vod-auth", { body: { action: "me" } });
+    const picId = r.json.member.id;
+    ok(r.json.member.kakaoPic === PIC && r.json.member.kakaoPicAsk === false, "가입하면서 카카오 프로필 사진(https) 저장", r.json.member);
+    r = await call("vod-auth", { body: { action: "kakao-pic-off" } });
+    ok(r.json.ok && r.json.member.kakaoPic === "" && r.json.member.kakaoPicOff === true, "‘사진 빼기’: 사진을 지우고 다음 로그인에도 안 받기", r.json);
+    delete jar.dc_v;
+    r = await back("p2", await go({ action: "kakao", next: "#/vod" }));
+    r = await call("vod-auth", { body: { action: "me" } });
+    ok(r.json.member.id === picId && r.json.member.kakaoPic === "", "‘사진 빼기’ 한 회원은 카카오로 다시 로그인해도 사진을 안 받아요", r.json.member);
+    // 사진 불러오기: 카카오가 ‘추가 동의 필요’라고 하면 profile_image 만 한 번 더 물어봐요
+    const s1 = await go({ action: "kakao", pic: "1", next: "#/vod/my/account" });
+    ok(s1.status === 302 && /kauth\.kakao\.com/.test(s1.location) && !/scope=/.test(s1.location), "사진 불러오기 시작: 처음엔 동의항목을 따로 안 보내요", s1.location);
+    kakaoUser = picUser({}, { profile_image_needs_agreement: true });
+    r = await back("p3", s1);
+    ok(r.status === 302 && /kauth\.kakao\.com\/oauth\/authorize/.test(r.location) && /[?&]scope=profile_image(&|$)/.test(r.location) && jar.dc_ks, "동의가 필요하면 ‘프로필 사진’ 동의 화면으로 한 번 더 (scope=profile_image)", r.location);
+    kakaoUser = picUser({ thumbnail_image_url: PIC_HTTP }, { profile_image_needs_agreement: false });
+    r = await back("p4", r);
+    ok(r.location === "/?vodlogin=pic#/vod/my/account", "동의하고 돌아오면 사진 저장 → vodlogin=pic", r.location);
+    r = await call("vod-auth", { body: { action: "me" } });
+    ok(r.json.member.id === picId && r.json.member.kakaoPic === PIC && r.json.member.kakaoPicOff === false, "사진 불러오기는 ‘사진 빼기’도 풀어요", r.json.member);
+    // 한 번 더 물었는데도 동의하지 않으면 거기서 끝 (계속 돌지 않아요) · 카카오가 사진을 안 주면 있던 사진도 지워요
+    kakaoUser = picUser({}, { profile_image_needs_agreement: true });
+    r = await back("p5", await go({ action: "kakao", pic: "1", next: "#/vod/my/account" }));
+    r = await back("p6", r);
+    ok(r.location === "/?vodlogin=nopic#/vod/my/account", "두 번째에도 사진이 없으면 nopic 으로 끝 (다시 묻지 않아요)", r.location);
+    r = await call("vod-auth", { body: { action: "me" } });
+    ok(r.json.member.kakaoPic === "" && r.json.member.kakaoPicAsk === true, "카카오가 사진을 안 주면(동의 철회 등) 있던 사진도 지워요", r.json.member);
+    r = await back("p7", await go({ action: "kakao", pic: "1", next: "#/vod/my/account" }), { error: "access_denied" });
+    ok(r.location === "/?vodlogin=picdeny#/vod/my/account", "사진 동의를 취소하면 picdeny (로그인 화면이 아니라 회원 정보 수정으로)", r.location);
+    kakaoUser = { id: 4123456700, kakao_account: { email: "kk2@example.com", is_email_valid: true, is_email_verified: true, name: "라OO", profile: { thumbnail_image_url: PIC, is_default_image: false } } };
+    r = await back("p8", await go({ action: "kakao", pic: "1", next: "#/vod/my/account" }));
+    ok(r.location === "/?vodlogin=picother#/vod/my/account", "다른 카카오 계정으로 동의 → picother (사진 안 받음)", r.location);
+    r = await call("vod-auth", { body: { action: "me" } });
+    ok(r.json.member.id === picId && r.json.member.kakaoPic === "", "로그인은 원래 계정 그대로 · 사진도 안 바뀜", r.json.member);
+    // 시작일 전에는: 버튼 없음 · 카카오로 안 보냄 · 로그인해도 안 받음
+    process.env.KAKAO_PIC_FROM = "2999-01-01";
+    r = await call("vod-config", { method: "GET" });
+    ok(r.json.cfg.kpic === false, "config: 시작일 전에는 kpic 없음 (버튼 안 보임)", r.json.cfg);
+    r = await go({ action: "kakao", pic: "1", next: "#/vod/my/account" });
+    ok(r.location === "/?vodlogin=nopic#/vod/my/account", "시작일 전에는 사진 불러오기를 카카오로 보내지 않아요", r.location);
+    kakaoUser = picUser({ thumbnail_image_url: PIC });
+    r = await back("p9", await go({ action: "kakao", next: "#/vod" }));
+    r = await call("vod-auth", { body: { action: "me" } });
+    ok(r.json.member.id === picId && r.json.member.kakaoPic === "", "시작일 전 카카오 로그인은 사진을 받지 않아요", r.json.member);
+    process.env.KAKAO_PIC_FROM = "2000-01-01";
+    delete jar.dc_v;
+    r = await go({ action: "kakao", pic: "1", next: "#/vod/my/account" });
+    ok(r.location === "/?vodlogin=fail#/vod/login", "로그인 안 하고 사진 불러오기 → 로그인 화면", r.location);
+    r = await call("vod-auth", { body: { action: "kakao-pic-off" } });
+    ok(r.status === 401, "로그인 안 하면 사진 빼기 거절", r.json);
+    // 이메일 회원이 카카오를 연결하면 사진도 받고, 연결을 끊으면 바로 지워요
+    r = await call("vod-auth", { body: { action: "login", email: "a@example.com", pw: "test1234a" } });
+    kakaoUser = { id: 999, kakao_account: { email: "a@example.com", is_email_valid: true, is_email_verified: true, name: "가OO", profile: { thumbnail_image_url: PIC_HTTP, is_default_image: false } } };
+    r = await back("p10", await go({ action: "kakao", link: "1", next: "#/vod/my/account" }));
+    ok(r.location === "/?vodlogin=linked#/vod/my/account", "이메일 회원 카카오 연결", r.location);
+    r = await call("vod-auth", { body: { action: "me" } });
+    ok(r.json.member.id === aId && r.json.member.kakaoPic === PIC, "카카오를 연결하면서 사진도 받아요", r.json.member);
+    r = await call("vod-auth", { body: { action: "kakao-off" } });
+    ok(r.json.ok && r.json.member.kakaoId === "" && r.json.member.kakaoPic === "", "카카오 연결을 끊으면 사진도 바로 지워요", r.json.member);
+    // 카카오 쪽에서 연결을 끊으면(연결 끊기 알림) 사진도 지워요
+    delete jar.dc_v;
+    kakaoUser = picUser({ thumbnail_image_url: PIC });
+    r = await back("p11", await go({ action: "kakao", next: "#/vod" }));
+    r = await call("vod-auth", { body: { action: "me" } });
+    ok(r.json.member.id === picId && r.json.member.kakaoPic === PIC, "카카오로 다시 로그인하면 사진을 새로 받아요", r.json.member);
+    r = await call("vod-kakao", { method: "POST", query: { user_id: "4123450001", referrer_type: "UNLINK_FROM_APPS" }, headers: { authorization: "KakaoAK admin-test" } });
+    r = await call("vod-auth", { body: { action: "me" } });
+    ok(r.json.member && r.json.member.id === picId && r.json.member.kakaoId === "" && r.json.member.kakaoPic === "", "카카오 쪽에서 연결을 끊으면(알림) 사진도 지워요", r.json.member);
+    delete process.env.KAKAO_PIC_FROM; delete jar.dc_v;
+    r = await call("vod-config", { method: "GET" });
+    ok(r.json.cfg.kpic === K.picOn(), "config kpic = 오늘(한국 날짜)이 시작일(2027-01-05)을 지났는지", r.json.cfg);
+  }
 
   console.log("7) Cloudflare · Turnstile");
   process.env.CF_ORIGIN_SECRET = "cf-secret";
@@ -7335,7 +7434,7 @@ const hookDeposit = (oid, secret) => hook({ createdAt: new Date().toISOString(),
     ok(p5.CLASS_LEGAL_NOTICE === null && /^시행일: 2027년 1월 5일/.test(t5) && t5.indexOf("개정 안내") < 0 && /- 강사 공개 모집 지원자: 강사 공개 모집 지원 검토 · 면접 · 결과 안내, 상담과 연락/.test(t5) &&
       /강사 공개 모집 지원자\n- 필수: 성함, 연락처\(휴대전화번호\), 성별, 출생년도, 강의하고자 하는 분야\(주제\), 강의 경력/.test(t5) && /- 강사 공개 모집 지원자: 모집 · 상담이 끝나면 지체 없이 파기합니다\./.test(t5) &&
       /- FormSubmit \(미국 · formsubmit\.co\): 강사 공개 모집 지원서를 회사 이메일로 전달/.test(t5) && /강사 공개 모집 지원서는 보낼 때\) 암호화된 네트워크\(HTTPS\)를 통해 전송/.test(t5) && /강사 공개 모집 지원서는 메일 전달\(FormSubmit\) 대신 회사 이메일로 직접 보내 지원할 수 있고,/.test(t5) &&
-      /이 개인정보처리방침은 2027년 1월 5일부터 적용되며/.test(t5) && /2026년 12월 24일부터 적용하던 종전 방침/.test(t5) && / · 2027년 1월 5일 개정\(강사 공개 모집 지원자 항목, 지원서 메일 전달 위탁 · 국외 이전\)/.test(t5) &&
+      /이 개인정보처리방침은 2027년 1월 5일부터 적용되며/.test(t5) && /2026년 12월 24일부터 적용하던 종전 방침/.test(t5) && / · 2027년 1월 5일 개정\(강사 공개 모집 지원자 항목, 지원서 메일 전달 위탁 · 국외 이전, 카카오 로그인 프로필 사진\(선택\)\)/.test(t5) && /\(선택\) 휴대전화번호, 프로필 사진\(내 계정 화면 표시용 · 마이페이지 ‘사진 빼기’나 카카오 연결 끊기로 바로 지움\), 카카오톡 채널 추가 여부/.test(t5) &&
       p5.CLASS_LEGAL.terms[1] === p4R.CLASS_LEGAL.terms[1] && p5.CLASS_LEGAL.refund[1] === p4R.CLASS_LEGAL.refund[1],
       "5차 개정 시행일(1/5 0시)부터: 새 방침만 — 강사 공개 모집 목적 · 항목(지원서 질문과 같음) · 파기 · FormSubmit(미국) 위탁 · 국외 이전 시기 · 원하지 않으면 이메일로 직접 · 개정 이력 (약관 · 환불정책은 그대로)", t5.slice(0, 60));
     ok(/\["이전받는 곳", "FormSubmit \(formsubmit\.co\) · 미국"\]/.test(vjR) && /name="agreeX"/.test(vjR) && /b\.agree !== true \|\| b\.agreeX !== true/.test(fs.readFileSync(path.join(ROOT, "api/public.js"), "utf8")),

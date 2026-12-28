@@ -1938,7 +1938,7 @@
         '<a class="vd-tl vd-ic-pc" href="#/vod/my/classes" aria-label="내 강의실" title="내 강의실">' + BOOK + "<span>내 강의실</span></a>" +
         '<a class="vd-ic vd-ic-pc" href="#/vod/my/likes" aria-label="찜한 강의" title="찜한 강의">' + icon("heart", "sm") + "</a>" +
         // 로그인하면 오른쪽 위에 ‘OOO님’ — 누르면 내 계정 메뉴 · 로그아웃 (휴대폰의 검색 · 전체 메뉴는 아래 메뉴 버튼 안으로 옮김)
-        (m ? '<button type="button" class="vd-acct" data-v="acct" aria-haspopup="dialog" aria-label="' + esc(m.name) + '님 내 계정 메뉴"><span class="vd-me-av">' + esc(m.name.slice(0, 1)) + '</span><span class="vd-acct-n"><small>안녕하세요</small><b>' + esc(m.name) + "님</b></span>" + icon("chevDown", "xs") + "</button>"
+        (m ? '<button type="button" class="vd-acct" data-v="acct" aria-haspopup="dialog" aria-label="' + esc(m.name) + '님 내 계정 메뉴">' + avHtml(m) + '<span class="vd-acct-n"><small>안녕하세요</small><b>' + esc(m.name) + "님</b></span>" + icon("chevDown", "xs") + "</button>"
           : '<a class="vd-login" href="#/vod/login"><span class="vd-ic-pc">로그인 · 회원가입</span><span class="vd-m-only">로그인</span></a>') +
       "</div></div>" +
       '<nav class="vd-nav" aria-label="메뉴"><div class="vd-wrap vd-nav-in"><div class="vd-nav-l"><button type="button" class="vd-allcat" data-v="mega" aria-haspopup="true" aria-expanded="false" aria-controls="vd-mega">' + icon("menu", "sm") + "<span>전체 카테고리</span></button>" +
@@ -3551,12 +3551,17 @@
     taken: "이 카카오 계정은 이미 다른 두고클래스 계정에 연결돼 있어요. 그 계정으로 로그인해 주세요.",
     other: "이 계정에는 이미 다른 카카오 계정이 연결돼 있어요. 연결을 끊은 뒤 다시 시도해 주세요.",
     blocked: "이용이 중지된 계정이에요. 문의하기(카카오톡 상담)로 알려 주세요.",
-    fail: "카카오 로그인을 마치지 못했어요. 잠시 후 다시 시도해 주세요."
+    fail: "카카오 로그인을 마치지 못했어요. 잠시 후 다시 시도해 주세요.",
+    nopic: "카카오 프로필 사진을 가져오지 못했어요. 카카오에 사진이 없거나(기본 사진) 사진 제공에 동의하지 않았어요.",
+    picother: "지금 로그인한 계정에 연결된 카카오 계정으로만 사진을 불러올 수 있어요.",
+    picdeny: "프로필 사진 동의를 취소했어요. 이름 첫 글자로 그대로 보여요."
   };
   function kkReturn() {
     const q = new URLSearchParams(location.search), st = q.get("vodlogin"); if (!st || !remoteOn()) return;
     ROUTE.dropQuery(["vodlogin"]);
     if (st === "linked") { DB.remote.refresh().then(() => { render(); toast("카카오를 연결했어요."); }); return; }
+    if (st === "pic") { DB.remote.refresh().then(() => { render(); toast("카카오 프로필 사진을 불러왔어요."); }); return; }
+    if (st === "nopic" || st === "picother" || st === "picdeny") { DB.remote.refresh().then(() => { render(); toast(KK_BACK[st], "warn"); }); return; }
     if (st !== "ok") {
       toast(KK_BACK[st] || KK_BACK.fail, "warn");
       // 같은 이메일 계정이 있으면: 이메일로 로그인한 뒤 바로 ‘카카오 연결할까요?’를 물어봐요
@@ -3646,10 +3651,45 @@
       "<p>연결하면 다음부터 비밀번호 없이 ‘카카오로 1초 만에 시작하기’로 바로 로그인돼요. 지금 계정의 강의 · 주문 · 쿠폰 · 포인트는 그대로예요.</p>" +
       '<button type="button" class="vd-btn vd-btn-kakao vd-btn-xl" data-v="kk-link">' + KAKAO + '카카오 연결하기</button><button type="button" class="vd-tl-btn" data-v="close">나중에 할게요</button></div>', "vd-kkask-modal");
   }
+  /* ---------- 계정 동그라미: 카카오 프로필 사진 (2026-12-29) ----------
+   * 카카오에서 ‘프로필 사진’ 제공에 동의한 회원만 (서버가 처리방침 5차 개정 시행일부터 받아요 — api/_lib/kakao.js)
+   * 사진이 없거나 못 불러오면 이름 첫 글자 그대로 · React(ui/store/Shell.jsx MeAv)도 같은 규칙 */
+  function avPic(m) { const u = String((m && m.kakaoPic) || ""); return /^https:\/\/[a-z0-9.-]+\.(kakaocdn\.net|kakao\.com|kakao\.co\.kr)\//i.test(u) ? u : ""; }
+  function avHtml(m, lg) {
+    const u = avPic(m);
+    return '<span class="vd-me-av' + (lg ? " lg" : "") + (u ? " pic" : "") + '">' + esc(String((m && m.name) || "").slice(0, 1)) + (u ? '<img src="' + esc(u) + '" alt="" referrerpolicy="no-referrer" decoding="async" data-av-img>' : "") + "</span>";
+  }
+  // 사진을 못 불러오면(지워졌거나 막힘) 그 자리에서 빼고 이름 첫 글자를 보여요 (error 는 버블링이 안 돼서 캡처로 받아요)
+  document.addEventListener("error", (e) => { const t = e.target; if (t && t.matches && t.matches("img[data-av-img]")) { const p = t.parentNode; t.remove(); if (p && p.classList) p.classList.remove("pic"); } }, true);
+  const kpicOn = () => !!(kakaoServer() && CFG && CFG.kpic);
+  /** 회원 정보 수정: 카카오 프로필 사진 줄 (카카오 연결 회원 · 사진 받기 시작한 뒤에만) */
+  function kkPicRow(m) {
+    if (!m.kakaoId || !kpicOn()) return "";
+    const u = avPic(m);
+    return '<div class="vd-kkp">' + avHtml(m, true) + "<div><b>카카오 프로필 사진</b><small>" + (u ? "내 계정 동그라미에 카카오 프로필 사진이 보여요. 빼면 이름 첫 글자로 보여요." : "카카오 프로필 사진을 내 계정 동그라미에 쓸 수 있어요. 처음 한 번은 카카오에서 ‘프로필 사진’ 제공에 동의해 주세요. (선택)") + "</small></div>" +
+      (u ? '<button type="button" class="vd-btn vd-btn-line vd-btn-sm" data-v="kk-pic-off">사진 빼기</button>' : '<button type="button" class="vd-btn vd-btn-kakao vd-btn-sm" data-v="kk-pic">사진 불러오기</button>') + "</div>";
+  }
+  // 설정(vod-config · kpic)은 화면을 그린 뒤에 올 수 있어요 — 회원 정보 수정을 바로 열었으면(새로 고침 등) 카카오 카드 아래에 줄만 끼워요 (적던 칸은 그대로)
+  function kpicReflow() {
+    const m = me(), k = root.querySelector(".vd-kkc"); if (!m || !k || root.querySelector(".vd-kkp")) return;
+    const row = kkPicRow(m); if (row) k.insertAdjacentHTML("afterend", row);
+  }
+  function kakaoPic() {
+    const m = me(); if (!m || !m.kakaoId || !kpicOn()) return;
+    location.href = "/api/vod-auth?action=kakao&pic=1&next=" + encodeURIComponent("#/vod/my/account");
+  }
+  function kakaoPicOff(t) {
+    const m = me(); if (!m || !remoteOn()) return;
+    if (t) t.disabled = true;
+    authApi("kakao-pic-off").then((r) => {
+      if (!r || !r.ok) { if (t) t.disabled = false; toast((r && r.message) || "사진을 빼지 못했어요. 다시 시도해 주세요.", "warn"); return; }
+      return DB.remote.refresh().then(() => { keepScroll(); toast("카카오 프로필 사진을 뺐어요. 다시 불러올 때까지 이름 첫 글자로 보여요."); });
+    });
+  }
   /** 회원 정보 수정 맨 위: 로그인 방법(이메일 · 카카오) 카드 */
   function kkCard(m) {
-    if (m.via === "kakao") return '<div class="vd-kkc on"><span class="vd-kkc-ic">' + KAKAO + '</span><div><b>카카오 계정으로 가입했어요</b><small>로그인은 ‘카카오로 1초 만에 시작하기’로 해요.</small></div><span class="vd-st vd-st-ok">연결됨</span></div>';
-    if (m.kakaoId) return '<div class="vd-kkc on"><span class="vd-kkc-ic">' + KAKAO + '</span><div><b>카카오 연결됨</b><small>이메일 · 비밀번호와 카카오, 둘 다로 로그인할 수 있어요.' + (m.kakaoLinkedAt ? " · " + esc(DB.date.fmtFull(DB.date.toStr(new Date(m.kakaoLinkedAt)))) + " 연결" : "") + '</small></div><button type="button" class="vd-btn vd-btn-line vd-btn-sm" data-v="kk-off">연결 끊기</button></div>';
+    if (m.via === "kakao") return '<div class="vd-kkc on"><span class="vd-kkc-ic">' + KAKAO + '</span><div><b>카카오 계정으로 가입했어요</b><small>로그인은 ‘카카오로 1초 만에 시작하기’로 해요.</small></div><span class="vd-st vd-st-ok">연결됨</span></div>' + kkPicRow(m);
+    if (m.kakaoId) return '<div class="vd-kkc on"><span class="vd-kkc-ic">' + KAKAO + '</span><div><b>카카오 연결됨</b><small>이메일 · 비밀번호와 카카오, 둘 다로 로그인할 수 있어요.' + (m.kakaoLinkedAt ? " · " + esc(DB.date.fmtFull(DB.date.toStr(new Date(m.kakaoLinkedAt)))) + " 연결" : "") + '</small></div><button type="button" class="vd-btn vd-btn-line vd-btn-sm" data-v="kk-off">연결 끊기</button></div>' + kkPicRow(m);
     return '<div class="vd-kkc"><span class="vd-kkc-ic">' + KAKAO + '</span><div><b>카카오 계정 연결</b><small>연결하면 다음부터 비밀번호 없이 카카오로 1초 만에 로그인해요. 강의 · 주문 · 쿠폰은 그대로예요.</small></div><button type="button" class="vd-btn vd-btn-kakao vd-btn-sm" data-v="kk-link">카카오 연결하기</button></div>';
   }
   function kakaoIn(m, msg) { setMe(m.id); m.lastLoginAt = now(); m.seenAt = now(); m.loginN = (m.loginN || 0) + 1; save(); closeModal(); toast(msg); const f = document.querySelector("[data-vd-auth]"); ROUTE.hash = (f && f.dataset.next) || "#/vod"; }
@@ -4092,7 +4132,7 @@
         '<details class="vd-pwbox"' + (m.via === "kakao" && !m.pw ? " hidden" : "") + '><summary>비밀번호 바꾸기</summary><label>지금 비밀번호' + pwField("pw0", "current-password", "지금 비밀번호") + "</label><label>새 비밀번호" + pwField("pw1", "new-password", "영문 · 숫자 8자 이상") + "</label></details>" +
         '<p class="vd-err" id="vd-acct-err" role="alert"></p><div class="vd-acct-f"><button type="submit" class="vd-btn vd-btn-p">저장</button><button type="button" class="vd-btn vd-btn-o" data-v="logout">로그아웃</button></div><p class="vd-muted vd-acct-foot"><span>가입일 ' + DB.date.fmtFull(DB.date.toStr(new Date(m.createdAt))) + '</span><a class="vd-wd-lnk" href="#/vod/my/withdraw">회원 탈퇴</a></p></form>';
     }
-    const menu = '<aside class="vd-my-side"><div class="vd-my-prof"><div class="vd-my-me"><span class="vd-me-av lg">' + esc(m.name.slice(0, 1)) + "</span><div><b>" + esc(m.name) + "</b><small>" + esc(m.email) + '</small></div></div><a class="vd-my-pt" href="#/vod/my/points"><span>포인트</span><b>' + (Number(m.points) || 0).toLocaleString() + "P</b>" + icon("chevRight", "xs") + "</a>" +
+    const menu = '<aside class="vd-my-side"><div class="vd-my-prof"><div class="vd-my-me">' + avHtml(m, true) + "<div><b>" + esc(m.name) + "</b><small>" + esc(m.email) + '</small></div></div><a class="vd-my-pt" href="#/vod/my/points"><span>포인트</span><b>' + (Number(m.points) || 0).toLocaleString() + "P</b>" + icon("chevRight", "xs") + "</a>" +
         '<div class="vd-my-stat"><a href="#/vod/my/classes"><b>' + d.ing.length + '</b>진행중 강의</a><a href="#/vod/my/coupons"><b>' + d.cpOk.length + '</b>쿠폰</a><a href="#/vod/my/pending"><b>' + d.pending.length + '</b>결제대기</a>' + (d.orders.some((o) => o.ship) ? '<a href="#/vod/my/ship"><b>' + d.orders.filter((o) => ["ready", "prep", "ship"].indexOf(shipStOf(o)) >= 0).length + "</b>배송중</a>" : "") + '</div><a class="vd-btn vd-btn-line vd-btn-sm vd-my-pf" href="#/vod/my/account">내 프로필</a></div>' +
       '<nav class="vd-my-nav"><a href="#/vod/my" class="vd-my-home' + (sub === "" ? " on" : "") + '">' + icon("home", "sm") + "<span>홈</span></a>" +
       MYNAV.map((g) => "<p>" + g[0] + "</p>" + g[1].filter((x) => !((x[0] === "free" && !bizOn("free")) || (x[0] === "live" && !bizOn("live"))) || cnt[x[0]]).map((x) => '<a href="#/vod/my/' + x[0] + '" class="' + (sub === x[0] ? "on" : "") + '">' + icon(x[2], "sm") + "<span>" + x[1] + "</span>" + (cnt[x[0]] ? "<small>" + cnt[x[0]] + "</small>" : "") + "</a>").join("")).join("") +
@@ -5007,7 +5047,7 @@
     const d = myData(m), cps = myCoupons(m.id).filter((x) => x.st === "ok").length;
     const link = (h, ic, t, n) => '<a href="' + h + '" data-v="close">' + icon(ic, "sm") + "<span>" + t + "</span>" + (n ? "<em>" + n + "</em>" : "") + icon("chevRight", "xs") + "</a>";
     return '<div class="vd-acct-in">' +
-      '<div class="vd-acct-hd"><span class="vd-me-av lg">' + esc(m.name.slice(0, 1)) + "</span><div><b>" + esc(m.name) + "님, 안녕하세요</b><small>" + esc(m.email || "") + "</small></div></div>" +
+      '<div class="vd-acct-hd">' + avHtml(m, true) + "<div><b>" + esc(m.name) + "님, 안녕하세요</b><small>" + esc(m.email || "") + "</small></div></div>" +
       '<div class="vd-acct-st">' +
         '<a href="#/vod/my/classes" data-v="close"><b>' + d.mine.length + "</b><small>내 강의</small></a>" +
         '<a href="#/vod/my/coupons" data-v="close"><b>' + cps + "</b><small>쿠폰</small></a>" +
@@ -5043,7 +5083,7 @@
   function drawer() {
     const m = me();
     modal("전체 메뉴", '<div class="vd-drawer">' +
-      '<form class="vd-search vd-dr-search" data-vd-search role="search"><input name="q" type="search" placeholder="어떤 부업을 배워 볼까요?" aria-label="클래스 검색" autocomplete="off"><button type="submit" aria-label="검색">' + icon("search", "sm") + "</button></form>" + (m ? '<a class="vd-dr-me" href="#/vod/my" data-v="close"><span class="vd-me-av lg">' + esc(m.name.slice(0, 1)) + "</span><div><b>" + esc(m.name) + " 님</b><small>" + esc(m.email) + " · " + (Number(m.points) || 0).toLocaleString() + "P</small></div>" + icon("chevRight", "sm") + "</a>" : '<a class="vd-btn vd-btn-p vd-btn-xl" href="#/vod/login" data-v="close">로그인 · 회원가입</a>') +
+      '<form class="vd-search vd-dr-search" data-vd-search role="search"><input name="q" type="search" placeholder="어떤 부업을 배워 볼까요?" aria-label="클래스 검색" autocomplete="off"><button type="submit" aria-label="검색">' + icon("search", "sm") + "</button></form>" + (m ? '<a class="vd-dr-me" href="#/vod/my" data-v="close">' + avHtml(m, true) + "<div><b>" + esc(m.name) + " 님</b><small>" + esc(m.email) + " · " + (Number(m.points) || 0).toLocaleString() + "P</small></div>" + icon("chevRight", "sm") + "</a>" : '<a class="vd-btn vd-btn-p vd-btn-xl" href="#/vod/login" data-v="close">로그인 · 회원가입</a>') +
       drawerSecs(m).map((s) => '<div class="vd-dr-sec"><p>' + esc(s[0]) + "</p>" + s[1].map(drIt).join("") + "</div>").join("") + "</div>", "vd-modal-drawer", drHead());
   }
   /* ---------- PC 전체 카테고리 펼침 메뉴 (탈잉 · 패스트캠퍼스처럼) ----------
@@ -5199,6 +5239,8 @@
     if (v === "ab-slide") { ui.abSlide = ((ui.abSlide || 0) + Number(t.dataset.d) + AB_SLIDES.length) % AB_SLIDES.length; const sl = ui.abSlide, c = document.querySelector(".ab-card"), n = document.querySelector(".ab-car-ctl small"); if (c) { c.innerHTML = abCard(sl); c.classList.remove("in"); void c.offsetWidth; c.classList.add("in"); } if (n) n.textContent = String(sl + 1).padStart(2, "0") + " / 03"; return; }
     if (v === "kk-link") { kakaoLink(); return; }
     if (v === "kk-off") { kakaoUnlink(t); return; }
+    if (v === "kk-pic") { kakaoPic(); return; }
+    if (v === "kk-pic-off") { kakaoPicOff(t); return; }
     if (v === "logout") {
       // 보내지 못한 변경(진도 · 찜 등)을 먼저 서버에 보내고 로그아웃해요 — 로그아웃 뒤에 보내면 서버가 거절해서 기록이 사라졌어요
       if (SRV()) { closeModal(); logoutAll().then(() => { toast("로그아웃했어요."); ROUTE.hash = "#/vod"; render(); }); return; }
@@ -5661,7 +5703,7 @@
   // 약관 탭 줄이 휴대폰 폭을 넘으면 지금 탭이 보이게 가운데로 (2026-12-16 · 4번째 ‘계정 삭제’ 탭이 오른쪽 밖에 숨던 것) — React LegalPage.jsx 도 같게
   function lgTabFocus() { const n = root.querySelector(".vd-lg-tabs"), on = n && n.querySelector("a.on"); if (!on || n.scrollWidth <= n.clientWidth + 1) return; const nr = n.getBoundingClientRect(), or = on.getBoundingClientRect(); if (or.left < nr.left || or.right > nr.right) n.scrollLeft += or.left - nr.left - (nr.width - or.width) / 2; }
   // React 화면(ui/store/…)이 쓰는 계산 · 데이터 — 화면 그리기는 React 가 해요 (Next.js 전환 4-4 · 화면을 다 옮기면 공용 모듈로)
-  Object.assign(window.VOD, { me, myData, MYNAV, MYT, BADGES, myTopics, setTopics, streakOf, myCoupons, DOWK, today, now, liked, likersOf, saleEndOf, y365, aboutTxt, placeShort, shipFeeTxt, fmtLive, fmtOpen, cardInfo, xcardInfo, NAV, opsKk, cats, listed, sortList, mgKind, MG_KINDS, MG_IMG, tileImg, drawerSecs, heroOf, heroPh, heroWire, heroSnd, heroPause, heroToggle, tStart, bestOf, rvPlN, likeNum, STORE_TITLE, STORE_TAG, headView, cmtHtml, plgView, plPct, plHint, plKeep, SW_KEY, ss, ls, KEY_TOPIC, devTopics, isMyPath: isMy, likeFlip, topicFlip, logoutAll, legalDoc, LEGAL_TABS, acctCounts: (m) => ({ d: myData(m), cps: myCoupons(m.id).filter((x) => x.st === "ok").length }), likeTxt, crPhoto: phOf, liveBanners, avOf: (nick) => ({ c: AV_C[hash(String(nick)) % AV_C.length], t: String(nick).split(" ").pop().slice(0, 1) }), lSec, shipStOf, claimOf, SHIP_ST, CHIP, ownOrder, download, stars, doCoupon, doInquiry, doAcct, kakaoLink, kakaoUnlink, myDevices, devId, DEV_MAX,
+  Object.assign(window.VOD, { me, myData, MYNAV, MYT, BADGES, myTopics, setTopics, streakOf, myCoupons, DOWK, today, now, liked, likersOf, saleEndOf, y365, aboutTxt, placeShort, shipFeeTxt, fmtLive, fmtOpen, cardInfo, xcardInfo, NAV, opsKk, cats, listed, sortList, mgKind, MG_KINDS, MG_IMG, tileImg, drawerSecs, heroOf, heroPh, heroWire, heroSnd, heroPause, heroToggle, tStart, bestOf, rvPlN, likeNum, STORE_TITLE, STORE_TAG, headView, cmtHtml, plgView, plPct, plHint, plKeep, SW_KEY, ss, ls, KEY_TOPIC, devTopics, isMyPath: isMy, likeFlip, topicFlip, logoutAll, legalDoc, LEGAL_TABS, acctCounts: (m) => ({ d: myData(m), cps: myCoupons(m.id).filter((x) => x.st === "ok").length }), likeTxt, crPhoto: phOf, liveBanners, avOf: (nick) => ({ c: AV_C[hash(String(nick)) % AV_C.length], t: String(nick).split(" ").pop().slice(0, 1) }), lSec, shipStOf, claimOf, SHIP_ST, CHIP, ownOrder, download, stars, doCoupon, doInquiry, doAcct, kakaoLink, kakaoUnlink, kakaoPic, kakaoPicOff, kpicOn, avPic, myDevices, devId, DEV_MAX,
     // React 화면이 처음 그리기 전에 한 번: 예전 VodApp.mount 와 같은 일 (결제 · 로그인 설정 받기 → 카카오 · 결제에서 돌아온 것 처리 · 봇 막기)
     //  — 설정(CFG)을 받기 전에는 쿠폰 받기 · 결제가 서버를 거치지 않는 시안 방식으로 처리돼요 (4-4 시험에서 찾음 · 11/4 마스터 환불 버그와 같은 종류)
     reactBoot: () => loadCfg().then(() => { kkReturn(); pgReturn(); tsMount(); }),
@@ -5700,5 +5742,5 @@
     const have = Array.from(box.querySelectorAll("input[name=method]")).map((x) => x.value + (x.disabled ? "!" : "")).join(), want = payOpts(product(f.dataset.vdPay)).map((z) => z[0] + (z[3] ? "!" : "")).join();
     if (have !== want) render();
   }
-  window.VodApp = { mount() { loadCfg().then(() => { kkReturn(); pgReturn(); tsMount(); payReflow(); }); root.innerHTML = ""; ui.anim = true; ui.path = pathOf(); render(); if (ui.booted) toTop(); else window.scrollTo(0, 0); ui.booted = true; if (isMy(ui.path)) myNavFocus(); lgTabFocus(); }, render() { const p = pathOf(), moved = p !== ui.path, keep = moved && isMy(p) && isMy(ui.path) ? myKeep() : null; ui.path = p; ui.anim = true; render(); if (keep) myRestore(keep); else { if (moved) toTop(); if (moved && isMy(p)) myNavFocus(); } lgTabFocus(); if (CFG) tsMount(); } };
+  window.VodApp = { mount() { loadCfg().then(() => { kkReturn(); pgReturn(); tsMount(); payReflow(); kpicReflow(); }); root.innerHTML = ""; ui.anim = true; ui.path = pathOf(); render(); if (ui.booted) toTop(); else window.scrollTo(0, 0); ui.booted = true; if (isMy(ui.path)) myNavFocus(); lgTabFocus(); }, render() { const p = pathOf(), moved = p !== ui.path, keep = moved && isMy(p) && isMy(ui.path) ? myKeep() : null; ui.path = p; ui.anim = true; render(); if (keep) myRestore(keep); else { if (moved) toTop(); if (moved && isMy(p)) myNavFocus(); } lgTabFocus(); if (CFG) tsMount(); } };
 })();
