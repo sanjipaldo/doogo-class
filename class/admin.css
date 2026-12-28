@@ -4091,3 +4091,9 @@ button.a-user-btn:focus-visible { outline: 2px solid #f2304e; outline-offset: 2p
   .a-cosw-menu { position: fixed; top: calc(var(--m-top) + 6px); left: 8px; right: 8px; width: auto; }
   .a-cowait { font-size: 13px; }
 }
+/* 스토어 팝업 장 목록 (2026-12-28 · 1장 강사 공개 모집 · 2장 런칭 티켓) */
+.vda-pop-sls { display: grid; gap: 8px; margin: 10px 0 14px; }
+.vda-pop-sl { padding: 10px 12px; border-radius: 10px; background: var(--a-bg2, #f6f7f9); box-shadow: inset 0 0 0 1px rgba(0, 0, 0, .05); }
+.vda-pop-slh { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.vda-pop-slh b { font-size: 14px; }
+.vda-pop-sl p { margin: 4px 0 0; }

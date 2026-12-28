@@ -341,7 +341,8 @@
       { id: "vb1", eyebrow: "DOOGO CLASS", title: "돈 되는 노하우,\n먼저 들어 보고 시작해요", sub: "무료 특강부터 VOD · 전자책 · LIVE까지 한곳에서", href: "#/vod/c/all", color: ["#fc1c49", "#fc1c49"], sticker: "따라 하면\n바로 쓰는\n실전 클래스", on: true },
       { id: "vb2", eyebrow: "BEST · 문대표", title: "재고 없이 0원으로\n해외 건기식 브랜드 런칭", sub: "지금 26% 할인 · 12개월 시청", pid: "v1", color: ["#232326", "#3a0f18"], on: true },
       { id: "vb6", eyebrow: "오프라인 · 20명 한정", title: "1인 무역 워크숍,\n현장에서 같이 시작해요", sub: "11월 22일(일) 서울 강남 · 얼리버드 20% 할인", pid: "v13", color: ["#0f2a4a", "#1c4f86"], on: true },
-      { id: "vb3", eyebrow: "TEACHER", title: "내 노하우를\nVOD 클래스로 팔아 보세요", sub: "두고 파트너스 모집 중 · 촬영 · 편집 · 판매까지 함께해요", href: "#/vod/partners", color: ["#c9f7b0", "#c9f7b0"], dark: true, sticker: "강사\n모집 중", on: true },
+      // 2026-12-28 ‘2027 강사 공개 모집’ (운영은 일회성 작업 2026-12-29-recruit-2027-banner) — 누르면 지원서 화면 #/vod/recruit
+      { id: "vb3", eyebrow: "TEACHER", title: "2027\n강사 공개 모집", sub: "지금 바로 지원하기", href: "#/vod/recruit", color: ["#c9f7b0", "#c9f7b0"], dark: true, sticker: "강사\n모집 중", art: "recruit", on: true },
       { id: "vb4", eyebrow: "NEW · 유나", title: "그림 실력 없어도\nAI로 굿즈 만들기", sub: "캐릭터부터 첫 판매까지", pid: "v2", color: ["#ff5c8a", "#ff8fa8"], on: true },
       { id: "vb5", eyebrow: "무료 특강", title: "1인 무역,\n처음이라면 여기서", sub: "40분이면 구조가 보여요 · 평생 무료", pid: "v7", color: ["#7a7a80", "#5f5f66"], on: true }
     ];
@@ -1348,9 +1349,9 @@
    *  p(상품)를 주면: 종이책처럼 배송하는 상품은 퀵계좌이체를 빼요 — 현금 결제엔 구매안전서비스(에스크로)가 필요해서 (서버 vod-pay prepare 도 같게) */
   const PAY_OPT = { transfer: ["transfer", "", "퀵계좌이체"], toss: ["toss", "tsp", "토스페이"], naver: ["naver", "np", "네이버페이"], kakao: ["kakao", "kp", "카카오페이"], card: ["card", "", "신용 · 체크카드"], vbank: ["vbank", "", "가상계좌 입금"], tp: ["tp", "", "카드 · 간편결제 · 가상계좌"] };
   const PAY_ORD = ["transfer", "toss", "naver", "kakao", "card", "vbank", "tp"], PAY_ALL = ["transfer", "toss", "naver", "kakao", "card", "vbank"];
-  // 토스에 추가 신청해 둔 간편결제 (2026-11-24 대표님 신청) — 서버 TOSS_METHODS 에 아직 없으면 목록 맨 아래에 ‘준비 중’으로 보여 줘요 (누를 수 없어요) · 승인돼 열리면 제자리(토스페이 다음)로
-  // 2026-12-14 토스 ‘승인’ 연락 — 하지만 같은 날 라이브 결제창은 아직 ‘지원되지 않는 간편결제 수단’이라 운영은 ‘준비 중’ 그대로 (scripts/toss-pay-check.js 로 열리는 걸 본 뒤
-  //   TOSS_METHODS 에 naver,kakao 를 넣으면 ‘준비 중’ 칸이 없어지고 제자리에서 바로 골라요 · 코드는 그대로)
+  // 토스에 추가 신청해 둔 간편결제 (2026-11-24 대표님 신청) — 서버 TOSS_METHODS 에 들어 있을 때만 보여요 (제자리 = 토스페이 다음)
+  // 2026-12-28 대표님 요청: 아직 쓸 수 없는 네이버페이 · 카카오페이는 결제 화면에서 아예 빼요 (예전 ‘준비 중’ 회색 칸도 없이 · 처음 키가 없을 때 잠근 목록에서도)
+  //   토스 연동이 끝나 scripts/toss-pay-check.js 로 열리는 걸 본 뒤 TOSS_METHODS 에 naver,kakao 를 넣으면 제자리에서 바로 골라요 · 코드는 그대로
   const PAY_SOON = ["naver", "kakao"];
   function payOpts(p) {
     // 종이책(배송 상품)을 퀵계좌이체로 받으려면 구매안전서비스(에스크로)가 있어야 해요 — 서버 TOSS_ESCROW 가 켜져 있을 때만(toss.escrow) 열어요 (서버 prepare 도 같게)
@@ -1361,8 +1362,7 @@
     const lab = (k, easy) => (k === "card" && easy ? ["card", "", "카드/간편결제"] : PAY_OPT[k]);
     const easy = ks.indexOf("toss") >= 0 || ks.indexOf("naver") >= 0 || ks.indexOf("kakao") >= 0, o = ks.map((k) => lab(k, easy));
     const bankO = bankOpen() ? [SRV() && !bankInfo().real ? ["bank", "", "무통장 입금", "준비 중"] : ["bank", "", "무통장 입금"]] : [];
-    const soon = SRV() && o.length ? PAY_SOON.filter((k) => ks.indexOf(k) < 0 && off.indexOf(k) < 0).map((k) => PAY_OPT[k].concat("준비 중")) : [];
-    return (o.length ? o.concat(soon) : PAY_ALL.filter((k) => !no(k)).map((k) => lab(k, true).concat("결제 준비 중"))).concat(bankO);
+    return (o.length ? o : PAY_ALL.filter((k) => !no(k) && PAY_SOON.indexOf(k) < 0).map((k) => lab(k, true).concat("결제 준비 중"))).concat(bankO);
   }
   /** 무통장 입금은 받지 않아요 (2026-11-15 대표님 요청 — 마스터 설정 ‘무통장 입금 받기’도 없앴어요 · 예전 ‘자동’도 이제 닫힘)
    *  settings.bankMode === "on" 일 때만 열려요(화면에 켜는 곳은 없어요 · 서버 api/_lib/bank.js openOf 와 같은 규칙) · 이미 들어온 무통장 주문(입금 대기 · 환불 송금)은 그대로 처리돼요 */
@@ -1444,10 +1444,48 @@
   // 첫 화면 배너: 꺼진 판매 영역(LIVE · 오프라인 / 무료 강의)으로 이어지는 배너는 쉬어요
   const hrefPid = (h) => { const m = String(h || "").match(/^#\/vod\/(?:p|checkout)\/([^/?#]+)/); return m ? decodeURIComponent(m[1]) : ""; };
   const liveBanners = () => V().banners.filter((b) => banLive(b) && (!b.pid || bizShow(product(b.pid))) && (!hrefPid(b.href) || bizShow(product(hrefPid(b.href)))) && tileBiz({ href: b.href }));
+  /* 정식 오픈 카운트다운 배너 (2026-12-28 · 대표님 요청 ‘런칭 얼마 남지 않았다는 배너 · 지나면 정식 오픈됐다로’) — 첫 화면 배너 맨 앞에 저절로 붙어요
+   *  · 오픈 시각 = 스토어 팝업 ‘런칭 날짜’(popup.launch · 기본 2026-12-31) 0시 (한국 시간) — 팝업 런칭 티켓과 같은 날
+   *  · 그 전: ‘정식 오픈까지’ 일 · 시간 · 분 · 초가 1초마다 줄어요 → 0이 되면 그 자리에서 ‘정식 오픈했어요’로 바뀌어요 → 오픈 CD_KEEP 일 뒤에는 저절로 빠져요
+   *  · 마스터 › 스토어 팝업 › ‘정식 오픈 카운트다운 배너’ 스위치(popup.cd · 처음엔 켜짐)로 꺼요 · 저장된 배너가 아니라 마스터 배너 목록(liveBanners)에는 없어요
+   *  · React 화면은 ui/store/HomePage.jsx CdSlide 가 같은 모양으로 그려요 */
+  const CD_KEEP = 14, CD_UNITS = ["일", "시간", "분", "초"];
+  function cdBanner() {
+    const raw = V().popup, s = raw && typeof raw === "object" ? raw : {};
+    if (s.cd === false) return null;
+    const day = popCfg("store").launch; if (!isDay(day)) return null;
+    const at = Date.parse(day + "T00:00:00+09:00");
+    if (!(at > 0) || now() >= at + CD_KEEP * 864e5) return null;
+    return { id: "vb-cd", kind: "cd", day, at, href: "#/vod/c/all" };
+  }
+  const heroBanners = () => { const c = cdBanner(); return c ? [c].concat(liveBanners()) : liveBanners(); };
+  const cdLeft = (at) => { const d = Math.max(0, at - now()); return [Math.floor(d / 864e5), Math.floor(d % 864e5 / 36e5), Math.floor(d % 36e5 / 6e4), Math.floor(d % 6e4 / 1e3)]; };
+  const cdDayLabel = (day) => +day.slice(5, 7) + "월 " + +day.slice(8, 10) + "일 (" + DOWK[new Date(day + "T12:00:00Z").getUTCDay()] + ")";
+  const cdCellsHtml = (at) => cdLeft(at).map((n, k) => '<span class="vd-cd-u"><b>' + String(n).padStart(2, "0") + "</b><small>" + CD_UNITS[k] + "</small></span>").join('<i aria-hidden="true">:</i>');
+  function cdInner(at, day, open) {
+    return '<div class="vd-slide-t"><small>' + (open ? "GRAND OPEN" : "OPEN COUNTDOWN") + "</small><b>두고클래스<br>" + (open ? "정식 오픈했어요" : "정식 오픈까지") + "</b><p>" + (open ? "새해, 두고클래스에서 함께 배워요" : esc(cdDayLabel(day)) + " 0시 정식 오픈") + " " + icon("arrowRight", "xs") + "</p></div>" +
+      (open ? '<span class="vd-cd-open" aria-hidden="true"><b>OPEN</b><small>' + esc(cdDayLabel(day)) + "</small></span>" : '<span class="vd-cd-cells">' + cdCellsHtml(at) + "</span>");
+  }
+  function cdSlide(b, i, clone) {
+    const on = i === ui.slide, open = now() >= b.at;
+    return '<a class="vd-slide vd-cdsl' + (open ? " open" : "") + (on ? " on" : "") + '" href="' + esc(b.href) + '" data-i="' + (clone ? "" : i) + '" data-cdat="' + b.at + '" data-cdday="' + esc(b.day) + '" tabindex="' + (on ? 0 : -1) + '"' + (clone ? ' aria-hidden="true"' : "") + ">" + cdInner(b.at, b.day, open) + "</a>";
+  }
+  // 1초마다: 남은 시간 칸만 고치고, 0이 되는 순간 그 배너(복제 포함)만 ‘정식 오픈했어요’로 다시 그려요 (화면 전체는 그대로)
+  function cdTick() {
+    document.querySelectorAll("[data-cdat]").forEach((x) => {
+      const at = Number(x.dataset.cdat), open = now() >= at;
+      if (open !== x.classList.contains("open")) { x.classList.toggle("open", open); x.innerHTML = cdInner(at, x.dataset.cdday, open); return; }
+      const c = x.querySelector(".vd-cd-cells"); if (c) c.innerHTML = cdCellsHtml(at);
+    });
+  }
+  // 3D 강사 모집 배너: 제목 첫 줄이 연도(예: 2027)면 크게 (2026-12-28 · 2027 강사 공개 모집 — React 는 HomePage.jsx 가 같은 규칙)
+  const heroYear = (b) => { const m = b && b.art === "recruit" && String(b.title || "").match(/^(\d{4})\n([\s\S]+)$/); return m ? [m[1], m[2]] : null; };
+  const heroTitle = (b) => { const y = heroYear(b); return y ? '<i class="vd-yr">' + y[0] + "</i><br>" + esc(y[1]).replace(/\n/g, "<br>") : esc(b.title || "").replace(/\n/g, "<br>"); };
   /* ---------- 스토어 팝업 (2026-11-24 · 와디즈처럼 들어오면 한 번) ----------
    * 마스터 › DOOGO CLASS › VOD 전시 · 쿠폰 · 설정 › ‘스토어 팝업’에서 켜고 끄고 · 문구 · 끝나는 날을 정해요 (저장: meta.vod.popup — 비운 칸은 아래 기본 문구).
    * 둘러보는 화면(첫 화면 · 목록 · 검색 · 클래스 상세 · 강사진 · 소개)에만 떠요 — 결제 · 주문 · 마이페이지 · 로그인 · 강의실 · 파트너스에는 안 떠요.
-   * X · 바깥 · 아래 버튼 = 이번 방문 동안 안 뜸(sessionStorage) · ‘오늘 그만 보기’ = 오늘(한국 날짜)까지 안 뜸(localStorage) · 주소 ?pop=1 = 미리보기(늘 떠요)
+   * 닫기 · 바깥 = 이번 방문 동안 안 뜸(sessionStorage) · ‘오늘 하루 보지 않기’ = 오늘(한국 날짜)까지 안 뜸(localStorage) · 주소 ?pop=1 = 미리보기(늘 떠요)
+   * 2026-12-28 대표님 요청: 좌우로 넘기는 슬라이드 팝업 — 1장 ‘2027 강사 공개 모집’(POP_RC · popup.rc) + 2장 런칭 티켓(popup.on) · 아래 줄 ‘오늘 하루 보지 않기 | 닫기’
    * 예전 화면 · React 화면이 같이 써요 — 본문(#root) 바깥 #vd-pop-root 에 그리고 버튼은 여기서 바로 받아요 */
   /* 2026-12-17 대표님 요청: ‘12월 31일 (목) 정식 런칭’ · 토스페이먼츠 심사가 끝나서 심사 안내 · 토스 그림은 빼고 ‘런칭 티켓’ 모양(달력 카드 · D-day)으로.
    *  launch = 런칭 날(한국 날짜) — 달력 카드 · D-day 가 이 날로 그려져요 (마스터가 바꿀 수 있어요). 그날이 지나면 마스터가 비워 둔 제목 · 설명은 POP_AFTER 문구로 */
@@ -1477,6 +1515,7 @@
   function popClose(today1) {
     const P = POPS[popKind] || POPS.store;
     try { sessionStorage.setItem(P.session, "1"); if (today1) localStorage.setItem(P.today, today()); } catch (e) { /* 저장 못 해도 닫기는 해요 */ }
+    popCarStop(); popCar = null;
     const r = document.getElementById("vd-pop-root"); if (r) r.innerHTML = "";
     document.documentElement.classList.remove("vd-pop-open");
   }
@@ -1484,7 +1523,8 @@
    *  달력 · D-day 는 런칭 날(c.launch · 한국 날짜)로 그려요 — 마스터가 ‘달력 · D-day 보이기’를 끄면(noImg) 버튼만 */
   const WDAY = ["일", "월", "화", "수", "목", "금", "토"];
   const dayGap = (a, b) => Math.round((Date.parse(b + "T00:00:00Z") - Date.parse(a + "T00:00:00Z")) / 864e5);
-  function popLaunchHtml(c) {
+  /** 런칭 티켓 한 장 — 슬라이드 팝업 안에 들어가요 (닫기 · 오늘 하루 보지 않기는 팝업 아래 띠) */
+  function popLnCard(c) {
     const lines = (s) => esc(s || "").replace(/\n/g, "<br>"), ln = c.launch, show = !c.noImg && isDay(ln);
     let cal = "", dd = "";
     if (show) {
@@ -1492,14 +1532,107 @@
       cal = '<div class="vd-pln-cal" aria-hidden="true"><b>' + (t.getUTCMonth() + 1) + "월</b><strong>" + t.getUTCDate() + "</strong><span>" + WDAY[t.getUTCDay()] + "요일</span></div>";
       dd = '<p class="vd-pln-dd"><small>' + (n > 0 ? "정식 런칭까지" : n === 0 ? "바로 오늘이에요" : esc(ln.replace(/-/g, ". ")) + " 런칭") + "</small><strong>" + (n > 0 ? "D-" + n : n === 0 ? "D-DAY" : "OPEN") + "</strong></p>";
     }
-    return '<div class="vd-pop-bg" data-pop="bg"><div class="vd-pop-wrap" role="dialog" aria-modal="true" aria-labelledby="vd-pop-t" tabindex="-1"><div class="vd-pln-sh"><div class="vd-pop vd-pop-ln' + (show ? "" : " vd-pln-nocal") + '">' +
-      '<button type="button" class="vd-pop-x" data-pop="x" aria-label="닫기">' + icon("x", "sm") + "</button>" +
-      '<div class="vd-pln-top">' + (c.eyebrow ? '<p class="vd-pop-ey">' + lines(c.eyebrow) + "</p>" : "") + '<h2 class="vd-pop-t" id="vd-pop-t">' + lines(c.title) + "</h2>" + (c.body ? '<p class="vd-pop-b">' + lines(c.body) + "</p>" : "") + cal + "</div>" +
-      '<div class="vd-pln-stub">' + dd + '<button type="button" class="vd-pop-cta" data-pop="x">' + esc(c.btn || "확인") + "</button></div></div></div>" +
-      '<button type="button" class="vd-pop-today" data-pop="today">오늘 하루 안보기</button></div></div>';
+    return '<div class="vd-pln-sh"><div class="vd-pop vd-pop-ln' + (show ? "" : " vd-pln-nocal") + '">' +
+      '<div class="vd-pln-top">' + (c.eyebrow ? '<p class="vd-pop-ey">' + lines(c.eyebrow) + "</p>" : "") + '<h2 class="vd-pop-t" id="vd-pop-t-ln">' + lines(c.title) + "</h2>" + (c.body ? '<p class="vd-pop-b">' + lines(c.body) + "</p>" : "") + cal + "</div>" +
+      '<div class="vd-pln-stub">' + dd + '<button type="button" class="vd-pop-cta" data-pop="x">' + esc(c.btn || "확인") + "</button></div></div></div>";
+  }
+  /* 2027 강사 공개 모집 장 (2026-12-28 대표님 요청 · 긱스쿨 팝업은 참고만 하고 두고클래스 모양으로 — 수상 · 인증 · 다른 회사 로고 문구 없음)
+   *  짙은 검정 → 두고 빨강 무대(첫 화면 강사 모집 배너와 같은 빛 · 바닥 격자) · 큰 ‘2027 / 강사 공개 모집’ · 빨간 알약 ‘지금 바로 지원하기 ▶’ → 지원서 화면(RC_URL)
+   *  마스터 › VOD 전시 › 스토어 팝업에서 끄고(popup.rc = false) · 마지막 날(popup.rcTo)을 정해요 — 처음엔 켜져 있어요 */
+  const POP_RC = { eyebrow: "DOOGO CLASS · TEACHER", year: "2027", title: "강사 공개 모집", body: "내 노하우가 클래스가 되는 곳\n지금 지원서를 보내 주세요", btn: "지금 바로 지원하기" };
+  function popRcCard() {
+    const R = POP_RC;
+    return '<div class="vd-pop vd-pop-rc"><p class="vd-pop-ey vd-prc-ey">' + esc(R.eyebrow) + "</p>" +
+      '<h2 class="vd-pop-t vd-prc-t" id="vd-pop-t-rc"><b>' + esc(R.year) + "</b><span>" + esc(R.title) + "</span></h2>" +
+      '<p class="vd-pop-b vd-prc-b">' + esc(R.body).replace(/\n/g, "<br>") + "</p>" +
+      '<button type="button" class="vd-prc-cta" data-pop="go" data-href="' + RC_URL + '">' + esc(R.btn) + '<i aria-hidden="true">▶</i></button>' +
+      '<img class="vd-prc-mic" src="' + RC_ART + 'mic.webp" alt="" width="403" height="560" draggable="false"><img class="vd-prc-cam" src="' + RC_ART + 'cam.webp" alt="" width="560" height="500" draggable="false"></div>';
+  }
+  /* 스토어 팝업 = 좌우로 넘기는 슬라이드 (2026-12-28 대표님 요청) — 1장 강사 공개 모집 · 2장 런칭 티켓 (켜진 장만 · 한 장이면 화살표 · 점 없이)
+   *  ‹ › 화살표 · 아래 점 · 손가락 · 마우스로 밀기 · ← → 키 · 5초마다 다음 장 (마우스를 올리거나 한 번 넘기면 멈춤 · ‘움직임 줄이기’ 설정이면 안 넘어가요)
+   *  아래 띠: ‘오늘 하루 보지 않기’ = 오늘(한국 날짜)까지 모든 장이 안 떠요 · ‘닫기’ = 이번 방문 동안 · 미리보기(?pop=1)는 꺼 둔 런칭 장도 보여요 */
+  function popSlides(c, force) {
+    const raw = V().popup, s = raw && typeof raw === "object" ? raw : {}, out = [];
+    if (s.rc !== false && (force || !s.rcTo || today() <= s.rcTo)) out.push("rc");
+    if (force || popLive(c)) out.push("ln");
+    return out;
+  }
+  function popCarHtml(c, sl) {
+    const n = sl.length, many = n > 1;
+    const slide = (k, i) => '<div class="vd-pcar-sl' + (i ? "" : " on") + '" data-k="' + k + '" role="group" aria-roledescription="슬라이드" aria-label="' + (i + 1) + " / " + n + '"' + (i ? ' inert aria-hidden="true"' : "") + ">" + (k === "rc" ? popRcCard() : popLnCard(c)) + "</div>";
+    return '<div class="vd-pop-bg vd-pop-bg-car" data-pop="bg"><div class="vd-pop-wrap vd-pop-car' + (many ? " many" : "") + '" role="dialog" aria-modal="true" aria-label="두고클래스 안내" tabindex="-1">' +
+      '<div class="vd-pcar"' + (many ? ' aria-roledescription="캐러셀" aria-label="두고클래스 안내 ' + n + '장"' : "") + '><div class="vd-pcar-st">' + sl.map(slide).join("") + "</div>" +
+      (many ? '<button type="button" class="vd-pcar-nav prev" data-pcar="prev" aria-label="이전 안내">' + icon("arrowLeft", "sm") + '</button><button type="button" class="vd-pcar-nav next" data-pcar="next" aria-label="다음 안내">' + icon("arrowRight", "sm") + "</button>" : "") + "</div>" +
+      (many ? '<div class="vd-pcar-dots">' + sl.map((k, i) => '<button type="button" class="vd-pcar-dot' + (i ? "" : " on") + '" data-pcar="' + i + '" aria-label="' + (i + 1) + '번째 안내 보기"' + (i ? "" : ' aria-current="true"') + "></button>").join("") + "</div>" : "") +
+      '<div class="vd-pop-bar"><button type="button" class="vd-pop-today" data-pop="today">오늘 하루 보지 않기</button><button type="button" class="vd-pop-close" data-pop="x">닫기</button></div></div></div>';
+  }
+  let popCar = null; // 떠 있는 슬라이드 팝업 { i: 지금 장, n, sl: 장들, dots, timer, stopped: 사람이 넘겨서 자동 넘김을 멈춤, drag, moved }
+  const POP_AUTO_MS = 5000;
+  function popCarStop() { if (popCar && popCar.timer) { clearInterval(popCar.timer); popCar.timer = 0; } }
+  function popCarPlay() {
+    const C = popCar;
+    if (!C || C.n < 2 || C.stopped || C.timer) return;
+    try { if (window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches) return; } catch (e) { /* 설정을 못 읽으면 그냥 넘겨요 */ }
+    C.timer = setInterval(() => popGo(C.i + 1, false, 1), POP_AUTO_MS);
+  }
+  /** to 번째 장으로 (dir 1 = 오른쪽에서 들어옴 · -1 = 왼쪽에서) — user = 사람이 넘김 (자동 넘김 멈춤) */
+  function popGo(to, user, dir) {
+    const C = popCar;
+    if (!C || C.n < 2) return;
+    if (user) { C.stopped = true; popCarStop(); }
+    to = ((to % C.n) + C.n) % C.n;
+    const a = C.sl[C.i];
+    if (to === C.i) { a.style.transform = ""; return; }
+    dir = dir || (to > C.i ? 1 : -1);
+    const b = C.sl[to];
+    b.style.transition = "none"; b.style.setProperty("--off", dir * 48 + "px"); void b.offsetWidth; b.style.transition = "";
+    a.style.setProperty("--off", -dir * 48 + "px"); a.style.transform = "";
+    a.classList.remove("on"); a.setAttribute("inert", ""); a.setAttribute("aria-hidden", "true");
+    b.classList.add("on"); b.removeAttribute("inert"); b.removeAttribute("aria-hidden");
+    C.dots.forEach((d, j) => { d.classList.toggle("on", j === to); if (j === to) d.setAttribute("aria-current", "true"); else d.removeAttribute("aria-current"); });
+    C.i = to;
+  }
+  function popCarWire(root) {
+    const st = root.querySelector(".vd-pcar-st");
+    if (!st) return;
+    const C = popCar = { i: 0, n: st.children.length, sl: Array.prototype.slice.call(st.children), dots: Array.prototype.slice.call(root.querySelectorAll(".vd-pcar-dot")), timer: 0, stopped: false, drag: null, moved: false };
+    if (C.n < 2) return;
+    root.querySelectorAll("[data-pcar]").forEach((b) => b.addEventListener("click", (e) => {
+      e.preventDefault();
+      const k = b.dataset.pcar;
+      if (k === "prev") popGo(C.i - 1, true, -1); else if (k === "next") popGo(C.i + 1, true, 1); else popGo(+k, true);
+    }));
+    const car = root.querySelector(".vd-pcar");
+    car.addEventListener("mouseenter", popCarStop);
+    car.addEventListener("mouseleave", popCarPlay);
+    // 밀어서 넘기기: 가로로 8px 넘게 움직여야 밀기로 봐요 (그 전엔 버튼 누르기 그대로) · 카드 너비의 18%(최대 70px)를 넘기면 다음 · 이전 장
+    st.addEventListener("pointerdown", (e) => { if (e.pointerType === "mouse" && e.button !== 0) return; C.drag = { x: e.clientX, y: e.clientY, id: e.pointerId, dx: 0 }; C.moved = false; });
+    st.addEventListener("pointermove", (e) => {
+      const D = C.drag;
+      if (!D || e.pointerId !== D.id) return;
+      D.dx = e.clientX - D.x;
+      if (!C.moved) {
+        if (Math.abs(D.dx) < 8 || Math.abs(D.dx) < Math.abs(e.clientY - D.y)) return;
+        C.moved = true; C.stopped = true; popCarStop();
+        try { st.setPointerCapture(D.id); } catch (er) { /* 잡지 못해도 밀기는 돼요 */ }
+      }
+      const a = C.sl[C.i]; a.style.transition = "none"; a.style.transform = "translateX(" + D.dx + "px)";
+    });
+    const end = (e) => {
+      const D = C.drag;
+      if (!D || (e && e.pointerId !== D.id)) return;
+      C.drag = null;
+      if (!C.moved) return;
+      const a = C.sl[C.i]; a.style.transition = "";
+      if (Math.abs(D.dx) > Math.min(70, st.clientWidth * 0.18)) popGo(C.i + (D.dx < 0 ? 1 : -1), true, D.dx < 0 ? 1 : -1); else a.style.transform = "";
+      setTimeout(() => { C.moved = false; }, 0); // 밀기 끝에 따라오는 click 은 무시 (popCheck 의 data-pop 처리)
+    };
+    st.addEventListener("pointerup", end);
+    st.addEventListener("pointercancel", end);
+    popCarPlay();
   }
   function popHtml(c, kind) {
-    if (kind !== "dg") return popLaunchHtml(c);
+    if (kind !== "dg") return popCarHtml(c, popSlides(c, true));
     const lines = (s) => esc(s || "").replace(/\n/g, "<br>");
     return '<div class="vd-pop-bg" data-pop="bg"><div class="vd-pop-wrap" role="dialog" aria-modal="true" aria-labelledby="vd-pop-t" tabindex="-1"><div class="vd-pop' + (kind === "dg" ? " vd-pop-dg" : "") + '">' +
       '<button type="button" class="vd-pop-x" data-pop="x" aria-label="닫기">' + icon("x", "sm") + "</button>" +
@@ -1524,15 +1657,28 @@
     const c = popCfg(kind);
     let root = document.getElementById("vd-pop-root");
     if (root && root.firstChild) return; // 이미 떠 있어요
-    if (!force && (!popLive(c) || popHidden(kind))) return;
+    const sl = kind === "store" ? popSlides(c, force) : null; // 스토어 = 켜진 장들 (강사 공개 모집 · 런칭 티켓)
+    if (kind === "store" ? !sl.length || (!force && popHidden(kind)) : !force && (!popLive(c) || popHidden(kind))) return;
     if (!root) { root = document.createElement("div"); root.id = "vd-pop-root"; document.body.appendChild(root); }
     popKind = kind;
-    root.innerHTML = popHtml(c, kind);
+    root.innerHTML = kind === "store" ? popCarHtml(c, sl) : popHtml(c, kind);
     document.documentElement.classList.add("vd-pop-open");
-    root.querySelectorAll("[data-pop]").forEach((b) => b.addEventListener("click", (e) => { const k = b.dataset.pop; if (k === "bg" && e.target !== b) return; e.preventDefault(); popClose(k === "today"); }));
+    root.querySelectorAll("[data-pop]").forEach((b) => b.addEventListener("click", (e) => {
+      const k = b.dataset.pop;
+      if (k === "bg" && e.target !== b) return;
+      e.preventDefault();
+      if (popCar && popCar.moved) return; // 밀어서 넘긴 끝에 눌린 것
+      if (k === "go") { popClose(false); ROUTE.hash = b.dataset.href; return; } // 강사 공개 모집 → 지원서 (이번 방문 동안은 다시 안 떠요)
+      popClose(k === "today");
+    }));
+    if (kind === "store") popCarWire(root);
     const wrap = root.querySelector(".vd-pop-wrap"); if (wrap) try { wrap.focus({ preventScroll: true }); } catch (e) { /* 초점은 없어도 돼요 */ } // 대화창 자체에 초점 (버튼에 주면 처음부터 파란 테두리가 보여요)
   }
-  document.addEventListener("keydown", (e) => { if (e.key === "Escape" && document.querySelector("#vd-pop-root .vd-pop-bg")) popClose(false); });
+  document.addEventListener("keydown", (e) => {
+    if (!document.querySelector("#vd-pop-root .vd-pop-bg")) return;
+    if (e.key === "Escape") popClose(false);
+    else if (popCar && popCar.n > 1 && (e.key === "ArrowLeft" || e.key === "ArrowRight")) { e.preventDefault(); const d = e.key === "ArrowRight" ? 1 : -1; popGo(popCar.i + d, true, d); }
+  });
   // 다짐 쿠폰(2026-11-08)은 마스터 쿠폰 목록에 없어요 — 받은 쿠폰(x)으로 공용 규칙(shared/price.js pledgeDef)에서 정의를 만들어요 (그 강의 전용)
   const PLG = () => window.DCS.price;
   const couponOf = (cid, x) => (cid === PLG().PLEDGE.id ? PLG().pledgeDef(x) : (V().coupons || []).find((c) => c.id === cid) || null);
@@ -1704,7 +1850,7 @@
       '<i class="vd-art-go" aria-hidden="true">' + icon("arrowUpRight", "xs") + "</i></span>";
   }
 
-  window.VOD = { popCheck, popCfg, POP_DEF, DG_POP_DEF,storeAs, STORE_AS, crossIns, BANKS, bankName, acctFields, acctRead, extPh, phOf, RATE_KEYS, rateAt, rateDef, rateKeyOf, rateKeyOfP, keyOfOrder, shareVal, TAX_MODES, taxMode, PG_FEE_DEF, payKeyOf, pgRate, pgFeeOf, settleFeePct, settleFeeOf, insBase, RS_DEF, rsRules, rsRateOf, rsCode, rsProduct, rsOf, rsUrl, rsFor, buyersOf, vodOrdersOf, vodAccess, findBuyer, enterDg, dgOpen, dgCard, pctDone, prog, last4, V, save, CATS, TYPE, cats, catOf, catLb, typeOf, isEvent, products, product, priceOf, pctOf, monthOf, lessons, totalMin, durTxt, reviewsOf, ratingOf, paidOrders, soldOf, seatsLeft, shareOf, accessTxt, metaOf, fmtEvent, thumbArt, insPhoto, owns, bankInfo, seed, nickOf, likeCount, pledgesOf, couponOf, couponTxt, couponCond, demoCp, shareBody, shareKakao, shareCopy, ACC, TOPICS };
+  window.VOD = { popCheck, popCfg, POP_DEF, POP_RC, popSlides, cdBanner, heroBanners, cdLeft, cdDayLabel, CD_UNITS, CD_KEEP, heroYear, DG_POP_DEF,storeAs, STORE_AS, crossIns, BANKS, bankName, acctFields, acctRead, extPh, phOf, RATE_KEYS, rateAt, rateDef, rateKeyOf, rateKeyOfP, keyOfOrder, shareVal, TAX_MODES, taxMode, PG_FEE_DEF, payKeyOf, pgRate, pgFeeOf, settleFeePct, settleFeeOf, insBase, RS_DEF, rsRules, rsRateOf, rsCode, rsProduct, rsOf, rsUrl, rsFor, buyersOf, vodOrdersOf, vodAccess, findBuyer, enterDg, dgOpen, dgCard, pctDone, prog, last4, V, save, CATS, TYPE, cats, catOf, catLb, typeOf, isEvent, products, product, priceOf, pctOf, monthOf, lessons, totalMin, durTxt, reviewsOf, ratingOf, paidOrders, soldOf, seatsLeft, shareOf, accessTxt, metaOf, fmtEvent, thumbArt, insPhoto, owns, bankInfo, seed, nickOf, likeCount, pledgesOf, couponOf, couponTxt, couponCond, demoCp, shareBody, shareKakao, shareCopy, ACC, TOPICS };
 
   /* ================= 두잉고 강의 묶음 (전체 클래스) ================= */
   // 무료강의 = 무료 VOD + 두잉고 강사 무료 LIVE(#/free) · 프리미엄강의 = LIVE · 오프라인 상품 + 두잉고 기수 강의(#/p) · VOD강의 = 유료 VOD · 전자책
@@ -1746,7 +1892,8 @@
   const logoImg = '<img class="vd-logo-img" src="assets/brand/doogo-class-word.svg" alt="DOOGO CLASS">';
   const logoTop = logoImg.replace("<img ", '<img fetchpriority="high" ');
   /* 스토어 첫 화면 검색 제목 (브라우저 탭 · 검색 결과 제목) — index.html <title> 과 같게. 전체 메뉴 맨 위 로고 아래 문구(STORE_TAG)도 여기서 가져가요 */
-  const STORE_TITLE = "배움이 기회가 되는 곳, 두고클래스 | 온라인 클래스", STORE_TAG = STORE_TITLE.split(" | ")[0];
+  //  2026-12-28 대표님 요청: 탈잉(‘바뀔 수 있어, 탈잉!’)처럼 짧고 힘 있게 — 과장 · 수익 약속 없이
+  const STORE_TITLE = "해 보면 달라져, 두고클래스! | 실전 온라인 클래스", STORE_TAG = STORE_TITLE.split(" | ")[0];
   // 두잉고 | DOOGO CLASS 바꾸기: 둥근 알약 + 미끄러지는 손잡이 (지난번에 있던 쪽에서 지금 쪽으로 움직여요)
   const SW_KEY = "doinggo:site-sw";
   const SW_DG = '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="3.2"/><path d="M3.5 19c.6-3.2 2.8-5 5.5-5s4.9 1.8 5.5 5"/><circle cx="17" cy="9" r="2.4"/><path d="M15.6 14.2c2.4.2 4.2 1.8 4.7 4.8"/></svg>';
@@ -2026,14 +2173,15 @@
   const heroArtOf = (b) => (b && b.art && HERO_ART[b.art]) || null;
   const heroArt = (b) => { const a = heroArtOf(b); return a ? '<span class="vd-art" aria-hidden="true">' + a.items.map((x) => '<img class="vd-art-' + x[0] + '" src="assets/vod/hero3d/' + x[1] + '.webp" alt="" draggable="false" decoding="async">').join("") + "</span>" : ""; };
   function pageHome() {
-    const bs = liveBanners();
+    const bs = heroBanners(); // 맨 앞 = 정식 오픈 카운트다운(있으면) · 그다음 마스터가 정한 배너
     ui.slide = Math.min(ui.slide, Math.max(0, bs.length - 1));
     const loop = bs.length > 1 ? [bs[bs.length - 1]].concat(bs, [bs[0]]) : bs, off = bs.length > 1 ? 1 : 0;
     const hero = bs.length ? '<section class="vd-hero"><div class="vd-hero-vp"><div class="vd-hero-track" id="vd-hero" style="--i:' + (ui.slide + off) + '">' +
       loop.map((b, j) => { const i = j - off, clone = i < 0 || i >= bs.length; const p = b.pid ? product(b.pid) : null, ph = b.img || (p ? phOf(p) : ""), href = b.href || (p ? "#/vod/p/" + p.id : "#/vod/c/all");
+        if (b.kind === "cd") return cdSlide(b, i, clone);
         if (b.kind === "img") return imgSlide(b, i, clone, href);
         const st = String(b.sticker || "").split("\n"), art = heroArtOf(b);
-        return '<a class="vd-slide' + (b.dark && b.art !== "recruit" ? " dark" : "") + (art ? " art art-" + b.art : "") + (i === ui.slide ? " on" : "") + '" href="' + esc(href) + '" style="--a:' + esc((b.color || [])[0] || "#111") + ";--b:" + esc((b.color || [])[1] || (b.color || [])[0] || "#333") + '" data-i="' + (clone ? "" : i) + '" tabindex="' + (i === ui.slide ? 0 : -1) + '"' + (clone ? ' aria-hidden="true"' : "") + '><div class="vd-slide-t">' + (b.eyebrow ? "<small>" + esc(b.eyebrow) + "</small>" : "") + "<b>" + esc(b.title || "").replace(/\n/g, "<br>") + "</b>" + (b.sub ? "<p>" + esc(b.sub) + " " + icon("arrowRight", "xs") + "</p>" : "") + "</div>" +
+        return '<a class="vd-slide' + (b.dark && b.art !== "recruit" ? " dark" : "") + (art ? " art art-" + b.art : "") + (i === ui.slide ? " on" : "") + '" href="' + esc(href) + '" style="--a:' + esc((b.color || [])[0] || "#111") + ";--b:" + esc((b.color || [])[1] || (b.color || [])[0] || "#333") + '" data-i="' + (clone ? "" : i) + '" tabindex="' + (i === ui.slide ? 0 : -1) + '"' + (clone ? ' aria-hidden="true"' : "") + '><div class="vd-slide-t">' + (b.eyebrow ? "<small>" + esc(b.eyebrow) + "</small>" : "") + "<b>" + heroTitle(b) + "</b>" + (b.sub ? "<p>" + esc(b.sub) + " " + icon("arrowRight", "xs") + "</p>" : "") + "</div>" +
           (art ? heroArt(b) + (b.art !== "recruit" && ph ? '<img class="vd-slide-ph" src="' + esc(ph) + '"' + (!clone && i === ui.slide ? ' fetchpriority="high"' : "") + ' alt="">' : "") : b.sticker ? '<span class="vd-burst"><b>' + st.map((l, k) => '<span style="--k:' + k + '">' + esc(l) + "</span>").join("") + "</b></span>" : ph ? '<img class="vd-slide-ph" src="' + esc(ph) + '"' + (!clone && i === ui.slide ? ' fetchpriority="high"' : "") + ' alt="">' : "") + "</a>"; }).join("") +
       '</div></div><div class="vd-wrap vd-hero-ctl"><div class="vd-dots">' + bs.map((b, i) => '<button type="button" class="' + (i === ui.slide ? "on" : "") + '" data-v="slide-to" data-i="' + i + '" aria-label="' + (i + 1) + '번째 배너"></button>').join("") + '</div><button type="button" class="vd-ctl" data-v="pause" aria-label="' + (ui.paused ? "자동 넘김 켜기" : "자동 넘김 멈추기") + '">' + (ui.paused ? icon("play", "xs") : PAUSE) + '</button><span class="vd-hero-cnt"><b>' + (ui.slide + 1) + "</b> / " + bs.length + '</span><button type="button" class="vd-ctl" data-v="slide" data-d="-1" aria-label="이전 배너">' + icon("chevLeft", "sm") + '</button><button type="button" class="vd-ctl" data-v="slide" data-d="1" aria-label="다음 배너">' + icon("chevRight", "sm") + "</button></div></section>" : "";
     const tl = (V().tiles || []).filter((t) => t.on !== false && t.label && tileBiz(t));
@@ -4062,7 +4210,7 @@
                예전 주소 #/vod/partners?tab=family 는 #/vod/family 로 옮겨 줘요
      지원서    #/vod/partners/apply   → DB.applyPartner({ source: "partners", form: {…} })
        두잉고 ‘강사 입점 문의’와 같은 마스터 접수함(서버 문서 inq:<id> · 마스터만 읽어요)에 쌓여요 → 마스터 › DOOGO CLASS › 두고 파트너스 지원
-     예전 #/vod/recruit(강사 모집) · 첫 화면 ‘강사 모집’ 배너는 파트너스로
+     #/vod/recruit 와 첫 화면 ‘강사 모집’ 배너는 2026-12-28 부터 ‘2027 강사 공개 모집’ 지원서 (pageRecruit · 그전엔 파트너스로 보냈어요)
      패밀리 RS(온드미디어 10 · 20% · 두잉고 세일즈 이용료 20%)는 패밀리 소개서에 공개된 값이에요.
      강사 정산 비율은 대외비라 이 공개 화면(파트너스)에 쓰지 않아요 (상담 · 소개서 메일에서 안내) ---------- */
   const PT_APPLY = "#/vod/partners/apply";
@@ -4421,6 +4569,176 @@
     }
   }
 
+  /* ---------- 2027 강사 공개 모집 지원서 (#/vod/recruit · 2026-12-28 대표님 요청) ----------
+     구글폼 대신 우리 DB(inq: 문서 · source "recruit")에 쌓고, 접수되면 회사 메일로 지원서 전체를 보내요
+     (두고그룹 홈페이지 문의와 같은 FormSubmit 표 메일 — 받는 곳은 FormSubmit 별칭이라 페이지 소스에 메일 주소가 없어요)
+     한 장짜리 · 질문 8개(구글폼과 같은 질문) 모두 필수 · 동의 2개(수집 · 이용 / 국외 이전: 메일 전달 FormSubmit · 미국) 모두 필수
+     서버 확인: api/public.js recruitApply (칸 · 길이 · 출생년도 · 동의) · 마스터: 두고클래스 › 두고 파트너스 지원 ‘2027 공개 모집’ 탭
+     ※ FormSubmit 은 새 사이트에서 처음 보낼 때 회사 메일로 ‘활성화(Activate)’ 메일을 한 번 보내요 — 그 버튼을 눌러야 다음부터 메일이 와요 (README)
+     예전 화면 · React 화면(ui/store/RecruitPage.jsx)이 같은 질문 · 확인 · 보내기 함수를 같이 써요 */
+  const RC_URL = "#/vod/recruit", RC_DRAFT = "dc:rc-draft", RC_TITLE = "2027 강사 공개 모집 | 두고클래스 DOOGO CLASS";
+  const RC_FS = "https://formsubmit.co/ajax/aceef5c71bff1c3bc5b0db0e1bc2c3b7", RC_FS_MS = 15000; // 두고그룹 홈페이지 문의와 같은 받는 곳 · 15초
+  const RC_GENDER = ["남성", "여성"];
+  const RC_ART = "assets/vod/hero3d/";
+  // 질문: [이름, 제목, 도움말, 종류(in 한 줄 · ta 여러 줄 · gb 성별+출생년도), 최대 글자, 예시]
+  const RC_Q = [
+    ["name", "성함", "", "in", 40, "홍길동"],
+    ["phone", "연락처(휴대전화번호)", "", "in", 30, "010-0000-0000"],
+    ["gb", "성별 및 나이(출생년도)", "", "gb"],
+    ["field", "강의하고자 하는 분야(주제)", "예) 유튜브, 위탁판매, 제휴 마케팅, 블로그 수익화 등", "in", 120, "예) 위탁판매로 첫 매출 내기"],
+    ["career", "강의 경력이 있다면 적어 주세요", "예) 위탁판매 강사 1년, 제휴 마케팅 강사 1년 등 · 부업 말고 다른 분야의 강의 이력도 함께 적어 주세요. 강의가 처음이면 ‘없음’이라고 적어 주세요.", "ta", 1500, "강의한 곳 · 기간 · 주제"],
+    ["link", "기존에 강의하셨던 상세 페이지 또는 링크", "없다면 X 라고 적어 주세요.", "in", 300, "https:// 또는 X"],
+    ["income", "본인의 부업 아이템으로 낸 최대 수익과 최근 3개월 평균 수익", "적어 주신 수익은 상담할 때 정산 내역 등으로 확인해요. 사실과 다르면 지원이 취소돼요.", "ta", 600, "예) 최대 월 ○○○만 원 · 최근 3개월 평균 월 ○○○만 원"],
+    ["reason", "두고클래스에서 강의하고 싶은 이유", "", "ta", 1500, "두고클래스와 함께하고 싶은 이유를 편하게 적어 주세요"]
+  ];
+  // 동의 2개 (둘 다 필수 — 서버도 agree · agreeX 를 확인해요) · 국외 이전 글은 개인정보처리방침 6번(5차 개정)과 같아요
+  const RC_AGREE = [["받는 항목", "성함 · 연락처 · 성별 · 출생년도 · 강의 분야 · 강의 경력 · 기존 강의 링크 · 부업 수익 · 지원 이유"], ["쓰는 곳", "2027 강사 공개 모집 지원 검토 · 상담 · 결과 안내"], ["보관 기간", "모집 · 상담이 끝나면 지체 없이 지워요 (강사 계약을 하면 계약 기간 동안)"]];
+  const RC_XFER = [["이전받는 곳", "FormSubmit (formsubmit.co) · 미국"], ["이전 항목", "지원서에 적은 항목 전체와 접수 페이지 주소 · 접수 시각"], ["이전 시기 · 방법", "지원서를 보낼 때 암호화된 통신(HTTPS)으로 전송"], ["이용 목적", "지원서를 두고클래스 담당자 메일로 전달"], ["보유 · 이용 기간", "전달한 뒤에는 FormSubmit 의 정책에 따라요"]];
+  const rcMailOf = () => { const S = DB.siteInfo ? DB.siteInfo() : {}; return S.email || ""; };
+  function rcDraft() { try { return JSON.parse(ss.get(RC_DRAFT) || "{}") || {}; } catch (e) { return {}; } }
+  function rcSaveDraft(f) {
+    const d = {};
+    Array.from(f.elements).forEach((el) => { if (!el.name || el.type === "submit" || el.type === "checkbox" || el.name === "_honey") return; if (el.type === "radio") { if (el.checked) d[el.name] = el.value; } else d[el.name] = el.value; });
+    ss.set(RC_DRAFT, JSON.stringify(d));
+  }
+  // 출생년도: 4자리 · 1930년 ~ (올해 - 14)년 (서버 cleanRecruit 와 같아요)
+  const rcBirthOk = (v) => { const y = Number(v); return /^\d{4}$/.test(String(v || "")) && y >= 1930 && y <= new Date().getUTCFullYear() - 14; };
+  /** 질문마다 맞는지 (화면은 바꾸지 않고 결과만 — 예전 화면 · React 화면 같이 씀) → [{ q: 질문 카드, name, ok, msg }] */
+  function rcIssues(f) {
+    return Array.prototype.map.call(f.querySelectorAll(".pt-gf-q[data-q]"), (q) => {
+      const name = q.dataset.q, val = (n) => { const el = f.elements[n]; return el && el.value != null && !el.length ? String(el.value).trim() : ""; };
+      let ok = true, msg = "이 질문에 답해 주세요";
+      if (name === "gb") {
+        const g = q.querySelector('input[name="gender"]:checked'), b = val("birth");
+        if (!g && !b) ok = false; else if (!g) { ok = false; msg = "성별을 골라 주세요"; } else if (!b) { ok = false; msg = "출생년도를 적어 주세요 (예: 1990)"; } else if (!rcBirthOk(b)) { ok = false; msg = "출생년도를 숫자 4자리로 적어 주세요 (예: 1990)"; }
+      } else if (name === "agree" || name === "agreeX") {
+        ok = !!q.querySelector("input:checked"); if (!ok) msg = name === "agree" ? "개인정보 수집 · 이용에 동의해 주세요" : "지원서 메일 전달(국외 이전)에 동의해 주세요";
+      } else {
+        const v = val(name); ok = !!v;
+        if (ok && name === "phone" && !/^[0-9+\-() ]{8,}$/.test(v)) { ok = false; msg = "연락처를 숫자로 적어 주세요 (예: 010-0000-0000)"; }
+      }
+      return { q, name, ok, msg };
+    });
+  }
+  function rcCheck(f) {
+    let first = null;
+    rcIssues(f).forEach(({ q, ok, msg }) => {
+      q.classList.toggle("bad", !ok);
+      const e = q.querySelector(".pt-gf-err span"); if (e) e.textContent = msg;
+      q.querySelectorAll("input:not([type=radio]):not([type=checkbox]), textarea").forEach((x) => x.setAttribute("aria-invalid", ok ? "false" : "true"));
+      if (!ok && !first) first = q;
+    });
+    if (first) { const el = first.querySelector("input, textarea"); first.scrollIntoView({ block: "center", behavior: "smooth" }); if (el) setTimeout(() => el.focus({ preventScroll: true }), 300); return false; }
+    return true;
+  }
+  // 접수 시각 (KST) — 두고그룹 문의 메일과 같은 모양 ‘YYYY-MM-DD HH:MM:SS (KST)’
+  const rcKst = (t) => { const d = new Date(Number(t) + 9 * 3600e3), p = (n) => (n < 10 ? "0" : "") + n; return d.getUTCFullYear() + "-" + p(d.getUTCMonth() + 1) + "-" + p(d.getUTCDate()) + " " + p(d.getUTCHours()) + ":" + p(d.getUTCMinutes()) + ":" + p(d.getUTCSeconds()) + " (KST)"; };
+  /** 접수 메일 내용 (FormSubmit 표 메일 · 한글 항목명 — 두고그룹 홈페이지 문의 메일과 같은 방식) */
+  function rcMailPayload(S) {
+    const F = S.form || {};
+    return {
+      _subject: "[두고클래스 2027 강사 공개 모집] " + S.name + " · " + String(F.field || "").slice(0, 40),
+      _template: "table", _captcha: "false",
+      "모집": "2027 강사 공개 모집",
+      "접수 번호": S.id || "-",
+      "성함": S.name,
+      "연락처(휴대전화번호)": S.phone,
+      "성별 및 나이(출생년도)": F.gender + " · " + F.birth + "년생",
+      "강의하고자 하는 분야(주제)": F.field,
+      "강의 경력": F.career,
+      "기존 강의 상세 페이지 · 링크": F.link,
+      "최대 수익 · 최근 3개월 평균 수익": F.income,
+      "두고클래스에서 강의하고 싶은 이유": F.reason,
+      "개인정보 수집·이용 동의": "동의",
+      "국외 이전 동의(지원서 메일 전달 · FormSubmit · 미국)": "동의",
+      "마스터 화면": "https://www.doogoclass.com/center/master/vod-recruit",
+      "접수 페이지": S.page || "",
+      "접수 시각": rcKst(S.at || Date.now())
+    };
+  }
+  /** 접수 메일 보내기 → true(보냄) · false(못 보냄 — 지원서는 이미 DB 에 있어요). FormSubmit: HTTP 200 이어도 본문 success 가 "true" 일 때만 성공 */
+  async function rcMail(S) {
+    if (!window.fetch) return false;
+    const ctrl = window.AbortController ? new AbortController() : null, timer = setTimeout(() => { if (ctrl) ctrl.abort(); }, RC_FS_MS);
+    try {
+      const r = await fetch(RC_FS, { method: "POST", headers: { "Content-Type": "application/json", Accept: "application/json" }, body: JSON.stringify(rcMailPayload(S)), signal: ctrl ? ctrl.signal : undefined });
+      const j = await r.json().catch(() => null);
+      return !!j && String(j.success) === "true";
+    } catch (e) { return false; } finally { clearTimeout(timer); }
+  }
+  /** 지원서 보내기 (예전 화면 · React 화면 같이 씀) — 다 맞는지는 먼저 확인한 뒤에. DB 에 저장되면 메일을 보내고, 메일이 안 돼도 접수는 된 거예요
+   *  → { ok: true, sum } · { ok: false, err } */
+  async function rcSubmit(f) {
+    const v = (n) => (f.elements[n] && f.elements[n].value != null && !f.elements[n].length ? String(f.elements[n].value).trim() : "");
+    const g = f.querySelector('input[name="gender"]:checked'), form = { gender: g ? g.value : "", birth: v("birth"), field: v("field"), career: v("career"), link: v("link"), income: v("income"), reason: v("reason") };
+    const sum = { name: v("name"), phone: v("phone"), form, page: location.origin + location.pathname + location.hash };
+    // 스팸 방지(허니팟): 사람에게는 안 보이는 칸이 채워졌으면 보내지 않고 접수된 것처럼만 (두고그룹 문의와 같아요)
+    if (v("_honey")) { ss.set(RC_DRAFT, null); return { ok: true, sum: Object.assign(sum, { mailed: false, bot: true }) }; }
+    try {
+      const r = await DB.applyPartner({ name: sum.name, phone: sum.phone, source: "recruit", form, agree: true, agreeX: true });
+      if (!r || r.error || r.ok === false) return { ok: false, err: r && r.error === "locked" ? "지원이 많이 들어와 잠시 막혔어요. 조금 뒤에 다시 보내 주세요." : "보내지 못했어요. 입력한 내용을 확인하고 잠시 후 다시 시도해 주세요." };
+      sum.id = r.id || ""; sum.at = r.at || Date.now();
+      ss.set(RC_DRAFT, null);
+      sum.mailed = await rcMail(sum);
+      return { ok: true, sum };
+    } catch (e) { return { ok: false, err: "서버에 연결하지 못했어요. 잠시 후 다시 시도해 주세요." }; }
+  }
+  // 머리 배너 (DOOGO CLASS 강사 모집 배너와 같은 어두운 무대 · 빨간 빛 · 3D 마이크 · 카메라)
+  const rcBan = (done) => '<div class="rc-ban' + (done ? " rc-ban-done" : "") + '" aria-hidden="true"><div class="rc-ban-tx"><small>DOOGO CLASS · TEACHER</small><b>' + (done ? "지원해 주셔서<br>고마워요!" : "2027<br>강사 공개 모집") + "</b><span>" + (done ? "담당자가 꼼꼼히 읽고 연락드릴게요" : "내 노하우가 클래스가 되는 곳") + '</span></div><img class="rc-ban-mic" src="' + RC_ART + 'mic.webp" alt="" width="403" height="560"><img class="rc-ban-cam" src="' + RC_ART + 'cam.webp" alt="" width="560" height="500"></div>';
+  const RC_NEXT = [["지원서 확인", "담당자가 꼼꼼히 읽어요"], ["개별 연락", "남겨 주신 연락처로 연락드려요"], ["계약 · 제작", "함께 기획하고 촬영해요"]];
+  const RC_PERKS = [["monitorPlay", "기획 · 촬영 · 편집", "스튜디오 · 장비 · 스태프가 준비돼 있어요"], ["layers", "상세페이지 · 판매", "클래스 소개 페이지와 판매를 함께해요"], ["coins", "정산까지", "판매가 되면 약속한 비율로 정산해요"]];
+  function pageRecruit() {
+    const m = me(), d = rcDraft(), val = (k, def) => esc(d[k] != null ? d[k] : def || "");
+    const qh = (id, t, hint, tag) => "<" + (tag || "label") + ' class="pt-gf-ql"' + (tag ? "" : ' for="' + id + '"') + ">" + esc(t) + ' <em aria-label="필수">*</em></' + (tag || "label") + ">" + (hint ? '<p class="pt-gf-hint" id="' + id + '-h">' + esc(hint) + "</p>" : "");
+    const qerr = (id) => '<p class="pt-gf-err" id="' + id + '-e" role="alert">' + icon("alert", "xs") + "<span>이 질문에 답해 주세요</span></p>";
+    const q = (x) => {
+      const name = x[0], label = x[1], hint = x[2], kind = x[3], max = x[4], ph = x[5], id = "rc-" + name, desc = hint ? ' aria-describedby="' + id + '-h"' : "";
+      if (kind === "gb") return '<fieldset class="pt-gf-q rc-gb" data-q="gb" data-req>' + qh(id, label, "", "legend") + '<div class="rc-gb-row"><div class="pt-gf-opts c2 rc-gb-g">' +
+        RC_GENDER.map((g) => '<label class="pt-gf-op"><input type="radio" name="gender" value="' + g + '"' + (d.gender === g ? " checked" : "") + '><i aria-hidden="true"></i><span>' + g + "</span></label>").join("") +
+        '</div><label class="rc-gb-b" for="rc-birth"><span>출생년도</span><input class="pt-gf-in" id="rc-birth" name="birth" inputmode="numeric" maxlength="4" autocomplete="bday-year" placeholder="예) 1990" value="' + val("birth") + '"><em>년생</em></label></div>' + qerr(id) + "</fieldset>";
+      const pre = m && name === "name" ? m.name || "" : m && name === "phone" ? m.phone || "" : "";
+      const ctl = kind === "ta"
+        ? '<textarea class="pt-gf-in pt-gf-ta" id="' + id + '" name="' + name + '" rows="4" maxlength="' + max + '" placeholder="' + esc(ph) + '" required aria-required="true"' + desc + ">" + val(name) + "</textarea>"
+        : '<input class="pt-gf-in" id="' + id + '" name="' + name + '" maxlength="' + max + '" placeholder="' + esc(ph) + '"' + (name === "phone" ? ' type="tel" inputmode="tel" autocomplete="tel"' : name === "name" ? ' autocomplete="name"' : "") + ' required aria-required="true"' + desc + ' value="' + val(name, pre) + '">';
+      return '<div class="pt-gf-q" data-q="' + name + '" data-req>' + qh(id, label, hint) + ctl + qerr(id) + "</div>";
+    };
+    const tbl = (rows) => "<table><tbody>" + rows.map((r) => "<tr><th>" + r[0] + "</th><td>" + esc(r[1]) + "</td></tr>").join("") + "</tbody></table>";
+    const mail = rcMailOf();
+    const agree = '<fieldset class="pt-gf-q pt-gf-agree" data-q="agree" data-req><legend class="pt-gf-ql">개인정보 수집 · 이용 동의 <em aria-label="필수">*</em></legend>' + tbl(RC_AGREE) + "<p>동의하지 않을 수 있지만, 동의하지 않으면 지원서를 받을 수 없어요.</p>" +
+      '<label class="pt-gf-op pt-gf-agr"><input type="checkbox" name="agree"><i aria-hidden="true"></i><span>개인정보 수집 · 이용에 동의해요 <b>(필수)</b></span></label>' + qerr("rc-agree") + "</fieldset>" +
+      '<fieldset class="pt-gf-q pt-gf-agree" data-q="agreeX" data-req><legend class="pt-gf-ql">개인정보 국외 이전 동의 (지원서 메일 전달) <em aria-label="필수">*</em></legend><p class="pt-gf-hint">보내 주신 지원서는 담당자 메일로 전달하기 위해 미국 소재 서버(FormSubmit)를 거쳐요.</p>' + tbl(RC_XFER) +
+      "<p>동의하지 않으면 이 화면으로는 지원할 수 없어요. " + (mail ? '이 경우 <a href="mailto:' + esc(mail) + '?subject=' + encodeURIComponent("[2027 강사 공개 모집] 지원서") + '">회사 이메일</a>로 지원서를 직접 보내 주세요 (FormSubmit 을 거치지 않아요).' : "이 경우 카카오톡 상담으로 알려 주세요.") + "</p>" +
+      '<label class="pt-gf-op pt-gf-agr"><input type="checkbox" name="agreeX"><i aria-hidden="true"></i><span>지원서 메일 전달을 위한 국외 이전에 동의해요 <b>(필수)</b></span></label>' + qerr("rc-agreeX") + "</fieldset>";
+    const title = '<div class="pt-gf-card pt-gf-title rc-title"><span class="rc-chip">DOOGO CLASS · 2027</span><h1>2027 강사 공개 모집</h1>' +
+      "<p>직접 해 보고 결과를 낸 노하우가 있다면, 이제 두고클래스에서 강의로 나눠 주세요. 내 경험이 누군가의 첫 시작이 될 수 있어요. 기획부터 촬영 · 편집 · 상세페이지 · 판매 · 정산까지 두고클래스가 함께해요.</p>" +
+      '<ul class="rc-perks">' + RC_PERKS.map((x) => "<li>" + icon(x[0], "sm") + "<b>" + x[1] + "</b><small>" + x[2] + "</small></li>").join("") + "</ul>" +
+      '<ul class="pt-gf-meta"><li>' + icon("clock", "xs") + "약 5분</li><li>" + icon("layers", "xs") + "질문 8개</li><li>" + icon("lock", "xs") + "담당자만 봐요</li></ul>" +
+      '<p class="pt-gf-req"><em>*</em> 모든 질문에 답해 주세요 · 적어 주신 내용은 지원 검토와 연락에만 써요</p></div>';
+    const form = '<form class="pt-form pt-gf-form rc-form" data-rc-form novalidate><div class="pt-gf-sec rc-sec">' + RC_Q.map(q).join("") + agree +
+      '<div class="rc-hp" aria-hidden="true"><input type="text" name="_honey" tabindex="-1" autocomplete="off"></div>' +
+      '<p class="vd-err" id="rc-err" role="alert"></p><div class="pt-gf-nav rc-nav"><span></span><button type="submit" class="vd-btn vd-btn-p pt-gf-next rc-submit">지원서 보내기' + icon("send", "xs") + "</button></div></div></form>";
+    const foot = '<p class="pt-gf-foot">DOOGO CLASS · 2027 강사 공개 모집 — 궁금한 점은 ' + kkBtn("pt-gf-kk", "카카오톡으로 물어보기") + "</p>";
+    return shell("recruit", '<div class="pt pt-gf rc"><div class="pt-gf-w" id="rc-main">' + rcBan(false) + title + form + foot + "</div></div>", "", "vd-pt-page vd-pt-gf vd-rc-page");
+  }
+  /** 접수 완료 카드 (예전 화면 — React 는 RecruitPage.jsx 가 같은 모양으로) */
+  function rcDoneHtml(S) {
+    const F = S.form || {};
+    return rcBan(true) + '<div class="pt-gf-card pt-gf-title pt-done rc-done"><span class="vd-done-ic">' + icon("check") + "</span><h1>지원서가 접수됐어요</h1><p>" + esc(S.name) + " 님, 2027 강사 공개 모집에 지원해 주셔서 고마워요. 담당자가 들어온 순서대로 꼼꼼히 읽고, 남겨 주신 연락처로 연락드릴게요.</p>" +
+      '<dl class="pt-done-sum">' + [["강의 분야", F.field], ["성별 · 출생년도", (F.gender || "") + " · " + (F.birth || "") + "년생"], ["연락처", S.phone]].map((x) => "<div><dt>" + x[0] + "</dt><dd>" + esc(x[1] || "-") + "</dd></div>").join("") + "</dl>" +
+      '<ol class="pt-done-next">' + RC_NEXT.map((x, i) => "<li><i>" + (i + 1) + "</i><b>" + x[0] + "</b><small>" + x[1] + "</small></li>").join("") + "</ol>" +
+      '<div class="pt-done-btns"><a class="vd-btn vd-btn-p" href="#/vod">DOOGO CLASS 둘러보기</a>' + kkBtn("vd-btn vd-btn-o", "카카오톡 문의하기") + "</div></div>";
+  }
+  async function doRecruit(f) {
+    const err = document.getElementById("rc-err");
+    if (!rcCheck(f)) { if (err) err.textContent = "답하지 않은 질문이 있어요. 빨간 칸을 확인해 주세요."; return; }
+    if (err) err.textContent = "";
+    const btn = f.querySelector("button[type=submit]"); btn.disabled = true; btn.classList.add("is-busy");
+    const res = await rcSubmit(f);
+    if (!res.ok) { btn.disabled = false; btn.classList.remove("is-busy"); if (err) err.textContent = res.err; return; }
+    const box = document.getElementById("rc-main");
+    if (box) { box.innerHTML = rcDoneHtml(res.sum); window.scrollTo({ top: 0, behavior: "smooth" }); }
+  }
+
   /* ---------- 미리보기 창 (클래스101처럼: 왼쪽 영상 · 오른쪽 미리보기 목록 · 아래 수강신청) ---------- */
   function previewModal(pid, lid) {
     const p = product(pid); if (!p) return;
@@ -4537,13 +4855,13 @@
     // React 화면 틀에서는 예전 화면을 그리지 않고 React 에 다시 그리라고만 알려요 — 예전 처리 함수(doCoupon · doAcct …)를 React 화면이 그대로 빌려 써요 (Next.js 전환 4-4)
     if (document.body.dataset.react) { if (window.ReactApp && window.ReactApp.redraw) window.ReactApp.redraw(); return; }
     const r = route(), [a, b, c] = r.path;
-    clearInterval(ui.timer); clearInterval(ui.cd); if (ui.fb) { ui.fb.disconnect(); ui.fb = null; }
+    clearInterval(ui.timer); clearInterval(ui.cd); clearInterval(ui.cdo); if (ui.fb) { ui.fb.disconnect(); ui.fb = null; }
     syncFreeLive();
     let html;
-    // 예전 강사 모집 주소(#/vod/recruit · 첫 화면 배너)는 파트너스(강사 입점)로 · 예전 패밀리 탭 주소(#/vod/partners?tab=family)는 #/vod/family 로
-    if (a === "recruit") { ROUTE.replace("#/vod/partners"); return render(); }
+    // 예전 패밀리 탭 주소(#/vod/partners?tab=family)는 #/vod/family 로 · #/vod/recruit 는 2026-12-28 부터 ‘2027 강사 공개 모집’ 지원서 (그전엔 파트너스로 보냈어요)
     if (a === "partners" && !b && pfTabOf(r.qs) === "family") { ROUTE.replace(PF_FAMILY); return render(); }
     if (!a) html = pageHome();
+    else if (a === "recruit") html = pageRecruit();
     else if (a === "partners") html = b === "apply" ? pagePartnerApply() : pagePartners();
     else if (a === "family") html = pageFamilyLp();
     else if (a === "c") html = !b || b === "all" || cats().some((x) => x.key === b) ? pageAll(b === "all" ? "" : b) : listPage(b);
@@ -4564,9 +4882,10 @@
     try { sessionStorage.setItem("dc:last", ROUTE.hash); } catch (e) {}
     catchAttr(); touchSeen();
     root.innerHTML = html;
-    document.title = !a ? STORE_TITLE : a === "legal" ? ((LEGAL_TABS.find((x) => x[0] === b) || LEGAL_TABS[0])[1] + " | 두고클래스 DOOGO CLASS") : (a === "p" && product(b) ? product(b).title + " | " : "") + "DOOGO CLASS — 돈 되는 클래스"; // 대표 주소 = index.html <title> (SEO)
+    document.title = !a ? STORE_TITLE : a === "legal" ? ((LEGAL_TABS.find((x) => x[0] === b) || LEGAL_TABS[0])[1] + " | 두고클래스 DOOGO CLASS") : a === "recruit" ? RC_TITLE : (a === "p" && product(b) ? product(b).title + " | " : "") + "DOOGO CLASS — 돈 되는 클래스"; // 대표 주소 = index.html <title> (SEO)
     window.applyStudentTheme && window.applyStudentTheme(null);
-    if (!a && !ui.paused && liveBanners().length > 1) ui.timer = setInterval(() => slide(1), HERO_MS);
+    if (!a && !ui.paused && heroBanners().length > 1) ui.timer = setInterval(() => slide(1), HERO_MS);
+    if (document.querySelector("[data-cdat]")) ui.cdo = setInterval(cdTick, 1000); // 정식 오픈 카운트다운 배너
     if (document.querySelector("[data-cd]")) ui.cd = setInterval(() => document.querySelectorAll("[data-cd]").forEach((x) => { x.textContent = cdTxt(x.dataset.cd); }), 1000);
     const co = document.querySelector("[data-vd-pay]"); if (co) coPaint(co);
     document.querySelectorAll("[data-vd-auth]").forEach(authReady);
@@ -4583,7 +4902,7 @@
   }
   // 끝에서 처음으로 넘어갈 때도 같은 방향으로 이어지게: 양 끝에 복제 배너를 두고, 복제에 도착하면 진짜 배너 자리로 순간 이동
   function slide(d, to) {
-    const n = liveBanners().length; if (!n) return;
+    const n = heroBanners().length; if (!n) return;
     const raw = to != null ? to : ui.slide + d;
     ui.slide = (raw + n) % n;
     const t = document.getElementById("vd-hero"); if (!t) return;
@@ -4716,7 +5035,7 @@
   const drIc = (x) => '<i class="vd-dr-ic ' + (x.img ? "is-3d" : "t-" + x.tone) + '" aria-hidden="true">' + (x.img ? '<img src="' + tileImg(x.img) + '" alt="" loading="lazy">' : icon(x.ic, "sm")) + "</i>";
   const drIt = (x) => (x.out ? '<button type="button" class="vd-dr-it" data-v="logout">' + drIc(x) + "<span>" + esc(x.t) + "</span></button>"
     : '<a class="vd-dr-it" href="' + esc(x.h) + '"' + (x.kk ? ' target="_blank" rel="noopener" data-kk-ops' : ' data-v="close"') + ">" + drIc(x) + "<span>" + esc(x.t) + "</span></a>");
-  /* 전체 메뉴 맨 위: 두고클래스 로고(누르면 스토어 첫 화면) + 검색 제목 문구 ‘배움이 기회가 되는 곳, 두고클래스’ (2026-11-08 사용자 요청) */
+  /* 전체 메뉴 맨 위: 두고클래스 로고(누르면 스토어 첫 화면) + 검색 제목 문구 STORE_TAG (2026-11-08 사용자 요청 · 2026-12-28 ‘해 보면 달라져, 두고클래스!’) */
   const drHead = () => '<a class="vd-dr-logo" href="#/vod" data-v="close"><img class="vd-logo-img" src="assets/brand/doogo-class-word.svg" alt="DOOGO CLASS"><small>' + esc(STORE_TAG) + "</small></a>";
   function drawer() {
     const m = me();
@@ -4818,7 +5137,7 @@
     const t = e.target.closest("[data-v]"); if (!t) return;
     const v = t.dataset.v, m = me();
     if (v === "close") { if (e.target === t || t.tagName === "BUTTON" || t.tagName === "A") closeModal(); return; }
-    if (v === "recruit") { e.preventDefault(); closeModal(); ROUTE.hash = "#/vod/partners"; return; }
+    if (v === "recruit") { e.preventDefault(); closeModal(); ROUTE.hash = RC_URL; return; }
     if (v === "pt-sec") { e.preventDefault(); ptGo(Number(t.dataset.n) || 1); return; }
     if (v === "tpg-cat") { tpgC = t.dataset.tpgCat || ""; tpgApply(); return; }
     if (v === "tpg-clear" || v === "tpg-reset") { tpgQ = ""; if (v === "tpg-reset") tpgC = ""; const q = document.querySelector("[data-tpg-q]"); if (q) { q.value = ""; if (v === "tpg-clear") q.focus(); } tpgApply(); return; }
@@ -4978,6 +5297,9 @@
   });
   // 두고 파트너스 지원서: 쓰는 대로 이 탭에 잠깐 기억 (뒤로 갔다 와도 그대로)
   document.addEventListener("input", (e) => { const f = isActive() && e.target.closest && e.target.closest("[data-pt-form]"); if (f) ptSaveDraft(f); });
+  // 2027 강사 공개 모집 지원서: 쓰는 대로 이 탭에 잠깐 기억 (React 화면은 RecruitPage.jsx 가 직접)
+  document.addEventListener("input", (e) => { const f = isActive() && !document.body.dataset.react && e.target.closest && e.target.closest("[data-rc-form]"); if (f) rcSaveDraft(f); });
+  document.addEventListener("change", (e) => { const f = isActive() && !document.body.dataset.react && e.target.closest && e.target.closest("[data-rc-form]"); if (f) rcSaveDraft(f); });
   document.addEventListener("submit", (e) => {
     if (!isActive()) return;
     const f = e.target;
@@ -4993,6 +5315,7 @@
     if (f.matches("[data-vd-rfreq]")) { e.preventDefault(); doRfReq(f); return; }
     // 지원서: 마지막 섹션 전에는 Enter 가 ‘다음’으로 (보내기는 마지막 섹션에서만)
     if (f.matches("[data-pt-form]")) { e.preventDefault(); if (ptSecNow() < 5) ptGo(ptSecNow() + 1); else doPartnerApply(f); return; }
+    if (f.matches("[data-rc-form]")) { e.preventDefault(); if (!document.body.dataset.react) doRecruit(f); return; }
     if (f.matches("[data-vd-acct]")) { e.preventDefault(); doAcct(f); return; }
     if (f.matches("[data-vd-wd]")) { e.preventDefault(); doWithdraw(f); return; }
     if (f.matches("[data-vd-rvedit]")) { e.preventDefault(); const rv = V().reviews.find((x) => x.id === f.dataset.vdRvedit && x.mid === (me() || {}).id), tx = f.text.value.trim(); if (!rv) return; if (tx.length < 10) { toast("후기는 10자 이상 적어 주세요.", "warn"); return; } rv.text = tx; rv.rating = Number((f.querySelector("input[name=rating]:checked") || {}).value) || rv.rating; rv.editedAt = now(); save(); closeModal(); render(); toast("후기를 고쳤어요."); }
@@ -5361,6 +5684,8 @@
     bannerArt, pvThumb, crdStats, flNote, badgesOf, ctaOf, freshBand, freshCnt, freshOf, freshTag, detailImgsHtml, accOf, previewsOf, chapOf, useNotes, infoRows, refundTable, refundKey, rfSet, periodTxt, normalDays, isLifetime, dlCoupons, hasCp, couponOff, couponCond, durTxt, durSuf, HERO_MS, HERO_ART, heroArtOf, TM_ART, tmKey, tmWhen, tmCta, TM_NOTE, totalMin, TYPE, icx, priceHtml, insShown, nickOf, cdTxt, saleEndOf, rebuySet, plansOf, coachOf, teaOf, extendOf, canExtend, accessEnd, daysLeft, pctDone, TEA_ST, TEA_MODE,
     // 두고 파트너스 지원서
     ptIssues, ptSubmit, ptDraft, ptSaveDraft, ptSecNow, ptSetSec: (n) => ss.set(PT_SEC, String(n)), PT_SECS, PT_EXP, PT_READY, PT_WHEN, PT_FROM, PT_CTIME, PT_REACH, PT_FILM, PT_PRICE, ptKinds, PT_MS,
+    // 2027 강사 공개 모집 지원서 (React RecruitPage.jsx 가 같은 질문 · 확인 · 보내기 · 메일을 써요)
+    RC_URL, RC_TITLE, RC_Q, RC_GENDER, RC_AGREE, RC_XFER, RC_NEXT, RC_PERKS, RC_ART, rcDraft, rcSaveDraft, rcIssues, rcSubmit, rcMail, rcMailPayload, rcBirthOk, rcMailOf,
     // 소개 화면: 슬라이드 몇 번째 · 흐르는 줄 멈춤 (다른 화면에 다녀와도 남아요 — 예전 화면과 같은 값)
     abUi: (o) => { if (o && o.slide !== undefined) ui.abSlide = o.slide; if (o && o.paused !== undefined) ui.abPaused = o.paused; return { slide: ui.abSlide || 0, paused: !!ui.abPaused }; }, allView, listView, ALL_TABN, allUrl, SORTS, GSEC, railInfo, railStep, railEnds, dragWire,
     // 강사진 검색어 · 분야 (다시 그려도 · 다른 화면에 다녀와도 남아요 — 예전 화면과 같은 값)

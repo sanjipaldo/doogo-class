@@ -2682,8 +2682,8 @@ const hookDeposit = (oid, secret) => hook({ createdAt: new Date().toISOString(),
   {
     console.log("35) React 화면 스위치 (Next.js 전환 4-4 · shared/screens.js · proxy.js)");
     const S = require(path.join(ROOT, "shared/screens.js"));
-    ok(S.match("/vod/my") === "vod-my" && S.match("/vod/my/") === "vod-my" && S.match("/vod/my?x=1") === "vod-my" && S.match("/vod/my/classes") === "vod-my" && S.match("/vod/my/likes") === "vod-my" && S.match("/vod/my/orders") === "vod-my" && S.match("/vod/my/ship") === "vod-my" && S.match("/vod/c/all") === "vod-list" && S.match("/vod/c/commerce") === "vod-list" && S.match("/vod/search") === "vod-list" && S.match("/vod/teachers") === "vod-teachers" && S.match("/vod/teachers/yuna") === "vod-teachers" && S.match("/terms") === "vod-legal" && S.match("/vod/legal/refund") === "vod-legal" && S.match("/vod/about") === "vod-about" && S.match("/vod/partners") === "vod-partners" && S.match("/vod/partners/apply") === "vod-partners" && S.match("/vod/recruit") === null && S.match("/vod") === "vod-home" && S.match("/") === "vod-home" && S.match("/vod/p/v5") === "vod-product" && S.isPublic("vod-list") && !S.isPublic("vod-my") && S.match("/vod/login") === "vod-auth" && S.match("/vod/signup") === "vod-auth" && S.match("/vod/dg") === "vod-auth" && S.match("/login") === "dg-login" && S.match("/vod/order/DC261104000001") === "vod-order" && S.match("/vod/checkout/v5") === "vod-checkout" && S.match("/vod/learn/v5") === "vod-learn" && S.match("/vod/learn/v5/v5-l1-1") === "vod-learn" && S.match("/vod/my/classesx") === null && S.match("/vodx/my") === null,
-      "주소 → 화면 키: 옮긴 화면(회원 화면 · 스토어 홈 · 클래스 상세 · 약관 · 강사진 · 목록 · 검색 · 소개 · 파트너스)만 · 아직 안 옮긴 화면(예전 강사 모집 주소) · 다른 주소는 예전 화면 · 공개 화면 표시");
+    ok(S.match("/vod/my") === "vod-my" && S.match("/vod/my/") === "vod-my" && S.match("/vod/my?x=1") === "vod-my" && S.match("/vod/my/classes") === "vod-my" && S.match("/vod/my/likes") === "vod-my" && S.match("/vod/my/orders") === "vod-my" && S.match("/vod/my/ship") === "vod-my" && S.match("/vod/c/all") === "vod-list" && S.match("/vod/c/commerce") === "vod-list" && S.match("/vod/search") === "vod-list" && S.match("/vod/teachers") === "vod-teachers" && S.match("/vod/teachers/yuna") === "vod-teachers" && S.match("/terms") === "vod-legal" && S.match("/vod/legal/refund") === "vod-legal" && S.match("/vod/about") === "vod-about" && S.match("/vod/partners") === "vod-partners" && S.match("/vod/partners/apply") === "vod-partners" && S.match("/vod/recruit") === "vod-recruit" && S.match("/vod") === "vod-home" && S.match("/") === "vod-home" && S.match("/vod/p/v5") === "vod-product" && S.isPublic("vod-list") && !S.isPublic("vod-my") && S.match("/vod/login") === "vod-auth" && S.match("/vod/signup") === "vod-auth" && S.match("/vod/dg") === "vod-auth" && S.match("/login") === "dg-login" && S.match("/vod/order/DC261104000001") === "vod-order" && S.match("/vod/checkout/v5") === "vod-checkout" && S.match("/vod/learn/v5") === "vod-learn" && S.match("/vod/learn/v5/v5-l1-1") === "vod-learn" && S.match("/vod/my/classesx") === null && S.match("/vodx/my") === null,
+      "주소 → 화면 키: 옮긴 화면(회원 화면 · 스토어 홈 · 클래스 상세 · 약관 · 강사진 · 목록 · 검색 · 소개 · 파트너스 · 2027 강사 공개 모집 지원서(2026-12-28))만 · 다른 주소는 예전 화면 · 공개 화면 표시");
     ok(S.enabled({}).length === 0 && S.enabled({ env: "all" }).join() === S.KEYS.join() && S.enabled({ cookie: "vod-my" }).join() === "vod-my" && S.enabled({ env: "all", off: "vod-my" }).indexOf("vod-my") < 0 && S.enabled({ env: "all", cookie: "off" }).length === 0 && S.enabled({ env: "all", off: "all" }).length === 0,
       "켜기: 기본은 모두 꺼짐 · DC_NEXT=all 또는 쿠키로 켬 · DC_NEXT_OFF 는 쿠키보다 셈 · 쿠키 off 는 이 브라우저만 모두 끔");
     ok(S.validPick("all") && S.validPick("off") && S.validPick("vod-my") && !S.validPick("evil") && !S.validPick(""), "?dc_next= 값은 all · off · 있는 화면 키만 쿠키로 남겨요");
@@ -3503,10 +3503,10 @@ const hookDeposit = (oid, secret) => hook({ createdAt: new Date().toISOString(),
     await setMode("on"); useJar({}); // 뒤 시험들이 쓰는 예전 무통장 흐름 그대로 (시험 DB 만)
     const vj = fs.readFileSync(path.join(ROOT, "vod.js"), "utf8"), aj = fs.readFileSync(path.join(ROOT, "admin.js"), "utf8"), mo = fs.readFileSync(path.join(ROOT, "../ui/center/MasterOrders.jsx"), "utf8"), ms35 = fs.readFileSync(path.join(ROOT, "../ui/center/MasterStore.jsx"), "utf8");
     ok(/function bankOpen\(\) \{ return \(V\(\)\.settings \|\| \{\}\)\.bankMode === "on"; \}/.test(vj) && /const bankO = bankOpen\(\) \? \[SRV\(\) && !bankInfo\(\)\.real \? \["bank", "", "무통장 입금", "준비 중"\] : \["bank", "", "무통장 입금"\]\] : \[\];/.test(vj) &&
-      /const PAY_ORD = \["transfer", "toss", "naver", "kakao", "card", "vbank", "tp"\], PAY_ALL = \["transfer", "toss", "naver", "kakao", "card", "vbank"\];/.test(vj) && /transfer: \["transfer", "", "퀵계좌이체"\], toss: \["toss", "tsp", "토스페이"\]/.test(vj) && /PAY_ALL\.filter\(\(k\) => !no\(k\)\)\.map\(\(k\) => lab\(k, true\)\.concat\("결제 준비 중"\)\)/.test(vj) && /no = \(k\) => \(ship && k === "transfer"\) \|\| off\.indexOf\(k\) >= 0/.test(vj) && /ship = !!\(p && isBook\(p\)\) && !\(T && T\.escrow\)/.test(vj) && /const PAY_BD = \{ tsp: \["pay-tosspay\.png", 78, 15\], np: \["pay-npay\.png", 44, 17\], kp: \["pay-kakaopay\.png", 49, 20\] \};/.test(vj) && ["tosspay", "npay", "kakaopay"].every((n) => fs.existsSync(path.join(ROOT, "assets/vod/pay-" + n + ".png"))) && /const PAY_SOON = \["naver", "kakao"\];/.test(vj) && /PAY_SOON\.filter\(\(k\) => ks\.indexOf\(k\) < 0 && off\.indexOf\(k\) < 0\)\.map\(\(k\) => PAY_OPT\[k\]\.concat\("준비 중"\)\)/.test(vj) &&
+      /const PAY_ORD = \["transfer", "toss", "naver", "kakao", "card", "vbank", "tp"\], PAY_ALL = \["transfer", "toss", "naver", "kakao", "card", "vbank"\];/.test(vj) && /transfer: \["transfer", "", "퀵계좌이체"\], toss: \["toss", "tsp", "토스페이"\]/.test(vj) && /PAY_ALL\.filter\(\(k\) => !no\(k\) && PAY_SOON\.indexOf\(k\) < 0\)\.map\(\(k\) => lab\(k, true\)\.concat\("결제 준비 중"\)\)/.test(vj) && /no = \(k\) => \(ship && k === "transfer"\) \|\| off\.indexOf\(k\) >= 0/.test(vj) && /ship = !!\(p && isBook\(p\)\) && !\(T && T\.escrow\)/.test(vj) && /const PAY_BD = \{ tsp: \["pay-tosspay\.png", 78, 15\], np: \["pay-npay\.png", 44, 17\], kp: \["pay-kakaopay\.png", 49, 20\] \};/.test(vj) && ["tosspay", "npay", "kakaopay"].every((n) => fs.existsSync(path.join(ROOT, "assets/vod/pay-" + n + ".png"))) && /const PAY_SOON = \["naver", "kakao"\];/.test(vj) && /return \(o\.length \? o : PAY_ALL\.filter/.test(vj) && !/PAY_OPT\[k\]\.concat\("준비 중"\)/.test(vj) &&
       !/vda-bankmode/.test(aj + ms35) && /<label>무통장 입금<\/label><p class="a-muted p-small">받지 않아요 — /.test(aj) && /<label>무통장 입금<\/label><p className="a-muted p-small">받지 않아요 — /.test(ms35) &&
       /function vdCash\(o\)/.test(aj) && /\["cash", "현금영수증"\]/.test(aj) && /"현금영수증 발급", "무통장 주문의 현금영수증을/.test(aj) && /"현금영수증 용도", "현금영수증 번호", "현금영수증 금액", "현금영수증 상태"/.test(aj) && /A\.vdCash\(o\)/.test(mo),
-      "화면: 결제수단 퀵계좌이체 · 토스페이 · 네이버페이 · 카카오페이 · 카드/간편결제 · 가상계좌 중 연 것만(탈잉 순서 · 종이책은 퀵계좌이체 빼기 · 토스 키가 없으면 모두 ‘결제 준비 중’) · 무통장은 서버와 같은 규칙(\"on\" 일 때만) · 마스터 설정 스위치 대신 ‘받지 않아요’ 안내 · 주문 목록(현금영수증 탭 · 표시) · 상세 · 엑셀 · 대시보드 할 일");
+      "화면: 결제수단 퀵계좌이체 · 토스페이 · 네이버페이 · 카카오페이 · 카드/간편결제 · 가상계좌 중 연 것만(탈잉 순서 · 종이책은 퀵계좌이체 빼기 · 토스 키가 없으면 모두 ‘결제 준비 중’ · 아직 안 연 네이버페이 · 카카오페이는 ‘준비 중’ 칸도 없이 빼요 · 2026-12-28) · 무통장은 서버와 같은 규칙(\"on\" 일 때만) · 마스터 설정 스위치 대신 ‘받지 않아요’ 안내 · 주문 목록(현금영수증 탭 · 표시) · 상세 · 엑셀 · 대시보드 할 일");
   }
 
   {
@@ -3556,8 +3556,8 @@ const hookDeposit = (oid, secret) => hook({ createdAt: new Date().toISOString(),
       /if \(r\.path\[0\] === "partners" && !r\.path\[1\] && VOD\(\)\.pfTabOf\(r\.qs\) === "family"\) \{ window\.ROUTE\.replace\(VOD\(\)\.PF_FAMILY\); r = storeRoute\(\); \}/.test(pp40) && /fam = r\.path\[0\] === "family"/.test(pp40) &&
       /if \(fam\) return <Shell nav="family" tab="" cls="vd-pt-page" n=\{n\}><div className="pt pt-family"><Family \/><\/div><\/Shell>;/.test(pp40) && /return <Shell nav="partners" tab="" cls="vd-pt-page" n=\{n\}><div className="pt pt-partners"><Partners \/><\/div><\/Shell>;/.test(pp40) &&
       !/pfTabs|PF_TABS|pf-tab|PfTabs/.test(vj40 + pp40 + vc40) && /X\.familyView\(\)/.test(ft40) &&
-      /ROUTE\.replace\("#\/vod\/partners"\)/.test(vj40) && /ROUTE\.hash = "#\/vod\/partners"/.test(vj40) && /href: "#\/vod\/partners",/.test(vj40) && !/href="#\/vod\/partners\?tab=partners"|"#\/vod\/partners\?tab=partners"/.test(vj40.replace(/\/\*[\s\S]*?\*\//g, "") + lk40),
-      "파트너스(#/vod/partners) · 패밀리(#/vod/family)는 서로 다른 화면 · 예전 ?tab=family 는 #/vod/family 로 · 위 탭 줄 없음 · 강사 모집 주소 · 배너 · 파트너스 링크는 #/vod/partners (예전 화면 = React)");
+      /else if \(a === "recruit"\) html = pageRecruit\(\);/.test(vj40) && /if \(v === "recruit"\) \{ e\.preventDefault\(\); closeModal\(\); ROUTE\.hash = RC_URL; return; \}/.test(vj40) && /\{ id: "vb3", [^\n]*href: "#\/vod\/recruit",/.test(vj40) && !/href="#\/vod\/partners\?tab=partners"|"#\/vod\/partners\?tab=partners"/.test(vj40.replace(/\/\*[\s\S]*?\*\//g, "") + lk40),
+      "파트너스(#/vod/partners) · 패밀리(#/vod/family)는 서로 다른 화면 · 예전 ?tab=family 는 #/vod/family 로 · 위 탭 줄 없음 · 파트너스 링크는 #/vod/partners · 강사 모집 주소(#/vod/recruit) · 첫 화면 강사 모집 배너는 2026-12-28 부터 ‘2027 강사 공개 모집’ 지원서 (예전 화면 = React)");
     // 이름 · 숨김: 머리띠 ‘파트너스 지원’ + 말풍선 ‘파트너 강사로 지원하기’ · 바닥 · 전체 메뉴 · 사이트맵에서 ‘두고 패밀리’ 빼기 → 패밀리로 가는 링크는 어디에도 없어요 (주소로만)
     const sm40 = fs.readFileSync(path.join(ROOT, "sitemap.xml"), "utf8");
     ok(/"강사센터 로그인", "강사 · 코치 · 패밀리"/.test(vj40) && /"강사센터 로그인", "강사 · 코치 · 패밀리"/.test(sh40) && !/강사 · 코치 · 파트너"/.test(vj40 + sh40) &&
@@ -4057,7 +4057,7 @@ const hookDeposit = (oid, secret) => hook({ createdAt: new Date().toISOString(),
       "index.html: 첫 로딩 화면 바로 뒤에서 bootFix (areas.js 는 <head> 에서 먼저 받아요 — 그려지기 전에 맞는 로고 · 문구)");
     // React 화면(서버) — 같은 규칙
     const SC71 = require(path.join(ROOT, "shared/screens.js"));
-    const keys71 = [["/vod/my", "vod-my"], ["/vod/login", "vod-auth"], ["/vod/dg", "vod-auth"], ["/vod/order/x", "vod-order"], ["/vod/checkout/x", "vod-checkout"], ["/vod/learn/x", "vod-learn"], ["/terms", "vod-legal"], ["/vod/teachers", "vod-teachers"], ["/vod/c/all", "vod-list"], ["/vod/about", "vod-about"], ["/vod/partners", "vod-partners"], ["/", "vod-home"], ["/vod/p/v5", "vod-product"],
+    const keys71 = [["/vod/my", "vod-my"], ["/vod/login", "vod-auth"], ["/vod/dg", "vod-auth"], ["/vod/order/x", "vod-order"], ["/vod/checkout/x", "vod-checkout"], ["/vod/learn/x", "vod-learn"], ["/terms", "vod-legal"], ["/vod/teachers", "vod-teachers"], ["/vod/c/all", "vod-list"], ["/vod/about", "vod-about"], ["/vod/partners", "vod-partners"], ["/vod/recruit", "vod-recruit"], ["/", "vod-home"], ["/vod/p/v5", "vod-product"],
       ["/home", "dg-home"], ["/missions/1/m1-7", "dg-learn"], ["/schedule", "dg-board"], ["/qna/requests/q1", "dg-board"], ["/qna/mine", "dg-board"], ["/qna/mine/new", "dg-board"], ["/qna/mine/q1", "dg-board"], ["/library", "dg-lib"], ["/partners", "dg-more"], ["/vodclass/v1", "dg-vod"], ["/login", "dg-login"],
       ["/center/login", "ct-login"], ["/center", "ct-dash"], ["/center/reviews", "ct-ops"], ["/center/curriculum", "ct-content"], ["/center/vod", "ct-vod"], ["/center/master", "ct-master"], ["/center/partner", "ct-partner"], ["/center/media", "ct-media"]];
     const bad71 = []; jar71.dc_ct = "dg";
@@ -4409,7 +4409,7 @@ const hookDeposit = (oid, secret) => hook({ createdAt: new Date().toISOString(),
     const pa82 = (vj82.match(/const POP_AFTER = (\{[^\n]*\});/) || [])[1] || "{}", PA82 = Function("return " + pa82)();
     ok(/^12월 31일 \(목\)\n정식 런칭합니다$/.test(P82.title) && /정식 런칭/.test(P82.eyebrow) && !/토스|PG|심사|중순/.test([P82.eyebrow, P82.title, P82.body].join(" ")) && P82.on === false && P82.img === "" &&
       P82.launch === "2026-12-31" && new Date(P82.launch + "T00:00:00Z").getUTCDay() === 4 && /정식 런칭했어요/.test(PA82.title) && !PA82.eyebrow && !PA82.btn &&
-      /today\(\) > ln\) Object\.assign\(o, P\.after\)/.test(vj82) && /n > 0 \? "D-" \+ n : n === 0 \? "D-DAY" : "OPEN"/.test(vj82) && /if \(kind !== "dg"\) return popLaunchHtml\(c\);/.test(vj82) &&
+      /today\(\) > ln\) Object\.assign\(o, P\.after\)/.test(vj82) && /n > 0 \? "D-" \+ n : n === 0 \? "D-DAY" : "OPEN"/.test(vj82) && /if \(kind !== "dg"\) return popCarHtml\(c, popSlides\(c, true\)\);/.test(vj82) &&
       PG82.indexOf("") >= 0 && ["checkout", "login", "my", "order", "learn"].every((k) => PG82.indexOf(k) < 0) && /popCheck\(\);\s*\/\/ 스토어 팝업/.test(vj82) && /window\.VOD = \{ popCheck, popCfg, POP_DEF,/.test(vj82),
       "팝업 기본 문구: ‘12월 31일 (목) 정식 런칭합니다’ (2026-12-31 = 목요일) · 토스페이먼츠 · PG 심사 문구와 토스 그림 없음 · 런칭 날 지나면 ‘정식 런칭했어요’ · D-day(D-n · D-DAY · OPEN) · 두잉고 팝업은 예전 모양 · 결제 · 로그인 · 마이페이지 · 강의실엔 안 떠요 · 예전 화면 render() 와 React(window.VOD.popCheck)가 같이 불러요", { def: P82, after: PA82, pages: PG82 });
     const sj82 = fs.readFileSync(path.join(ROOT, "../ui/store/Shell.jsx"), "utf8"), cs82 = fs.readFileSync(path.join(ROOT, "vod.css"), "utf8");
@@ -5266,7 +5266,7 @@ const hookDeposit = (oid, secret) => hook({ createdAt: new Date().toISOString(),
     // 11) 결제수단 · 상품 종류별 (2026-12-01 · 토스: 서비스 기간 6개월 넘는 상품은 가상계좌 불가 → 기본 VOD 가상계좌 끔 · 마스터에서 종류마다)
     {
       const ad11 = fs.readFileSync(path.join(ROOT, "admin.js"), "utf8"), ms11 = fs.readFileSync(path.join(ROOT, "../ui/center/MasterStore.jsx"), "utf8"), vp11 = fs.readFileSync(path.join(ROOT, "api/vod-pay.js"), "utf8"), sv11 = fs.readFileSync(path.join(ROOT, "api/_lib/vod.js"), "utf8"), cs11 = fs.readFileSync(path.join(ROOT, "admin.css"), "utf8");
-      ok(/const off = p \? PRC\(\)\.payOff\(p\) : \[\], no = \(k\) => \(ship && k === "transfer"\) \|\| off\.indexOf\(k\) >= 0;/.test(vs) && /ks = PAY_ORD\.filter\(\(k\) => ms\.indexOf\(k\) >= 0 && !no\(k\)\)/.test(vs) && /PAY_SOON\.filter\(\(k\) => ks\.indexOf\(k\) < 0 && off\.indexOf\(k\) < 0\)/.test(vs) &&
+      ok(/const off = p \? PRC\(\)\.payOff\(p\) : \[\], no = \(k\) => \(ship && k === "transfer"\) \|\| off\.indexOf\(k\) >= 0;/.test(vs) && /ks = PAY_ORD\.filter\(\(k\) => ms\.indexOf\(k\) >= 0 && !no\(k\)\)/.test(vs) && /return \(o\.length \? o : PAY_ALL\.filter\(\(k\) => !no\(k\) && PAY_SOON\.indexOf\(k\) < 0\)/.test(vs) &&
         /settings: pickK\(s, \["coach", "tea", "extendPct", "refund", "rebuy", "payOff"\]\)/.test(vs) && /payOffSet: \(\) => PRC\(\)\.payOffSet\(\)/.test(vs) &&
         /settings: pick\(c\.settings \|\| \{\}, \["coach", "tea", "extendPct", "refund", "rebuy", "payOff"\]\)/.test(vp11) && /if \(\(q\.off \|\| \[\]\)\.indexOf\(method\) >= 0\) return fail\(res, 409, "이 상품은 "/.test(vp11) && /off: X\.payOff\(p\), orderName:/.test(sv11) &&
         /function vdPayCard\(\)/.test(ad11) && /function saveVodPayM\(f\)/.test(ad11) && /"vda-paym-form": saveVodPayM/.test(ad11) && /vdPopCard, vdPayCard, dgOrderCard/.test(ad11) && /' \+ vdPayCard\(\) \+ vdHelpCard\(\);/.test(ad11) && /VD\(\)\.settings\.payOff = off;/.test(ad11) && /에 지금 열린 결제수단을 하나는 남겨 주세요\./.test(ad11) &&
@@ -7228,6 +7228,118 @@ const hookDeposit = (oid, secret) => hook({ createdAt: new Date().toISOString(),
     ok(vis("cx4").map((n) => n.id).join(",") === "n-m4-guide,n2,n3" && vis("c4").map((n) => n.id).join(",") === "n1,n2,n3" && top(vis("cx4")).id === "n-m4-guide" &&
       OO.OPS.findIndex((x) => x.id === "2026-12-26-moon-4th-notice" && x.run === OO.moon4Notice) === OO.OPS.findIndex((x) => x.id === "2026-12-25-moon-grad-thu") + 1,
       "수강생 화면(DB.noticesFor · 필독 먼저 · 최신 먼저): 4기 수강생에게만 맨 위 · 3기에게는 안 보임 · 작업 목록에 ‘졸업 다음 주 목요일’ 바로 다음", [vis("cx4").map((n) => n.id), vis("c4").map((n) => n.id)]);
+  }
+  {
+    console.log("2027 강사 공개 모집 · 슬라이드 팝업 · 정식 오픈 카운트다운 · 첫 화면 배너 · 처리방침 5차 (2026-12-28 대표님 요청)");
+    const vjR = fs.readFileSync(path.join(ROOT, "vod.js"), "utf8"), csR = fs.readFileSync(path.join(ROOT, "vod.css"), "utf8"), adR = fs.readFileSync(path.join(ROOT, "admin.js"), "utf8");
+    const hpR = fs.readFileSync(path.join(ROOT, "../ui/store/HomePage.jsx"), "utf8"), rpR = fs.readFileSync(path.join(ROOT, "../ui/store/RecruitPage.jsx"), "utf8"), apR = fs.readFileSync(path.join(ROOT, "../ui/App.jsx"), "utf8");
+    const NO_CLAIM = /포브스|Forbes|타이탄|TITAN|대상|수상|최고|1위|보장/i;
+    // 1) 스토어 팝업 = 좌우로 넘기는 슬라이드 (1장 강사 공개 모집 · 2장 런칭 티켓)
+    const rcR = Function("return " + ((vjR.match(/const POP_RC = (\{[^\n]*\});/) || [])[1] || "{}"))();
+    ok(rcR.year === "2027" && rcR.title === "강사 공개 모집" && rcR.btn === "지금 바로 지원하기" && !NO_CLAIM.test(JSON.stringify(rcR)) &&
+      /if \(s\.rc !== false && \(force \|\| !s\.rcTo \|\| today\(\) <= s\.rcTo\)\) out\.push\("rc"\);\s*if \(force \|\| popLive\(c\)\) out\.push\("ln"\);/.test(vjR) &&
+      /if \(kind !== "dg"\) return popCarHtml\(c, popSlides\(c, true\)\);/.test(vjR) && /root\.innerHTML = kind === "store" \? popCarHtml\(c, sl\) : popHtml\(c, kind\);/.test(vjR) &&
+      /if \(k === "go"\) \{ popClose\(false\); ROUTE\.hash = b\.dataset\.href; return; \}/.test(vjR) && /data-pop="go" data-href="' \+ RC_URL \+ '"/.test(vjR) && /const RC_URL = "#\/vod\/recruit"/.test(vjR),
+      "슬라이드 팝업: 1장 ‘2027 강사 공개 모집’(처음엔 켜짐 · popup.rc=false 면 빠짐 · popup.rcTo 마지막 날) + 2장 런칭 티켓(popup.on) · ‘지금 바로 지원하기’ → 지원서(#/vod/recruit · 이번 방문은 다시 안 떠요) · 수상 · 인증 · 다른 회사 이름 없음 · 미리보기(?pop=1)는 두 장 다", rcR);
+    ok(/<div class="vd-pop-bar"><button type="button" class="vd-pop-today" data-pop="today">오늘 하루 보지 않기<\/button><button type="button" class="vd-pop-close" data-pop="x">닫기<\/button><\/div>/.test(vjR) &&
+      /aria-roledescription="캐러셀"/.test(vjR) && /data-pcar="prev" aria-label="이전 안내"/.test(vjR) && /data-pcar="next" aria-label="다음 안내"/.test(vjR) && /const POP_AUTO_MS = 5000;/.test(vjR) &&
+      /matchMedia\("\(prefers-reduced-motion: reduce\)"\)\.matches\) return;/.test(vjR) && /car\.addEventListener\("mouseenter", popCarStop\)/.test(vjR) && /e\.key === "ArrowLeft" \|\| e\.key === "ArrowRight"/.test(vjR) &&
+      /if \(popCar && popCar\.moved\) return;/.test(vjR) && /popCarStop\(\); popCar = null;/.test(vjR) && ["mic.webp", "cam.webp"].every((f) => fs.existsSync(path.join(ROOT, "assets/vod/hero3d", f))),
+      "넘기기: ‹ › 화살표 · 점 · 밀기 · ← → 키 · 5초 자동 넘김(마우스를 올리거나 직접 넘기면 멈춤 · ‘움직임 줄이기’면 안 넘어감) · 밀다 놓은 클릭은 무시 · 아래 띠 ‘오늘 하루 보지 않기 | 닫기’ · 닫으면 자동 넘김도 멈춤 · 3D 마이크 · 카메라 그림");
+    ok(/\.vd-pop-bg\.vd-pop-bg-car \{/.test(csR) && /\.vd-pcar-st \{/.test(csR) && /\.vd-pop-bar \{/.test(csR) && /\.vd-pop\.vd-pop-rc \{/.test(csR) && /\.vd-prc-cta \{/.test(csR) &&
+      /case "vda-pop-rc": \{ const v = VD\(\); v\.popup = Object\.assign\(\{\}, v\.popup \|\| \{\}\); v\.popup\.rc = v\.popup\.rc === false;/.test(adR) &&
+      /case "vda-pop-cd": \{ const v = VD\(\); v\.popup = Object\.assign\(\{\}, v\.popup \|\| \{\}\); v\.popup\.cd = v\.popup\.cd === false;/.test(adR) &&
+      /rcTo: val\("rcTo"\) \}\);/.test(adR) && /id="vp-rcto" name="rcTo"/.test(adR) && /1장 · 2027 강사 공개 모집/.test(adR) && /2장 · 정식 런칭 티켓/.test(adR) && /첫 화면 배너 · 정식 오픈 카운트다운/.test(adR),
+      "모양(vod.css) · 마스터 › 스토어 팝업: 장마다 스위치(1장 강사 공개 모집 · 2장 런칭 티켓) · 1장 마지막 날 · 카운트다운 배너 스위치 (처음엔 켜짐 — 한 번 누르면 꺼짐) — React 마스터도 같은 카드(A.vdPopCard)");
+    // 2) 정식 오픈 카운트다운 배너 — 오픈 시각 = 팝업 런칭 날짜 0시(한국) · 0이 되면 그 자리에서 ‘정식 오픈했어요’ · 오픈 14일 뒤 저절로 빠짐 · 마스터 배너 목록엔 없음
+    const cdSrc = vjR.slice(vjR.indexOf("const CD_KEEP = 14"), vjR.indexOf("const cdCellsHtml"));
+    const cdMk = (popup, at, banners) => Function("V", "popCfg", "isDay", "now", "liveBanners", "DOWK", cdSrc + "\nreturn { cdBanner, heroBanners, cdLeft, cdDayLabel, CD_KEEP };")(
+      () => ({ popup }), () => ({ launch: popup && /^\d{4}-\d{2}-\d{2}$/.test(popup.launch || "") ? popup.launch : "2026-12-31" }), (d) => /^\d{4}-\d{2}-\d{2}$/.test(String(d || "")), () => Date.parse(at), () => banners || [{ id: "vb1" }, { id: "vb3" }], ["일", "월", "화", "수", "목", "금", "토"]);
+    const cdA = cdMk({ on: true }, "2026-12-29T03:00:00Z"), cA = cdA.cdBanner(), hA = cdA.heroBanners();
+    const cdB = cdMk({ on: true }, "2026-12-30T15:00:00Z"), cdC = cdMk({ on: true }, "2027-01-13T14:59:59Z"), cdD = cdMk({ on: true }, "2027-01-13T15:00:00Z"), cdE = cdMk({ on: true, cd: false }, "2026-12-29T03:00:00Z"), cdF = cdMk({ launch: "2027-01-01" }, "2026-12-31T14:00:00Z");
+    ok(cA && cA.id === "vb-cd" && cA.kind === "cd" && cA.day === "2026-12-31" && cA.at === Date.parse("2026-12-30T15:00:00Z") && cA.href === "#/vod/c/all" && hA.length === 3 && hA[0].id === "vb-cd" && hA[1].id === "vb1" &&
+      cdA.cdLeft(cA.at).join() === "1,12,0,0" && cdA.cdDayLabel("2026-12-31") === "12월 31일 (목)" && cdA.CD_KEEP === 14 &&
+      cdB.cdBanner() && cdB.cdLeft(cdB.cdBanner().at).join() === "0,0,0,0" && cdC.cdBanner() && cdD.cdBanner() === null && cdD.heroBanners().map((b) => b.id).join() === "vb1,vb3" &&
+      cdE.cdBanner() === null && cdE.heroBanners().length === 2 && cdF.cdBanner().at === Date.parse("2026-12-31T15:00:00Z") && cdF.cdLeft(cdF.cdBanner().at).join() === "0,1,0,0",
+      "카운트다운: 12/29 12시(한국) → 1일 12시간 남음 · 오픈 시각 = 12/31 (목) 0시(한국) · 0시 = 0초(‘정식 오픈했어요’) · 오픈 14일째 23:59 까지 보이고 그다음 빠짐 · 마스터가 끄면(popup.cd=false) 없음 · 런칭 날짜를 1/1 로 바꾸면 그 0시로", { a: cA && cdA.cdLeft(cA.at), f: cdF.cdBanner() });
+    ok(/const liveBanners = \(\) => V\(\)\.banners\.filter\(\(b\) => banLive\(b\) && \(!b\.pid \|\| bizShow\(product\(b\.pid\)\)\)/.test(vjR) && /const bs = heroBanners\(\);/.test(vjR) && /if \(b\.kind === "cd"\) return cdSlide\(b, i, clone\);/.test(vjR) &&
+      /if \(open !== x\.classList\.contains\("open"\)\) \{ x\.classList\.toggle\("open", open\); x\.innerHTML = cdInner\(at, x\.dataset\.cdday, open\); return; \}/.test(vjR) && /clearInterval\(ui\.cdo\)/.test(vjR) && /if \(document\.querySelector\("\[data-cdat\]"\)\) ui\.cdo = setInterval\(cdTick, 1000\);/.test(vjR) &&
+      /const n = heroBanners\(\)\.length; if \(!n\) return;/.test(vjR) && /heroBanners\(\)\.length > 1\) ui\.timer = setInterval/.test(vjR) && /"GRAND OPEN" : "OPEN COUNTDOWN"/.test(vjR) && /"정식 오픈했어요" : "정식 오픈까지"/.test(vjR) &&
+      /window\.VOD = \{ popCheck, popCfg, POP_DEF, POP_RC, popSlides, cdBanner, heroBanners, cdLeft, cdDayLabel, CD_UNITS, CD_KEEP, heroYear,/.test(vjR) &&
+      /function CdSlide\(\{ b, on, i, clone \}\)/.test(hpR) && /const bs = X\.heroBanners \? X\.heroBanners\(\) : X\.liveBanners\(\);/.test(hpR) && /if \(b\.kind === "cd"\) return <CdSlide/.test(hpR) && /X\.cdLeft\(b\.at\)/.test(hpR) && /data-i=\{clone \? "" : i\} data-cdat=\{b\.at\} data-cdday=\{b\.day\}/.test(hpR) &&
+      /\.vd-slide\.vd-cdsl \{/.test(csR) && /\.vd-cd-cells \{/.test(csR) && /\.vd-cd-open \{/.test(csR),
+      "첫 화면: 카운트다운은 맨 앞 가상 배너(heroBanners) — 마스터 배너 목록 · 순서(liveBanners)는 그대로 · 1초마다 숫자만 고치고 0이 되면 그 배너만 ‘정식 오픈했어요’로 · 화면을 다시 그리면 타이머 정리 · React(HomePage.jsx CdSlide)도 같은 모양");
+    // 3) 첫 화면 ‘강사 모집’ 배너 → ‘2027 강사 공개 모집’ (누르면 지원서) — 2027 을 크게 · 아래 빨간 알약 ‘지금 바로 지원하기’
+    const hyR = Function("esc", (vjR.match(/const heroYear = [^\n]*/) || [""])[0] + "\nreturn heroYear;")((s) => s);
+    const sb3 = (vjR.match(/\{ id: "vb3", [^\n]*\}/) || [""])[0];
+    ok(JSON.stringify(hyR({ art: "recruit", title: "2027\n강사 공개 모집" })) === '["2027","강사 공개 모집"]' && hyR({ art: "ebook", title: "2027\n강사 공개 모집" }) === null && hyR({ art: "recruit", title: "내 노하우를\nVOD 클래스로" }) === null &&
+      /title: "2027\\n강사 공개 모집", sub: "지금 바로 지원하기", href: "#\/vod\/recruit"/.test(sb3) && /art: "recruit"/.test(sb3) && !NO_CLAIM.test(sb3) &&
+      /\.vd-slide\.art-recruit \.vd-yr \{/.test(csR) && /\.vd-slide\.art-recruit:has\(\.vd-yr\) \.vd-slide-t p \{/.test(csR) && /yr = X\.heroYear \? X\.heroYear\(b\) : null/.test(hpR),
+      "강사 모집 배너: 첫 줄이 연도(2027)면 크게(3D 강사 모집 배너만) · 처음 데이터(vb3)도 ‘2027 / 강사 공개 모집 · 지금 바로 지원하기 → #/vod/recruit’ · 예전 화면 = React", sb3.slice(0, 120));
+    const OOr = require(path.join(TMP, "class/api/_lib/oneoff.js"));
+    const banR = (bs) => ({ vod: { products: [], banners: bs } });
+    const m1 = banR([{ id: "vb1", title: "a", href: "#/vod/c/all", on: true }, { id: "vb-img", kind: "img", art: "recruit", pc: "x.webp" }, { id: "vb3", eyebrow: "TEACHER", title: "내 노하우를\nVOD 클래스로 팔아 보세요", sub: "강사 지원하기", href: "#/vod/partners", color: ["#111", "#222"], art: "recruit", on: true, sticker: "s" }]);
+    const r1 = OOr.recruit2027Banner(() => m1), b1 = r1.writes.meta && r1.writes.meta.vod.banners[2], r2 = OOr.recruit2027Banner(() => r1.writes.meta);
+    const r3 = OOr.recruit2027Banner(() => banR([{ id: "vb1", title: "a", href: "#/vod/c/all" }])), r4 = OOr.recruit2027Banner(() => banR([{ id: "vbX", title: "강사 모집", href: "#/vod/partners?tab=partners", on: false }])), r5 = OOr.recruit2027Banner(() => null);
+    const n3 = r3.writes.meta && r3.writes.meta.vod.banners[1];
+    ok(b1 && b1.id === "vb3" && b1.title === "2027\n강사 공개 모집" && b1.eyebrow === "TEACHER" && b1.sub === "지금 바로 지원하기" && b1.href === "#/vod/recruit" && b1.art === "recruit" && b1.color.join() === "#111,#222" && b1.on === true && b1.sticker === "s" &&
+      r1.writes.meta.vod.banners.length === 3 && r1.writes.meta.vod.banners[1].pc === "x.webp" && !r1.writes.meta.vod.banners[1].href && m1.vod.banners[2].title === "내 노하우를\nVOD 클래스로 팔아 보세요" && /3\/3번째 그대로/.test(r1.result.banner) &&
+      !Object.keys(r2.writes).length && /바뀐 것 없음/.test(r2.result.none) && n3 && n3.id === "vb-rc27" && n3.href === "#/vod/recruit" && n3.on === true && n3.art === "recruit" && /새로 넣음/.test(r3.result.banner) &&
+      r4.writes.meta.vod.banners[0].href === "#/vod/recruit" && r4.writes.meta.vod.banners[0].art === "recruit" && /지금 꺼져 있어요/.test(r4.result.banner) && !Object.keys(r5.writes).length && /데이터 없음/.test(r5.result.skipped) &&
+      OOr.OPS.findIndex((x) => x.id === "2026-12-29-recruit-2027-banner" && x.run === OOr.recruit2027Banner) === OOr.OPS.findIndex((x) => x.id === "2026-12-26-moon-4th-notice") + 1,
+      "운영 반영(일회성 2026-12-29-recruit-2027-banner): 3D 강사 모집 배너 한 장의 문구 · 링크만 (자리 · 색 · 켜고 끔 · 스티커 그대로 · 이미지 배너는 안 건드림 · 원본은 안 바꿈) · 다시 돌리면 그대로 · 없으면 맨 뒤에 새로 · 꺼진 배너는 알려 줌 · 데이터 없으면 건너뜀 · 작업 목록 맨 뒤", [r1.result, r3.result, r4.result]);
+    // 4) 지원서 화면 (#/vod/recruit) — 구글폼과 같은 질문 8개 · 동의 2개 · 우리 DB · 회사 메일(FormSubmit 표)
+    const SCr = require(path.join(ROOT, "shared/screens.js"));
+    ok(SCr.match("/vod/recruit") === "vod-recruit" && SCr.match("/vod/recruit/") === "vod-recruit" && SCr.match("/vod/recruitx") === null && SCr.isPublic("vod-recruit") &&
+      /"vod-recruit": RecruitPage/.test(apR) && /import RecruitPage from "\.\/store\/RecruitPage(\.jsx)?";/.test(apR) && /<loc>https:\/\/www\.doogoclass\.com\/vod\/recruit<\/loc>/.test(fs.readFileSync(path.join(ROOT, "sitemap.xml"), "utf8")) &&
+      /a === "recruit"/.test(vjR) && /RC_TITLE = "2027 강사 공개 모집 \| 두고클래스 DOOGO CLASS"/.test(vjR),
+      "지원서 주소 /vod/recruit: 예전 화면(pageRecruit) · React(RecruitPage) · 누구나 볼 수 있는 화면 · 사이트맵");
+    const qR = (vjR.slice(vjR.indexOf("const RC_Q = ["), vjR.indexOf("];", vjR.indexOf("const RC_Q = [")) + 2).match(/\["(\w+)", "([^"]+)"/g) || []).map((x) => x.split('"')[1]);
+    ok(qR.join() === "name,phone,gb,field,career,link,income,reason" && /\["income", "본인의 부업 아이템으로 낸 최대 수익과 최근 3개월 평균 수익"/.test(vjR) && /\["link", "기존에 강의하셨던 상세 페이지 또는 링크", "없다면 X 라고 적어 주세요\."/.test(vjR) &&
+      /const rcBirthOk = \(v\) => \{ const y = Number\(v\); return \/\^\\d\{4\}\$\/\.test\(String\(v \|\| ""\)\) && y >= 1930 && y <= new Date\(\)\.getUTCFullYear\(\) - 14; \};/.test(vjR) &&
+      /DB\.applyPartner\(\{ name: sum\.name, phone: sum\.phone, source: "recruit", form, agree: true, agreeX: true \}\)/.test(vjR) && /if \(v\("_honey"\)\)/.test(vjR) && /name="_honey" tabindex="-1"/.test(vjR) &&
+      /return !!j && String\(j\.success\) === "true";/.test(vjR) && /_template: "table", _captcha: "false"/.test(vjR) && /const RC_FS = "https:\/\/formsubmit\.co\/ajax\/[0-9a-f]{32}"/.test(vjR) && !/RC_FS = "https:\/\/formsubmit\.co\/ajax\/[^"]*@/.test(vjR) &&
+      /"마스터 화면": "https:\/\/www\.doogoclass\.com\/center\/master\/vod-recruit"/.test(vjR) && /\["master\/vod-recruit", "두고 파트너스 지원"/.test(adR) &&
+      /X\.rcSubmit|VOD\(\)\.rcSubmit|rcSubmit\(/.test(rpR) && /X\.RC_Q|VOD\(\)\.RC_Q|RC_Q/.test(rpR),
+      "질문 8개(성함 · 연락처 · 성별 및 출생년도 · 분야 · 경력 · 링크(없으면 X) · 최대 · 최근 3개월 수익 · 이유) 모두 필수 · 출생년도 1930~(올해-14) · 저장 먼저(source recruit · 동의 2개) → 회사 메일(FormSubmit 표 · 별칭이라 소스에 메일 주소 없음 · success \"true\" 만 성공) · 허니팟 · 메일 속 ‘마스터 화면’ 링크 = 두고 파트너스 지원 화면 · React 도 같은 함수");
+    const ipR = { "x-forwarded-for": "10.152.0.1" }, stR = require(path.join(TMP, "class/api/_lib/store.js"));
+    const rcBase = { action: "partner-apply", source: "recruit", name: "홍길동", phone: "010-0000-0000", agree: true, agreeX: true, email: "x@example.com", form: { gender: "남성", birth: "1990", field: "위탁판매로 첫 매출 내기", career: "강의 처음\n\n\n\n블로그 3년", link: "example.com/class", income: "최대 월 300만 원", reason: "나누고 싶어요", evil: "<b>x</b>", nick: "no" } };
+    let rr = await call("public", { body: rcBase, headers: ipR });
+    const inqR = async () => (await stR.listDocs({ prefixes: ["inq:%"] })).map((x) => x.v);
+    const dR = (await inqR()).find((x) => x.source === "recruit" && x.name === "홍길동") || {};
+    ok(rr.status === 200 && rr.json.ok && /^inq/.test(rr.json.id || "") && rr.json.at > 0 && dR.id === rr.json.id && dR.status === "new" && dR.agreeX === true && dR.where === "[2027 강사 공개 모집] 위탁판매로 첫 매출 내기" && dR.course === "위탁판매로 첫 매출 내기" &&
+      dR.link === "" && dR.form && dR.form.career === "강의 처음\n\n블로그 3년" && dR.form.link === "example.com/class" && dR.form.birth === "1990" && !("evil" in dR.form) && !("nick" in dR.form) && !("email" in dR),
+      "지원서 저장: inq 문서(source recruit · 새 접수 · 국외 이전 동의 기록) · 마스터 목록용 분야 · 링크(http 로 시작할 때만) · 줄바꿈은 두 줄까지 · 모르는 칸 · 이메일은 안 받아요 · 답에 접수 번호 · 시각", { r: rr.json, d: Object.keys(dR) });
+    const yNow = new Date().getUTCFullYear(), badR = [];
+    const tryR = async (patch, form) => { const r = await call("public", { body: Object.assign({}, rcBase, patch, form ? { form: Object.assign({}, rcBase.form, form) } : {}), headers: ipR }); return r.status; };
+    badR.push(await tryR({ agreeX: false }), await tryR({ agree: false }), await tryR({ phone: "0101" }), await tryR({ name: " " }), await tryR({}, { gender: "기타" }), await tryR({}, { birth: "1929" }), await tryR({}, { birth: String(yNow - 13) }), await tryR({}, { birth: "90" }), await tryR({}, { reason: "  " }), await tryR({}, { link: "" }), await tryR({ form: "x" }));
+    const okEdge = await tryR({}, { birth: String(yNow - 14), gender: "여성", link: "X" });
+    ok(badR.every((s) => s === 400) && okEdge === 200,
+      "지원서 막기: 국외 이전 · 수집 동의 없음 · 이상한 연락처 · 이름 없음 · 성별(남성 · 여성 말고) · 출생년도(1929 · 올해-13 · 2자리) · 빈 답(이유 · 링크 — 없으면 X) · 이상한 form → 400 · (올해-14)년생 · 링크 X 는 받아요", badR);
+    useJar({});
+    let jbR = await boot();
+    ok(!(jbR.docs || []).some((x) => /^inq:/.test(x[0])), "방문자에게는 지원서가 보이지 않아요");
+    useJar({ dc_a: auth.sign({ r: "master" }) });
+    jbR = await boot();
+    ok((jbR.docs || []).some((x) => /^inq:/.test(x[0]) && x[1] && x[1].source === "recruit" && x[1].form && x[1].form.field === "위탁판매로 첫 매출 내기"), "마스터는 지원서를 칸까지 그대로 받아요 (두고 파트너스 지원 › ‘2027 공개 모집’ 탭)");
+    useJar({});
+    ok(/const inqIsRc = \(x\) => x\.source === "recruit";/.test(adR) && /\["rc", "2027 공개 모집"/.test(adR) && /inqIsRc\(x\) \? \["2027 강사 공개 모집", "megaphone"\]/.test(adR),
+      "마스터 › 두고 파트너스 지원: ‘2027 공개 모집’ 탭 · 카드 이름 ‘2027 강사 공개 모집’ · 지원서 칸 표");
+    // 5) 개인정보처리방침 5차 개정 — 강사 공개 모집 지원자 항목 · 지원서 메일 전달(FormSubmit · 미국) 위탁 · 국외 이전 (공지 12/29 · 시행 1/5 한국 시간 0시에 저절로)
+    const lgR = fs.readFileSync(path.join(ROOT, "legal.js"), "utf8");
+    const ldR = (iso) => { const w = {}, real = Date.now; Date.now = () => Date.parse(iso); try { new Function("window", lgR)(w); } finally { Date.now = real; } return w; };
+    const p4R = ldR("2026-12-23T15:00:00Z"), p5o = ldR("2026-12-28T14:59:00Z"), p5b = ldR("2026-12-28T15:00:00Z"), p5e = ldR("2027-01-04T14:59:00Z"), p5 = ldR("2027-01-04T15:00:00Z"), t5 = p5.CLASS_LEGAL.privacy[1], t5b = p5b.CLASS_LEGAL.privacy[1];
+    ok(p5o.CLASS_LEGAL_NOTICE === null && p5o.CLASS_LEGAL.privacy[1] === p4R.CLASS_LEGAL.privacy[1] && p5b.CLASS_LEGAL_MISS.length === 0 && p5b.CLASS_LEGAL_NOTICE && p5b.CLASS_LEGAL_NOTICE.from === "2027-01-05" && p5b.CLASS_LEGAL_NOTICE.docs.join() === "privacy" &&
+      /^## \[개정 안내\] 2027년 1월 5일부터 개인정보처리방침이 바뀝니다\n공지일: 2026년 12월 29일 · 시행일: 2027년 1월 5일/.test(t5b) && t5b.indexOf("## 지금 개인정보처리방침 (2027년 1월 5일 전까지 적용)\n" + p4R.CLASS_LEGAL.privacy[1]) > 0 && t5b.endsWith(t5) && p5e.CLASS_LEGAL.privacy[1] === t5b,
+      "5차 개정: 공지일(12/29) 전에는 4차 글 그대로 · 공지일부터 시행 전(1/4 23:59)까지 개정 안내(공지일 · 시행일 · 사유) + 지금 방침(12/24) + 개정 전문", t5b.slice(0, 80));
+    ok(p5.CLASS_LEGAL_NOTICE === null && /^시행일: 2027년 1월 5일/.test(t5) && t5.indexOf("개정 안내") < 0 && /- 강사 공개 모집 지원자: 강사 공개 모집 지원 검토 · 면접 · 결과 안내, 상담과 연락/.test(t5) &&
+      /강사 공개 모집 지원자\n- 필수: 성함, 연락처\(휴대전화번호\), 성별, 출생년도, 강의하고자 하는 분야\(주제\), 강의 경력/.test(t5) && /- 강사 공개 모집 지원자: 모집 · 상담이 끝나면 지체 없이 파기합니다\./.test(t5) &&
+      /- FormSubmit \(미국 · formsubmit\.co\): 강사 공개 모집 지원서를 회사 이메일로 전달/.test(t5) && /강사 공개 모집 지원서는 보낼 때\) 암호화된 네트워크\(HTTPS\)를 통해 전송/.test(t5) && /강사 공개 모집 지원서는 메일 전달\(FormSubmit\) 대신 회사 이메일로 직접 보내 지원할 수 있고,/.test(t5) &&
+      /이 개인정보처리방침은 2027년 1월 5일부터 적용되며/.test(t5) && /2026년 12월 24일부터 적용하던 종전 방침/.test(t5) && / · 2027년 1월 5일 개정\(강사 공개 모집 지원자 항목, 지원서 메일 전달 위탁 · 국외 이전\)/.test(t5) &&
+      p5.CLASS_LEGAL.terms[1] === p4R.CLASS_LEGAL.terms[1] && p5.CLASS_LEGAL.refund[1] === p4R.CLASS_LEGAL.refund[1],
+      "5차 개정 시행일(1/5 0시)부터: 새 방침만 — 강사 공개 모집 목적 · 항목(지원서 질문과 같음) · 파기 · FormSubmit(미국) 위탁 · 국외 이전 시기 · 원하지 않으면 이메일로 직접 · 개정 이력 (약관 · 환불정책은 그대로)", t5.slice(0, 60));
+    ok(/\["이전받는 곳", "FormSubmit \(formsubmit\.co\) · 미국"\]/.test(vjR) && /name="agreeX"/.test(vjR) && /b\.agree !== true \|\| b\.agreeX !== true/.test(fs.readFileSync(path.join(ROOT, "api/public.js"), "utf8")),
+      "지원서 화면도 국외 이전(FormSubmit · 미국)을 따로 알리고 따로 동의 · 서버도 두 동의를 확인 (처리방침 5차 글과 같은 내용)");
   }
   console.log("\n결과: " + pass + "개 통과 · " + failN + "개 실패");
   fs.rmSync(TMP, { recursive: true, force: true });

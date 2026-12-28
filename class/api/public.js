@@ -71,8 +71,43 @@ function cleanForm(f, t) {
   if (kinds.length) out.kinds = kinds;
   return Object.keys(out).length ? out : null;
 }
+/* 2027 강사 공개 모집 (2026-12-28 대표님 요청 · 스토어 #/vod/recruit) — 구글폼 대신 우리 DB(inq:<id> · source "recruit")에 쌓아요.
+ *  질문은 모두 꼭: 성함 · 연락처(휴대전화번호) · 성별 · 출생년도 · 강의 분야(주제) · 강의 경력 · 기존 강의 상세 페이지/링크(없으면 X)
+ *  · 최대 수익과 최근 3개월 평균 수익 · 두고클래스에서 강의하고 싶은 이유 + 개인정보 수집 · 이용 동의(agree) · 국외 이전 동의(agreeX · 접수 메일 전달)
+ *  접수 메일(회사 메일 · 두고그룹 문의와 같은 FormSubmit 표 메일)은 저장이 끝난 뒤 화면(vod.js rcMail)이 보내요 — 서버 메일(Resend)은 운영에 아직 없어요 */
+const RC_GENDER = ["남성", "여성"];
+const RC_TXT = { gender: 4, birth: 4, field: 120, link: 300 };
+const RC_LONG = { career: 1500, income: 600, reason: 1500 };
+function cleanRecruit(f, t) {
+  if (!f || typeof f !== "object" || Array.isArray(f)) return null;
+  const out = {};
+  Object.keys(RC_TXT).forEach((k) => { const v = t(f[k], RC_TXT[k]); if (v) out[k] = v; });
+  Object.keys(RC_LONG).forEach((k) => { const v = String(f[k] == null ? "" : f[k]).replace(/\r\n?/g, "\n").replace(/\n{3,}/g, "\n\n").trim().slice(0, RC_LONG[k]); if (v) out[k] = v; });
+  const y = Number(out.birth), now = new Date().getUTCFullYear();
+  if (RC_GENDER.indexOf(out.gender) < 0 || !/^\d{4}$/.test(out.birth || "") || y < 1930 || y > now - 14) return null;
+  if (["field", "career", "link", "income", "reason"].some((k) => !out[k])) return null;
+  return out;
+}
+async function recruitApply(req, res, b, t) {
+  const a = { name: t(b.name, 40), phone: t(b.phone, 30), source: "recruit" }, form = cleanRecruit(b.form, t);
+  if (!a.name || !/^[0-9+\-() ]{8,}$/.test(a.phone) || !form || b.agree !== true || b.agreeX !== true) return send(res, 400, { error: "input" });
+  a.form = form;
+  // 마스터 목록 · 엑셀이 읽는 예전 칸에도 같이 (분야 · 링크)
+  a.where = "[2027 강사 공개 모집] " + form.field.slice(0, 90);
+  a.course = form.field;
+  a.link = /^https?:\/\//i.test(form.link) ? form.link : "";
+  const ref = t(b.ref, 30);
+  if (/^[A-Za-z0-9_.-]{2,30}$/.test(ref)) a.ref = ref;
+  const k = "ip-partner:" + ip(req);
+  if (await store.rlCheck([k], 6)) return send(res, 429, { error: "locked" });
+  const doc = Object.assign({ id: uid("inq"), at: Date.now(), status: "new", memo: "", agreeX: true }, a);
+  await store.writeDoc("inq:" + doc.id, doc, null);
+  await store.rlFail([k]);
+  send(res, 200, { ok: true, id: doc.id, at: doc.at });
+}
 async function partnerApply(req, res, b) {
   const t = (v, n) => String(v == null ? "" : v).replace(/\s+/g, " ").trim().slice(0, n);
+  if (b.source === "recruit") return recruitApply(req, res, b, t);
   const a = {
     name: t(b.name, 40), email: t(b.email, 120), phone: t(b.phone, 30), where: t(b.where, 120),
     course: String(b.course == null ? "" : b.course).trim().slice(0, 1500), link: t(b.link, 300), message: String(b.message == null ? "" : b.message).trim().slice(0, 1500)

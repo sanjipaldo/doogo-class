@@ -2986,7 +2986,13 @@
   }
   /** 진행 단계: 접수 → 열람 → 상담 → 계약 완료(또는 계약 안 됨) → VOD 강사 등록 · 플랫폼 오픈 */
   const inqIsPt = (x) => x.source === "partners" || /^\[두고 파트너스/.test(x.where || "");
-  const inqIsVod = (x) => inqIsPt(x) || x.source === "doogoclass" || /^\[DOOGO CLASS/.test(x.where || "");
+  // 2027 강사 공개 모집 (2026-12-28 대표님 요청 · 스토어 #/vod/recruit) — ‘두고 파트너스 지원’ 메뉴에 같이 쌓여요 (지원서 칸은 inqRcRows)
+  const inqIsRc = (x) => x.source === "recruit";
+  const inqIsVod = (x) => inqIsPt(x) || inqIsRc(x) || x.source === "doogoclass" || /^\[DOOGO CLASS/.test(x.where || "");
+  /** 목록 줄의 구분 알약 [글자, 아이콘] — 예전 화면 · React 같이 써요 */
+  const inqKind = (x) => (inqIsRc(x) ? ["2027 강사 공개 모집", "megaphone"] : inqIsPt(x) ? ["두고 파트너스", "handshake"] : ["DOOGO CLASS 강사 모집", "monitorPlay"]);
+  /** 목록 줄 이름 아래 한 줄 (공개 모집: 강의 분야 · 성별 · 출생년도 / 그 밖: 강의 분야 · 클래스 주제) */
+  const inqSub = (x) => { const F = x.form || {}; return (inqIsRc(x) ? [F.field, F.gender && F.birth ? F.gender + " · " + F.birth + "년생" : ""] : [F.cat, F.topic || String(x.course || "").replace(/^\[[^\]]*\]\s*/, "").split("\n")[0]]).filter(Boolean).join(" · "); };
   /* ---------- 입점 → 강사센터 계정 (2026-11-06) ----------
    * 계약 완료 뒤 ‘VOD 강사로 등록’(두고 파트너스 · DOOGO CLASS 문의) · ‘LIVE 플랫폼 만들기’(두잉고 문의)를 누르면 지원서의 이름(아이디) + 전화번호 뒷자리 4자리(비밀번호)로
    * 계정이 바로 열려요 — VOD 는 DOOGO CLASS 탭만(두잉고 LIVE 자물쇠), LIVE 는 두잉고 탭만(DOOGO CLASS 자물쇠). 카드에는 만든 계정 · 열린 영역 · 연결된 클래스를 보여 주고,
@@ -3105,12 +3111,16 @@
   /** 두고 파트너스 지원서 칸 (form) → [이름, 화면 HTML] */
   const inqLink = (u) => (/^https?:\/\//i.test(u || "") ? '<a href="' + esc(u) + '" target="_blank" rel="noopener">' + esc(u) + "</a>" : esc(u || "-"));
   const inqFormRows = (F) => (F ? [["활동명", esc(F.nick || "")], ["연락받기 편한 시간", esc(F.ctime || "")], ["강의 분야", esc(F.cat || "")], ["열고 싶은 클래스", esc((F.kinds || []).join(", "))], ["클래스 주제", esc(F.topic || ""), 1], ["수강 대상", esc(F.target || ""), 1], ["강사 소개 · 이력", esc(F.career || ""), 1], ["직접 낸 결과", esc(F.result || ""), 1], ["커리큘럼 초안", esc(F.curri || ""), 1], ["강의 경험", esc(F.exp || "")], ["강의 자료 준비", esc(F.ready || "")], ["촬영 방식", esc(F.film || "")], ["원하는 오픈 시기", esc(F.when || "")], ["희망 판매가", esc(F.price || "")], ["채널 규모", esc(F.reach || "")], ["다른 주소", F.link2 ? inqLink(F.link2) : ""], ["알게 된 곳", esc(F.from || "")]].filter((r) => r[1]) : []);
+  /** 2027 강사 공개 모집 지원서 칸 (form) → [이름, 화면 HTML, 넓게] — 질문 순서 그대로 (2026-12-28) */
+  const inqRcRows = (F) => (F ? [["성별 · 출생년도", esc([F.gender, F.birth ? F.birth + "년생" : ""].filter(Boolean).join(" · "))], ["강의하고자 하는 분야(주제)", esc(F.field || ""), 1], ["강의 경력", esc(F.career || ""), 1], ["기존 강의 상세 페이지 · 링크", F.link ? inqLink(F.link) : "", 1], ["최대 수익 · 최근 3개월 평균 수익", esc(F.income || ""), 1], ["두고클래스에서 강의하고 싶은 이유", esc(F.reason || ""), 1]].filter((r) => r[1]) : []);
+  /** 펼친 카드의 지원서 칸 { t: 제목, ic: 아이콘, rows } */
+  const inqFormOf = (x) => (inqIsRc(x) ? { t: "2027 강사 공개 모집 지원서", ic: "megaphone", rows: inqRcRows(x.form) } : { t: "두고 파트너스 지원서", ic: "handshake", rows: inqFormRows(x.form) });
   /** 처리 기록 — 접수부터 상태가 바뀔 때마다 (누가 · 언제) */
   const inqLogHtml = (x) => {
     const l = (x.log || []).slice().reverse();
     return '<details class="a-inq-log"><summary>' + icon("clock", "xs") + "처리 기록 <span>" + (l.length + 1) + "</span></summary><ol>" +
       l.map((e) => { const s = INQ_STATUS.find((y) => y[0] === e.st) || [e.st, e.st, "mute"]; return "<li><time>" + fmtStamp(e.at) + "</time>" + pill(s[1], s[2]) + "<span>" + esc(e.by || "-") + "</span></li>"; }).join("") +
-      "<li><time>" + fmtStamp(x.at) + "</time>" + pill("접수", "mute") + "<span>" + (inqIsPt(x) ? "지원서가 들어왔어요" : "문의가 들어왔어요") + "</span></li></ol></details>";
+      "<li><time>" + fmtStamp(x.at) + "</time>" + pill("접수", "mute") + "<span>" + (inqIsPt(x) || inqIsRc(x) ? "지원서가 들어왔어요" : "문의가 들어왔어요") + "</span></li></ol></details>";
   };
   function inqTrack(x) {
     const st = x.status || "new", hold = st === "hold", fail = st === "fail", been = (k) => (x.log || []).some((e) => e.st === k);
@@ -3181,12 +3191,12 @@
     const noOf = {}; all.slice().sort((a, b) => (a.at || 0) - (b.at || 0)).forEach((x, i) => { noOf[x.id] = i + 1; });
     let f = ui[fk] || (todo.length ? "todo" : "all");
     const unread = all.filter((x) => msgUnreadM(x) > 0);
-    if ((f === "msg" && !unread.length) || (only && (f === "aff" || f === "vod"))) f = ui[fk] = "all";
-    const shown = all.filter((x) => f === "all" || (f === "todo" ? inqTodo(x) : f === "msg" ? msgUnreadM(x) > 0 : f === "aff" ? !!inqAff(x) : f === "vod" ? isVod(x) : (x.status || "new") === f));
+    if ((f === "msg" && !unread.length) || (only && (f === "aff" || f === "vod")) || (!only && f === "rc")) f = ui[fk] = "all";
+    const shown = all.filter((x) => f === "all" || (f === "todo" ? inqTodo(x) : f === "msg" ? msgUnreadM(x) > 0 : f === "aff" ? !!inqAff(x) : f === "vod" ? isVod(x) : f === "rc" ? inqIsRc(x) : (x.status || "new") === f));
     if (f === "todo" || f === "new" || f === "seen" || f === "contact") shown.sort((a, b) => (a.at || 0) - (b.at || 0)); // 처리할 일은 오래된 것부터
     const nextId = (todo.slice().sort((a, b) => (a.at || 0) - (b.at || 0))[0] || {}).id;
     const tabBtn = (t) => '<button type="button" class="a-tab' + (f === t[0] ? " on" : "") + '" data-action="' + (only ? "vr-tab" : "inq-tab") + '" data-k="' + t[0] + '">' + t[1] + ' <span class="num">' + t[2] + "</span></button>";
-    const tabs = (unread.length ? [["msg", "새 메시지", unread.reduce((a, x) => a + msgUnreadM(x), 0)]] : []).concat([["todo", "처리할 일", todo.length], ["all", "전체", all.length]]).concat(only ? [] : [["aff", "패밀리 소개", all.filter((x) => inqAff(x)).length], ["vod", "두고 파트너스", all.filter(isVod).length]]).map(tabBtn).join("");
+    const tabs = (unread.length ? [["msg", "새 메시지", unread.reduce((a, x) => a + msgUnreadM(x), 0)]] : []).concat([["todo", "처리할 일", todo.length], ["all", "전체", all.length]]).concat(only ? [["rc", "2027 공개 모집", all.filter(inqIsRc).length]] : [["aff", "패밀리 소개", all.filter((x) => inqAff(x)).length], ["vod", "두고 파트너스", all.filter(isVod).length]]).map(tabBtn).join("");
     // 진행 흐름: 새 접수 › 열람 › 상담 중 › 계약 완료 · 계약 안 됨 · 보류 (누르면 그 상태만)
     const cnt = (k) => all.filter((x) => (x.status || "new") === k).length;
     const flow = '<ol class="a-inq-flow" aria-label="처리 단계별 건수">' + INQ_STATUS.map((s, i) => '<li class="' + s[2] + (i > 2 ? " end" : "") + '"><button type="button" class="' + (f === s[0] ? "on" : "") + '" data-action="' + (only ? "vr-tab" : "inq-tab") + '" data-k="' + s[0] + '"><small>' + (i < 3 ? "0" + (i + 1) : i < 5 ? "결과" : "잠시 멈춤") + "</small><b>" + s[1] + "</b><em>" + cnt(s[0]) + "</em></button></li>").join("") + "</ol>";
@@ -3194,12 +3204,12 @@
     const ago = (t) => { const d = Math.floor((Date.now() - (t || 0)) / 864e5); return d <= 0 ? "오늘 접수" : d + "일째 기다리는 중"; };
     const card = (x) => {
       const st = inqStatus(x), cur = x.status || "new", pa = inqAff(x), un = msgUnreadM(x), F = x.form || {}, open = ui.inqOpen === x.id, next = x.id === nextId;
-      const sub = [F.cat, F.topic || String(x.course || "").replace(/^\[[^\]]*\]\s*/, "").split("\n")[0]].filter(Boolean).join(" · ");
+      const sub = inqSub(x), kd = inqKind(x), rc = inqIsRc(x), fo = x.form ? inqFormOf(x) : null;
       const row = '<button type="button" class="a-inq-row" data-action="inq-open" data-id="' + esc(x.id) + '" aria-expanded="' + open + '">' +
         '<span class="a-inq-no">No.' + noOf[x.id] + "</span>" + '<span class="a-avatar">' + esc((x.name || "?").slice(0, 1)) + "</span>" +
         '<span class="a-inq-who"><b>' + esc(x.name) + (F.nick ? " <small>" + esc(F.nick) + "</small>" : "") + "</b><small>" + esc(sub.slice(0, 90) || "-") + "</small></span>" +
         '<span class="a-inq-tags">' + (next ? '<span class="a-pill a-inq-next">' + icon("arrowRight", "xs") + "다음 차례</span>" : "") +
-          (isVod(x) && !(only && inqIsPt(x)) ? '<span class="a-pill inq-vod">' + icon(inqIsPt(x) ? "handshake" : "monitorPlay", "xs") + (inqIsPt(x) ? "두고 파트너스" : "DOOGO CLASS 강사 모집") + "</span>" : "") +
+          (isVod(x) && !(only && inqIsPt(x)) ? '<span class="a-pill inq-vod' + (rc ? " inq-rc" : "") + '">' + icon(kd[1], "xs") + kd[0] + "</span>" : "") +
           (x.addTo ? '<span class="a-pill inq-add">' + icon("lock", "xs") + "기존 강사 · " + (x.want === "vod" ? "DOOGO CLASS" : "LIVE 두잉고") + " 열기 신청</span>" : "") +
           (pa ? '<span class="a-pill p-aff-pill">' + icon("handshake", "xs") + esc(pa.name) + " 패밀리 소개</span>" : "") + (un ? '<span class="a-pill inq-new-msg">' + icon("bell", "xs") + "새 메시지 " + un + "</span>" : "") + pill(st[1], st[2]) + "</span>" +
         '<span class="a-inq-when">' + fmtStamp(x.at) + "<small>" + (inqTodo(x) ? ago(x.at) : (x.ref ? "추천 코드 " + esc(x.ref) : "")) + "</small></span>" + '<span class="a-inq-chev">' + icon("chevDown", "sm") + "</span></button>";
@@ -3207,12 +3217,12 @@
       const dz = inqDocsHtml(x); // 계약서류 칸 (전자 계약 · 연락처 오른쪽)
       return '<article class="a-inq a-inq2 open' + (next ? " is-next" : "") + (un ? " has-msg" : "") + '" data-inq="' + esc(x.id) + '"' + (un ? ' data-unread="1"' : "") + ">" + row + '<div class="a-inq-body">' +
         inqTrack(x) + (dz ? '<div class="a-inq-top">' : "") +
-        '<dl class="a-inq-info"><div><dt>이메일</dt><dd><a href="mailto:' + esc(x.email) + '">' + esc(x.email) + "</a></dd></div><div><dt>연락처</dt><dd><a href=\"tel:" + esc(String(x.phone || "").replace(/[^0-9+]/g, "")) + '">' + esc(x.phone) + "</a></dd></div>" +
-          "<div><dt>강의 · 활동하는 곳</dt><dd>" + esc(String(x.where || "").replace(/^\[[^\]]*\]\s*/, "") || "-") + "</dd></div><div><dt>대표 채널 · 포트폴리오</dt><dd>" + link(x.link) + "</dd></div>" +
+        '<dl class="a-inq-info">' + (x.email || !rc ? '<div><dt>이메일</dt><dd><a href="mailto:' + esc(x.email) + '">' + esc(x.email) + "</a></dd></div>" : "") + "<div><dt>연락처</dt><dd><a href=\"tel:" + esc(String(x.phone || "").replace(/[^0-9+]/g, "")) + '">' + esc(x.phone) + "</a></dd></div>" +
+          (rc ? "<div><dt>모집</dt><dd>2027 강사 공개 모집 (#/vod/recruit)</dd></div>" : "<div><dt>강의 · 활동하는 곳</dt><dd>" + esc(String(x.where || "").replace(/^\[[^\]]*\]\s*/, "") || "-") + "</dd></div><div><dt>대표 채널 · 포트폴리오</dt><dd>" + link(x.link) + "</dd></div>") +
           (x.ref || x.byPartner ? "<div><dt>추천</dt><dd>" + (x.ref ? "추천 코드 " + esc(x.ref) : "") + (x.byPartner ? (x.ref ? " · " : "") + "패밀리가 직접 추천" : "") + "</dd></div>" : "") +
           (inqDeckTx(x) ? '<div><dt>제안서 메일</dt><dd class="' + (x.deckMail.ok ? "a-inq-mail-ok" : "a-inq-mail-no") + '">' + esc(inqDeckTx(x)) + "</dd></div>" : "") + "</dl>" + (dz ? dz + "</div>" : "") +
-        '<div class="a-inq-block"><b>어떤 강의인가요</b><p>' + esc(x.course) + "</p></div>" +
-        (x.form ? '<div class="a-inq-block a-inq-pt"><b>' + icon("handshake", "xs") + "두고 파트너스 지원서</b><dl class=\"a-inq-info\">" + inqFormRows(x.form).map((r) => "<div" + (r[2] ? ' class="wide"' : "") + "><dt>" + r[0] + "</dt><dd>" + r[1] + "</dd></div>").join("") + "</dl></div>" : "") +
+        (rc ? "" : '<div class="a-inq-block"><b>어떤 강의인가요</b><p>' + esc(x.course) + "</p></div>") +
+        (fo ? '<div class="a-inq-block a-inq-pt"><b>' + icon(fo.ic, "xs") + fo.t + "</b><dl class=\"a-inq-info\">" + fo.rows.map((r) => "<div" + (r[2] ? ' class="wide"' : "") + "><dt>" + r[0] + "</dt><dd>" + r[1] + "</dd></div>").join("") + "</dl></div>" : "") +
         (x.message ? '<div class="a-inq-block"><b>남긴 말</b><p>' + esc(x.message) + "</p></div>" : "") +
         (pa ? inqThread(x, "master") : "") +
         '<div class="a-inq-proc"><b>처리 상태</b><div class="a-inq-sbs" role="group" aria-label="처리 상태 바꾸기">' + INQ_STATUS.map((s) => '<button type="button" class="a-inq-sb ' + s[2] + (s[0] === cur ? " on" : "") + '" data-action="inq-st" data-id="' + esc(x.id) + '" data-st="' + s[0] + '" aria-pressed="' + (s[0] === cur) + '">' + (s[0] === cur ? icon("check", "xs") : "") + s[1] + "</button>").join("") + "</div></div>" +
@@ -3230,7 +3240,7 @@
     const alertBar = latest ? '<div class="inq-alert">' + '<span class="inq-alert-ic">' + icon("bell", "sm") + "</span><div><b>패밀리가 보낸 새 메시지 " + unread.reduce((a, x) => a + msgUnreadM(x), 0) + "건</b><span>" + esc(latest.m.name || "패밀리") + " → " + esc(latest.x.name) + " 님 문의 · “" + esc(String(latest.m.text).slice(0, 60)) + "” · " + fmtStamp(latest.m.at) + "</span></div>" + btn("바로 보기", "inq-jump", "a-btn-dark a-btn-sm", ' data-id="' + esc(latest.x.id) + '"') + "</div>" : "";
     const xlBtn = all.length ? btn(icon("download", "sm") + "엑셀로 내려받기", "inq-xl", "a-btn-outline", ' data-only="' + (only || "") + '" data-f="' + esc(f) + '"') : "";
     return (only
-      ? head("두고 파트너스 지원", "DOOGO CLASS ‘두고 파트너스’ 지원서(www.doogoclass.com/vod/partners)와 예전 ‘강사 모집’ 팝업으로 들어온 지원이 여기에 차곡차곡 쌓여요. 서버에 저장되고 마스터만 봐요. 연락한 뒤 상태를 바꾸고 메모를 남겨 두세요. (메모는 마스터만 봐요)",
+      ? head("두고 파트너스 지원", "DOOGO CLASS ‘두고 파트너스’ 지원서(www.doogoclass.com/vod/partners) · ‘2027 강사 공개 모집’ 접수(www.doogoclass.com/vod/recruit)와 예전 ‘강사 모집’ 팝업으로 들어온 지원이 여기에 차곡차곡 쌓여요. 서버에 저장되고 마스터만 봐요. 연락한 뒤 상태를 바꾸고 메모를 남겨 두세요. (메모는 마스터만 봐요)",
           xlBtn + '<a class="a-btn a-btn-ghost" href="#/vod/partners" target="_blank" rel="noopener">' + icon("arrowUpRight", "sm") + "지원 페이지 열기</a>")
       : head("강사 입점 문의", "두잉고 첫 화면의 ‘강사 입점 문의’와 DOOGO CLASS ‘두고 파트너스’ 지원서로 들어온 신청이에요. 연락한 뒤 상태를 바꾸고 메모를 남겨 두세요. 패밀리 추천 링크로 들어온 문의는 상태 · 1:1 대화가 그 패밀리의 패밀리센터에도 함께 보여요. (메모는 마스터만 봐요)",
           xlBtn + '<a class="a-btn a-btn-ghost" href="#/partner" target="_blank" rel="noopener">' + icon("arrowUpRight", "sm") + "문의 화면 열기</a>")) +
@@ -3243,19 +3253,19 @@
   function inqXl(only, f) {
     const all = DB.inquiries().filter((x) => !only || inqIsVod(x));
     const noOf = {}; all.slice().sort((a, b) => (a.at || 0) - (b.at || 0)).forEach((x, i) => { noOf[x.id] = i + 1; });
-    const list = all.filter((x) => !f || f === "all" || (f === "todo" ? inqTodo(x) : f === "msg" ? msgUnreadM(x) > 0 : f === "aff" ? !!inqAff(x) : f === "vod" ? inqIsVod(x) : (x.status || "new") === f));
+    const list = all.filter((x) => !f || f === "all" || (f === "todo" ? inqTodo(x) : f === "msg" ? msgUnreadM(x) > 0 : f === "aff" ? !!inqAff(x) : f === "vod" ? inqIsVod(x) : f === "rc" ? inqIsRc(x) : (x.status || "new") === f));
     if (!list.length) { toast("내려받을 지원이 없어요."); return; }
-    const head = ["접수 번호", "접수 일시", "구분", "상태", "열람 일시", "마지막 처리", "성함", "활동명", "연락처", "이메일", "연락받기 편한 시간", "강의 분야", "열고 싶은 클래스", "클래스 주제", "수강 대상", "어떤 강의인가요", "커리큘럼 초안", "강사 소개 · 이력", "직접 낸 결과", "강의 경험", "강의 자료 준비", "촬영 방식", "원하는 오픈 시기", "희망 판매가", "강의 · 활동하는 곳", "채널 주소", "다른 주소", "채널 규모", "알게 된 곳", "남긴 말", "추천 코드", "소개 패밀리", "메모", "처리 기록"];
+    const head = ["접수 번호", "접수 일시", "구분", "상태", "열람 일시", "마지막 처리", "성함", "활동명", "연락처", "이메일", "연락받기 편한 시간", "강의 분야", "열고 싶은 클래스", "클래스 주제", "수강 대상", "어떤 강의인가요", "커리큘럼 초안", "강사 소개 · 이력", "직접 낸 결과", "강의 경험", "강의 자료 준비", "촬영 방식", "원하는 오픈 시기", "희망 판매가", "강의 · 활동하는 곳", "채널 주소", "다른 주소", "채널 규모", "알게 된 곳", "남긴 말", "추천 코드", "소개 패밀리", "메모", "처리 기록", "성별", "출생년도", "기존 강의 상세 페이지 · 링크", "최대 수익 · 최근 3개월 평균 수익", "두고클래스에서 강의하고 싶은 이유"];
     const p2 = (n) => String(n).padStart(2, "0"), full = (t) => { const d = new Date(t); return d.getFullYear() + "-" + p2(d.getMonth() + 1) + "-" + p2(d.getDate()) + " " + p2(d.getHours()) + ":" + p2(d.getMinutes()); };
     const stName = (k) => (INQ_STATUS.find((s) => s[0] === k) || [k, k])[1];
     const rows = [head].concat(list.map((x) => {
       const F = x.form || {}, pa = inqAff(x), lg = x.log || [], last = lg[lg.length - 1], seenAt = x.seenAt || inqStepAt(x, "seen");
-      return [noOf[x.id], x.at ? full(x.at) : "", inqIsPt(x) ? "두고 파트너스" : inqIsVod(x) ? "DOOGO CLASS 강사 모집" : "두잉고 입점 문의", inqStatus(x)[1], seenAt ? full(seenAt) : "", last ? full(last.at) + " " + stName(last.st) + (last.by ? " · " + last.by : "") : "",
-        x.name || "", F.nick || "", x.phone || "", x.email || "", F.ctime || "", F.cat || "", (F.kinds || []).join(", "), F.topic || "", F.target || "", x.course || "", F.curri || "", F.career || "", F.result || "", F.exp || "", F.ready || "", F.film || "", F.when || "", F.price || "",
+      return [noOf[x.id], x.at ? full(x.at) : "", inqIsVod(x) ? inqKind(x)[0] : "두잉고 입점 문의", inqStatus(x)[1], seenAt ? full(seenAt) : "", last ? full(last.at) + " " + stName(last.st) + (last.by ? " · " + last.by : "") : "",
+        x.name || "", F.nick || "", x.phone || "", x.email || "", F.ctime || "", F.cat || F.field || "", (F.kinds || []).join(", "), F.topic || "", F.target || "", x.course || "", F.curri || "", F.career || "", F.result || "", F.exp || "", F.ready || "", F.film || "", F.when || "", F.price || "",
         String(x.where || "").replace(/^\[[^\]]*\]\s*/, ""), x.link || "", F.link2 || "", F.reach || "", F.from || "", x.message || "", x.ref || "", pa ? pa.name : "", x.memo || "",
-        lg.map((e) => full(e.at) + " " + stName(e.st) + (e.by ? " (" + e.by + ")" : "")).join("\n")];
+        lg.map((e) => full(e.at) + " " + stName(e.st) + (e.by ? " (" + e.by + ")" : "")).join("\n"), F.gender || "", F.birth || "", inqIsRc(x) ? F.link || "" : "", F.income || "", F.reason || ""];
     }));
-    XL.download(XL.write(only ? "두고 파트너스 지원" : "입점 문의", rows, { text: [8], widths: [9, 17, 14, 10, 17, 30, 10, 14, 15, 24, 14, 14, 22, 30, 24, 50, 40, 40, 30, 16, 18, 16, 14, 14, 22, 30, 30, 12, 16, 40, 10, 12, 30, 40] }), (only ? "doogoclass-partners-" : "doinggo-inquiries-") + todayStr() + ".xlsx");
+    XL.download(XL.write(only ? "두고 파트너스 지원" : "입점 문의", rows, { text: [8], widths: [9, 17, 14, 10, 17, 30, 10, 14, 15, 24, 14, 14, 22, 30, 24, 50, 40, 40, 30, 16, 18, 16, 14, 14, 22, 30, 30, 12, 16, 40, 10, 12, 30, 40, 8, 10, 30, 36, 44] }), (only ? "doogoclass-partners-" : "doinggo-inquiries-") + todayStr() + ".xlsx");
     toast("지원 " + list.length + "건을 엑셀로 내려받았어요.");
   }
   function findInq(id) { return DB.inquiries().find((x) => x.id === id); }
@@ -5780,22 +5790,32 @@
   }
   /* 스토어 팝업 (2026-11-24 · 와디즈 메인 팝업처럼) — 켜면 스토어에 처음 들어온 사람에게 한 번 떠요 (닫기 = 이번 방문 · ‘오늘 그만 보기’ = 오늘 하루)
    *  · 예전 화면 · React 화면(ui/center/MasterStore.jsx 가 이 HTML 을 그대로 써요)이 같아요 */
+  /* 스토어 팝업 (2026-11-24) — 2026-12-28 좌우로 넘기는 슬라이드: 1장 ‘2027 강사 공개 모집’(popup.rc · 처음엔 켜짐 · rcTo 마지막 날) · 2장 런칭 티켓(popup.on · 문구 · to)
+   *  켜진 장만 떠요 (둘 다 꺼지면 안 떠요) · 미리보기(?pop=1)는 꺼 둔 런칭 장도 보여요 */
   function vdPopCard(v) {
     const X = VX(), c = X.popCfg(), s = v.popup || {}, on = !!s.on, over = !!(on && c.to && todayStr() > c.to);
-    const st = !on ? pill("꺼짐 · 스토어에 안 떠요", "mute") : over ? pill("노출 기간이 끝났어요 · 안 떠요", "warn") : pill("켜짐 · 스토어에 떠요", "ok");
+    const rc = s.rc !== false, rcOver = !!(rc && s.rcTo && todayStr() > s.rcTo), n = (rc && !rcOver ? 1 : 0) + (on && !over ? 1 : 0);
+    const st = !n ? pill("꺼짐 · 스토어에 안 떠요", "mute") : pill("켜짐 · " + n + "장" + (n > 1 ? " · 좌우로 넘겨요" : "") + " · 스토어에 떠요", "ok");
     const fld = (id, label, inner) => '<div class="a-field"><label for="' + id + '">' + label + "</label>" + inner + "</div>";
-    return '<section class="a-card vda-pop"><div class="a-card-head"><h2>스토어 팝업</h2>' + st +
-      '<button type="button" class="a-switch vda-ml' + (on ? " on" : "") + '" data-action="vda-pop-on" role="switch" aria-checked="' + on + '" aria-label="스토어 팝업 켜기"><i></i></button>' + vdStoreBtn("#/vod?pop=1", "팝업 미리보기") + "</div>" +
-      '<p class="a-muted p-small">스토어(홈 · 클래스 목록 · 상세 · 검색 · 강사진 · 소개)에 처음 들어오면 가운데에 떠요. 닫기를 누르면 이번 방문 동안, ‘오늘 하루 안보기’를 누르면 오늘 하루 안 떠요. 결제 · 로그인 · 마이페이지에는 안 떠요.</p>' +
+    const sw = (act, v1, label) => '<button type="button" class="a-switch vda-ml' + (v1 ? " on" : "") + '" data-action="' + act + '" role="switch" aria-checked="' + v1 + '" aria-label="' + label + '"><i></i></button>';
+    const row = (t, stp, help, swH) => '<div class="vda-pop-sl"><div class="vda-pop-slh"><b>' + t + "</b>" + stp + swH + '</div><p class="a-muted p-small">' + help + "</p></div>";
+    return '<section class="a-card vda-pop"><div class="a-card-head"><h2>스토어 팝업</h2>' + st + '<span class="vda-ml">' + vdStoreBtn("#/vod?pop=1", "팝업 미리보기") + "</span></div>" +
+      '<p class="a-muted p-small">스토어(홈 · 클래스 목록 · 상세 · 검색 · 강사진 · 소개)에 처음 들어오면 가운데에 떠요. 켜진 장이 둘이면 좌우 화살표 · 점 · 밀기로 넘기고 5초마다 다음 장으로 넘어가요. 아래 ‘닫기’를 누르면 이번 방문 동안, ‘오늘 하루 보지 않기’를 누르면 오늘 하루 안 떠요. 결제 · 로그인 · 마이페이지에는 안 떠요.</p>' +
+      '<div class="vda-pop-sls">' +
+        row("1장 · 2027 강사 공개 모집", !rc ? pill("빠져 있어요", "mute") : rcOver ? pill("마지막 날이 지났어요 · 안 떠요", "warn") : pill("보여요", "ok"), "‘지금 바로 지원하기’를 누르면 지원서 화면(/vod/recruit)으로 가요. 받은 지원서는 ‘두고 파트너스 지원’ › ‘2027 공개 모집’ 탭에 쌓이고 회사 메일로도 와요.", sw("vda-pop-rc", rc, "강사 공개 모집 장 보이기")) +
+        row("2장 · 정식 런칭 티켓", !on ? pill("꺼짐", "mute") : over ? pill("노출 기간이 끝났어요 · 안 떠요", "warn") : pill("보여요", "ok"), "아래 문구 · 런칭 날짜 · 노출 마지막 날로 그려요.", sw("vda-pop-on", on, "런칭 티켓 장 켜기")) +
+      "</div>" +
+      '<div class="vda-pop-sls">' + row("첫 화면 배너 · 정식 오픈 카운트다운", s.cd === false ? pill("꺼짐", "mute") : X.cdBanner && X.cdBanner() ? pill(Date.now() >= X.cdBanner().at ? "‘정식 오픈했어요’로 보여요" : "맨 앞에 보여요", "ok") : pill("오픈 " + ((X.CD_KEEP || 14)) + "일이 지나 안 보여요", "mute"), "첫 화면 배너 맨 앞에 ‘정식 오픈까지 남은 일 · 시간 · 분 · 초’가 1초마다 줄어요. 아래 ‘런칭 날짜’ 0시(한국 시간)에 ‘정식 오픈했어요’로 저절로 바뀌고, 오픈 " + (X.CD_KEEP || 14) + "일 뒤엔 저절로 빠져요.", sw("vda-pop-cd", s.cd !== false, "정식 오픈 카운트다운 배너 보이기")) + "</div>" +
       '<form id="vda-pop-form" class="a-form" novalidate><div class="a-grid-2">' +
+        fld("vp-rcto", "1장 · 강사 공개 모집 마지막 날 <small>(비우면 끌 때까지)</small>", '<input class="a-input" type="date" id="vp-rcto" name="rcTo" value="' + esc(s.rcTo || "") + '">') +
         fld("vp-eyebrow", "작은 머리말", '<input class="a-input" id="vp-eyebrow" name="eyebrow" maxlength="30" value="' + esc(s.eyebrow || "") + '" placeholder="' + esc(X.POP_DEF.eyebrow) + '">') +
         fld("vp-btn", "버튼 글자 <small>(누르면 팝업이 닫혀요)</small>", '<input class="a-input" id="vp-btn" name="btn" maxlength="16" value="' + esc(s.btn || "") + '" placeholder="' + esc(X.POP_DEF.btn) + '">') +
         fld("vp-title", "큰 제목 <small>(줄바꿈 그대로)</small>", '<textarea class="a-input" id="vp-title" name="title" rows="2" maxlength="60" placeholder="' + esc(X.POP_DEF.title) + '">' + esc(s.title || "") + "</textarea>") +
         fld("vp-body", "설명 <small>(줄바꿈 그대로)</small>", '<textarea class="a-input" id="vp-body" name="body" rows="3" maxlength="120" placeholder="' + esc(X.POP_DEF.body) + '">' + esc(s.body || "") + "</textarea>") +
-        fld("vp-launch", "런칭 날짜 <small>(달력 · D-day · 비우면 " + esc(X.POP_DEF.launch || "") + ")</small>", '<input class="a-input" type="date" id="vp-launch" name="launch" value="' + esc(s.launch || "") + '">') +
+        fld("vp-launch", "런칭 날짜 <small>(달력 · D-day · 카운트다운 배너 · 비우면 " + esc(X.POP_DEF.launch || "") + ")</small>", '<input class="a-input" type="date" id="vp-launch" name="launch" value="' + esc(s.launch || "") + '">') +
         fld("vp-to", "노출 마지막 날 <small>(비우면 끌 때까지)</small>", '<input class="a-input" type="date" id="vp-to" name="to" value="' + esc(s.to || "") + '">') +
         '<div class="a-field"><span class="a-label">달력 · D-day</span><label class="a-check"><input type="checkbox" name="img"' + (s.noImg ? "" : " checked") + "><span>달력 카드 · D-day 보이기</span></label></div>" +
-      '</div><p class="a-muted p-small">칸을 비우면 흐린 글자(기본 문구)로 떠요. 런칭 날짜가 지나면 비워 둔 제목 · 설명은 ‘정식 런칭했어요’ 문구로 바뀌어요.</p><div class="a-form-actions"><button class="a-btn a-btn-primary" type="submit">팝업 문구 저장</button></div></form></section>' + dgPopCard(v);
+      '</div><p class="a-muted p-small">2장 런칭 티켓 칸을 비우면 흐린 글자(기본 문구)로 떠요. 런칭 날짜가 지나면 비워 둔 제목 · 설명은 ‘정식 런칭했어요’ 문구로 바뀌어요.</p><div class="a-form-actions"><button class="a-btn a-btn-primary" type="submit">팝업 저장</button></div></form></section>' + dgPopCard(v);
   }
   /* 두잉고 팝업 (2026-11-30 · ‘두잉고 첫 런칭’) — 두잉고 소개 화면(/doinggo)에 처음 들어오면 한 번 (저장: meta.vod.dgPopup · 처음엔 켜짐) */
   function dgPopCard(v) {
@@ -5816,8 +5836,8 @@
   }
   function saveVodPop(f) {
     const v = VD(), val = (k) => (f[k] ? f[k].value.replace(/\r/g, "").trim() : "");
-    v.popup = Object.assign({}, v.popup || {}, { eyebrow: val("eyebrow"), title: val("title"), body: val("body"), btn: val("btn"), launch: val("launch"), to: val("to"), noImg: !f.img.checked });
-    commit("팝업 문구를 저장했어요." + (v.popup.on ? "" : " (지금은 꺼져 있어요)"));
+    v.popup = Object.assign({}, v.popup || {}, { eyebrow: val("eyebrow"), title: val("title"), body: val("body"), btn: val("btn"), launch: val("launch"), to: val("to"), noImg: !f.img.checked, rcTo: val("rcTo") });
+    commit("팝업을 저장했어요." + (v.popup.on || v.popup.rc !== false ? "" : " (지금은 두 장 모두 꺼져 있어요)"));
   }
   function saveDgPop(f) {
     const v = VD(), val = (k) => (f[k] ? f[k].value.replace(/\r/g, "").trim() : "");
@@ -7197,7 +7217,9 @@
       case "vda-dgpop-on": { const v = VD(), was = VX().popCfg("dg").on; v.dgPopup = Object.assign({}, v.dgPopup || {}, { on: !was }); commit(!was ? "두잉고 팝업을 켰어요." : "두잉고 팝업을 껐어요."); break; }
       case "hk-dgord": { const nm = (VX().dgLineup().find((x) => x.k === d.k) || {}).name || ""; if (dgReorder(d.k, Number(d.to))) commit(nm + " 카드 자리를 옮겼어요."); break; }
       case "hk-dgord-reset": { if (!Array.isArray(v.dgOrder) || !v.dgOrder.length) break; if (!window.confirm("두잉고 소개 강사 카드를 기본 순서(문대표 → 초이 → 나머지 LIVE → VOD 카드)로 돌릴까요?\n지금 정한 순서는 지워져요.")) break; delete v.dgOrder; commit("기본 순서로 돌렸어요."); break; }
-      case "vda-pop-on": { const v = VD(); v.popup = Object.assign({}, v.popup || {}); v.popup.on = !v.popup.on; commit(v.popup.on ? "스토어 팝업을 켰어요." : "스토어 팝업을 껐어요."); break; }
+      case "vda-pop-on": { const v = VD(); v.popup = Object.assign({}, v.popup || {}); v.popup.on = !v.popup.on; commit(v.popup.on ? "스토어 팝업 런칭 티켓 장을 켰어요." : "스토어 팝업 런칭 티켓 장을 껐어요."); break; }
+      case "vda-pop-cd": { const v = VD(); v.popup = Object.assign({}, v.popup || {}); v.popup.cd = v.popup.cd === false; commit(v.popup.cd ? "첫 화면에 정식 오픈 카운트다운 배너를 켰어요." : "첫 화면 정식 오픈 카운트다운 배너를 껐어요."); break; }
+      case "vda-pop-rc": { const v = VD(); v.popup = Object.assign({}, v.popup || {}); v.popup.rc = v.popup.rc === false; commit(v.popup.rc ? "스토어 팝업에 ‘2027 강사 공개 모집’ 장을 넣었어요." : "스토어 팝업에서 ‘2027 강사 공개 모집’ 장을 뺐어요."); break; }
       case "vda-biz": { const v = VD(); v.biz = Object.assign({}, VX().BIZ_DEF, v.biz || {}); v.biz[d.k] = !v.biz[d.k]; commit(BIZ_NAME[d.k] + (v.biz[d.k] ? " 판매 영역을 켰어요." : " 판매 영역을 껐어요.")); break; }
       case "vda-rail-on": { const rs = railSync(), r = rs.find((x) => x.k === d.k); if (!r) break; r.on = !r.on; commit(r.on ? "‘" + hmName(r) + "’ 섹션을 보이게 했어요." : "‘" + hmName(r) + "’ 섹션을 숨겼어요."); break; }
       case "vda-rail-move": { const rs = railSync(), i = rs.findIndex((x) => x.k === d.k), j = i + Number(d.dir); if (i < 0 || j < 0 || j >= rs.length) break; const t = rs[i]; rs[i] = rs[j]; rs[j] = t; commit("섹션 순서를 바꿨어요."); break; }
@@ -10669,7 +10691,7 @@
     vodProds, VD_ST, vdMember, VD_OST, vdMask, vdRsTag, vdRbTag, VD_PAY, vdOnline, vdLive, vdYM, vdYMtxt, vdPayDate, vuChip, vdP, SALES_SUB, adTypeName,
     vdKey, vdKeep, vdStmt, vdStState, vdRefundsOf, vdRfAmt, vdRfKind, vdRfSettle, vdRfSum, vdRfCases, vdYMadd, vcMan, vsPayLine, vsPaySchedule, vdProf, vsMarkSeen, vsThisMonth, vsPayCard, vsRateCard, vdChTags, vdAdCell, vdNextTxt, teaItem, annSeenKey,
     // 마스터: 대시보드 · 강사 플랫폼 · 전체 수강생 (운영자 계정이면 맡지 않은 버튼 · 링크를 빼요 — staffStrip)
-    sumMoney, dgSplitBtn, insName, billKpis, masterLevels, staffStrip, SITE_FIELDS, tagCard, serverBackups, snapshot, insOk, insTheme, cohortStudents, dLeft, SLA, slaRows, hoursTxt, ageH, allRequests, reqWhere, ES_PLAN, esignPending, esignState, esignGate, inqDocsHtml, ctEsBtn, ctEsMemo, esInsCardHtml, ctInsDocTail, ctPeriod, myPwCan, myPwCardHtml, insPwCell, insPwDd, vdRecruitNew, vdAlarmOf, vdShipAll, boClaimOn, vdRefReqs, adTypeShort, HM_CUT, HM_ALL_NOTE, RAIL_MODE, BAN_PC, BAN_M, vdCpStat, vdSrv, rkRange, rkAgg, RK_PER, FIN_KIND, vdKeyName, vdRateIns, vdRoas, roasTxt, vdAdLocked, AD_CH, adChName, vdName, vdStmtKeys, vdKindsOf, vdKindChips, vdTaxCell, vdProfPill, vdRuleTxt, vdRateKeys, vdRateNextTxt, pageSlice, finMemoRun, vdFin, vdNetBetween, ymStart, finShort, vdSold, vdPayKey, vdKeep, vdFee, vdFeeRate, VD_PAY_KEYS, vdKindKey, vdLive, vdRefAmt, vdYM, vdRefWait, VD_BANK_MODES, vdBankMode, vdCash, vdCashTodo, vdCashMemo, vdAcctTxt, RF_KIND, rfKindOf, rfPg, BO_ST, BO_TABS, boIn, boTab, boPickable, boWhen, boPayTxt, boCash, boEsc, vdDue, vdDep, vdGrpAmt, vdBankLoad, vdWhen, vdCare, vdExpired, vdPending, vdRqTxt, adTypeName, vdFunMemo, vuChip, vdRoster, crmF, crmAll, crmList, crmSelIds, crmIn, CRM_CHIPS, crmStage, crmChs, crmAv, crmE, crmVia, crmDate, CRM_SRC, crmSrcK, crmAgo, CH3n, CRM, KK_IC, crmStamp, crmTest, CRM_FIELDS, crmFld, crmOpts, crmRuleTxt, CRM_AUTO, crmReach, CRM_CH, crmCfg, crmSendCfg, crmLive, CRM_LINK, VU_TPL, crmConv, crmChipName, CRM_ORDER, mdSeed, mdList, mdStmt, mdOrders, manTxt, mdYtLink, mdSubsTxt, mdRateWhy, mdSum, mdRs, mdPeriod, mdInPeriod, mdBase, mdOf, mdLinkProducts, MD_PERIODS, mdCreator, mdLinkRow, mdRange, mdRangeOrders, MD_RANGES, mdRangeOf, mdOrderTable, mdStState, billTodo, CAL_TYPES, billEvents, paidIn, BILL_KIND, dayOf, BILL_TABS, planEvs, certData, certNoOf, certNoLegacy, CONTRACTS, DOCS, contractState, docMissing, STAFF, masterNavRaw, masterDcNavRaw, affList, affSum, affMonths, inqAff, affNet, affRate, monthKo, TAX, affTaxKey, AFFN, affNoticeList, inqStatus, vidKind, matChip, vlHowto, vuHist, esc, crmProf, crmPh, crmSrc, customPages, inqIsVod, INQ_TODO, msgUnreadM, inqIsPt, markInqSeen, inqLink, inqFormRows, inqDeckTx, inqLogHtml, INQ_STATUS, TRACK_TAB, refUrl, affInsCell, AFF_ST, affRows, affInqs, inqUpdated, findInq, inqTrack, inqRegHtml, inqAcc, inqTodo, inqThread, maskPhone, maskMail, drawAffQr, affKitT, AFF_FAQ, mdPaidOut, mdOst, mdMonths, lpDraft, FREE_TABS, LP_HINT, vdDraft, vdPrevHtml, vdFunPrev, vdDimgs, DM_OPTS, IMG_SPEC, adKind, adWhere, pageTrack, VOD_ONLY_PAGES, trackLockCard,
+    sumMoney, dgSplitBtn, insName, billKpis, masterLevels, staffStrip, SITE_FIELDS, tagCard, serverBackups, snapshot, insOk, insTheme, cohortStudents, dLeft, SLA, slaRows, hoursTxt, ageH, allRequests, reqWhere, ES_PLAN, esignPending, esignState, esignGate, inqDocsHtml, ctEsBtn, ctEsMemo, esInsCardHtml, ctInsDocTail, ctPeriod, myPwCan, myPwCardHtml, insPwCell, insPwDd, vdRecruitNew, vdAlarmOf, vdShipAll, boClaimOn, vdRefReqs, adTypeShort, HM_CUT, HM_ALL_NOTE, RAIL_MODE, BAN_PC, BAN_M, vdCpStat, vdSrv, rkRange, rkAgg, RK_PER, FIN_KIND, vdKeyName, vdRateIns, vdRoas, roasTxt, vdAdLocked, AD_CH, adChName, vdName, vdStmtKeys, vdKindsOf, vdKindChips, vdTaxCell, vdProfPill, vdRuleTxt, vdRateKeys, vdRateNextTxt, pageSlice, finMemoRun, vdFin, vdNetBetween, ymStart, finShort, vdSold, vdPayKey, vdKeep, vdFee, vdFeeRate, VD_PAY_KEYS, vdKindKey, vdLive, vdRefAmt, vdYM, vdRefWait, VD_BANK_MODES, vdBankMode, vdCash, vdCashTodo, vdCashMemo, vdAcctTxt, RF_KIND, rfKindOf, rfPg, BO_ST, BO_TABS, boIn, boTab, boPickable, boWhen, boPayTxt, boCash, boEsc, vdDue, vdDep, vdGrpAmt, vdBankLoad, vdWhen, vdCare, vdExpired, vdPending, vdRqTxt, adTypeName, vdFunMemo, vuChip, vdRoster, crmF, crmAll, crmList, crmSelIds, crmIn, CRM_CHIPS, crmStage, crmChs, crmAv, crmE, crmVia, crmDate, CRM_SRC, crmSrcK, crmAgo, CH3n, CRM, KK_IC, crmStamp, crmTest, CRM_FIELDS, crmFld, crmOpts, crmRuleTxt, CRM_AUTO, crmReach, CRM_CH, crmCfg, crmSendCfg, crmLive, CRM_LINK, VU_TPL, crmConv, crmChipName, CRM_ORDER, mdSeed, mdList, mdStmt, mdOrders, manTxt, mdYtLink, mdSubsTxt, mdRateWhy, mdSum, mdRs, mdPeriod, mdInPeriod, mdBase, mdOf, mdLinkProducts, MD_PERIODS, mdCreator, mdLinkRow, mdRange, mdRangeOrders, MD_RANGES, mdRangeOf, mdOrderTable, mdStState, billTodo, CAL_TYPES, billEvents, paidIn, BILL_KIND, dayOf, BILL_TABS, planEvs, certData, certNoOf, certNoLegacy, CONTRACTS, DOCS, contractState, docMissing, STAFF, masterNavRaw, masterDcNavRaw, affList, affSum, affMonths, inqAff, affNet, affRate, monthKo, TAX, affTaxKey, AFFN, affNoticeList, inqStatus, vidKind, matChip, vlHowto, vuHist, esc, crmProf, crmPh, crmSrc, customPages, inqIsVod, INQ_TODO, msgUnreadM, inqIsPt, markInqSeen, inqLink, inqFormRows, inqIsRc, inqKind, inqSub, inqRcRows, inqFormOf, inqDeckTx, inqLogHtml, INQ_STATUS, TRACK_TAB, refUrl, affInsCell, AFF_ST, affRows, affInqs, inqUpdated, findInq, inqTrack, inqRegHtml, inqAcc, inqTodo, inqThread, maskPhone, maskMail, drawAffQr, affKitT, AFF_FAQ, mdPaidOut, mdOst, mdMonths, lpDraft, FREE_TABS, LP_HINT, vdDraft, vdPrevHtml, vdFunPrev, vdDimgs, DM_OPTS, IMG_SPEC, adKind, adWhere, pageTrack, VOD_ONLY_PAGES, trackLockCard,
     /** 아직 React 로 옮기지 않은 화면 · 다른 영역 안내 화면의 본문 (예전 HTML — React 틀 안에 그대로) */
     legacyPage: (p) => { const r = p.r; if (p.area === "partner") return (PPAGES[r.parts[1] || ""] || pagePartnerHome)(r); if (p.area === "media") return (MDPAGES[r.parts[1] || ""] || pageMediaHome)(r);
       const fn = p.master ? (MPAGES[r.parts[1] || ""] || pageMasterHome) : p.offTrack ? trackOffPage : (PAGES[p.k0] || pageDashboard);

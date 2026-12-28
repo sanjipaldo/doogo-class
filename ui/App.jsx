@@ -14,6 +14,7 @@ import TeachersPage from "./store/TeachersPage.jsx";
 import ListPage from "./store/ListPage.jsx";
 import AboutPage from "./store/AboutPage.jsx";
 import PartnersPage from "./store/PartnersPage.jsx";
+import RecruitPage from "./store/RecruitPage.jsx";
 import HomePage from "./store/HomePage.jsx";
 import ProductPage from "./store/ProductPage.jsx";
 import Classroom from "./dg/Classroom.jsx";
@@ -21,7 +22,7 @@ import DgLogin from "./dg/Login.jsx";
 import Center from "./center/Center.jsx";
 
 // 화면 키 → 화면 (키 · 주소 규칙은 class/shared/screens.js)
-const SCREENS = { "vod-my": MyPage, "vod-auth": AuthPage, "vod-order": OrderPage, "vod-checkout": CheckoutPage, "vod-learn": LearnPage, "vod-legal": LegalPage, "vod-teachers": TeachersPage, "vod-list": ListPage, "vod-about": AboutPage, "vod-partners": PartnersPage, "vod-home": HomePage, "vod-product": ProductPage, "dg-home": Classroom, "dg-learn": Classroom, "dg-board": Classroom, "dg-lib": Classroom, "dg-more": Classroom, "dg-vod": Classroom, "dg-login": DgLogin, "ct-login": Center, "ct-dash": Center, "ct-ops": Center, "ct-content": Center, "ct-vod": Center, "ct-master": Center, "ct-partner": Center, "ct-media": Center };
+const SCREENS = { "vod-my": MyPage, "vod-auth": AuthPage, "vod-order": OrderPage, "vod-checkout": CheckoutPage, "vod-learn": LearnPage, "vod-legal": LegalPage, "vod-teachers": TeachersPage, "vod-list": ListPage, "vod-about": AboutPage, "vod-partners": PartnersPage, "vod-recruit": RecruitPage, "vod-home": HomePage, "vod-product": ProductPage, "dg-home": Classroom, "dg-learn": Classroom, "dg-board": Classroom, "dg-lib": Classroom, "dg-more": Classroom, "dg-vod": Classroom, "dg-login": DgLogin, "ct-login": Center, "ct-dash": Center, "ct-ops": Center, "ct-content": Center, "ct-vod": Center, "ct-master": Center, "ct-partner": Center, "ct-media": Center };
 
 /* 로딩 화면 로고 · 문구: 두잉고 쪽(강의실 · 강의실 로그인 dg-*)은 두잉고, 두고클래스 쪽은 DOOGO CLASS · 다른 서비스에서 옮겨 오면 ‘OO로 이동중입니다’
  * (2026-11-22 · 첫 화면 값은 서버가 주소 · 쿠키로 정해 page.js 가 boot 로 넘겨요 — class/shared/screens.js bootOf · 예전 화면은 class/areas.js 같은 규칙) */

@@ -4386,7 +4386,7 @@ a.vd-fln:not(.is-after):hover { border-color: #e2c050; }
 .pt-gf-op input:checked ~ span { font-weight: 700; }
 .pt-gf-err { display: none; align-items: center; gap: 6px; margin: 2px 0 0 !important; font-size: 13px; font-weight: 600; color: #d93025; }
 .pt-gf-q.bad { border-color: #d93025; }
-.pt-gf-q.bad .pt-gf-err { display: flex; }
+.pt-gf-q.bad .pt-gf-err { display: flex; font-size: 13px; color: #d93025; } /* 동의 칸(.pt-gf-agree p)의 회색 글씨보다 앞서게 — 2026-12-28 */
 .pt-gf-q.bad .pt-gf-in { border-bottom-color: #d93025; }
 .pt-gf-agree table { width: 100%; border-collapse: collapse; font-size: 13px; color: var(--on2); background: #faf6f7; border-radius: 10px; overflow: hidden; }
 .pt-gf-agree th { width: 88px; padding: 9px 12px; text-align: left; vertical-align: top; font-weight: 800; color: var(--on1); }
@@ -5310,3 +5310,148 @@ body:has(.vd-fbar.on) .xm-snowbtn { bottom: 100px; }
   .vd-bn-tm .vd-tm-blur { display: none; }
 }
 @media (prefers-reduced-motion: reduce) { .vd-tm-on { animation: none; } .vd-tm-p { transition: none; } }
+
+/* 2027 강사 공개 모집 지원서 (#/vod/recruit · 2026-12-28 대표님 요청) — 두고 파트너스 지원서(구글폼 틀) 위에 DOOGO CLASS 강사 모집 무대 색
+ * 배너는 첫 화면 강사 모집 배너(.vd-slide.art-recruit)와 같은 어두운 무대 · 빨간 빛 · 바닥 격자 · 3D 마이크 · 카메라 */
+.vd-rc-page .pt-gf { --gf: #ff1846; --gf-d: #d8002f; background: #f4f1f2; }
+.rc-ban { position: relative; isolation: isolate; display: flex; align-items: center; height: 220px; padding: 0 36px; border-radius: 12px; overflow: hidden; color: #fff; background: radial-gradient(52% 90% at 78% 40%, rgba(255, 24, 70, .42), transparent 70%), radial-gradient(36% 60% at 100% 0%, rgba(120, 150, 255, .22), transparent 72%), linear-gradient(180deg, #111118, #050507); }
+.rc-ban::before { content: ""; position: absolute; left: -20%; right: -20%; bottom: -8%; height: 62%; z-index: 0; pointer-events: none; background: repeating-linear-gradient(90deg, rgba(255, 255, 255, .07) 0 1px, transparent 1px 44px), repeating-linear-gradient(0deg, rgba(255, 255, 255, .06) 0 1px, transparent 1px 34px); transform: perspective(420px) rotateX(64deg); transform-origin: 50% 100%; -webkit-mask-image: linear-gradient(to top, #000 10%, transparent 85%); mask-image: linear-gradient(to top, #000 10%, transparent 85%); }
+.rc-ban-tx { position: relative; z-index: 2; display: grid; gap: 8px; }
+.rc-ban-tx small { font-size: 12px; font-weight: 800; letter-spacing: .14em; color: #ff6b86; }
+.rc-ban-tx b { font-size: 40px; line-height: 1.12; font-weight: 900; letter-spacing: -.05em; }
+.rc-ban-tx span { font-size: 14px; font-weight: 600; color: rgba(255, 255, 255, .74); }
+.rc-ban img { position: absolute; z-index: 1; height: auto; pointer-events: none; filter: drop-shadow(0 14px 26px rgba(255, 0, 55, .35)); }
+.rc-ban-mic { right: 168px; bottom: -28px; width: 118px; transform: rotate(-12deg); }
+.rc-ban-cam { right: 22px; top: 24px; width: 156px; transform: rotate(10deg); }
+.rc-ban-done .rc-ban-tx b { font-size: 32px; }
+.rc-title .rc-chip { display: inline-flex; align-items: center; height: 26px; margin-bottom: 10px; padding: 0 10px; border-radius: 999px; background: #17171d; color: #fff; font-size: 12px; font-weight: 800; letter-spacing: .04em; }
+.rc-perks { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin: 16px 0 0 !important; padding: 0 !important; list-style: none; }
+.rc-perks li { display: grid; align-content: start; gap: 4px; padding: 14px; border-radius: 10px; background: #f8f4f5; }
+.rc-perks .icon { width: 20px; height: 20px; color: var(--gf-d); }
+.rc-perks b { font-size: 14px; font-weight: 800; color: var(--on1); }
+.rc-perks small { font-size: 12.5px; line-height: 1.5; color: var(--on3); }
+.rc-gb-row { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 16px; align-items: end; }
+.rc-gb-b { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: end; gap: 8px; font-size: 14px; color: var(--on2); }
+.rc-gb-b span { padding-bottom: 11px; font-weight: 700; }
+.rc-gb-b em { padding-bottom: 11px; font-style: normal; }
+.rc-hp { position: absolute; left: -9999px; top: auto; width: 1px; height: 1px; overflow: hidden; }
+.rc-nav { justify-content: center; }
+.rc-nav > span { display: none; }
+.vd .rc-submit { min-width: 220px; }
+.rc-done .pt-done-sum dd { white-space: pre-line; }
+@media (max-width: 720px) {
+  .rc-ban { height: 168px; padding: 0 20px; }
+  .rc-ban-tx b { font-size: 28px; }
+  .rc-ban-done .rc-ban-tx b { font-size: 22px; }
+  .rc-ban-tx span { font-size: 12.5px; }
+  .rc-ban-mic { right: 86px; bottom: -18px; width: 74px; }
+  .rc-ban-cam { right: 8px; top: 20px; width: 96px; }
+  .rc-perks { grid-template-columns: 1fr; }
+  .rc-gb-row { grid-template-columns: 1fr; gap: 6px; }
+}
+
+/* ---------- 스토어 팝업 = 좌우로 넘기는 슬라이드 (2026-12-28 대표님 요청) ----------
+ *  1장 2027 강사 공개 모집(.vd-pop-rc · 짙은 검정 → 두고 빨강 무대) · 2장 런칭 티켓(.vd-pop-ln) — 장들은 한 칸에 겹쳐 두고 지금 장만 보여요 (그림자 · 절취선 홈이 잘리지 않게)
+ *  ‹ › = PC 는 카드 바깥 양옆 · 휴대폰은 아래 점 양옆 · 아래 띠 = ‘오늘 하루 보지 않기’ | ‘닫기’ · 화면이 낮으면 덮개 안에서 위아래로 밀려요 */
+.vd-pop-bg.vd-pop-bg-car { display: flex; flex-direction: column; overflow-y: auto; overscroll-behavior: contain; }
+.vd-pop-bg-car > .vd-pop-wrap { margin: auto; }
+.vd-pop-wrap.vd-pop-car { align-items: stretch; gap: 14px; }
+.vd-pcar { position: relative; }
+.vd-pcar-st { display: grid; align-items: center; touch-action: pan-y pinch-zoom; user-select: none; -webkit-user-select: none; }
+.vd-pcar-sl { grid-area: 1 / 1; min-width: 0; container-type: inline-size; opacity: 0; visibility: hidden; pointer-events: none; transform: translateX(var(--off, 48px));
+  transition: opacity .32s ease, transform .45s cubic-bezier(.2, .8, .2, 1), visibility 0s linear .45s; }
+.vd-pcar-sl.on { opacity: 1; visibility: visible; pointer-events: auto; transform: none; transition: opacity .32s ease, transform .45s cubic-bezier(.2, .8, .2, 1), visibility 0s; }
+.vd-pcar-sl img { -webkit-user-drag: none; }
+.vd-pcar-nav { position: absolute; top: 50%; z-index: 3; width: 46px; height: 46px; margin-top: -23px; padding: 0; border: 0; border-radius: 50%; display: grid; place-items: center;
+  background: rgba(255, 255, 255, .16); color: #fff; cursor: pointer; -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px); box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .24); transition: background .15s, transform .15s; }
+.vd-pcar-nav:hover { background: rgba(255, 255, 255, .3); }
+.vd-pcar-nav:active { transform: scale(.94); }
+.vd-pcar-nav.prev { left: -68px; }
+.vd-pcar-nav.next { right: -68px; }
+.vd-pcar-nav .icon { width: 20px; height: 20px; stroke-width: 2.2; }
+.vd-pcar-dots { display: flex; justify-content: center; align-items: center; gap: 8px; height: 22px; }
+.vd-pcar-dot { width: 8px; height: 8px; padding: 0; border: 0; border-radius: 99px; background: rgba(255, 255, 255, .45); cursor: pointer; transition: width .25s ease, background .25s ease; }
+.vd-pcar-dot.on { width: 26px; background: #fff; }
+.vd-pop-bar { display: flex; overflow: hidden; border-radius: 14px; background: rgba(12, 12, 16, .9); box-shadow: 0 10px 30px rgba(0, 0, 0, .3), inset 0 0 0 1px rgba(255, 255, 255, .08); }
+.vd-pop-bar button { flex: 1; height: 50px; padding: 0 12px; border: 0; border-radius: 0; background: none; color: #fff; font: inherit; font-size: 14.5px; font-weight: 700; cursor: pointer; box-shadow: none; }
+.vd-pop-bar button + button { box-shadow: inset 1px 0 0 rgba(255, 255, 255, .14); }
+.vd-pop-bar .vd-pop-today { color: rgba(255, 255, 255, .78); font-weight: 600; }
+.vd-pop-bar button:hover { background: rgba(255, 255, 255, .08); }
+.vd-pop-bar button:focus-visible, .vd-pcar-nav:focus-visible, .vd-pcar-dot:focus-visible, .vd-prc-cta:focus-visible { outline: 3px solid #ff8fa6; outline-offset: -3px; }
+.vd-pcar-nav:focus-visible, .vd-pcar-dot:focus-visible, .vd-prc-cta:focus-visible { outline-offset: 2px; }
+/* 2027 강사 공개 모집 장 — 글자 · 버튼 크기는 카드 너비를 따라요 (cqw · 못 쓰는 브라우저는 앞의 고정 크기) */
+.vd-pop.vd-pop-rc { display: flex; flex-direction: column; padding: 34px; padding: 7.7cqw; isolation: isolate;
+  background: radial-gradient(85% 60% at 50% 108%, rgba(255, 24, 70, .62) 0%, rgba(255, 24, 70, 0) 70%), radial-gradient(60% 50% at 100% 0%, rgba(255, 60, 100, .28) 0%, rgba(255, 60, 100, 0) 70%), linear-gradient(170deg, #0b0a0e 0%, #1a0910 48%, #3d0816 100%);
+  box-shadow: 0 30px 80px rgba(0, 0, 0, .5), inset 0 0 0 1px rgba(255, 255, 255, .07); }
+.vd-pop-rc::before { content: ""; position: absolute; left: -30%; right: -30%; bottom: -4%; height: 52%; z-index: -1; pointer-events: none; opacity: .55;
+  background-image: linear-gradient(rgba(255, 70, 110, .5) 1px, transparent 1px), linear-gradient(90deg, rgba(255, 70, 110, .5) 1px, transparent 1px); background-size: 44px 44px;
+  transform: perspective(260px) rotateX(62deg); transform-origin: 50% 100%;
+  -webkit-mask: linear-gradient(to top, #000 0%, rgba(0, 0, 0, .6) 45%, transparent 85%); mask: linear-gradient(to top, #000 0%, rgba(0, 0, 0, .6) 45%, transparent 85%); }
+.vd-pop-rc::after { content: ""; position: absolute; inset: 0; z-index: -1; pointer-events: none;
+  background: radial-gradient(circle 1.5px at 12% 20%, rgba(255, 255, 255, .85) 98%, transparent), radial-gradient(circle 1.2px at 58% 9%, rgba(255, 190, 205, .8) 98%, transparent), radial-gradient(circle 1.8px at 46% 42%, rgba(255, 140, 165, .75) 98%, transparent), radial-gradient(circle 1.2px at 8% 58%, rgba(255, 255, 255, .55) 98%, transparent); }
+.vd-pop-ey.vd-prc-ey { align-self: flex-start; align-items: center; gap: 8px; margin-bottom: 18px; margin-bottom: 4cqw; color: #ffd0da; background: rgba(255, 255, 255, .08); box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .14); letter-spacing: .02em; }
+.vd-prc-ey::before { content: ""; flex: none; width: 7px; height: 7px; border-radius: 50%; background: #ff1846; box-shadow: 0 0 0 3px rgba(255, 24, 70, .3); }
+.vd-pop-t.vd-prc-t { display: flex; flex-direction: column; align-items: flex-start; line-height: 1; }
+.vd-prc-t b { font-size: 92px; font-size: clamp(52px, 21cqw, 96px); font-weight: 900; letter-spacing: -0.05em; line-height: .9;
+  background: linear-gradient(180deg, #fff 0%, #ffd9e1 58%, #ff7d97 100%); -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent; filter: drop-shadow(0 8px 26px rgba(255, 24, 70, .45)); }
+.vd-prc-t span { margin-top: 10px; margin-top: 2.3cqw; font-size: 42px; font-size: clamp(26px, 9.5cqw, 42px); font-weight: 900; letter-spacing: -0.05em; line-height: 1.1; color: #fff; }
+.vd-pop-b.vd-prc-b { max-width: 60%; margin-top: 14px; margin-top: 3.2cqw; font-size: 15px; font-size: clamp(12.5px, 3.4cqw, 15px); line-height: 1.55; color: rgba(255, 255, 255, .78); }
+.vd-prc-cta { position: absolute; left: 34px; bottom: 34px; left: 7.7cqw; bottom: 7.7cqw; z-index: 2; display: inline-flex; align-items: center; gap: 10px; height: 54px; height: clamp(42px, 12.3cqw, 54px); padding: 0 1.4em 0 1.6em;
+  border: 0; border-radius: 99px; background: linear-gradient(135deg, #ff2d5a 0%, #e8002f 100%); color: #fff; font: inherit; font-size: 16.5px; font-size: clamp(13.5px, 3.75cqw, 16.5px); font-weight: 800; letter-spacing: -0.03em;
+  cursor: pointer; box-shadow: 0 14px 30px rgba(232, 0, 47, .45), inset 0 1px 0 rgba(255, 255, 255, .25); transition: transform .15s, box-shadow .15s; }
+.vd-prc-cta i { font-style: normal; font-size: .68em; }
+.vd-prc-cta:hover { transform: translateY(-2px); box-shadow: 0 18px 36px rgba(232, 0, 47, .55), inset 0 1px 0 rgba(255, 255, 255, .25); }
+.vd-prc-mic, .vd-prc-cam { position: absolute; z-index: 0; height: auto; pointer-events: none; user-select: none; }
+.vd-prc-mic { right: 6%; top: 11%; width: 25%; transform: rotate(12deg); filter: drop-shadow(0 18px 30px rgba(0, 0, 0, .55)); animation: vd-prcfl 5s ease-in-out infinite; }
+.vd-prc-cam { right: 4%; bottom: 6%; width: 30%; transform: rotate(-8deg); filter: drop-shadow(0 16px 26px rgba(0, 0, 0, .5)); animation: vd-prcfl 6s ease-in-out .8s infinite; }
+@keyframes vd-prcfl { 50% { translate: 0 -6px; } }
+@media (max-width: 599px) {
+  .vd-pop-wrap.vd-pop-car { gap: 12px; }
+  .vd-pcar-dots { height: 34px; }
+  .vd-pcar-nav { top: auto; bottom: -46px; margin-top: 0; width: 34px; height: 34px; }
+  .vd-pcar-nav.prev { left: calc(50% - 92px); }
+  .vd-pcar-nav.next { right: calc(50% - 92px); }
+  .vd-pcar-nav .icon { width: 17px; height: 17px; }
+  .vd-pop-bar button { height: 46px; font-size: 14px; }
+  .vd-prc-mic { width: 22%; right: 5%; }
+}
+@media (max-width: 480px) {
+  .vd-pop.vd-pop-rc { padding: 26px 24px; padding: 7.7cqw; }
+  .vd-prc-t b { font-size: 70px; font-size: clamp(52px, 21cqw, 96px); }
+  .vd-prc-t span { font-size: 32px; font-size: clamp(26px, 9.5cqw, 42px); }
+  .vd-pop-b.vd-prc-b { font-size: 13px; font-size: clamp(12.5px, 3.4cqw, 15px); }
+  .vd-prc-cta { left: 24px; bottom: 24px; left: 7.7cqw; bottom: 7.7cqw; height: 46px; height: clamp(42px, 12.3cqw, 54px); font-size: 14.5px; font-size: clamp(13.5px, 3.75cqw, 16.5px); }
+}
+@media (prefers-reduced-motion: reduce) { .vd-pcar-sl, .vd-pcar-sl.on, .vd-pcar-dot { transition: none !important; } .vd-prc-mic, .vd-prc-cam { animation: none !important; } }
+
+/* ===== 정식 오픈 카운트다운 배너 (2026-12-28 · 첫 화면 배너 맨 앞) — 어두운 무대 + 빨간 빛 · 오른쪽 일 · 시간 · 분 · 초 칸 → 오픈하면 빨간 ‘OPEN’ 도장
+ * 크기는 배너 폭 기준(container) — PC 836px · 휴대폰 ~350px (휴대폰은 숫자 칸을 위 오른쪽, 글은 아래 왼쪽) */
+.vd-slide.vd-cdsl { container-type: inline-size; color: #fff !important; background: radial-gradient(56% 92% at 76% 50%, rgba(252, 28, 73, .42), transparent 70%), radial-gradient(38% 60% at 0% 100%, rgba(255, 170, 64, .16), transparent 72%), linear-gradient(115deg, #0b0d14, #170a10 58%, #2a0912); }
+.vd-slide.vd-cdsl::before { content: ""; position: absolute; inset: 0; z-index: 0; pointer-events: none; background-image: radial-gradient(rgba(255, 255, 255, .55) 1px, transparent 1.5px); background-size: 24px 24px; -webkit-mask-image: linear-gradient(90deg, transparent 30%, #000 72%, transparent); mask-image: linear-gradient(90deg, transparent 30%, #000 72%, transparent); opacity: .16; }
+.vd-slide.vd-cdsl .vd-slide-t { max-width: 46%; }
+.vd-slide.vd-cdsl .vd-slide-t small { background: #fc1c49; color: #fff; letter-spacing: .06em; }
+.vd-slide.vd-cdsl .vd-slide-t b { font-size: clamp(20px, 4.4cqw, 38px); color: #fff; }
+.vd-slide.vd-cdsl .vd-slide-t p { font-size: clamp(12px, 1.9cqw, 16px); color: rgba(255, 255, 255, .78); opacity: 1; }
+.vd-cd-cells { position: absolute; z-index: 1; right: 5%; top: 50%; translate: 0 -50%; display: flex; align-items: center; gap: clamp(3px, 1cqw, 9px); }
+.vd-cd-u { display: grid; justify-items: center; gap: clamp(3px, .8cqw, 7px); min-width: clamp(46px, 11cqw, 94px); padding: clamp(8px, 1.9cqw, 16px) clamp(4px, 1.2cqw, 10px); border-radius: clamp(10px, 1.8cqw, 16px); background: linear-gradient(180deg, rgba(255, 255, 255, .15), rgba(255, 255, 255, .04)); box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .14), 0 12px 30px rgba(0, 0, 0, .35); -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px); }
+.vd-cd-u b { font-size: clamp(21px, 6.2cqw, 54px); line-height: 1; font-weight: 800; font-variant-numeric: tabular-nums; letter-spacing: -.02em; }
+.vd-cd-u:first-child b { color: #ff4d73; }
+.vd-cd-u small { font-size: clamp(10px, 1.5cqw, 13px); font-weight: 600; color: rgba(255, 255, 255, .66); }
+.vd-cd-cells > i { font-style: normal; font-size: clamp(16px, 3.6cqw, 30px); font-weight: 800; color: rgba(255, 255, 255, .38); translate: 0 -12%; }
+.vd-cd-open { position: absolute; z-index: 1; right: 8%; top: 50%; translate: 0 -50%; rotate: -8deg; display: grid; align-content: center; justify-items: center; gap: 4px; width: clamp(110px, 26cqw, 220px); aspect-ratio: 1; border-radius: 50%; background: radial-gradient(circle at 34% 28%, #ff6b8b, #fc1c49 56%, #ad0c30); box-shadow: 0 0 0 clamp(6px, 1.3cqw, 12px) rgba(252, 28, 73, .22), 0 24px 50px rgba(252, 28, 73, .42); }
+.vd-cd-open b { font-size: clamp(28px, 6.6cqw, 56px); font-weight: 900; line-height: 1; letter-spacing: .02em; }
+.vd-cd-open small { font-size: clamp(10px, 1.6cqw, 14px); font-weight: 700; opacity: .92; }
+.vd-slide.vd-cdsl.on .vd-cd-open { animation: vd-pop .75s cubic-bezier(.3, 1.45, .5, 1) .12s both; }
+@media (max-width: 639px) {
+  .vd-slide.vd-cdsl .vd-slide-t { max-width: 78%; }
+  .vd-cd-cells { top: 14px; right: 14px; translate: none; }
+  .vd-cd-open { top: 12px; right: 16px; translate: none; width: 92px; }
+}
+@media (prefers-reduced-motion: reduce) { .vd-slide.vd-cdsl.on .vd-cd-open { animation: none; } }
+/* 크리스마스 트리 장식(.dc-xmas .vd-slide::after)이 PC 카운트다운의 ‘초’ 칸 · OPEN 도장을 가려요 — 카운트다운 배너에서만 빼요 (2026-12-28) */
+.dc-xmas .vd-slide.vd-cdsl::after { content: none; }
+
+/* 3D 강사 모집 배너 · 제목 첫 줄이 연도면 크게 (2027 강사 공개 모집) — 아래 ‘지금 바로 지원하기’는 빨간 버튼 모양 */
+.vd-slide.art-recruit .vd-yr { display: inline-block; font-style: normal; font-size: 2.15em; font-weight: 900; line-height: 1; letter-spacing: -.03em; background: linear-gradient(180deg, #fff 32%, #ff9db2); -webkit-background-clip: text; background-clip: text; color: transparent; filter: drop-shadow(0 6px 18px rgba(255, 24, 70, .45)); }
+.vd-slide.art-recruit:has(.vd-yr) .vd-slide-t p { justify-self: start; padding: 8px 14px 8px 16px; border-radius: 999px; background: linear-gradient(180deg, #ff3a63, #e4103d); color: #fff; font-weight: 700; box-shadow: 0 8px 22px rgba(255, 24, 70, .38); }
+@media (max-width: 639px) { .vd-slide.art-recruit:has(.vd-yr) .vd-slide-t p { padding: 5px 10px 5px 12px; } }

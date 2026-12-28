@@ -203,6 +203,8 @@ const domShape = (page, id) => page.evaluate((id) => {
   c.querySelectorAll("[data-count]").forEach((el) => { el.textContent = el.dataset.count; });
   // 남은 시간(1초마다 바뀜)은 마감 시각으로 · 못 불러오면 스스로 지우는 그림(유튜브 미리보기 · 네트워크에 따라 다름)은 빼요
   c.querySelectorAll("[data-cd]").forEach((el) => { el.textContent = el.dataset.cd; });
+  // 첫 화면 정식 오픈 카운트다운 배너(2026-12-28 · 1초마다 바뀌는 일 · 시간 · 분 · 초)는 숫자만 빼요 — 두 화면을 찍는 사이에 초가 바뀌어요
+  c.querySelectorAll(".vd-cd-cells .vd-cd-u b").forEach((el) => { el.textContent = "00"; });
   c.querySelectorAll('img[onerror="this.remove()"]').forEach((el) => el.remove());
   // 유튜브 썸네일 판 표시(?v= · 5분마다 바뀜 — db.js ytThumb)는 빼요 — 예전 화면 · React 를 찍는 사이에 5분 경계를 넘으면 달라져요
   c.querySelectorAll('img[src*="i.ytimg.com/vi/"]').forEach((el) => el.setAttribute("src", el.getAttribute("src").replace(/\?v=[\w-]+$/, "")));

@@ -25,6 +25,7 @@ module.exports = {
       ["/vod/search?q=AI", "vod", null, "검색"],
       ["/vod/about", "vod", null, "DOOGO CLASS 소개"],
       ["/vod/partners", "vod", ".pt.pt-partners .pt-hero", "두고 파트너스 — 강사 입점 랜딩 (연한 분홍 · 탭 없음)"],
+      ["/vod/recruit", "vod", ".pt.pt-gf.rc form[data-rc-form] #rc-name", "2027 강사 공개 모집 지원서 (2026-12-28 · 우리 DB 에 쌓이고 회사 메일로)"],
       ["/vod/family", "vod", ".pt.pt-family .fm-hero", "패밀리 — 온드미디어 · 두잉고 세일즈 (주소로만)"],
       ["/vod/partners?tab=family", "vod", ".pt.pt-family .fm-hero", "예전 패밀리 탭 주소 → 패밀리 (/vod/family)"],
       ["/vod/partners?tab=partners", "vod", ".pt.pt-partners .pt-hero", "잠깐 쓰던 ?tab=partners 주소도 파트너스"],

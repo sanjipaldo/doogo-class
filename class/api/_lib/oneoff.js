@@ -3203,6 +3203,30 @@ function moon4Notice(get) {
   return { writes: { [k]: Object.assign({}, c, { notices: [n].concat(notices) }) }, result: res };
 }
 
+/* ---------- 첫 화면 ‘강사 모집’ 배너 → ‘2027 강사 공개 모집’ (대표님 요청 2026-12-28) ----------
+ * 3D 강사 모집 배너(art recruit · 없으면 vb3 · 없으면 파트너스로 가는 배너) 한 장의 문구 · 링크만 바꿔요:
+ *   작은 글씨 TEACHER · 제목 ‘2027 / 강사 공개 모집’(화면에서 2027 을 크게) · 아래 ‘지금 바로 지원하기’(빨간 버튼 모양) · 링크 #/vod/recruit (지원서 화면)
+ * 자리 · 색 · 3D 꾸밈 · 켜고 끔 · 노출 기간은 그대로 · 이미 바꿨으면 그대로 · 그런 배너가 없으면 맨 뒤에 새로 넣어요 (마스터 › 첫 화면 배너에서 고치거나 꺼요) */
+const RC27 = { eyebrow: "TEACHER", title: "2027\n강사 공개 모집", sub: "지금 바로 지원하기", href: "#/vod/recruit" };
+function recruit2027Banner(get) {
+  const meta = get("meta");
+  if (!isObj(meta) || !isObj(meta.vod)) return { writes: {}, result: { skipped: "두고클래스 데이터 없음" } };
+  const v = clone(meta.vod);
+  if (!Array.isArray(v.banners)) v.banners = [];
+  const bs = v.banners, txt = (b) => isObj(b) && b.kind !== "img";
+  const b = bs.find((x) => txt(x) && x.art === "recruit") || bs.find((x) => txt(x) && x.id === "vb3") || bs.find((x) => txt(x) && /^#\/vod\/partners(?:[?/]|$)/.test(String(x.href || "")));
+  if (b && b.href === RC27.href && b.title === RC27.title) return { writes: {}, result: { none: "바뀐 것 없음 (이미 2027 강사 공개 모집 배너: " + b.id + ")" } };
+  const note = (x) => (x.on === false ? " · 지금 꺼져 있어요(마스터 › 첫 화면 배너에서 켜요)" : "") + (x.to && x.to < kstDay(Date.now()) ? " · 노출 기간(" + x.to + "까지)이 지났어요" : "");
+  if (b) {
+    const was = String(b.title || "").replace(/\n/g, " ").slice(0, 30);
+    Object.assign(b, RC27); if (!b.art) b.art = "recruit";
+    return { writes: { meta: Object.assign({}, meta, { vod: v }) }, result: { banner: b.id + " · ‘" + was + "’ → ‘2027 강사 공개 모집’ · 링크 " + RC27.href + " · " + (bs.indexOf(b) + 1) + "/" + bs.length + "번째 그대로" + note(b) } };
+  }
+  const nb = Object.assign({ id: "vb-rc27" + (bs.some((x) => isObj(x) && x.id === "vb-rc27") ? "-" + Date.now().toString(36) : "") }, RC27, { art: "recruit", color: ["#0b0b10", "#2a0a14"], dark: true, on: true });
+  bs.push(nb);
+  return { writes: { meta: Object.assign({}, meta, { vod: v }) }, result: { banner: "새로 넣음 · " + nb.id + " · 맨 뒤(" + bs.length + "번째) · 링크 " + RC27.href } };
+}
+
 const OPS = [
   { id: "2026-10-08-docs-guide-6", note: "문대표 서류 준비 가이드를 6단계로", run: docsGuideSix },
   { id: "2026-10-08-motivation-videos", note: "문대표 동기부여 채널에 유튜브 영상 6개", run: motivationVideos },
@@ -3295,7 +3319,8 @@ const OPS = [
   { id: "2026-12-24-moon-3-close", note: "문대표 3기 · 4기 함께 운영: 3기를 오늘부터 ‘종료’로(끝나는 날 · 수료증 교육 기간 · 수강생 기록 · 평생 강의실은 그대로 · 이미 종료면 그대로) · 제목에 ‘3기’가 들어간 공지는 3기 수강생에게만(보이는 기수를 이미 정한 공지는 그대로) · 읽기만: 코치 수(모든 기수 같은 코치) · 기수별 수강 중 수강생 수", run: moon3Close },
   { id: "2026-12-25-moon-grad-ceremony", note: "문대표 ‘수료식’ → ‘졸업식’ (대표님 ‘졸업식으로 진행하자’): 수업 캘린더 일정 이름(운영: 모든 기수 · 6주차 목요일 20:00 ‘수료식 · 성과 발표’) · AI 조교 FAQ 질문 · 답 · 태그 — ‘수료증’ · ‘수료’는 그대로 · 읽기만: 바꾼 모든 기수 일정이 기수마다 수강생 화면에 보이는지(진행 주차 안일 때만) · 공지 등 다른 곳의 ‘수료식’ 개수 · 다시 돌려도 그대로", run: moonGradCeremony },
   { id: "2026-12-25-moon-grad-thu", note: "문대표 졸업식 = 졸업 다음 주 목요일 저녁 8시 (대표님 ‘졸업 다음주 목요일로’): ‘졸업식’ 모든 기수 일정(운영: 6주차 목요일 20:00 — 5주 과정이라 안 보였어요)을 ‘졸업 다음 주 목요일’로(기수마다 졸업일이 있는 주의 다음 주 · 2026-12-25 전 졸업식은 안 만듦 · 옛 화면 대비 99주차) · 읽기만: 기수마다 졸업식 날짜 · 다시 돌려도 그대로", run: moonGradThu },
-  { id: "2026-12-26-moon-4th-notice", note: "문대표 4기 안내 공지 (대표님 ‘좋아 이렇게 최종 배포 진행해줘’ · 12-26 초안 그대로 — 강의장 주소 · 이용 기간 빈칸 대신 ‘3층 강의장’ · 학생증 안내): 4기 수강생에게만 · 상단 고정(필독) · 게시일 오늘 · 목록 맨 앞 · 넣기 전에 4기 주차 일정 · 특별 일정 · 졸업식 · 수강생 메뉴 이름이 글과 같은지 확인(다르면 넣지 않고 다른 곳을 적어요) · ‘4기 입학 안내’ 공지가 이미 있으면 그대로", run: moon4Notice }
+  { id: "2026-12-26-moon-4th-notice", note: "문대표 4기 안내 공지 (대표님 ‘좋아 이렇게 최종 배포 진행해줘’ · 12-26 초안 그대로 — 강의장 주소 · 이용 기간 빈칸 대신 ‘3층 강의장’ · 학생증 안내): 4기 수강생에게만 · 상단 고정(필독) · 게시일 오늘 · 목록 맨 앞 · 넣기 전에 4기 주차 일정 · 특별 일정 · 졸업식 · 수강생 메뉴 이름이 글과 같은지 확인(다르면 넣지 않고 다른 곳을 적어요) · ‘4기 입학 안내’ 공지가 이미 있으면 그대로", run: moon4Notice },
+  { id: "2026-12-29-recruit-2027-banner", note: "첫 화면 ‘강사 모집’ 배너 → ‘2027 강사 공개 모집’ (대표님 요청 12-28): 3D 강사 모집 배너 한 장의 문구(TEACHER · 2027 / 강사 공개 모집 · 지금 바로 지원하기) · 링크 #/vod/recruit(지원서) — 자리 · 색 · 3D 꾸밈 · 켜고 끔 그대로 · 이미 바꿨으면 그대로 · 없으면 맨 뒤에 새로", run: recruit2027Banner }
 ];
 
-module.exports = { OPS, moon4Notice, moon4NoticeCheck, MOON4_NOTICE, moonGradThu, MOON_GRAD_THU, moonGradCeremony, MOON_GRAD, moon3Close, MOON3_CLOSE, moonFree0127, MOON_FREE0127,moon4Open, MOON4, bualMerge, BUAL, careerOff, SELF_TILE, selfCat, SELF_CAT, thArtOld, moonTprof, MOON_TPROF, ludensVod, ludensTeachPhoto, ludensAi, ludensCopy, planRateAll, PLAN_RATE, lcPlanB, LC_PLAN_B, moonCard, MOON_CARD, vbankBookOnly, vbankFix, livePhotos, LIVE_PH, liveSoon, moonLinks, MOON_LINKS, liveCommerce, farmerEbookOff, heroArt3d, HERO_ART_BY, farmer2eok, FARM_RE, bestShiba, bualBlog, BUAL_KEYS, shibaCopy, SSAM_COPY, shibaSsam, SHIBA_RE, sellerToShiba, SHIBA, moonDesignChannel, MOON_DESIGN_CH, moonPtInqClear, progRestore, progDiag, progDiag2, storePopOn, storeHomeOrder, STORE_PINS, choiHomeOff, choiStoreOff, choiStoreOn,moonSeniorCats, moonSeniorDropBb, SENIOR_CATS, launchOrdersClean, TEST_NOS, moonLibItems, moonLibFiles, LIB_FILES, pgFee75, partnersTabLinks, familyDemo, bookCoupon, moon3W5Online, MOON3_W5, moonBookFinal, BOOK_OLD_TXT, moonW2Title3, demoResetNow, moonW2Benchmark, W2B_DESC, W2B_FILE, moonAciPartners, MOON_ACI_CH, MOON_PARTNERS_1109, menuOrder, menuSeq, moon3CurMain, v2Teaser, V2_TEASER, liveLectures, MOON3_LEC, moonCalV2, moonCohortDates, launchTestClean, demoPartnerClear, demoInqClear, moonCoachesLive, plans612, demoStaffStop, mediaDoogomd, mediaDoogomdChannel, storeChoiToYuna, fullProgress, docsGuideSix, motivationVideos, moonDemoAccounts, moonProfile, billingVatIncluded, menuNamesV15, logicToBualnam, foodQuickLinkDesc, farmerToGodFarmer, vodDemoMember, hanaSecondCourse, moonBook, storeBank, STORE_BANK, launchReset, moon4th, moonApplyLink, MOON_APPLY, moonFree1117, MOON_FREE, moonFreeMission, MOON_MISSION };
+module.exports = { OPS, recruit2027Banner, RC27, moon4Notice, moon4NoticeCheck, MOON4_NOTICE, moonGradThu, MOON_GRAD_THU, moonGradCeremony, MOON_GRAD, moon3Close, MOON3_CLOSE, moonFree0127, MOON_FREE0127,moon4Open, MOON4, bualMerge, BUAL, careerOff, SELF_TILE, selfCat, SELF_CAT, thArtOld, moonTprof, MOON_TPROF, ludensVod, ludensTeachPhoto, ludensAi, ludensCopy, planRateAll, PLAN_RATE, lcPlanB, LC_PLAN_B, moonCard, MOON_CARD, vbankBookOnly, vbankFix, livePhotos, LIVE_PH, liveSoon, moonLinks, MOON_LINKS, liveCommerce, farmerEbookOff, heroArt3d, HERO_ART_BY, farmer2eok, FARM_RE, bestShiba, bualBlog, BUAL_KEYS, shibaCopy, SSAM_COPY, shibaSsam, SHIBA_RE, sellerToShiba, SHIBA, moonDesignChannel, MOON_DESIGN_CH, moonPtInqClear, progRestore, progDiag, progDiag2, storePopOn, storeHomeOrder, STORE_PINS, choiHomeOff, choiStoreOff, choiStoreOn,moonSeniorCats, moonSeniorDropBb, SENIOR_CATS, launchOrdersClean, TEST_NOS, moonLibItems, moonLibFiles, LIB_FILES, pgFee75, partnersTabLinks, familyDemo, bookCoupon, moon3W5Online, MOON3_W5, moonBookFinal, BOOK_OLD_TXT, moonW2Title3, demoResetNow, moonW2Benchmark, W2B_DESC, W2B_FILE, moonAciPartners, MOON_ACI_CH, MOON_PARTNERS_1109, menuOrder, menuSeq, moon3CurMain, v2Teaser, V2_TEASER, liveLectures, MOON3_LEC, moonCalV2, moonCohortDates, launchTestClean, demoPartnerClear, demoInqClear, moonCoachesLive, plans612, demoStaffStop, mediaDoogomd, mediaDoogomdChannel, storeChoiToYuna, fullProgress, docsGuideSix, motivationVideos, moonDemoAccounts, moonProfile, billingVatIncluded, menuNamesV15, logicToBualnam, foodQuickLinkDesc, farmerToGodFarmer, vodDemoMember, hanaSecondCourse, moonBook, storeBank, STORE_BANK, launchReset, moon4th, moonApplyLink, MOON_APPLY, moonFree1117, MOON_FREE, moonFreeMission, MOON_MISSION };

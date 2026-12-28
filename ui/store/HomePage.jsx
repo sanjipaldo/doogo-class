@@ -17,7 +17,7 @@ import { Eg, useMotion } from "../lib/motion.jsx";
 import { VOD, toast } from "../lib/legacy.js";
 import { usePageLike } from "./pageActs.js";
 
-const TITLE = "배움이 기회가 되는 곳, 두고클래스 | 온라인 클래스"; // 기본값 — 문구는 VOD.STORE_TITLE 한 곳 (전체 메뉴 로고 아래 문구와 같이)
+const TITLE = "해 보면 달라져, 두고클래스! | 실전 온라인 클래스"; // 기본값 — 문구는 VOD.STORE_TITLE 한 곳 (전체 메뉴 로고 아래 문구와 같이)
 const TAGC = { red: "red", blue: "blue", pink: "pink", yellow: "yellow", orange: "orange", green: "green" };
 const PAUSE = '<rect x="6" y="5" width="4" height="14" rx="1"/><rect x="14" y="5" width="4" height="14" rx="1"/>';
 const lines = (t) => String(t || "").split("\n").map((x, i) => <Fragment key={i}>{i ? <br /> : null}{x}</Fragment>);
@@ -26,6 +26,21 @@ function imgP(u, at) {
   const r = VOD().imgSrcOf(u), o = { [at]: r.v };
   if (r.idb) o["data-idb"] = r.idb;
   return o;
+}
+
+/* ---------- 정식 오픈 카운트다운 배너 (2026-12-28 · 예전 vod.js cdSlide 와 같은 모양) ----------
+ *  배너 맨 앞(VOD.heroBanners) · 1초마다 남은 일 · 시간 · 분 · 초가 줄고 0이 되면 그 자리에서 ‘정식 오픈했어요’로 바뀌어요 */
+function CdSlide({ b, on, i, clone }) {
+  const X = VOD(), [, setT] = useState(0);
+  useEffect(() => { const k = setInterval(() => setT((n) => n + 1), 1000); return () => clearInterval(k); }, []);
+  const open = X.now() >= b.at, day = X.cdDayLabel(b.day);
+  return (
+    <a className={"vd-slide vd-cdsl" + (open ? " open" : "") + (on ? " on" : "")} href={b.href} data-i={clone ? "" : i} data-cdat={b.at} data-cdday={b.day} tabIndex={on ? 0 : -1} aria-hidden={clone ? "true" : undefined}>
+      <div className="vd-slide-t"><small>{open ? "GRAND OPEN" : "OPEN COUNTDOWN"}</small><b>두고클래스<br />{open ? "정식 오픈했어요" : "정식 오픈까지"}</b><p>{open ? "새해, 두고클래스에서 함께 배워요" : day + " 0시 정식 오픈"} <Icon n="arrowRight" c="xs" /></p></div>
+      {open ? <span className="vd-cd-open" aria-hidden="true"><b>OPEN</b><small>{day}</small></span>
+        : <span className="vd-cd-cells">{X.cdLeft(b.at).map((n, k) => <Fragment key={k}>{k ? <i aria-hidden="true">:</i> : null}<span className="vd-cd-u"><b>{String(n).padStart(2, "0")}</b><small>{X.CD_UNITS[k]}</small></span></Fragment>)}</span>}
+    </a>
+  );
 }
 
 /* ---------- 배너 (예전 slide · wireSwipe) ---------- */
@@ -68,15 +83,16 @@ function Hero({ bs }) {
       {loop.map((b, j) => {
         const i = j - off, clone = i < 0 || i >= n, on = i === st.i, p = b.pid ? X.product(b.pid) : null, ph = b.img || (p ? X.phOf(p) : ""), href = b.href || (p ? "#/vod/p/" + p.id : "#/vod/c/all");
         const hi = !clone && i === first.current ? "high" : undefined;
+        if (b.kind === "cd") return <CdSlide key={j} b={b} on={on} i={i} clone={clone} />;
         if (b.kind === "img") {
           const pc = b.pc || b.m, m = b.m || "";
           return <a key={j} className={"vd-slide img" + (b.fit === "contain" ? " fit" : "") + (on ? " on" : "")} href={href} target={b.newTab ? "_blank" : undefined} rel={b.newTab ? "noopener" : undefined} style={{ "--a": b.bg || (b.color || [])[0] || "#111" }} data-i={clone ? "" : i} tabIndex={on ? 0 : -1} aria-hidden={clone ? "true" : undefined}>
             <picture>{m && m !== pc ? <source media="(max-width: 639px)" {...imgP(m, "srcSet")} /> : null}<img {...imgP(pc, "src")} fetchPriority={hi} alt={clone ? "" : b.alt || String(b.title || "").replace(/\n/g, " ")} draggable="false" /></picture></a>;
         }
-        const sk = String(b.sticker || "").split("\n"), art = X.heroArtOf ? X.heroArtOf(b) : null;
+        const sk = String(b.sticker || "").split("\n"), art = X.heroArtOf ? X.heroArtOf(b) : null, yr = X.heroYear ? X.heroYear(b) : null;
         return (
           <a key={j} className={"vd-slide" + (b.dark && b.art !== "recruit" ? " dark" : "") + (art ? " art art-" + b.art : "") + (on ? " on" : "")} href={href} style={{ "--a": (b.color || [])[0] || "#111", "--b": (b.color || [])[1] || (b.color || [])[0] || "#333" }} data-i={clone ? "" : i} tabIndex={on ? 0 : -1} aria-hidden={clone ? "true" : undefined}>
-            <div className="vd-slide-t">{b.eyebrow ? <small>{b.eyebrow}</small> : null}<b>{lines(b.title)}</b>{b.sub ? <p>{b.sub} <Icon n="arrowRight" c="xs" /></p> : null}</div>
+            <div className="vd-slide-t">{b.eyebrow ? <small>{b.eyebrow}</small> : null}<b>{yr ? <><i className="vd-yr">{yr[0]}</i><br />{lines(yr[1])}</> : lines(b.title)}</b>{b.sub ? <p>{b.sub} <Icon n="arrowRight" c="xs" /></p> : null}</div>
             {art ? <><span className="vd-art" aria-hidden="true">{art.items.map((x) => <img key={x[0]} className={"vd-art-" + x[0]} src={"assets/vod/hero3d/" + x[1] + ".webp"} alt="" draggable="false" decoding="async" />)}</span>{b.art !== "recruit" && ph ? <img className="vd-slide-ph" src={ph} fetchPriority={hi} alt="" /> : null}</>
               : b.sticker ? <span className="vd-burst"><b>{sk.map((l, k) => <span key={k} style={{ "--k": k }}>{l}</span>)}</b></span> : ph ? <img className="vd-slide-ph" src={ph} fetchPriority={hi} alt="" /> : null}
           </a>
@@ -167,7 +183,7 @@ export default function HomePage({ n, moved }) {
     if (moved) window.scrollTo(0, 0);
     const root = document.getElementById("root"); if (root && X.hydrate) X.hydrate(root);
   }, [n, moved, X]);
-  const bs = X.liveBanners();
+  const bs = X.heroBanners ? X.heroBanners() : X.liveBanners(); // 맨 앞 = 정식 오픈 카운트다운(있으면)
   return (
     <Shell nav="home" tab="home" n={n}>
       <Hero bs={bs} />

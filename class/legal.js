@@ -413,8 +413,41 @@ ${CO}(이하 "회사")는 ${SITE}(이하 "서비스")를 운영하면서 「개�
     "아래에 지금 방침과 개정 방침 전문을 차례로 실었습니다.\n\n" +
     "## 지금 개인정보처리방침 (" + R4_DATE + " 전까지 적용)\n";
   const FULL4 = "\n\n## ━━ 개정 개인정보처리방침 전문 (" + R4_DATE + " 시행) ━━\n";
+  /* 2026-12 5차 개정 — 개인정보처리방침: 2027 강사 공개 모집 지원자 (스토어 #/vod/recruit · api/public.js recruitApply)와
+   *  지원서 메일 전달 위탁 · 국외 이전 (FormSubmit · 미국 — 두고그룹 홈페이지 문의와 같은 방식 · vod.js rcMail)
+   *  4차 개정(R4_*)이 시행된 방침 위에 바꿔요. 지원서 화면에서도 항목 · 목적 · 보관 · 국외 이전을 알리고 따로 동의를 받아요(둘 다 필수).
+   *  운영 배포가 늦어지면 이 날짜 넷만 고쳐요 (공지일 = 운영에 올린 날 · 시행일 = 공지일 + 7일 — 2~4차 개정과 같은 방식)
+   *  글은 api/public.js recruitApply · vod.js RC_Q 가 실제로 받는 칸과 같아야 해요 (성함 · 연락처 · 성별 · 출생년도 · 분야 · 경력 · 링크 · 수익 · 이유) */
+  const R5_DATE = "2027년 1월 5일", R5_FROM = "2027-01-05", R5_NOTICE_DATE = "2026년 12월 29일", R5_NOTICE_FROM = "2026-12-29";
+  const R5_ON = TODAY_KST >= R5_FROM, R5_PRE = !R5_ON && TODAY_KST >= R5_NOTICE_FROM; // 공지일 전에는 4차 개정 글 그대로
+  const PRIVACY_R5_CHANGES = [
+    ["시행일: " + R4_DATE, "시행일: " + R5_DATE],
+    ["- 입점 문의 · 두고 파트너스 지원자: 입점 · 파트너 강사 지원 검토, 상담과 연락", "- 입점 문의 · 두고 파트너스 지원자: 입점 · 파트너 강사 지원 검토, 상담과 연락\n- 강사 공개 모집 지원자: 강사 공개 모집 지원 검토 · 면접 · 결과 안내, 상담과 연락"],
+    ["현재 강의 · 활동하는 곳, 알게 된 경로, 하고 싶은 말", "현재 강의 · 활동하는 곳, 알게 된 경로, 하고 싶은 말\n\n강사 공개 모집 지원자\n- 필수: 성함, 연락처(휴대전화번호), 성별, 출생년도, 강의하고자 하는 분야(주제), 강의 경력, 기존 강의 상세 페이지 · 링크, 부업으로 낸 최대 수익과 최근 3개월 평균 수익, 두고클래스에서 강의하고 싶은 이유"],
+    ["- 입점 문의 · 두고 파트너스 지원자: 상담이 끝나면 지체 없이 파기합니다. 입점 계약으로 이어지면 강사 정보로 보관합니다.", "- 입점 문의 · 두고 파트너스 지원자: 상담이 끝나면 지체 없이 파기합니다. 입점 계약으로 이어지면 강사 정보로 보관합니다.\n- 강사 공개 모집 지원자: 모집 · 상담이 끝나면 지체 없이 파기합니다. 강사 계약으로 이어지면 강사 정보로 보관합니다."],
+    ["- 이전 시기 · 방법: 서비스를 이용할 때(AI 조교는 질문할 때마다, 앱 알림은 알림을 보낼 때마다) 암호화된 네트워크(HTTPS)를 통해 전송",
+      "- FormSubmit (미국 · formsubmit.co): 강사 공개 모집 지원서를 회사 이메일로 전달 — 지원서에 적은 항목 전체와 접수 페이지 주소 · 접수 시각\n" +
+      "- 이전 시기 · 방법: 서비스를 이용할 때(AI 조교는 질문할 때마다, 앱 알림은 알림을 보낼 때마다, 강사 공개 모집 지원서는 보낼 때) 암호화된 네트워크(HTTPS)를 통해 전송"],
+    ["(Anthropic은 자체 정책에 따른 짧은 기간만 보관 후 삭제)", "(Anthropic은 자체 정책에 따른 짧은 기간만 보관 후 삭제 · FormSubmit은 메일을 전달한 뒤 그 서비스의 정책에 따름)"],
+    ["AI 조교는 쓰지 않을 수 있고,", "AI 조교는 쓰지 않을 수 있고, 강사 공개 모집 지원서는 메일 전달(FormSubmit) 대신 회사 이메일로 직접 보내 지원할 수 있고,"],
+    ["이 개인정보처리방침은 " + R4_DATE + "부터 적용되며,", "이 개인정보처리방침은 " + R5_DATE + "부터 적용되며,"],
+    [R3_DATE + "부터 적용하던 종전 방침은 이 방침으로 대신합니다.", R4_DATE + "부터 적용하던 종전 방침은 이 방침으로 대신합니다."],
+    [R4_DATE + " 개정(두고클래스 앱 알림 항목, 앱 알림 전달 위탁 · 국외 이전)", R4_DATE + " 개정(두고클래스 앱 알림 항목, 앱 알림 전달 위탁 · 국외 이전) · " + R5_DATE + " 개정(강사 공개 모집 지원자 항목, 지원서 메일 전달 위탁 · 국외 이전)"]
+  ];
+  const PRIVACY_R5 = swap("privacy-5", PRIVACY_R4, PRIVACY_R5_CHANGES);
+  const NOTICE_P5 = "## [개정 안내] " + R5_DATE + "부터 개인정보처리방침이 바뀝니다\n" +
+    "공지일: " + R5_NOTICE_DATE + " · 시행일: " + R5_DATE + "\n" +
+    "개정 사유: 2027 강사 공개 모집 지원서를 두고클래스에서 직접 받고, 접수된 지원서를 담당자 메일로 전달하기 위해 처리 목적 · 항목 · 보유 기간 · 위탁 · 국외 이전 내용을 더합니다.\n" +
+    "- 1번(처리 목적): 강사 공개 모집 지원자의 지원 검토 · 면접 · 결과 안내, 상담과 연락을 더합니다.\n" +
+    "- 2번(처리 항목): 강사 공개 모집 지원서 항목(성함, 연락처, 성별, 출생년도, 강의 분야, 강의 경력, 기존 강의 링크, 부업 수익, 지원 이유)을 더합니다.\n" +
+    "- 3번(보유 기간): 강사 공개 모집 지원서는 모집 · 상담이 끝나면 지체 없이 파기한다는 내용을 더합니다.\n" +
+    "- 6번(위탁 · 국외 이전): 지원서를 회사 이메일로 전달하는 일을 FormSubmit(미국)에 맡기는 내용과 이전 시기 · 원하지 않을 때 직접 이메일로 지원하는 방법을 더합니다.\n" +
+    "아래에 지금 방침과 개정 방침 전문을 차례로 실었습니다.\n\n" +
+    "## 지금 개인정보처리방침 (" + R5_DATE + " 전까지 적용)\n";
+  const FULL5 = "\n\n## ━━ 개정 개인정보처리방침 전문 (" + R5_DATE + " 시행) ━━\n";
   const TERMS_SHOW = NEW_ON ? TERMS_NEW : NOTICE_T + TERMS + FULL("이용약관") + TERMS_NEW;
   const PRIVACY_SHOW = !NEW_ON ? NOTICE_P + PRIVACY + FULL("개인정보처리방침") + PRIVACY_NEW : !R2_ON ? NOTICE_P2 + PRIVACY_NEW + FULL2 + PRIVACY_R2 :
+    R5_ON ? PRIVACY_R5 : R5_PRE ? NOTICE_P5 + PRIVACY_R4 + FULL5 + PRIVACY_R5 :
     R4_ON ? PRIVACY_R4 : R4_PRE ? NOTICE_P4 + PRIVACY_R3 + FULL4 + PRIVACY_R4 : R3_ON ? PRIVACY_R3 : R3_PRE ? NOTICE_P3 + PRIVACY_R2 + FULL3 + PRIVACY_R3 : PRIVACY_R2;
 
   // [[환불표]] · [[쿠폰]] 자리는 화면(vod.js 환불정책)이 마스터 › 환불 · 취소 관리 설정으로 채워요
@@ -544,7 +577,7 @@ THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLI
 
   window.CLASS_LEGAL = { terms: ["이용약관", TERMS_SHOW], privacy: ["개인정보처리방침", PRIVACY_SHOW], refund: ["환불정책", REFUND], "delete-account": ["계정 삭제", DELETE], oss: ["오픈소스 라이선스", OSS] };
   // 개정 예고 중이면 바닥 저작권 줄 위에 조용한 개정 안내 한 줄 (시행일이 되면 저절로 사라져요)
-  window.CLASS_LEGAL_NOTICE = !NEW_ON ? { date: NEW_DATE, from: NEW_FROM, docs: ["terms", "privacy"] } : !R2_ON ? { date: R2_DATE, from: R2_FROM, docs: ["privacy"] } : R3_PRE ? { date: R3_DATE, from: R3_FROM, docs: ["privacy"] } : R4_PRE ? { date: R4_DATE, from: R4_FROM, docs: ["privacy"] } : null;
+  window.CLASS_LEGAL_NOTICE = !NEW_ON ? { date: NEW_DATE, from: NEW_FROM, docs: ["terms", "privacy"] } : !R2_ON ? { date: R2_DATE, from: R2_FROM, docs: ["privacy"] } : R3_PRE ? { date: R3_DATE, from: R3_FROM, docs: ["privacy"] } : R5_PRE ? { date: R5_DATE, from: R5_FROM, docs: ["privacy"] } : R4_PRE ? { date: R4_DATE, from: R4_FROM, docs: ["privacy"] } : null;
   window.CLASS_LEGAL_MISS = MISS;
 
   // 글 → 화면: "## " 소제목 · "- " 점 목록 · 빈 줄 문단, 주소(https:// · www.)는 새 창 링크

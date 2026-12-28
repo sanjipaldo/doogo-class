@@ -856,8 +856,8 @@
     try { const ref = localStorage.getItem("doinggo:ref"); if (ref && !a.ref) a = Object.assign({}, a, { ref }); } catch (e) {}
     if (R.on) return call("public", Object.assign({ action: "partner-apply" }, a));
     const x = Object.assign({ id: uid("inq"), at: Date.now(), status: "new", memo: "" }, a);
-    delete x.agree;
-    return saveInquiry(x) ? { ok: true } : { error: "storage" };
+    delete x.agree; // 2027 강사 공개 모집의 국외 이전(메일 전달) 동의 agreeX 는 서버처럼 남겨요
+    return saveInquiry(x) ? { ok: true, id: x.id, at: x.at } : { error: "storage" };
   }
 
   /* ---------------- 기수 이용료 신청 · 매출 ----------------

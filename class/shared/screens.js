@@ -32,6 +32,8 @@
     // DOOGO CLASS 소개 · 두고 파트너스 (강사 모집) · 지원서 · 패밀리 (/vod/family — 주소로만 · 검색 제외는 pagemeta) (공개 화면)
     ["vod-about", /^\/vod\/about\/?$/, "DOOGO CLASS 소개", { pub: true }],
     ["vod-partners", /^\/vod\/(partners(\/apply)?|family)\/?$/, "두고 파트너스 · 지원서 · 패밀리", { pub: true }],
+    // 2027 강사 공개 모집 지원서 (2026-12-28 · 첫 화면 팝업 · 배너에서 와요 — 접수는 우리 DB + 회사 메일)
+    ["vod-recruit", /^\/vod\/recruit\/?$/, "2027 강사 공개 모집 지원서", { pub: true }],
     // 스토어 홈 (대표 주소 / · /vod — 공개 화면)
     ["vod-home", /^\/(vod\/?)?$/, "스토어 홈", { pub: true }],
     // 클래스 상세 (공개 화면 — 클래스마다 제목 · 설명 · 사진 미리보기)
