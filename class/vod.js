@@ -860,6 +860,13 @@
   function funnelTo(p) { return PRC().funnelTo(p); }
   const basePrice = (p) => PRC().basePrice(p);
   function ebOf(p) { return PRC().ebOf(p); }
+  /* 얼리버드 단계 (상품 tiers · 2026-12-29 대표님 요청 · 격차 상세처럼): 슈퍼 얼리버드 → 얼리버드 → 정상가 — 규칙은 shared/price.js */
+  const tierOf = (p) => PRC().tierOf(p);
+  const tierRows = (p) => PRC().tierRows(p);
+  const tiersOf = (p) => PRC().tiersOf(p); // 마스터 편집 미리보기 (날짜와 상관없이 맞는 단계 모두)
+  const plansAt = (p, base) => PRC().plansAt(p, base); // 이 판매가일 때 수강권 가격 (마스터 편집 미리보기)
+  /** 얼리버드 이름: 무료 LIVE 얼리버드 → "얼리버드" · 단계 → "슈퍼 얼리버드" | "얼리버드" · 아니면 "" (뱃지 · 카드 D-day · 마감 시계 · 수강권 상자) */
+  const ebName = (p) => (ebOf(p) ? "얼리버드" : (tierOf(p) || {}).name || "");
   // ‘무료 LIVE가 끝날 때까지 숨기기’를 켠 유료 강의는 LIVE가 끝나야 목록에 보여요
   const gatedBy = (p) => { const fn = funnelTo(p); return fn && fn.phase === "before" && fn.f.gate ? fn : null; };
   const bizKey = (p) => (isFreeEv(p) ? "flive" : isEvent(p) ? "live" : typeOf(p) === "ebook" || isBook(p) ? "ebook" : p.status !== "soon" && basePrice(p) === 0 ? "free" : "");
@@ -868,7 +875,7 @@
   const product = (id) => V().products.find((p) => p.id === id) || null;
   const priceOf = (p) => PRC().priceOf(p);
   // 할인 · 얼리버드 마감 시각 (카드 D-day · 상세 마감 시계)
-  const saleEndOf = (p) => { const e = ebOf(p); return e ? e.ebDay + "T23:59:59" : p.saleEnd && pctOf(p) ? p.saleEnd + "T23:59:59" : ""; };
+  const saleEndOf = (p) => { const e = ebOf(p), t = !e && tierOf(p); return e ? e.ebDay + "T23:59:59" : t ? t.end + "T23:59:59" : p.saleEnd && pctOf(p) ? p.saleEnd + "T23:59:59" : ""; };
   const pctOf = (p) => { const a = priceOf(p), b = Number(p.price) || 0; return b > 0 && a < b ? Math.round((1 - a / b) * 100) : 0; };
   const monthsOf = (p) => (p.accessDays ? Math.round(p.accessDays / 30.4) : 0);
   const monthOf = (p) => (priceOf(p) >= 50000 ? Math.floor(priceOf(p) / 12) : 0);
@@ -1986,7 +1993,7 @@
   const BADGE = { BEST: ["BEST", "best"], NEW: ["NEW", "new"], UPDATE: ["업데이트", "upd"], HOT: ["HOT", "hot"], NICE: ["추천", "nice"] };
   function badgesOf(p) {
     const list = ["BEST", "NEW", "UPDATE", "HOT", "NICE"].filter((b) => (p.badges || []).indexOf(b) >= 0 || (b === "UPDATE" && isUpd(p))).map((b) => BADGE[b]);
-    return (ebOf(p) ? [["얼리버드", "eb"]] : []).concat(list, [priceOf(p) === 0 && p.status !== "soon" ? ["무료", "free"] : [TYPE[typeOf(p)][1], "type"]]);
+    return (ebName(p) ? [[ebName(p), "eb"]] : []).concat(list, [priceOf(p) === 0 && p.status !== "soon" ? ["무료", "free"] : [TYPE[typeOf(p)][1], "type"]]);
   }
   const badgeHtml = (list) => (list.length ? '<div class="vd-badges">' + list.map((b) => '<span class="vd-badge vd-b-' + b[1] + '">' + esc(b[0]) + "</span>").join("") + "</div>" : "");
   const priceHtml = (p) => { const pr = priceOf(p), pct = pctOf(p); return p.status === "soon" ? '<span class="vd-p-soon">오픈 예정</span>' + (pr ? "<s>" + won(pr) + "</s>" : "") : pr === 0 ? '<span class="vd-p-free">무료</span>' : (pct ? "<em>" + pct + "%</em>" : "") + "<strong>" + won(pr) + "</strong>"; };
@@ -2031,8 +2038,8 @@
   //  2026-11-08: 찜 수는 패스트캠퍼스처럼 썸네일 위로 · 별점 · 후기 수는 카드에서 뺐어요 (막 시작한 스토어라 ‘후기 0’ 이 오히려 망설이게 해서 — 후기 · 다짐은 클래스 상세에서)
   function card(p, o) {
     o = o || {}; const m = me(), lk = likersOf(p), left = seatsLeft(p), x = cardInfo(p);
-    const se = saleEndOf(p), eb = ebOf(p), dleft = se ? DB.date.diffDays(se.slice(0, 10), today()) : null;
-    const ov = o.rank ? '<span class="vd-rank">BEST ' + o.rank + "</span>" : left === 0 ? '<span class="vd-ov">마감</span>' : stockLeft(p) === 0 ? '<span class="vd-ov">품절</span>' : eb ? '<span class="vd-ov vd-ov-eb">얼리버드 ' + (dleft ? "D-" + dleft : "오늘 마감") + "</span>" : dleft != null && dleft >= 0 && dleft <= 7 ? '<span class="vd-ov vd-ov-dd">할인 ' + (dleft ? "D-" + dleft : "오늘 마감") + "</span>" : "";
+    const se = saleEndOf(p), eb = ebName(p), dleft = se ? DB.date.diffDays(se.slice(0, 10), today()) : null;
+    const ov = o.rank ? '<span class="vd-rank">BEST ' + o.rank + "</span>" : left === 0 ? '<span class="vd-ov">마감</span>' : stockLeft(p) === 0 ? '<span class="vd-ov">품절</span>' : eb ? '<span class="vd-ov vd-ov-eb">' + eb + " " + (dleft ? "D-" + dleft : "오늘 마감") + "</span>" : dleft != null && dleft >= 0 && dleft <= 7 ? '<span class="vd-ov vd-ov-dd">할인 ' + (dleft ? "D-" + dleft : "오늘 마감") + "</span>" : "";
     const cnt = o.rank && soldOf(p) >= 100 ? '<span class="vd-cnt">' + icon("users", "xs") + '<b><i data-count="' + soldOf(p) + '" data-cid="' + esc(p.id) + '">' + soldOf(p).toLocaleString() + "</i>+</b></span>" : "";
     return '<a class="vd-card" href="#/vod/p/' + esc(p.id) + '"><div class="vd-thumb vd-th-' + typeOf(p) + (ov ? " has-ov" : "") + '">' + thumbArt(p) + (ov || cnt ? '<span class="vd-ovs">' + ov + cnt + "</span>" : "") + likeBtn(p, m) + "</div>" +
       '<div class="vd-card-b">' + ctagsHtml(x) + '<b class="vd-title">' + esc(p.title) + "</b>" +
@@ -3189,7 +3196,7 @@
   }
   function planBox(p, sfx) {
     const { m, ps, s, sel, c, on, rb } = planView(p);
-    return '<div class="vd-plans" data-plans="' + esc(p.id) + '"><p class="vd-plans-h"><b>' + icx("ticket", "xs") + "수강권 선택" + (ebOf(p) ? '<em class="vd-eb-tag">얼리버드</em>' : "") + (rb ? '<em class="vd-rb-tag">재수강 ' + rb + "%</em>" : "") + "</b><small>" + (rb ? "수강 기간이 끝난 강의라 할인가로 다시 들어요" : "12개월이 한 달 가격이 가장 낮아요") + "</small></p>" +
+    return '<div class="vd-plans" data-plans="' + esc(p.id) + '"><p class="vd-plans-h"><b>' + icx("ticket", "xs") + "수강권 선택" + (ebName(p) ? '<em class="vd-eb-tag">' + ebName(p) + "</em>" : "") + (rb ? '<em class="vd-rb-tag">재수강 ' + rb + "%</em>" : "") + "</b><small>" + (rb ? "수강 기간이 끝난 강의라 할인가로 다시 들어요" : "12개월이 한 달 가격이 가장 낮아요") + "</small></p>" +
       ps.map((y) => planRow(y, "vd-plan-" + sfx, y.d === sel.d, "data-plan")).join("") +
       (c ? '<label class="vd-addon' + (on ? " on" : "") + '"><input type="checkbox" value="1" data-plan-coach' + (on ? " checked" : "") + '><span class="vd-addon-t"><b>1:1 코칭권 ' + c.n + "회 함께 사기</b><small>" + c.days + "일 동안 강사에게 직접 질문 · 1회 " + won(c.per) + "</small></span><strong>+" + won(c.price) + "</strong></label>" : "") +
       '<div class="vd-plans-tot"><span>총 결제 예정 금액</span><strong data-plan-tot>' + won(sel.sale + (on ? c.price : 0)) + "</strong></div></div>";
@@ -3273,9 +3280,9 @@
     const ps = p.status === "on" ? plansFor(p, m && m.id) : [];
     if (ps.length) {
       const y = ps.find((x) => x.d === 365) || ps[0], off = y.rb ? y.rb : y.list > y.sale ? Math.round((1 - y.sale / y.list) * 100) : 0, was = y.rb ? y.was : y.list > y.sale ? y.list : 0;
-      return { was: was ? won(was) : "", pct: off, main: "월 " + won(y.month), note: y.label + " 수강권 · 총 " + won(y.sale) + (y.rb ? " · 재수강 할인" : "") };
+      return { was: was ? won(was) : "", pct: off, lab: !y.rb && tierOf(p) && !ebOf(p) ? ebName(p) + "가" : "", main: "월 " + won(y.month), note: y.label + " 수강권 · 총 " + won(y.sale) + (y.rb ? " · 재수강 할인" : "") };
     }
-    return { was: pct ? won(p.price) : "", pct, lab: ebOf(p) ? "얼리버드가" : "", main: won(pr), note: mo ? "12개월 할부 시 월 " + won(mo) : "" };
+    return { was: pct ? won(p.price) : "", pct, lab: ebName(p) ? ebName(p) + "가" : "", main: won(pr), note: mo ? "12개월 할부 시 월 " + won(mo) : "" };
   }
   /** 한눈에 보는 정보 [아이콘, 글, 강조] — 탈잉의 ‘VOD · 총 36강 · 6시간’ 줄처럼 */
   function headInfo(p) {
@@ -3289,20 +3296,32 @@
   }
   // 카드 위쪽에 쓰는 값 (예전 화면 · React 화면 같이)
   function headView(p) {
-    const m = me(), own = m && owns(m.id, p.id), rt = ratingOf(p.id), lk = likersOf(p), hp = headPrice(p), pr = priceOf(p), end = saleEndOf(p), eb = ebOf(p);
-    const rb = !own && !!m && plansOf(p).length > 0 && p.status === "on" ? rebuyOf(m.id, p) : 0, cdOn = !!end && !own && p.status !== "soon" && pr > 0 && !rb;
-    return { m, own, rt, lk, hp, end, eb, cdOn, bs: badgesOf(p), rows: headInfo(p) };
+    const m = me(), own = m && owns(m.id, p.id), rt = ratingOf(p.id), lk = likersOf(p), hp = headPrice(p), pr = priceOf(p), end = saleEndOf(p), eb = ebName(p);
+    const rb = !own && !!m && plansOf(p).length > 0 && p.status === "on" ? rebuyOf(m.id, p) : 0;
+    // 얼리버드 단계 표 (2026-12-29): 판매 중 · 아직 안 산 · 재수강 할인이 아닌 회원 — 표 안에 마감 시계가 있어서 아래 한 줄 시계는 빼요
+    const trs = !own && p.status === "on" && pr > 0 && !rb && !ebOf(p) ? tierRows(p) : [], cdOn = !!end && !own && p.status !== "soon" && pr > 0 && !rb && !trs.length;
+    return { m, own, rt, lk, hp, end, eb, cdOn, trs, bs: badgesOf(p), rows: headInfo(p) };
+  }
+  /** 상세 얼리버드 단계 표 (2026-12-29 · 격차 상세처럼): 지금 단계 · 마감 시계 → 단계별 가격 → 정상가 — 예전 화면 · React(TierBox) 같은 모양 */
+  const tierCls = (r) => (r.on ? "on" : r.past ? "past" : r.k === "reg" ? "reg" : "next");
+  const tierWhen = (r) => (r.k === "reg" ? ebDayTxt(r.from) + "부터" : r.past ? "마감" : "~ " + ebDayTxt(r.end));
+  const tierFoot = (p) => (plansOf(p).length ? "12개월 수강권 기준 · " : "") + "단계마다 마지막 날 밤 12시까지 이 가격이에요";
+  function tierBox(p, trs) {
+    const cur = trs.find((r) => r.on), end = cur.end + "T23:59:59";
+    return '<div class="vd-tier"><div class="vd-tier-h"><b>' + icon("sparkles", "xs") + esc(cur.name) + ' 진행 중</b><span>' + icon("clock", "xs") + '<b data-cd="' + esc(end) + '">' + cdTxt(end) + "</b> 남음</span></div>" +
+      '<ol class="vd-tier-l">' + trs.map((r) => '<li class="' + tierCls(r) + '"><span class="vd-tier-n"><b>' + esc(r.name) + "</b><small>" + esc(tierWhen(r)) + "</small></span>" + (r.on ? "<em>지금</em>" : "") + "<strong>" + won(r.price) + "</strong></li>").join("") + "</ol>" +
+      '<p class="vd-tier-f">' + esc(tierFoot(p)) + "</p></div>";
   }
   /** 후기 + 다짐 한마디 수 (‘다짐 · 후기’ 탭 · 제목 아래 줄) */
   const rvPlN = (p) => reviewsOf(p.id).length + pledgesOf(p.id).length;
   // 제목 아래 줄 (2026-11-08): ♥ 찜 수 | 다짐 · 후기 N(누르면 그 칸으로) — 수강생 · 판매 수와 찜한 사람 얼굴은 보여 주지 않아요 (막 시작한 스토어라 ‘수강생 0명’ 이 망설이게 해서) · 별점은 ‘다짐 · 후기’ 칸에
   function pcHead(p) {
-    const { hp, end, eb, cdOn, bs, rows } = headView(p), nt = rvPlN(p), lc = likeCount(p);
+    const { hp, end, eb, cdOn, trs, bs, rows } = headView(p), nt = rvPlN(p), lc = likeCount(p);
     // 0 인 숫자는 보여 주지 않아요 (찜 0 · 다짐 · 후기 0) — 둘 다 0 이면 이 줄이 없어요
     return pcTag(p, bs) + '<h1 class="vd-pdt-h1">' + esc(p.title) + "</h1>" +
       (lc || nt ? '<div class="vd-pdt-rate">' + (lc ? "<span>" + icon("heart", "xs") + lc + "</span>" : "") + (nt ? (lc ? "<i></i>" : "") + '<button type="button" data-v="jump" data-to="vd-s-reviews">' + icon("message", "xs") + (isBook(p) ? "다짐 · 독자 후기" : "다짐 · 후기") + " <b>" + nt + "</b></button>" : "") + "</div>" : "") +
       (hp ? '<div class="vd-hp">' + (hp.was ? '<s class="vd-hp-was">' + hp.was + "</s>" : "") + '<div class="vd-hp-row">' + (hp.pct ? "<em>" + hp.pct + "%</em>" : "") + (hp.lab ? '<span class="vd-hp-lab">' + hp.lab + "</span>" : "") + "<strong" + (hp.free ? ' class="free"' : "") + ">" + hp.main + "</strong></div>" + (hp.note ? '<small class="vd-hp-note">' + esc(hp.note) + "</small>" : "") + "</div>" : "") +
-      (cdOn ? '<div class="vd-cd' + (eb ? " vd-cd-eb" : "") + '">' + icon("clock", "xs") + "<span>" + (eb ? "얼리버드 마감까지" : "할인 마감까지") + '</span><b data-cd="' + esc(end) + '">' + cdTxt(end) + "</b><span>남음</span></div>" : "") +
+      (trs.length ? tierBox(p, trs) : cdOn ? '<div class="vd-cd' + (eb ? " vd-cd-eb" : "") + '">' + icon("clock", "xs") + "<span>" + (eb ? eb + " 마감까지" : "할인 마감까지") + '</span><b data-cd="' + esc(end) + '">' + cdTxt(end) + "</b><span>남음</span></div>" : "") +
       '<ul class="vd-hi">' + rows.map((r) => "<li" + (r[2] ? ' class="dg"' : "") + ">" + icon(r[0], "sm") + "<span>" + esc(r[1]) + "</span></li>").join("") + "</ul>" +
       freshBand(p) +
       (p.fromFree ? '<a class="vd-pdt-free" href="#/free/' + esc(p.fromFree) + '">' + icon("sparkles", "sm") + "<span><b>신청자 전용 선물 자료 · 사전 질문</b>은 무료강의 안내 페이지에서 받아요</span>" + icon("chevRight", "xs") + "</a>" : "");
@@ -3435,7 +3454,7 @@
   // 두잉고 강의실로 바로 들어오면 서버 설정(vod-config)을 아직 안 받았을 수 있어서 먼저 받고 보내요 (재생 기록이 빠지면 바로 취소 판단이 틀려요)
   function srvTrack(pid, lid, ev) { if (!pid || !remoteOn()) return; loadCfg().then(() => { if (srvOn()) payApi("track", { pid, lid: lid || "", ev }).catch(() => {}); }); }
   /* 마스터가 가격 · 쿠폰 · 환불 규정을 바꾸면 결제 서버에도 같은 가격표를 올려요 (서버가 이 가격표로 금액을 다시 계산해요) */
-  const CAT_P = ["id", "title", "type", "status", "price", "sale", "saleEnd", "plans", "accessDays", "eventAt", "eventMin", "seats", "next", "ebPrice", "ebDays", "coach", "tea", "iid", "share", "shipFee", "stock"];
+  const CAT_P = ["id", "title", "type", "status", "price", "sale", "saleEnd", "plans", "tiers", "accessDays", "eventAt", "eventMin", "seats", "next", "ebPrice", "ebDays", "coach", "tea", "iid", "share", "shipFee", "stock"];
   const CAT_C = ["id", "code", "name", "kind", "value", "max", "min", "days", "endAt", "types", "auto", "dl", "on"];
   const pickK = (o, ks) => { const r = {}; ks.forEach((k) => { if (o && o[k] !== undefined) r[k] = o[k]; }); return r; };
   let catT = null, catLast = "";
@@ -3739,6 +3758,7 @@
     const pr = k === "course" ? (sel ? sel.sale : priceOf(p)) : k === "extend" ? x.sale : k === "coach" ? c.price : t.price;
     const list = k === "course" ? (sel ? sel.list : Number(p.price) || 0) : pr, b = bankInfo(), cps = k === "course" && pr > 0 && !rbC ? couponsFor(m.id, p, pr) : [], pts = Number(m.points) || 0, all = myCoupons(m.id).filter((y) => y.st === "ok").length;
     const bk = isBook(p), sf = shipFeeOf(p), qmax = Math.max(1, Math.min(BOOK_MAX, stockLeft(p) == null ? BOOK_MAX : stockLeft(p)));
+    const ebN = k === "course" ? ebName(p) : "", ebOff = ebN ? coEbOff(p, sel, 1) : 0, disc = list - pr - ebOff, tot0 = pr + (coachOn ? c.price : 0) + (bk ? sf : 0), mo0 = pr > 0 ? coMo(p, tot0) : 0;
     const e0 = accessEnd(m.id, p.id), newEnd = DB.date.toStr(new Date(Math.max(now(), e0 === Infinity ? now() : e0) + 365 * 864e5)), left = c ? coachLeft(m.id, p.iid) : 0;
     const h1 = k === "extend" ? "1년 연장권 결제" : k === "coach" ? "1:1 코칭권 결제" : k === "tea" ? "TEA TIME 신청 · 결제" : bk ? "종이책 주문 · 결제" : pr === 0 ? "무료 수강신청" : rbC ? "재수강 · 주문 · 결제" : "주문 · 결제";
     const kindNote = k === "extend" ? icon("refresh", "xs") + "<span><b>1년 연장권 · 365일</b> 결제하면 <b>" + DB.date.fmtFull(newEnd) + "</b>까지 다시 들을 수 있어요. 진도 · 노트는 그대로 이어져요.</span>"
@@ -3768,11 +3788,13 @@
         '<label class="vd-agree"><input type="checkbox" name="agree2" data-agree-req><span>(필수) <button type="button" class="vd-link" data-v="refund">환불 규정</button>을 확인했어요. ' + agree2 + "<small>" + (bk ? "전자상거래법 제17조 · 받은 날부터 7일 이내 청약철회 (책을 훼손하면 제한돼요)" : "전자상거래법 제17조 제2항 제5호 · 디지털 콘텐츠 제공이 시작되면 청약철회가 제한될 수 있어요") + "</small></span></label>" +
         '<label class="vd-agree"><input type="checkbox" name="agree3" data-agree-req><span>' + (bk ? "(필수) 배송을 위해 받는 분 이름 · 연락처 · 주소를 택배사에 제공하는 데 동의해요<small>배송이 끝나면 택배사는 법령에 따른 기간 뒤 파기해요" : "(필수) 콘텐츠 이용 안내에 동의해요<small>" + (isEvent(p) ? "강의 녹화 · 촬영 · 녹음 금지 · 일정 안내 문자 받기" : k === "tea" || k === "coach" ? "코칭 · TEA TIME 내용 녹음 · 녹화 · 무단 공개 금지 · 안내 문자 받기" : "계정 공유 금지 · 기기 4대까지 · 녹화 · 캡처 · 배포 · 판매 금지 (저작권법)")) + "</small></span></label></div>" +
       '</div><aside class="vd-co-side"><div class="vd-co-sum"><h2>결제 금액</h2><dl><div><dt>' + (bk ? '상품 금액 (<span data-co-qty>1</span>권)' : k === "course" ? (sel ? '수강권 (<span data-co-plan>' + sel.label + "</span>)" : "상품 금액") : KIND[k]) + '</dt><dd data-co-list>' + won(list) + "</dd></div>" +
-        '<div data-co-disc-row' + (list > pr ? "" : " hidden") + '><dt>할인</dt><dd class="minus" data-co-disc>-' + won(list - pr) + "</dd></div>" +
+        '<div data-co-disc-row' + (disc > 0 ? "" : " hidden") + '><dt>할인</dt><dd class="minus" data-co-disc>-' + won(disc) + "</dd></div>" +
+        (ebN ? '<div data-co-eb-row' + (ebOff > 0 ? "" : " hidden") + "><dt>" + esc(ebN) + ' 혜택</dt><dd class="minus" data-co-eb>-' + won(ebOff) + "</dd></div>" : "") +
         (k === "course" && c && sel ? '<div data-co-coach-row' + (coachOn ? "" : " hidden") + "><dt>1:1 코칭권 " + c.n + '회</dt><dd data-co-coach>+' + won(c.price) + "</dd></div>" : "") +
         (bk ? '<div><dt>배송비</dt><dd data-co-ship>' + (sf ? "+" + won(sf) : "무료") + "</dd></div>" : "") +
-        (pr > 0 ? (k === "course" && (!bk || cps.length) ? '<div><dt>쿠폰 할인</dt><dd class="minus" data-co-cp>-0원</dd></div>' : "") + '<div><dt>포인트 사용</dt><dd class="minus" data-co-pt>-0원</dd></div>' : "") + '<div class="tot"><dt>최종 결제 금액</dt><dd data-co-tot>' + won(pr + (coachOn ? c.price : 0) + (bk ? sf : 0)) + "</dd></div></dl>" +
-        '<p class="vd-err" id="vd-pay-err" role="alert"></p><button class="vd-btn vd-btn-p vd-btn-xl" type="submit" data-co-btn>' + (pr === 0 ? (isEvent(p) ? "무료 LIVE 신청하기" : "무료로 수강 시작") : won(pr + (coachOn ? c.price : 0) + (bk ? sf : 0)) + " 결제하기") + "</button>" + (SRV() ? "" : '<p class="vd-co-test">' + icon("alert", "xs") + "시안 화면이라 실제 결제는 되지 않아요. 정식 오픈 때 결제 대행사(PG)를 연결해요.</p>") + "</div></aside></form></div>");
+        (pr > 0 ? (k === "course" && (!bk || cps.length) ? '<div><dt>쿠폰 할인</dt><dd class="minus" data-co-cp>-0원</dd></div>' : "") + '<div><dt>포인트 사용</dt><dd class="minus" data-co-pt>-0원</dd></div>' : "") + '<div class="tot"><dt>최종 결제 금액</dt><dd data-co-tot>' + won(tot0) + "</dd></div></dl>" +
+        (pr > 0 ? '<p class="vd-co-inst" data-co-inst' + (mo0 ? "" : " hidden") + ">" + icon("creditCard", "xs") + '<span>카드 12개월 할부 시 <b data-co-mo>월 ' + won(mo0) + "</b><small>무이자 여부는 카드사마다 달라요</small></span></p>" : "") +
+        '<p class="vd-err" id="vd-pay-err" role="alert"></p><button class="vd-btn vd-btn-p vd-btn-xl" type="submit" data-co-btn>' + (pr === 0 ? (isEvent(p) ? "무료 LIVE 신청하기" : "무료로 수강 시작") : won(tot0) + " 결제하기") + "</button>" + (SRV() ? "" : '<p class="vd-co-test">' + icon("alert", "xs") + "시안 화면이라 실제 결제는 되지 않아요. 정식 오픈 때 결제 대행사(PG)를 연결해요.</p>") + "</div></aside></form></div>");
   }
   /* ---------- 종이책 배송지 (결제 화면 · 배송지 바꾸기) ----------
    * 주소 찾기: 다음(카카오) 우편번호 서비스를 화면 안에 열어요. 불러오지 못하면 주소를 직접 적어요 */
@@ -3827,6 +3849,14 @@
       '<div class="vd-co-cash"><b>현금영수증</b><div class="vd-co-cash-o">' + [["", "신청 안 함"], ["p", "소득공제용"], ["b", "지출증빙용"]].map((x, i) => '<label><input type="radio" name="cashType" value="' + x[0] + '"' + (i === 0 ? " checked" : "") + "><span>" + x[1] + "</span></label>").join("") + '</div><input name="cashNo" inputmode="numeric" maxlength="13" placeholder="휴대폰 번호 (- 없이)" value="' + esc(String(m.phone || "").replace(/[^0-9]/g, "")) + '" aria-label="현금영수증 번호" hidden><small data-cash-note hidden>입금이 확인되면 발급해 드려요. 도서 구입비는 소득공제용으로 신청하면 도서 · 공연비 소득공제에 들어갈 수 있어요.</small></div>' +
       "<p>" + icon("check", "xs") + "<span>입금자명과 금액이 주문과 같으면 " + (bankAuto() ? "<b>24시간 자동으로 확인</b>돼서" : "확인되는 대로") + " 바로 " + (k === "tea" ? "강사님께 신청이 전달돼요." : k === "book" ? "책을 준비해서 보내 드려요." : "수강할 수 있어요.") + " 이름이 다르면 확인이 늦어질 수 있어요.</span></p></div>";
   }
+  /** 결제 화면 ‘얼리버드 혜택’ 금액 (2026-12-29 · 격차 결제 화면처럼 정가 → 할인 → 얼리버드 혜택 → 쿠폰 → 최종): 얼리버드 · 단계 가격이 판매가보다 싼 만큼
+   *  수강권은 그 수강권의 판매가(reg) 기준 · 재수강이면 재수강 할인 전 금액(was) 기준 · 얼리버드가 아니면 0 */
+  function coEbOff(p, plan, qty) {
+    if (!ebName(p)) return 0;
+    return Math.max(0, plan ? plan.reg - (plan.rb ? plan.was : plan.sale) : (basePrice(p) - priceOf(p)) * (qty || 1));
+  }
+  /** 카드 12개월 할부 시 한 달 금액: 5만 원 이상 · 카드로 낼 수 있을 때만 (수강권 ‘월 가격’과 같은 100원 올림) · 무이자는 카드사 행사마다 달라서 약속하지 않아요 */
+  const coMo = (p, tot) => (tot >= 50000 && payOpts(p).some((z) => z[0] === "card" && !z[3]) ? perMonth(tot, 12) : 0);
   // 수강권 · 코칭권 · 쿠폰(수강권에만) · 포인트를 반영한 결제 금액
   function coCalc(f) {
     const p = product(f.dataset.vdPay), m = me(); if (!p || !m) return null;
@@ -3838,7 +3868,7 @@
     const sel = k === "course" && f.coupon && !(plan && plan.rb) ? f.coupon.value : "", y = sel ? myCoupons(m.id).find((z) => z.x.id === sel && z.st === "ok") : null;
     const cp = y ? couponOff(y.c, p, pr) : 0, sum = pr + coach + ship, maxPt = Math.max(0, Math.min(Number(m.points) || 0, sum - cp));
     let pt = f.points ? Math.floor(Number(f.points.value) || 0) : 0; pt = Math.max(0, Math.min(pt, maxPt));
-    return { p, k, plan, c, list, pr, coach, y, cp, pt, maxPt, qty, ship, tot: Math.max(0, sum - cp - pt) };
+    return { p, k, plan, c, list, pr, coach, y, cp, pt, maxPt, qty, ship, eb: k === "course" ? coEbOff(p, plan, qty) : 0, tot: Math.max(0, sum - cp - pt) };
   }
   function coPaint(f) {
     const r = coCalc(f); if (!r) return;
@@ -3847,7 +3877,9 @@
     if (q("[data-co-list]")) q("[data-co-list]").textContent = won(r.list);
     if (q("[data-co-qty]")) q("[data-co-qty]").textContent = r.qty;
     if (f.qty && document.activeElement !== f.qty && Number(f.qty.value) !== r.qty) f.qty.value = String(r.qty);
-    if (q("[data-co-disc]")) { q("[data-co-disc]").textContent = "-" + won(r.list - r.pr); q("[data-co-disc-row]").hidden = !(r.list > r.pr); }
+    const disc = r.list - r.pr - r.eb;
+    if (q("[data-co-disc]")) { q("[data-co-disc]").textContent = "-" + won(disc); q("[data-co-disc-row]").hidden = !(disc > 0); }
+    if (q("[data-co-eb]")) { q("[data-co-eb]").textContent = "-" + won(r.eb); q("[data-co-eb-row]").hidden = !(r.eb > 0); }
     if (q("[data-co-coach-row]")) q("[data-co-coach-row]").hidden = !r.coach;
     f.querySelectorAll(".vd-co-plans .vd-plan").forEach((x) => x.classList.toggle("on", x.querySelector("input").checked));
     const ad = q(".vd-co-box .vd-addon"); if (ad) ad.classList.toggle("on", !!r.coach);
@@ -3856,6 +3888,7 @@
     if (q("[data-co-pt]")) q("[data-co-pt]").textContent = "-" + won(r.pt);
     if (f.points && document.activeElement !== f.points && f.points.value !== "" && Number(f.points.value) !== r.pt) f.points.value = r.pt ? String(r.pt) : "";
     q("[data-co-tot]").textContent = won(r.tot);
+    const ins = q("[data-co-inst]"); if (ins) { const mo = coMo(r.p, r.tot); ins.hidden = !mo; q("[data-co-mo]").textContent = "월 " + won(mo); }
     const shut = SRV() && r.tot > 0 && payOpts(r.p).every((z) => z[3]), cb = q("[data-co-btn]");
     cb.textContent = shut ? "결제 준비 중" : r.pr + r.coach + r.ship === 0 ? (isEvent(r.p) ? "무료 LIVE 신청하기" : "무료로 수강 시작") : r.tot === 0 ? "0원 결제하기" : won(r.tot) + (r.k === "tea" ? " 결제하고 신청하기" : " 결제하기");
     cb.disabled = shut;
@@ -5679,7 +5712,7 @@
   /** 두잉고 강의실(VOD 버전)에서 쓰는 강의장 기능: 같은 진도 기록을 쓰므로 DOOGO CLASS 마이페이지 · 환불 계산과 진도가 맞아요 */
   function markDone(mid, pid, lid) { if (!mid || !owns(mid, pid)) return false; const pr = prog(mid, pid); pr.done[lid] = true; pr.last = lid; pr.seen = pr.seen || {}; if (!pr.seen[lid]) pr.seen[lid] = now(); logStudy(mid); save(); srvTrack(pid, lid, "done"); return true; }
   function markLast(mid, pid, lid) { if (!mid || !owns(mid, pid)) return; const pr = prog(mid, pid); pr.seen = pr.seen || {}; const fresh = !pr.seen[lid]; if (fresh) { pr.seen[lid] = now(); srvTrack(pid, lid, "seen"); } if (pr.last !== lid || fresh) { pr.last = lid; logStudy(mid); save(); } }
-  Object.assign(window.VOD, { REP_CAT, repHref, repOf, WD_WHY, wdDemo, wdPw, wdInfo, doWithdraw, bookSignupCp, couponOff, isBook, BOOK_MAX, shipFeeOf, shipSet, SHIP_DEF, CARRIERS, trackUrl, SHIP_ST, shipStOf, shipDoneAt, stockLeft, CLAIM_K, claimOf, claimTxt, claimFee, MOON_BOOK, RF_DEF, rfSet, usedOf, markMat, instantOf, startGate, rfCard, rfNowNote, rfDoneMsg, gateHtml, rfApply, rfCancel, refundTbl, consentOf, CH3, chOn, HELP_FAQ_DEF, helpFaq, issueCoupon, addPoint, replayOk, isFreeEv, funnelOf, funnelTo, ebOf, gatedBy, basePrice, evEnd, eventPast, ebDayTxt, detailImgsOf, detailModeOf, insRate, rateOf, adSplitOf, adOf, shareOf, bizOn, bizShow, BIZ_DEF, teacherList, teachHome, catTabs, CAT_ALL, ALL_LEAD, allTabItems, hcatMore, hcatNum, allPageN, hcatCut, hcatRow, railShowable, RAIL_DEF, homeRails, railAuto, railItems, viaOf, shareFor, chOf, CH_TXT, insAmt, supplyOf, baseOf, lSec, lLen, shSet, SH_DEF, launchOn, seedTiles, tileImg, imgAttr, hydrate, liveBanners, banLive, cmtOf, matPut, matOpen, markDone, markLast, videoHtml, fileList, chapOf, plansOf, defPlan, coachOf, teaOf, extendOf, extendPct, addonShare, accessEnd, daysLeft, canExtend, canRebuy, rebuyOf, rebuySet, rbPrice, plansFor, planFor, planLabel, freshOf, freshTag, freshCnt, updsOf, lastUpd, ymTxt, FRESH_DAYS, hadCourse, coachPasses, coachLeft, useCoach, giveBackCoach, teasOf, teaWhen, teaStTxt, TEA_MODE, TEA_ST, KIND, kindOf, isAccess, optTxt, icx, PLAN_DAYS, r1k });
+  Object.assign(window.VOD, { REP_CAT, repHref, repOf, WD_WHY, wdDemo, wdPw, wdInfo, doWithdraw, bookSignupCp, couponOff, isBook, BOOK_MAX, shipFeeOf, shipSet, SHIP_DEF, CARRIERS, trackUrl, SHIP_ST, shipStOf, shipDoneAt, stockLeft, CLAIM_K, claimOf, claimTxt, claimFee, MOON_BOOK, RF_DEF, rfSet, usedOf, markMat, instantOf, startGate, rfCard, rfNowNote, rfDoneMsg, gateHtml, rfApply, rfCancel, refundTbl, consentOf, CH3, chOn, HELP_FAQ_DEF, helpFaq, issueCoupon, addPoint, replayOk, isFreeEv, funnelOf, funnelTo, ebOf, tierOf, tierRows, tiersOf, plansAt, ebName, tierCls, tierWhen, tierFoot, coEbOff, coMo, gatedBy, basePrice, evEnd, eventPast, ebDayTxt, detailImgsOf, detailModeOf, insRate, rateOf, adSplitOf, adOf, shareOf, bizOn, bizShow, BIZ_DEF, teacherList, teachHome, catTabs, CAT_ALL, ALL_LEAD, allTabItems, hcatMore, hcatNum, allPageN, hcatCut, hcatRow, railShowable, RAIL_DEF, homeRails, railAuto, railItems, viaOf, shareFor, chOf, CH_TXT, insAmt, supplyOf, baseOf, lSec, lLen, shSet, SH_DEF, launchOn, seedTiles, tileImg, imgAttr, hydrate, liveBanners, banLive, cmtOf, matPut, matOpen, markDone, markLast, videoHtml, fileList, chapOf, plansOf, defPlan, coachOf, teaOf, extendOf, extendPct, addonShare, accessEnd, daysLeft, canExtend, canRebuy, rebuyOf, rebuySet, rbPrice, plansFor, planFor, planLabel, freshOf, freshTag, freshCnt, updsOf, lastUpd, ymTxt, FRESH_DAYS, hadCourse, coachPasses, coachLeft, useCoach, giveBackCoach, teasOf, teaWhen, teaStTxt, TEA_MODE, TEA_ST, KIND, kindOf, isAccess, optTxt, icx, PLAN_DAYS, r1k });
   // 파일 크기 한도: 정식 서버는 3MB (Vercel 요청 한도), 시안은 20MB
   Object.defineProperty(window.VOD, "MAT_MAX", { get: () => (SRV() ? SRV_MAT_MAX : MAT_MAX), configurable: true });
   // 주소(경로)가 바뀌면 언제나 맨 위에서 시작 — 같은 화면 안에서 ?정렬 · 탭만 바뀔 때는 보던 자리 그대로

@@ -54,6 +54,15 @@ function PlanFields({ d }) {
       <div className="a-field"><span className="a-label">진행 방식</span><p className="a-fixed"><Icon n="video" c="xs" /> Zoom 온라인 화상으로만 진행해요 · 강사님이 일정을 확정할 때 Zoom 링크를 보내요</p><input type="hidden" name="tea-mode" defaultValue="online" /></div></Row></div>
     <small className="a-muted">빈칸은 ‘전시 · 쿠폰 · 설정 › 수강권 · 부가 상품 기본값’을 따라요. 코칭권 · TEA TIME은 두잉고 VOD 버전이 열린 강의에서만 팔리고, 쿠폰은 수강권에만 적용돼요.</small></div>;
 }
+/** 예전 vdTierFields(d, f) — 얼리버드 단계 (슈퍼 얼리버드 → 얼리버드 → 판매가 · 2026-12-29) · 미리보기는 예전 HTML 조각(적는 동안 예전 코드가 바꿔요) */
+function TierFields({ d }) {
+  const A = ADM(), t = d.tiers || {};
+  return <div className="vda-tiers vda-paid"><b className="vda-tf-h"><Icon n="sparkles" c="sm" /> 얼리버드 단계 <small>선택 · 종이책은 빼고 · 날짜가 지나면 다음 가격으로 저절로 바뀌어요</small></b>
+    {A.VD_TIERS.map((x) => { const v = t[x[0]] || {};
+      return <Row key={x[0]} cls="vda-tier-row"><Fd n={"tr-" + x[0] + "-price"} label={x[1] + " 가격 (원)"} val={v.price || ""} at={num({ min: 0, step: 1000, placeholder: "비우면 이 단계 없음" })} /><Fd n={"tr-" + x[0] + "-end"} label={x[1] + " 마지막 날"} val={v.end || ""} at={{ type: "date" }} /></Row>; })}
+    <small className="a-muted">{A.TIER_HELP}</small>
+    <Isl html={'<p class="vda-tier-prev" id="vda-tier-prev">' + A.vdTierPrev(d) + "</p>"} /></div>;
+}
 /** 예전 vdFunnelFields(d, f) — 무료 LIVE → 이어 팔기 (얼리버드) */
 function FunnelFields({ d }) {
   const A = ADM(), X = A.VX(), ps = A.VD().products.filter((p) => p.id !== d.id && !X.isFreeEv(p) && Number(p.price) > 0);
@@ -131,6 +140,7 @@ export function VdEditor({ r, n }) {
         <p className="vda-tf vda-tf-free"><Icon n="video" c="sm" /> LIVE 무료강의는 0원이에요. 가격은 아래 ‘LIVE가 끝나면 → 유료 강의로 이어 팔기’에서 얼리버드로 정해요.</p>
         <Row cls="vda-paid"><Fd n="price" label="정가 (원)" val={d.price} at={num({ min: 0, step: 1000 })} /><Fd n="sale" label="할인가 (원)" val={d.sale == null ? "" : d.sale} at={num({ min: 0, step: 1000, placeholder: "할인 없으면 비워 두세요" })} /></Row>
         <Row cls="vda-paid"><Fd n="saleEnd" label="할인 마감일" val={d.saleEnd} at={{ type: "date" }} help="비우면 할인이 계속돼요" /><Fd n="accessDays" label={<>무료 특강 수강 기간 (일) <small>VOD · 0원일 때만</small></>} val={d.accessDays == null ? "" : d.accessDays} at={num({ min: 1, max: 3650, placeholder: "비우면 기간 제한 없음" })} help="유료 VOD는 아래 수강권(180일 · 365일 · 3년)으로 팔고, 이 칸은 무료 특강에만 써요. 예전 주문(수강권 선택 전)도 이 기간으로 계산해요." /></Row>
+        <TierFields d={d} />
         <PlanFields d={d} />
         <div className="vda-tf vda-tf-ebook"><Row><Fd n="pages" label="전자책 분량 (쪽)" val={d.pages} at={num({ min: 1, max: 2000 })} /><Fd n="format" label="파일 형식" val={d.format || "PDF"} at={{ maxLength: 10 }} /></Row>
           <Fd n="file" label="내려받기 파일 주소" val={d.file} at={{ maxLength: 400, placeholder: "https://… (구글 드라이브 · 드롭박스 공유 링크 등)" }} help="구매한 회원에게만 마이페이지 › 전자책에 보여요. 비우면 ‘준비 중’ 안내가 떠요." />
