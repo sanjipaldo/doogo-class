@@ -7340,6 +7340,12 @@ const hookDeposit = (oid, secret) => hook({ createdAt: new Date().toISOString(),
       "5차 개정 시행일(1/5 0시)부터: 새 방침만 — 강사 공개 모집 목적 · 항목(지원서 질문과 같음) · 파기 · FormSubmit(미국) 위탁 · 국외 이전 시기 · 원하지 않으면 이메일로 직접 · 개정 이력 (약관 · 환불정책은 그대로)", t5.slice(0, 60));
     ok(/\["이전받는 곳", "FormSubmit \(formsubmit\.co\) · 미국"\]/.test(vjR) && /name="agreeX"/.test(vjR) && /b\.agree !== true \|\| b\.agreeX !== true/.test(fs.readFileSync(path.join(ROOT, "api/public.js"), "utf8")),
       "지원서 화면도 국외 이전(FormSubmit · 미국)을 따로 알리고 따로 동의 · 서버도 두 동의를 확인 (처리방침 5차 글과 같은 내용)");
+    // 2026-12-29 대표님 요청: 국외 이전 동의 칸은 체크 문구 ‘개인정보 공유에 동의합니다’ · 안내 글 · 표 · 거부 방법은 ‘자세히 보기’(처음엔 접힘) 안 — 예전 화면 · React 같게
+    ok(/<details class="rc-more"><summary>자세히 보기<\/summary><p class="pt-gf-hint">보내 주신 지원서는[^']*' \+ tbl\(RC_XFER\)/.test(vjR) && /<\/p><\/details>" \+\s*'<label class="pt-gf-op pt-gf-agr"><input type="checkbox" name="agreeX"><i aria-hidden="true"><\/i><span>개인정보 공유에 동의합니다 <b>\(필수\)<\/b><\/span><\/label>'/.test(vjR) &&
+      /<details className="rc-more"><summary>자세히 보기<\/summary><p className="pt-gf-hint">보내 주신 지원서는[^<]*<\/p>\{tbl\(X\.RC_XFER\)\}/.test(rpR) && /<\/p><\/details>\s*<label className="pt-gf-op pt-gf-agr"><input type="checkbox" name="agreeX" \/><i aria-hidden="true" \/><span>개인정보 공유에 동의합니다 <b>\(필수\)<\/b><\/span><\/label>/.test(rpR) &&
+      !/국외 이전에 동의해요/.test(vjR + rpR) && /: "개인정보 공유에 동의해 주세요"/.test(vjR) &&
+      /\.rc-more > summary::-webkit-details-marker \{ display: none; \}/.test(csR) && /\.rc-more\[open\] > summary::after/.test(csR),
+      "국외 이전 동의 칸(대표님 12-29): 체크 문구 ‘개인정보 공유에 동의합니다 (필수)’ · 안내 글 · 표 · 거부 방법은 ‘자세히 보기’(처음엔 접힘) 안 — 예전 화면 · React 같은 모양 · 오류 글 ‘개인정보 공유에 동의해 주세요’");
   }
   console.log("\n결과: " + pass + "개 통과 · " + failN + "개 실패");
   fs.rmSync(TMP, { recursive: true, force: true });

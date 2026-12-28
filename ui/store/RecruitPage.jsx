@@ -90,10 +90,11 @@ function Form() {
         <fieldset className={qcls("agree", "pt-gf-q pt-gf-agree")} data-q="agree" data-req=""><legend className="pt-gf-ql">개인정보 수집 · 이용 동의 <em aria-label="필수">*</em></legend>{tbl(X.RC_AGREE)}
           <p>동의하지 않을 수 있지만, 동의하지 않으면 지원서를 받을 수 없어요.</p>
           <label className="pt-gf-op pt-gf-agr"><input type="checkbox" name="agree" /><i aria-hidden="true" /><span>개인정보 수집 · 이용에 동의해요 <b>(필수)</b></span></label>{qerr("rc-agree", "agree")}</fieldset>
+        {/* 국외 이전 동의 (2026-12-29 대표님 요청: 체크 칸만 간단히 — ‘개인정보 공유에 동의합니다’) · 안내 글 · 표는 동의 받을 때 알려야 해서 ‘자세히 보기’ 안에 접어 둬요 (예전 화면 vod.js 와 같아요) */}
         <fieldset className={qcls("agreeX", "pt-gf-q pt-gf-agree")} data-q="agreeX" data-req=""><legend className="pt-gf-ql">개인정보 국외 이전 동의 (지원서 메일 전달) <em aria-label="필수">*</em></legend>
-          <p className="pt-gf-hint">보내 주신 지원서는 담당자 메일로 전달하기 위해 미국 소재 서버(FormSubmit)를 거쳐요.</p>{tbl(X.RC_XFER)}
-          <p>동의하지 않으면 이 화면으로는 지원할 수 없어요. {mail ? <>이 경우 <a href={"mailto:" + mail + "?subject=" + encodeURIComponent("[2027 강사 공개 모집] 지원서")}>회사 이메일</a>로 지원서를 직접 보내 주세요 (FormSubmit 을 거치지 않아요).</> : "이 경우 카카오톡 상담으로 알려 주세요."}</p>
-          <label className="pt-gf-op pt-gf-agr"><input type="checkbox" name="agreeX" /><i aria-hidden="true" /><span>지원서 메일 전달을 위한 국외 이전에 동의해요 <b>(필수)</b></span></label>{qerr("rc-agreeX", "agreeX")}</fieldset>
+          <details className="rc-more"><summary>자세히 보기</summary><p className="pt-gf-hint">보내 주신 지원서는 담당자 메일로 전달하기 위해 미국 소재 서버(FormSubmit)를 거쳐요.</p>{tbl(X.RC_XFER)}
+            <p>동의하지 않으면 이 화면으로는 지원할 수 없어요. {mail ? <>이 경우 <a href={"mailto:" + mail + "?subject=" + encodeURIComponent("[2027 강사 공개 모집] 지원서")}>회사 이메일</a>로 지원서를 직접 보내 주세요 (FormSubmit 을 거치지 않아요).</> : "이 경우 카카오톡 상담으로 알려 주세요."}</p></details>
+          <label className="pt-gf-op pt-gf-agr"><input type="checkbox" name="agreeX" /><i aria-hidden="true" /><span>개인정보 공유에 동의합니다 <b>(필수)</b></span></label>{qerr("rc-agreeX", "agreeX")}</fieldset>
         <div className="rc-hp" aria-hidden="true"><input type="text" name="_honey" tabIndex={-1} autoComplete="off" /></div>
         <p className="vd-err" id="rc-err" role="alert">{err}</p>
         <div className="pt-gf-nav rc-nav"><span /><button type="submit" className={"vd-btn vd-btn-p pt-gf-next rc-submit" + (busy ? " is-busy" : "")} disabled={busy ? true : undefined}>지원서 보내기<Icon n="send" c="xs" /></button></div>

@@ -4612,7 +4612,7 @@
         const g = q.querySelector('input[name="gender"]:checked'), b = val("birth");
         if (!g && !b) ok = false; else if (!g) { ok = false; msg = "성별을 골라 주세요"; } else if (!b) { ok = false; msg = "출생년도를 적어 주세요 (예: 1990)"; } else if (!rcBirthOk(b)) { ok = false; msg = "출생년도를 숫자 4자리로 적어 주세요 (예: 1990)"; }
       } else if (name === "agree" || name === "agreeX") {
-        ok = !!q.querySelector("input:checked"); if (!ok) msg = name === "agree" ? "개인정보 수집 · 이용에 동의해 주세요" : "지원서 메일 전달(국외 이전)에 동의해 주세요";
+        ok = !!q.querySelector("input:checked"); if (!ok) msg = name === "agree" ? "개인정보 수집 · 이용에 동의해 주세요" : "개인정보 공유에 동의해 주세요";
       } else {
         const v = val(name); ok = !!v;
         if (ok && name === "phone" && !/^[0-9+\-() ]{8,}$/.test(v)) { ok = false; msg = "연락처를 숫자로 적어 주세요 (예: 010-0000-0000)"; }
@@ -4706,9 +4706,12 @@
     const mail = rcMailOf();
     const agree = '<fieldset class="pt-gf-q pt-gf-agree" data-q="agree" data-req><legend class="pt-gf-ql">개인정보 수집 · 이용 동의 <em aria-label="필수">*</em></legend>' + tbl(RC_AGREE) + "<p>동의하지 않을 수 있지만, 동의하지 않으면 지원서를 받을 수 없어요.</p>" +
       '<label class="pt-gf-op pt-gf-agr"><input type="checkbox" name="agree"><i aria-hidden="true"></i><span>개인정보 수집 · 이용에 동의해요 <b>(필수)</b></span></label>' + qerr("rc-agree") + "</fieldset>" +
-      '<fieldset class="pt-gf-q pt-gf-agree" data-q="agreeX" data-req><legend class="pt-gf-ql">개인정보 국외 이전 동의 (지원서 메일 전달) <em aria-label="필수">*</em></legend><p class="pt-gf-hint">보내 주신 지원서는 담당자 메일로 전달하기 위해 미국 소재 서버(FormSubmit)를 거쳐요.</p>' + tbl(RC_XFER) +
-      "<p>동의하지 않으면 이 화면으로는 지원할 수 없어요. " + (mail ? '이 경우 <a href="mailto:' + esc(mail) + '?subject=' + encodeURIComponent("[2027 강사 공개 모집] 지원서") + '">회사 이메일</a>로 지원서를 직접 보내 주세요 (FormSubmit 을 거치지 않아요).' : "이 경우 카카오톡 상담으로 알려 주세요.") + "</p>" +
-      '<label class="pt-gf-op pt-gf-agr"><input type="checkbox" name="agreeX"><i aria-hidden="true"></i><span>지원서 메일 전달을 위한 국외 이전에 동의해요 <b>(필수)</b></span></label>' + qerr("rc-agreeX") + "</fieldset>";
+      // 국외 이전 동의 (2026-12-29 대표님 요청: 안내 글 · 표는 화면에서 빼고 체크 칸만 간단히 — ‘개인정보 공유에 동의합니다’)
+      //  받는 곳 · 항목 · 시기 · 방법 · 목적 · 기간 · 거부하는 방법은 동의 받을 때 알려야 하는 내용이라 지우지 않고 ‘자세히 보기’ 안에 접어 둬요 (React 화면도 같아요)
+      '<fieldset class="pt-gf-q pt-gf-agree" data-q="agreeX" data-req><legend class="pt-gf-ql">개인정보 국외 이전 동의 (지원서 메일 전달) <em aria-label="필수">*</em></legend>' +
+      '<details class="rc-more"><summary>자세히 보기</summary><p class="pt-gf-hint">보내 주신 지원서는 담당자 메일로 전달하기 위해 미국 소재 서버(FormSubmit)를 거쳐요.</p>' + tbl(RC_XFER) +
+      "<p>동의하지 않으면 이 화면으로는 지원할 수 없어요. " + (mail ? '이 경우 <a href="mailto:' + esc(mail) + '?subject=' + encodeURIComponent("[2027 강사 공개 모집] 지원서") + '">회사 이메일</a>로 지원서를 직접 보내 주세요 (FormSubmit 을 거치지 않아요).' : "이 경우 카카오톡 상담으로 알려 주세요.") + "</p></details>" +
+      '<label class="pt-gf-op pt-gf-agr"><input type="checkbox" name="agreeX"><i aria-hidden="true"></i><span>개인정보 공유에 동의합니다 <b>(필수)</b></span></label>' + qerr("rc-agreeX") + "</fieldset>";
     const title = '<div class="pt-gf-card pt-gf-title rc-title"><span class="rc-chip">DOOGO CLASS · 2027</span><h1>2027 강사 공개 모집</h1>' +
       "<p>직접 해 보고 결과를 낸 노하우가 있다면, 이제 두고클래스에서 강의로 나눠 주세요. 내 경험이 누군가의 첫 시작이 될 수 있어요. 기획부터 촬영 · 편집 · 상세페이지 · 판매 · 정산까지 두고클래스가 함께해요.</p>" +
       '<ul class="rc-perks">' + RC_PERKS.map((x) => "<li>" + icon(x[0], "sm") + "<b>" + x[1] + "</b><small>" + x[2] + "</small></li>").join("") + "</ul>" +

@@ -56,6 +56,21 @@ module.exports = {
         pg1.h1 === "2027 강사 공개 모집" && pg1.react === (mode === "all") && /\/vod\/recruit/.test(pg1.path),
         tag + ": 배너를 누르면 지원서 화면 — 질문 8개(성함 · 연락처 · 성별 및 출생년도 · 분야 · 경력 · 링크 · 수익 · 이유) + 동의 2개(수집 · 이용 / 국외 이전 FormSubmit · 미국) 모두 필수 · 회사 메일로 직접 보내는 길", pg1, page);
       if (!pg1.ok) { await page.context().close(); continue; }
+      // 2-1) 국외 이전 동의 칸 (2026-12-29 대표님 요청): 체크 문구 ‘개인정보 공유에 동의합니다’ · 안내 글 · 표 · 거부 방법은 ‘자세히 보기’ 안 (처음엔 접힘 · 누르면 펼침)
+      const mx = () => page.evaluate(() => {
+        const q = document.querySelector('form[data-rc-form] .pt-gf-q[data-q="agreeX"]'), d = q && q.querySelector("details.rc-more"), t = d && d.querySelector("table");
+        const vis = (el) => !!el && (el.checkVisibility ? el.checkVisibility() : el.getClientRects().length > 0);
+        return { has: !!d, open: !!(d && d.open), sum: d ? (d.querySelector("summary") || {}).textContent.trim() : "", tblVis: vis(t), tblH: vis(t) ? Math.round(t.getBoundingClientRect().height) : 0,
+          mailto: !!(d && d.querySelector('a[href^="mailto:"]')), lbl: q ? ((q.querySelector("label.pt-gf-agr span") || {}).textContent || "").replace(/\s+/g, " ").trim() : "",
+          loose: !!(q && q.querySelector(":scope > .pt-gf-hint, :scope > table, :scope > p:not(.pt-gf-err)")) };
+      });
+      const m0 = await mx();
+      await page.click('form[data-rc-form] .pt-gf-q[data-q="agreeX"] details.rc-more > summary'); await page.waitForTimeout(250);
+      const m1 = await mx();
+      await page.click('form[data-rc-form] .pt-gf-q[data-q="agreeX"] details.rc-more > summary'); await page.waitForTimeout(250);
+      const m2 = await mx();
+      await run.check(m0.has && !m0.open && m0.sum === "자세히 보기" && !m0.tblVis && !m0.loose && m0.lbl === "개인정보 공유에 동의합니다 (필수)" && m0.mailto && m1.open && m1.tblVis && m1.tblH > 40 && !m2.open && !m2.tblVis,
+        tag + ": 국외 이전 동의 칸 — 체크 문구 ‘개인정보 공유에 동의합니다 (필수)’ · 안내 글 · 표는 ‘자세히 보기’ 안(처음엔 접힘 · 누르면 펼침 · 다시 누르면 접힘) · 회사 메일로 직접 보내는 길도 그 안", { m0, m1, m2 }, page);
       const bad = () => page.evaluate(() => ({ bad: Array.from(document.querySelectorAll("form[data-rc-form] .pt-gf-q.bad")).map((q) => q.dataset.q).join(), gbMsg: ((document.querySelector('.pt-gf-q[data-q="gb"] .pt-gf-err span') || {}).textContent || ""), err: ((document.getElementById("rc-err") || {}).textContent || "").trim(), done: !!document.querySelector(".rc-done") }));
       const posts = [];
       page.on("request", (r) => { if (r.method() === "POST" && /\/api\/public/.test(r.url())) posts.push(r.postData() || ""); });
