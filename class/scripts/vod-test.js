@@ -7344,12 +7344,27 @@ const hookDeposit = (oid, secret) => hook({ createdAt: new Date().toISOString(),
       /aria-roledescription="캐러셀"/.test(vjR) && /data-pcar="prev" aria-label="이전 안내"/.test(vjR) && /data-pcar="next" aria-label="다음 안내"/.test(vjR) && /const POP_AUTO_MS = 5000;/.test(vjR) &&
       /matchMedia\("\(prefers-reduced-motion: reduce\)"\)\.matches\) return;/.test(vjR) && /car\.addEventListener\("mouseenter", popCarStop\)/.test(vjR) && /e\.key === "ArrowLeft" \|\| e\.key === "ArrowRight"/.test(vjR) &&
       /if \(popCar && popCar\.moved\) return;/.test(vjR) && /popCarStop\(\); popCar = null;/.test(vjR) && ["mic.webp", "cam.webp"].every((f) => fs.existsSync(path.join(ROOT, "assets/vod/hero3d", f))),
-      "넘기기: ‹ › 화살표 · 점 · 밀기 · ← → 키 · 5초 자동 넘김(마우스를 올리거나 직접 넘기면 멈춤 · ‘움직임 줄이기’면 안 넘어감) · 밀다 놓은 클릭은 무시 · 아래 띠 ‘오늘 하루 보지 않기 | 닫기’ · 닫으면 자동 넘김도 멈춤 · 3D 마이크 · 카메라 그림");
+      "넘기기: ‹ › 화살표 · 밀기 · ← → 키 · 5초 자동 넘김(마우스를 올리거나 직접 넘기면 멈춤 · ‘움직임 줄이기’면 안 넘어감) · 밀다 놓은 클릭은 무시 · 아래 띠 ‘오늘 하루 보지 않기 | 닫기’ · 닫으면 자동 넘김도 멈춤 · 3D 마이크 · 카메라 그림");
     ok(/\.vd-pop-bg\.vd-pop-bg-car \{/.test(csR) && /\.vd-pcar-st \{/.test(csR) && /\.vd-pop-bar \{/.test(csR) && /\.vd-pop\.vd-pop-rc \{/.test(csR) && /\.vd-prc-cta \{/.test(csR) &&
       /case "vda-pop-rc": \{ const v = VD\(\); v\.popup = Object\.assign\(\{\}, v\.popup \|\| \{\}\); v\.popup\.rc = v\.popup\.rc === false;/.test(adR) &&
       /case "vda-pop-cd": \{ const v = VD\(\); v\.popup = Object\.assign\(\{\}, v\.popup \|\| \{\}\); v\.popup\.cd = v\.popup\.cd === false;/.test(adR) &&
       /rcTo: val\("rcTo"\) \}\);/.test(adR) && /id="vp-rcto" name="rcTo"/.test(adR) && /1장 · 2027 강사 공개 모집/.test(adR) && /2장 · 정식 런칭 티켓/.test(adR) && /첫 화면 배너 · 정식 오픈 카운트다운/.test(adR),
       "모양(vod.css) · 마스터 › 스토어 팝업: 장마다 스위치(1장 강사 공개 모집 · 2장 런칭 티켓) · 1장 마지막 날 · 카운트다운 배너 스위치 (처음엔 켜짐 — 한 번 누르면 꺼짐) — React 마스터도 같은 카드(A.vdPopCard)");
+    // 2026-12-29 대표님 요청(휴대폰 사진): 아래 화살표 · 점 줄 없앰 · ‹ › 는 카드 왼쪽 · 오른쪽 세로 가운데 · ‘오늘 하루 보지 않기 | 닫기’ 띠를 카드 바로 밑에 틈 없이 · 장 번호 ‘1 / 2’
+    {
+      const mob = (csR.match(/@media \(max-width: 599px\) \{\n  \.vd-pop-bg\.vd-pop-bg-car[\s\S]*?\n\}/) || [""])[0];
+      ok(!/vd-pcar-dot/.test(vjR) && !/vd-pcar-dot/.test(csR) && /'<span class="vd-pcar-cnt" aria-hidden="true"><b>1<\/b> \/ ' \+ n \+ "<\/span>"/.test(vjR) &&
+        /cnt: root\.querySelector\("\.vd-pcar-cnt b"\)/.test(vjR) && /if \(C\.cnt\) C\.cnt\.textContent = String\(to \+ 1\);/.test(vjR) &&
+        /if \(k === "prev"\) popGo\(C\.i - 1, true, -1\); else if \(k === "next"\) popGo\(C\.i \+ 1, true, 1\);\n/.test(vjR) && !/popGo\(\+k, true\)/.test(vjR) &&
+        /\.vd-pop-wrap\.vd-pop-car \{ --pr: 24px; align-items: stretch; gap: 0; border-radius: var\(--pr\); box-shadow: 0 30px 80px rgba\(0, 0, 0, \.5\); \}/.test(csR) &&
+        /\.vd-pcar-st \{ display: grid; align-items: stretch;/.test(csR) && /\.vd-pcar-sl > \* \{ flex: 1 0 auto; \}/.test(csR) && /\.vd-pop-car \.vd-pln-sh \{ display: flex; flex-direction: column; filter: none; \}/.test(csR) &&
+        /\.vd-pop-car \.vd-pop\.vd-pop-rc, \.vd-pop-car \.vd-pop\.vd-pop-ln \{ border-radius: var\(--pr\) var\(--pr\) 0 0; \}/.test(csR) &&
+        /\.vd-pop-bar \{ position: relative; z-index: 1; display: flex; overflow: hidden; border-radius: 0 0 var\(--pr, 24px\) var\(--pr, 24px\);/.test(csR) &&
+        /\.vd-pcar-cnt \{ position: absolute; top: 14px; right: 14px; z-index: 3;/.test(csR) && /\.vd-pcar-nav\.prev \{ left: -68px; \}/.test(csR) &&
+        /\.vd-pcar-nav\.prev \{ left: -16px; \}/.test(mob) && /\.vd-pcar-nav\.next \{ right: -16px; \}/.test(mob) && /\.vd-pcar-nav \{ width: 32px; height: 32px; margin-top: -16px;/.test(mob) &&
+        /padding-left: 24px; padding-right: 24px;/.test(mob) && !/bottom: -46px/.test(mob) && !/calc\(50% - 92px\)/.test(csR) && /좌우 화살표 · 점/.test(adR) === false && /카드 양옆 화살표 · 밀기로 넘기고\(오른쪽 위에 ‘1 \/ 2’\)/.test(adR),
+        "팝업 모양(12-29): 아래 점 줄 없음(장 번호 ‘1 / 2’ 카드 오른쪽 위 · 넘기면 2 / 2) · ‹ › = 카드 세로 가운데(PC 바깥 68px · 휴대폰 카드 가장자리에 반쯤 걸침 · 덮개 양옆 24px 라 화면 안) · 띠는 카드 바로 밑(틈 0 · 카드 아래 모서리 각지고 띠 아래 모서리 둥글게 · 그림자 덩어리째) · 두 장 높이 같음 · 마스터 안내 문구", mob.length);
+    }
     // 2) 정식 오픈 카운트다운 배너 — 오픈 시각 = 팝업 런칭 날짜 0시(한국) · 0이 되면 그 자리에서 ‘정식 오픈했어요’ · 오픈 14일 뒤 저절로 빠짐 · 마스터 배너 목록엔 없음
     const cdSrc = vjR.slice(vjR.indexOf("const CD_KEEP = 14"), vjR.indexOf("const cdCellsHtml"));
     const cdMk = (popup, at, banners) => Function("V", "popCfg", "isDay", "now", "liveBanners", "DOWK", cdSrc + "\nreturn { cdBanner, heroBanners, cdLeft, cdDayLabel, CD_KEEP };")(

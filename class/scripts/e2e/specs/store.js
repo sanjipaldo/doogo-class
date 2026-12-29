@@ -264,19 +264,24 @@ module.exports = {
     }
     // 9) 스토어 팝업 (2026-11-24 · 일회성 작업 2026-11-24-store-pop-on 이 켜요 · 2026-12-28 대표님 요청으로 좌우로 넘기는 슬라이드):
     //    첫 화면에 슬라이드 팝업 — 1장 ‘2027 강사 공개 모집’(지금 바로 지원하기 → 지원서 화면) · 2장 ‘12월 31일 (목) 정식 런칭’ 런칭 티켓(달력 카드 · D-day · 토스 심사 안내 없음) ·
-    //    5초마다 다음 장 · ‹ › · 점 · ← → 키로 넘기면 자동 넘김 멈춤 · 아래 띠 ‘닫기’ = 이번 방문 동안 · ‘오늘 하루 보지 않기’ = 오늘 하루 · Esc 로도 닫혀요 ·
+    //    5초마다 다음 장 · ‹ › · ← → 키로 넘기면 자동 넘김 멈춤 · 장 번호 ‘1 / 2’ · 카드 바로 밑 띠 ‘닫기’ = 이번 방문 동안 · ‘오늘 하루 보지 않기’ = 오늘 하루 · Esc 로도 닫혀요 ·
     //    로그인 화면엔 안 떠요 · 마스터 › VOD 전시 › ‘스토어 팝업’에서 장마다 끄고 켜요 · 카운트다운 배너 스위치 (예전 화면 = React)
+    //    2026-12-29 대표님 요청: 아래 화살표 · 점 줄 없앰 · ‹ › 는 카드 왼쪽 · 오른쪽 세로 가운데 · 띠는 카드에 틈 없이 붙음 · 두 장 높이 같음 (geo = 카드 · 띠 · 화살표 자리)
     {
       const has = (pg) => pg.evaluate(() => { const p = document.querySelector("#vd-pop-root .vd-pop"); return p ? { t: (p.querySelector(".vd-pop-t") || {}).textContent || "", b: (p.querySelector(".vd-pop-b") || {}).textContent || "", img: !!p.querySelector("img.vd-pop-img"), cal: ((p.querySelector(".vd-pln-cal") || {}).textContent || "").replace(/\s+/g, ""), dd: ((p.querySelector(".vd-pln-dd strong") || {}).textContent || "").trim(), lock: document.documentElement.classList.contains("vd-pop-open"), today: !!document.querySelector(".vd-pop-today") } : null; });
       const car = (pg) => pg.evaluate(() => {
         const w = document.querySelector("#vd-pop-root .vd-pop-car");
         if (!w) return null;
-        const sl = Array.from(w.querySelectorAll(".vd-pcar-sl")), on = w.querySelector(".vd-pcar-sl.on"), dots = Array.from(w.querySelectorAll(".vd-pcar-dot"));
+        const sl = Array.from(w.querySelectorAll(".vd-pcar-sl")), on = w.querySelector(".vd-pcar-sl.on");
         const q = (k, s) => w.querySelector('.vd-pcar-sl[data-k="' + k + '"] ' + s), tx = (el) => (el ? el.textContent.replace(/\s+/g, " ").trim() : ""), cta = q("rc", ".vd-prc-cta");
+        const R = (el) => (el ? el.getBoundingClientRect() : null), cd = R(on && on.querySelector(".vd-pop")), bar = R(w.querySelector(".vd-pop-bar")), pv = R(w.querySelector('[data-pcar="prev"]')), nx = R(w.querySelector('[data-pcar="next"]'));
+        const geo = cd && bar ? { gap: Math.round(bar.top - cd.bottom), barW: Math.round(bar.width - cd.width), h: Math.round(cd.height), bt: Math.round(bar.top),
+          mid: pv ? Math.round(Math.abs((pv.top + pv.bottom) / 2 - (cd.top + cd.bottom) / 2)) : -1, pvX: pv ? Math.round((pv.left + pv.right) / 2 - cd.left) : null, nxX: nx ? Math.round((nx.left + nx.right) / 2 - cd.right) : null,
+          inView: (!pv || pv.left >= 0) && (!nx || nx.right <= innerWidth) } : null;
         return { ks: sl.map((x) => x.dataset.k).join(), on: on ? on.dataset.k : "", rcT: tx(q("rc", ".vd-pop-t")), rcBtn: tx(cta), rcHref: cta ? cta.getAttribute("data-href") : "",
           t: tx(q("ln", ".vd-pop-t")), b: tx(q("ln", ".vd-pop-b")), img: !!w.querySelector("img.vd-pop-img"), cal: tx(q("ln", ".vd-pln-cal")).replace(/\s+/g, ""), dd: tx(q("ln", ".vd-pln-dd strong")),
           lock: document.documentElement.classList.contains("vd-pop-open"), today: tx(w.querySelector(".vd-pop-today")), close: tx(w.querySelector(".vd-pop-close")),
-          nav: w.querySelectorAll('[data-pcar="prev"], [data-pcar="next"]').length, dots: dots.length, dotOn: dots.findIndex((d) => d.classList.contains("on")),
+          nav: w.querySelectorAll('[data-pcar="prev"], [data-pcar="next"]').length, cnt: tx(w.querySelector(".vd-pcar-cnt")).replace(/\s+/g, ""), dotsRow: !!w.querySelector(".vd-pcar-dots, .vd-pcar-dot"), geo,
           inert: sl.filter((x) => !x.classList.contains("on")).every((x) => x.hasAttribute("inert") && x.getAttribute("aria-hidden") === "true"),
           claim: /포브스|Forbes|타이탄|TITAN|대상|수상|최고|1위/.test(w.textContent) };
       });
@@ -291,10 +296,10 @@ module.exports = {
         await L.open(pub, base, "/vod"); await pub.waitForTimeout(900);
         o.first = await car(pub);
         if (o.first) {
-          await pub.waitForTimeout(5400); o.auto = await onOf(pub); // 아무것도 안 하면 5초 뒤 다음 장
-          await pub.click('#vd-pop-root .vd-pcar-dot[data-pcar="0"]'); await pub.waitForTimeout(600); o.dot = await onOf(pub);
+          await pub.waitForTimeout(5400); { const k = (await car(pub)) || {}; o.auto = k.on; o.autoCnt = k.cnt; o.autoGeo = k.geo; } // 아무것도 안 하면 5초 뒤 다음 장 (장 번호 2 / 2 · 띠 자리 그대로)
+          await pub.click('#vd-pop-root [data-pcar="prev"]'); await pub.waitForTimeout(600); o.prev = await onOf(pub);
           await pub.click('#vd-pop-root [data-pcar="next"]'); await pub.waitForTimeout(600); o.next = await onOf(pub);
-          await pub.keyboard.press("ArrowLeft"); await pub.waitForTimeout(600); { const k = (await car(pub)) || {}; o.key = k.on + ":" + k.dotOn + ":" + k.inert; }
+          await pub.keyboard.press("ArrowLeft"); await pub.waitForTimeout(600); { const k = (await car(pub)) || {}; o.key = k.on + ":" + k.cnt + ":" + k.inert; }
           await pub.mouse.move(2, 2); await pub.waitForTimeout(5600); o.stay = await onOf(pub); // 사람이 넘긴 뒤엔 자동 넘김이 멈춰요
           await pub.click("#vd-pop-root .vd-pop-close"); await pub.waitForTimeout(250);
         }
@@ -318,15 +323,35 @@ module.exports = {
         await pub.context().close();
       }
       // D-day 는 오늘(한국 날짜) 기준이라 날마다 달라요 → ‘D-숫자 · D-DAY · OPEN’ 중 하나면 돼요 (런칭 날이 지나면 제목도 ‘정식 런칭했어요’)
-      const ok9 = (o) => { const f = o && o.first; return !!f && !o.login && f.ks === "rc,ln" && f.on === "rc" && f.nav === 2 && f.dots === 2 && f.dotOn === 0 && f.inert &&
+      const geoOk = (g) => !!g && g.gap === 0 && g.barW === 0 && g.mid >= 0 && g.mid <= 1 && g.inView;
+      const ok9 = (o) => { const f = o && o.first; return !!f && !o.login && f.ks === "rc,ln" && f.on === "rc" && f.nav === 2 && f.cnt === "1/2" && !f.dotsRow && f.inert &&
+        geoOk(f.geo) && geoOk(o.autoGeo) && o.autoGeo.bt === f.geo.bt && o.autoGeo.h === f.geo.h && o.autoCnt === "2/2" &&
         /^2027 ?강사 공개 모집$/.test(f.rcT) && /^지금 바로 지원하기/.test(f.rcBtn) && f.rcHref === "#/vod/recruit" && !f.claim &&
         (/12월 31일 \(목\)/.test(f.t) || /정식 런칭했어요/.test(f.t)) && !/토스|PG 심사/.test(f.t + f.b) && !f.img && f.cal === "12월31목요일" && /^(D-\d+|D-DAY|OPEN)$/.test(f.dd) &&
-        f.lock && f.today === "오늘 하루 보지 않기" && f.close === "닫기" && o.auto === "ln" && o.dot === "rc" && o.next === "ln" && o.key === "rc:0:true" && o.stay === "rc" &&
+        f.lock && f.today === "오늘 하루 보지 않기" && f.close === "닫기" && o.auto === "ln" && o.prev === "rc" && o.next === "ln" && o.key === "rc:1/2:true" && o.stay === "rc" &&
         o.closed && !o.sameVisit && o.again && o.esc && /^\d{4}-\d{2}-\d{2}$/.test(o.until) && o.until < "9999" && o.todayOff &&
         !!o.cta && o.cta.url && o.cta.form && !o.cta.pop && !o.cta.lock && o.cta.x === "1"; };
       await run.check(ok9(out.off) && ok9(out.all),
-        "스토어 팝업 = 좌우로 넘기는 슬라이드: 1장 ‘2027 강사 공개 모집’(수상 · 인증 · 다른 회사 이름 없음) · 2장 ‘12월 31일 (목) 정식 런칭’ 런칭 티켓(달력 · D-day · 토스 심사 안내 · 토스 그림 없음) · 5초 뒤 다음 장 · 점 · › · ← 키로 넘김(안 보이는 장은 inert) · 사람이 넘기면 자동 넘김 멈춤 · ‘닫기’ = 이번 방문 동안 안 뜸 · Esc 로 닫힘 · ‘오늘 하루 보지 않기’ = 오늘 하루 안 뜸 · ‘지금 바로 지원하기’ → 지원서 화면(팝업은 이번 방문 동안 닫힘) · 로그인 화면엔 안 뜸 (예전 화면 = React)", out);
-      // 마스터 스위치: 장마다 끄고 켜요 — 런칭 티켓 끔 → 강사 모집 한 장(화살표 · 점 없음) → 강사 모집도 뺌 → 안 뜸 → 런칭 티켓 켬 → 런칭 티켓만 → 강사 모집 넣음 → 두 장 · 카운트다운 배너 끔 → 첫 화면에 없음 → 켬 → 있음
+        "스토어 팝업 = 좌우로 넘기는 슬라이드: 1장 ‘2027 강사 공개 모집’(수상 · 인증 · 다른 회사 이름 없음) · 2장 ‘12월 31일 (목) 정식 런칭’ 런칭 티켓(달력 · D-day · 토스 심사 안내 · 토스 그림 없음) · 5초 뒤 다음 장 · ‹ · › · ← 키로 넘김(안 보이는 장은 inert) · 장 번호 1 / 2 → 2 / 2 · 아래 점 줄 없음 · 띠가 카드 바로 밑(틈 0 · 같은 폭) · 두 장 높이 같아 띠가 안 움직임 · 화살표 = 카드 세로 가운데 · 사람이 넘기면 자동 넘김 멈춤 · ‘닫기’ = 이번 방문 동안 안 뜸 · Esc 로 닫힘 · ‘오늘 하루 보지 않기’ = 오늘 하루 안 뜸 · ‘지금 바로 지원하기’ → 지원서 화면(팝업은 이번 방문 동안 닫힘) · 로그인 화면엔 안 뜸 (예전 화면 = React)", out);
+      // 9-1) 휴대폰(412px) 팝업 모양 (2026-12-29 대표님 휴대폰 사진): ‹ › 는 카드 왼쪽 · 오른쪽 가장자리 세로 가운데(반쯤 걸침 · 화면 안) · 아래 화살표 · 점 줄 없음 ·
+      //      ‘오늘 하루 보지 않기 | 닫기’ 띠가 카드 바로 밑(틈 0) · 2장으로 넘겨도 카드 높이 · 띠 자리 그대로 (예전 화면 = React)
+      const mo = {};
+      for (const mode of ["off", "all"]) {
+        const pg = await L.newPage(browser, { pop: true, viewport: { width: 412, height: 860 }, isMobile: true, hasTouch: true });
+        run.watch(pg, "휴대폰 스토어 팝업 " + mode);
+        await L.reactCookie(pg, base, mode);
+        await L.open(pg, base, "/vod"); await pg.waitForTimeout(900);
+        const a = await car(pg);
+        if (a) { await pg.click('#vd-pop-root [data-pcar="next"]'); await pg.waitForTimeout(700); }
+        const b = a ? await car(pg) : null;
+        mo[mode] = { a: a && { on: a.on, cnt: a.cnt, dotsRow: a.dotsRow, geo: a.geo }, b: b && { on: b.on, cnt: b.cnt, geo: b.geo } };
+        await pg.context().close();
+      }
+      const okMo = (m) => !!m && !!m.a && !!m.b && m.a.on === "rc" && m.b.on === "ln" && m.a.cnt === "1/2" && m.b.cnt === "2/2" && !m.a.dotsRow &&
+        [m.a.geo, m.b.geo].every((g) => geoOk(g) && Math.abs(g.pvX) <= 1 && Math.abs(g.nxX) <= 1) && m.a.geo.bt === m.b.geo.bt && m.a.geo.h === m.b.geo.h;
+      await run.check(okMo(mo.off) && okMo(mo.all),
+        "휴대폰(412px) 스토어 팝업: ‹ › 가 카드 왼쪽 · 오른쪽 가장자리 세로 가운데(반쯤 걸침 · 화면 안) · 아래 화살표 · 점 줄 없음 · ‘오늘 하루 보지 않기 | 닫기’ 띠가 카드 바로 밑(틈 0 · 같은 폭) · 2장으로 넘겨도 카드 높이 · 띠 자리 그대로 · 장 번호 1 / 2 → 2 / 2 (예전 화면 = React)", mo);
+      // 마스터 스위치: 장마다 끄고 켜요 — 런칭 티켓 끔 → 강사 모집 한 장(화살표 · 장 번호 없음) → 강사 모집도 뺌 → 안 뜸 → 런칭 티켓 켬 → 런칭 티켓만 → 강사 모집 넣음 → 두 장 · 카운트다운 배너 끔 → 첫 화면에 없음 → 켬 → 있음
       const sw = async (act) => {
         await L.open(adm, base, "/center/master/vod-display"); await adm.waitForTimeout(500);
         const sel = '.vda-pop [data-action="' + act + '"]', b = await adm.$(sel), before = b ? await b.getAttribute("aria-checked") : "";
@@ -337,13 +362,13 @@ module.exports = {
         await L.open(pub, base, "/vod"); await pub.waitForTimeout(900);
         const c = await car(pub), cd = await pub.evaluate(() => ({ has: !!document.querySelector(".vd-hero .vd-slide.vd-cdsl"), want: !!(window.VOD && window.VOD.cdBanner && window.VOD.cdBanner()) }));
         await pub.context().close();
-        return { before, after, ks: c ? c.ks : "", nav: c ? c.nav : -1, dots: c ? c.dots : -1, cd };
+        return { before, after, ks: c ? c.ks : "", nav: c ? c.nav : -1, cnt: c ? c.cnt : "?", cd };
       };
       const s1 = await sw("vda-pop-on"), s2 = await sw("vda-pop-rc"), s3 = await sw("vda-pop-on"), s4 = await sw("vda-pop-rc"), c1 = await sw("vda-pop-cd"), c2 = await sw("vda-pop-cd");
-      await run.check(s1.before === "true" && s1.after === "false" && s1.ks === "rc" && s1.nav === 0 && s1.dots === 0 && s2.before === "true" && s2.after === "false" && s2.ks === "" &&
+      await run.check(s1.before === "true" && s1.after === "false" && s1.ks === "rc" && s1.nav === 0 && s1.cnt === "" && s2.before === "true" && s2.after === "false" && s2.ks === "" &&
         s3.after === "true" && s3.ks === "ln" && s4.after === "true" && s4.ks === "rc,ln" && s4.nav === 2 &&
         c1.before === "true" && c1.after === "false" && !c1.cd.has && !c1.cd.want && c2.after === "true" && c2.cd.has === c2.cd.want && s1.cd.has === s1.cd.want,
-        "마스터 › VOD 전시 · 쿠폰 · 설정 › ‘스토어 팝업’: 장마다 스위치 — 런칭 티켓을 끄면 강사 모집 한 장만(화살표 · 점 없음) · 둘 다 끄면 안 뜸 · 런칭 티켓만 · 다시 두 장 · ‘정식 오픈 카운트다운’ 스위치를 끄면 첫 화면 맨 앞 배너가 빠지고 켜면 다시 (오픈 14일 뒤엔 저절로 빠짐)", { s1, s2, s3, s4, c1, c2 }, adm);
+        "마스터 › VOD 전시 · 쿠폰 · 설정 › ‘스토어 팝업’: 장마다 스위치 — 런칭 티켓을 끄면 강사 모집 한 장만(화살표 · 장 번호 없음) · 둘 다 끄면 안 뜸 · 런칭 티켓만 · 다시 두 장 · ‘정식 오픈 카운트다운’ 스위치를 끄면 첫 화면 맨 앞 배너가 빠지고 켜면 다시 (오픈 14일 뒤엔 저절로 빠짐)", { s1, s2, s3, s4, c1, c2 }, adm);
       // 9-2) 두잉고 첫 런칭 팝업 (2026-11-30 · 스토어 팝업과 같은 모양 · 기본 켜짐): /doinggo 에 뜨고 · ‘오늘 하루 안보기’ = 오늘 하루 안 뜸 ·
       //      스토어(/vod)엔 안 뜸 · 마스터 ‘두잉고 팝업’ 스위치를 끄면 안 뜨고 다시 켜면 떠요
       const dg = {};

@@ -1485,7 +1485,8 @@
    * 마스터 › DOOGO CLASS › VOD 전시 · 쿠폰 · 설정 › ‘스토어 팝업’에서 켜고 끄고 · 문구 · 끝나는 날을 정해요 (저장: meta.vod.popup — 비운 칸은 아래 기본 문구).
    * 둘러보는 화면(첫 화면 · 목록 · 검색 · 클래스 상세 · 강사진 · 소개)에만 떠요 — 결제 · 주문 · 마이페이지 · 로그인 · 강의실 · 파트너스에는 안 떠요.
    * 닫기 · 바깥 = 이번 방문 동안 안 뜸(sessionStorage) · ‘오늘 하루 보지 않기’ = 오늘(한국 날짜)까지 안 뜸(localStorage) · 주소 ?pop=1 = 미리보기(늘 떠요)
-   * 2026-12-28 대표님 요청: 좌우로 넘기는 슬라이드 팝업 — 1장 ‘2027 강사 공개 모집’(POP_RC · popup.rc) + 2장 런칭 티켓(popup.on) · 아래 줄 ‘오늘 하루 보지 않기 | 닫기’
+   * 2026-12-28 대표님 요청: 좌우로 넘기는 슬라이드 팝업 — 1장 ‘2027 강사 공개 모집’(POP_RC · popup.rc) + 2장 런칭 티켓(popup.on) · 카드 바로 밑 띠 ‘오늘 하루 보지 않기 | 닫기’
+   * 2026-12-29 대표님 요청: ‹ › 는 카드 왼쪽 · 오른쪽 가운데로 · 아래 화살표 · 점 줄은 없애고 띠를 카드에 틈 없이 붙여요 (장 번호는 카드 오른쪽 위 ‘1 / 2’)
    * 예전 화면 · React 화면이 같이 써요 — 본문(#root) 바깥 #vd-pop-root 에 그리고 버튼은 여기서 바로 받아요 */
   /* 2026-12-17 대표님 요청: ‘12월 31일 (목) 정식 런칭’ · 토스페이먼츠 심사가 끝나서 심사 안내 · 토스 그림은 빼고 ‘런칭 티켓’ 모양(달력 카드 · D-day)으로.
    *  launch = 런칭 날(한국 날짜) — 달력 카드 · D-day 가 이 날로 그려져요 (마스터가 바꿀 수 있어요). 그날이 지나면 마스터가 비워 둔 제목 · 설명은 POP_AFTER 문구로 */
@@ -1548,9 +1549,9 @@
       '<button type="button" class="vd-prc-cta" data-pop="go" data-href="' + RC_URL + '">' + esc(R.btn) + '<i aria-hidden="true">▶</i></button>' +
       '<img class="vd-prc-mic" src="' + RC_ART + 'mic.webp" alt="" width="403" height="560" draggable="false"><img class="vd-prc-cam" src="' + RC_ART + 'cam.webp" alt="" width="560" height="500" draggable="false"></div>';
   }
-  /* 스토어 팝업 = 좌우로 넘기는 슬라이드 (2026-12-28 대표님 요청) — 1장 강사 공개 모집 · 2장 런칭 티켓 (켜진 장만 · 한 장이면 화살표 · 점 없이)
-   *  ‹ › 화살표 · 아래 점 · 손가락 · 마우스로 밀기 · ← → 키 · 5초마다 다음 장 (마우스를 올리거나 한 번 넘기면 멈춤 · ‘움직임 줄이기’ 설정이면 안 넘어가요)
-   *  아래 띠: ‘오늘 하루 보지 않기’ = 오늘(한국 날짜)까지 모든 장이 안 떠요 · ‘닫기’ = 이번 방문 동안 · 미리보기(?pop=1)는 꺼 둔 런칭 장도 보여요 */
+  /* 스토어 팝업 = 좌우로 넘기는 슬라이드 (2026-12-28 대표님 요청) — 1장 강사 공개 모집 · 2장 런칭 티켓 (켜진 장만 · 한 장이면 화살표 · 장 번호 없이)
+   *  ‹ › 화살표(카드 왼쪽 · 오른쪽 세로 가운데) · 장 번호(카드 오른쪽 위 ‘1 / 2’) · 손가락 · 마우스로 밀기 · ← → 키 · 5초마다 다음 장 (마우스를 올리거나 한 번 넘기면 멈춤 · ‘움직임 줄이기’ 설정이면 안 넘어가요)
+   *  카드 바로 밑 띠(틈 없음): ‘오늘 하루 보지 않기’ = 오늘(한국 날짜)까지 모든 장이 안 떠요 · ‘닫기’ = 이번 방문 동안 · 미리보기(?pop=1)는 꺼 둔 런칭 장도 보여요 */
   function popSlides(c, force) {
     const raw = V().popup, s = raw && typeof raw === "object" ? raw : {}, out = [];
     if (s.rc !== false && (force || !s.rcTo || today() <= s.rcTo)) out.push("rc");
@@ -1562,11 +1563,11 @@
     const slide = (k, i) => '<div class="vd-pcar-sl' + (i ? "" : " on") + '" data-k="' + k + '" role="group" aria-roledescription="슬라이드" aria-label="' + (i + 1) + " / " + n + '"' + (i ? ' inert aria-hidden="true"' : "") + ">" + (k === "rc" ? popRcCard() : popLnCard(c)) + "</div>";
     return '<div class="vd-pop-bg vd-pop-bg-car" data-pop="bg"><div class="vd-pop-wrap vd-pop-car' + (many ? " many" : "") + '" role="dialog" aria-modal="true" aria-label="두고클래스 안내" tabindex="-1">' +
       '<div class="vd-pcar"' + (many ? ' aria-roledescription="캐러셀" aria-label="두고클래스 안내 ' + n + '장"' : "") + '><div class="vd-pcar-st">' + sl.map(slide).join("") + "</div>" +
-      (many ? '<button type="button" class="vd-pcar-nav prev" data-pcar="prev" aria-label="이전 안내">' + icon("arrowLeft", "sm") + '</button><button type="button" class="vd-pcar-nav next" data-pcar="next" aria-label="다음 안내">' + icon("arrowRight", "sm") + "</button>" : "") + "</div>" +
-      (many ? '<div class="vd-pcar-dots">' + sl.map((k, i) => '<button type="button" class="vd-pcar-dot' + (i ? "" : " on") + '" data-pcar="' + i + '" aria-label="' + (i + 1) + '번째 안내 보기"' + (i ? "" : ' aria-current="true"') + "></button>").join("") + "</div>" : "") +
+      (many ? '<button type="button" class="vd-pcar-nav prev" data-pcar="prev" aria-label="이전 안내">' + icon("arrowLeft", "sm") + '</button><button type="button" class="vd-pcar-nav next" data-pcar="next" aria-label="다음 안내">' + icon("arrowRight", "sm") + "</button>" +
+        '<span class="vd-pcar-cnt" aria-hidden="true"><b>1</b> / ' + n + "</span>" : "") + "</div>" +
       '<div class="vd-pop-bar"><button type="button" class="vd-pop-today" data-pop="today">오늘 하루 보지 않기</button><button type="button" class="vd-pop-close" data-pop="x">닫기</button></div></div></div>';
   }
-  let popCar = null; // 떠 있는 슬라이드 팝업 { i: 지금 장, n, sl: 장들, dots, timer, stopped: 사람이 넘겨서 자동 넘김을 멈춤, drag, moved }
+  let popCar = null; // 떠 있는 슬라이드 팝업 { i: 지금 장, n, sl: 장들, cnt: 장 번호 숫자, timer, stopped: 사람이 넘겨서 자동 넘김을 멈춤, drag, moved }
   const POP_AUTO_MS = 5000;
   function popCarStop() { if (popCar && popCar.timer) { clearInterval(popCar.timer); popCar.timer = 0; } }
   function popCarPlay() {
@@ -1589,18 +1590,18 @@
     a.style.setProperty("--off", -dir * 48 + "px"); a.style.transform = "";
     a.classList.remove("on"); a.setAttribute("inert", ""); a.setAttribute("aria-hidden", "true");
     b.classList.add("on"); b.removeAttribute("inert"); b.removeAttribute("aria-hidden");
-    C.dots.forEach((d, j) => { d.classList.toggle("on", j === to); if (j === to) d.setAttribute("aria-current", "true"); else d.removeAttribute("aria-current"); });
+    if (C.cnt) C.cnt.textContent = String(to + 1);
     C.i = to;
   }
   function popCarWire(root) {
     const st = root.querySelector(".vd-pcar-st");
     if (!st) return;
-    const C = popCar = { i: 0, n: st.children.length, sl: Array.prototype.slice.call(st.children), dots: Array.prototype.slice.call(root.querySelectorAll(".vd-pcar-dot")), timer: 0, stopped: false, drag: null, moved: false };
+    const C = popCar = { i: 0, n: st.children.length, sl: Array.prototype.slice.call(st.children), cnt: root.querySelector(".vd-pcar-cnt b"), timer: 0, stopped: false, drag: null, moved: false };
     if (C.n < 2) return;
     root.querySelectorAll("[data-pcar]").forEach((b) => b.addEventListener("click", (e) => {
       e.preventDefault();
       const k = b.dataset.pcar;
-      if (k === "prev") popGo(C.i - 1, true, -1); else if (k === "next") popGo(C.i + 1, true, 1); else popGo(+k, true);
+      if (k === "prev") popGo(C.i - 1, true, -1); else if (k === "next") popGo(C.i + 1, true, 1);
     }));
     const car = root.querySelector(".vd-pcar");
     car.addEventListener("mouseenter", popCarStop);

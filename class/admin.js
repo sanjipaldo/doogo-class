@@ -5800,7 +5800,7 @@
     const sw = (act, v1, label) => '<button type="button" class="a-switch vda-ml' + (v1 ? " on" : "") + '" data-action="' + act + '" role="switch" aria-checked="' + v1 + '" aria-label="' + label + '"><i></i></button>';
     const row = (t, stp, help, swH) => '<div class="vda-pop-sl"><div class="vda-pop-slh"><b>' + t + "</b>" + stp + swH + '</div><p class="a-muted p-small">' + help + "</p></div>";
     return '<section class="a-card vda-pop"><div class="a-card-head"><h2>스토어 팝업</h2>' + st + '<span class="vda-ml">' + vdStoreBtn("#/vod?pop=1", "팝업 미리보기") + "</span></div>" +
-      '<p class="a-muted p-small">스토어(홈 · 클래스 목록 · 상세 · 검색 · 강사진 · 소개)에 처음 들어오면 가운데에 떠요. 켜진 장이 둘이면 좌우 화살표 · 점 · 밀기로 넘기고 5초마다 다음 장으로 넘어가요. 아래 ‘닫기’를 누르면 이번 방문 동안, ‘오늘 하루 보지 않기’를 누르면 오늘 하루 안 떠요. 결제 · 로그인 · 마이페이지에는 안 떠요.</p>' +
+      '<p class="a-muted p-small">스토어(홈 · 클래스 목록 · 상세 · 검색 · 강사진 · 소개)에 처음 들어오면 가운데에 떠요. 켜진 장이 둘이면 카드 양옆 화살표 · 밀기로 넘기고(오른쪽 위에 ‘1 / 2’) 5초마다 다음 장으로 넘어가요. 카드 바로 밑 ‘닫기’를 누르면 이번 방문 동안, ‘오늘 하루 보지 않기’를 누르면 오늘 하루 안 떠요. 결제 · 로그인 · 마이페이지에는 안 떠요.</p>' +
       '<div class="vda-pop-sls">' +
         row("1장 · 2027 강사 공개 모집", !rc ? pill("빠져 있어요", "mute") : rcOver ? pill("마지막 날이 지났어요 · 안 떠요", "warn") : pill("보여요", "ok"), "‘지금 바로 지원하기’를 누르면 지원서 화면(/vod/recruit)으로 가요. 받은 지원서는 ‘두고 파트너스 지원’ › ‘2027 공개 모집’ 탭에 쌓이고 회사 메일로도 와요.", sw("vda-pop-rc", rc, "강사 공개 모집 장 보이기")) +
         row("2장 · 정식 런칭 티켓", !on ? pill("꺼짐", "mute") : over ? pill("노출 기간이 끝났어요 · 안 떠요", "warn") : pill("보여요", "ok"), "아래 문구 · 런칭 날짜 · 노출 마지막 날로 그려요.", sw("vda-pop-on", on, "런칭 티켓 장 켜기")) +
