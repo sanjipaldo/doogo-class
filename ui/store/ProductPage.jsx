@@ -35,13 +35,6 @@ function Cd({ end }) {
   useEffect(() => { const i = setInterval(() => tick((x) => x + 1), 1000); return () => clearInterval(i); }, []);
   return <b data-cd={end}>{VOD().cdTxt(end)}</b>;
 }
-/** 얼리버드 단계 표 (예전 tierBox · 2026-12-29 격차 상세처럼): 지금 단계 · 마감 시계 → 단계별 가격 → 정상가 */
-function TierBox({ p, trs }) {
-  const X = VOD(), cur = trs.find((r) => r.on), end = cur.end + "T23:59:59";
-  return <div className="vd-tier"><div className="vd-tier-h"><b><Icon n="sparkles" c="xs" />{cur.name + " 진행 중"}</b><span><Icon n="clock" c="xs" /><Cd end={end} />{" 남음"}</span></div>
-    <ol className="vd-tier-l">{trs.map((r) => <li key={r.k} className={X.tierCls(r)}><span className="vd-tier-n"><b>{r.name}</b><small>{X.tierWhen(r)}</small></span>{r.on ? <em>지금</em> : null}<strong>{won(r.price)}</strong></li>)}</ol>
-    <p className="vd-tier-f">{X.tierFoot(p)}</p></div>;
-}
 /** 수강신청 · 알림 · 마감 버튼 (예전 ctaHtml) */
 function Cta({ p, c, cls, onLike }) {
   if (c.off) return <button type="button" className={"vd-btn vd-btn-off " + cls} disabled>{c.txt}</button>;
@@ -60,7 +53,7 @@ function PlanRow({ y, name, on, onPick }) {
 function PlanBox({ p, sfx, onPlan }) {
   const X = VOD(), { ps, sel, c, on, rb } = X.planView(p);
   return (
-    <div className="vd-plans" data-plans={p.id}><p className="vd-plans-h"><b><Icx n="ticket" c="xs" />수강권 선택{X.ebName(p) ? <em className="vd-eb-tag">{X.ebName(p)}</em> : null}{rb ? <em className="vd-rb-tag">재수강 {rb}%</em> : null}</b><small>{rb ? "수강 기간이 끝난 강의라 할인가로 다시 들어요" : "12개월이 한 달 가격이 가장 낮아요"}</small></p>
+    <div className="vd-plans" data-plans={p.id}><p className="vd-plans-h"><b><Icx n="ticket" c="xs" />수강권 선택{X.ebOf(p) ? <em className="vd-eb-tag">얼리버드</em> : null}{rb ? <em className="vd-rb-tag">재수강 {rb}%</em> : null}</b><small>{rb ? "수강 기간이 끝난 강의라 할인가로 다시 들어요" : "12개월이 한 달 가격이 가장 낮아요"}</small></p>
       {ps.map((y) => <PlanRow key={y.d} y={y} name={"vd-plan-" + sfx} on={y.d === sel.d} onPick={(d) => onPlan({ d })} />)}
       {c ? <label className={"vd-addon" + (on ? " on" : "")}><input type="checkbox" value="1" data-plan-coach="" defaultChecked={on} onChange={(e) => onPlan({ coach: e.currentTarget.checked })} /><span className="vd-addon-t"><b>1:1 코칭권 {c.n}회 함께 사기</b><small>{c.days}일 동안 강사에게 직접 질문 · 1회 {won(c.per)}</small></span><strong>+{won(c.price)}</strong></label> : null}
       <div className="vd-plans-tot"><span>총 결제 예정 금액</span><strong data-plan-tot="">{won(sel.sale + (on ? c.price : 0))}</strong></div></div>
@@ -98,14 +91,14 @@ function PcTag({ p, bs, act }) {
     <button type="button" className={"vd-pc-share" + (pvs.length ? "" : " solo")} data-v="share" data-id={p.id} aria-label="이 클래스 공유하기" title="공유하기" onClick={act.share}><Icon n="share" c="sm" /></button></div>;
 }
 function PcHead({ p, act }) {
-  const X = VOD(), { hp, end, eb, cdOn, trs, bs, rows } = X.headView(p), fb = X.freshBand(p), nt = X.rvPlN(p), lc = X.likeCount(p);
+  const X = VOD(), { hp, end, eb, cdOn, bs, rows } = X.headView(p), fb = X.freshBand(p), nt = X.rvPlN(p), lc = X.likeCount(p);
   return <>
     <PcTag p={p} bs={bs} act={act} />
     <h1 className="vd-pdt-h1">{p.title}</h1>
     {/* 제목 아래 줄 (예전 pcHead · 2026-11-08): ♥ 찜 수 | 다짐 · 후기 N — 수강생 · 판매 수 · 찜한 사람 얼굴은 보여 주지 않아요 · 0 인 숫자도 빼요 (둘 다 0 이면 줄 없음) */}
     {lc || nt ? <div className="vd-pdt-rate">{lc ? <span><Icon n="heart" c="xs" />{lc}</span> : null}{nt ? <>{lc ? <i /> : null}<button type="button" data-v="jump" data-to="vd-s-reviews" onClick={() => jump("vd-s-reviews")}><Icon n="message" c="xs" />{(X.isBook(p) ? "다짐 · 독자 후기" : "다짐 · 후기") + " "}<b>{nt}</b></button></> : null}</div> : null}
     {hp ? <div className="vd-hp">{hp.was ? <s className="vd-hp-was">{hp.was}</s> : null}<div className="vd-hp-row">{hp.pct ? <em>{hp.pct}%</em> : null}{hp.lab ? <span className="vd-hp-lab">{hp.lab}</span> : null}<strong className={hp.free ? "free" : undefined}>{hp.main}</strong></div>{hp.note ? <small className="vd-hp-note">{hp.note}</small> : null}</div> : null}
-    {trs.length ? <TierBox p={p} trs={trs} /> : cdOn ? <div className={"vd-cd" + (eb ? " vd-cd-eb" : "")}><Icon n="clock" c="xs" /><span>{eb ? eb + " 마감까지" : "할인 마감까지"}</span><Cd end={end} /><span>남음</span></div> : null}
+    {cdOn ? <div className={"vd-cd" + (eb ? " vd-cd-eb" : "")}><Icon n="clock" c="xs" /><span>{eb ? "얼리버드 마감까지" : "할인 마감까지"}</span><Cd end={end} /><span>남음</span></div> : null}
     <ul className="vd-hi">{rows.map((r, i) => <li key={i} className={r[2] ? "dg" : undefined}><Icon n={r[0]} c="sm" /><span>{r[1]}</span></li>)}</ul>
     {fb ? <RawOne html={fb} onClick={() => jump("vd-s-curri")} /> : null}
     {p.fromFree ? <a className="vd-pdt-free" href={"#/free/" + p.fromFree}><Icon n="sparkles" c="sm" /><span><b>신청자 전용 선물 자료 · 사전 질문</b>은 무료강의 안내 페이지에서 받아요</span><Icon n="chevRight" c="xs" /></a> : null}

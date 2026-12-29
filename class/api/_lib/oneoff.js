@@ -336,7 +336,7 @@ function moonBook(get) {
   if (!isObj(v.settings.ship)) v.settings.ship = clone(SHIP_DEF);
   v.v21 = 1;
   writes.meta = Object.assign({}, meta, { vod: v });
-  const cat = get("vcat"), P_KEYS = ["id", "title", "type", "status", "price", "sale", "saleEnd", "plans", "tiers", "accessDays", "eventAt", "eventMin", "seats", "next", "ebPrice", "ebDays", "coach", "tea", "dg", "iid", "share", "shipFee", "stock"];
+  const cat = get("vcat"), P_KEYS = ["id", "title", "type", "status", "price", "sale", "saleEnd", "plans", "accessDays", "eventAt", "eventMin", "seats", "next", "ebPrice", "ebDays", "coach", "tea", "dg", "iid", "share", "shipFee", "stock"];
   if (isObj(cat) && Array.isArray(cat.products) && !cat.products.some((p) => p && p.id === MOON_BOOK.id)) {
     const row = {}; P_KEYS.forEach((k) => { if (MOON_BOOK[k] !== undefined) row[k] = MOON_BOOK[k]; }); row.dg = false;
     writes.vcat = Object.assign({}, cat, { products: cat.products.concat([row]) });
@@ -2177,7 +2177,7 @@ function liveCommerce(get, keys, ctx, env) {
     if (Array.isArray(v.insOff) && v.insOff.indexOf(key) >= 0) { v.insOff = v.insOff.filter((x) => x !== key); n++; result.insOff = "숨김 목록에서 뺌"; }
   }
   if (n) writes.meta = Object.assign({}, meta, { vod: v });
-  const cat = get("vcat"), P_KEYS = ["id", "title", "type", "status", "price", "sale", "saleEnd", "plans", "tiers", "accessDays", "eventAt", "eventMin", "seats", "next", "ebPrice", "ebDays", "coach", "tea", "dg", "iid", "share", "shipFee", "stock"];
+  const cat = get("vcat"), P_KEYS = ["id", "title", "type", "status", "price", "sale", "saleEnd", "plans", "accessDays", "eventAt", "eventMin", "seats", "next", "ebPrice", "ebDays", "coach", "tea", "dg", "iid", "share", "shipFee", "stock"];
   if (isObj(cat) && Array.isArray(cat.products) && !cat.products.some((x) => isObj(x) && x.id === ID) && p.title === LC.LIVE_CLASS.title) {
     const row = {}; P_KEYS.forEach((k) => { if (p[k] !== undefined) row[k] = clone(p[k]); }); row.dg = false;
     writes.vcat = Object.assign({}, cat, { products: cat.products.concat([row]) }); result.vcat = "결제 가격표에 추가";
@@ -2396,7 +2396,7 @@ function ludensVod(get, keys) {
     if (!String(b.field || "").trim()) { b.field = LD.LUDENS.field; did.push("분야"); }
     if (did.length) { writes[ck] = Object.assign({}, c, { brand: b }); result.brand = did.join(" · ") + " 넣음"; } else result.brand = "이미 있음 (그대로)";
   } else result.brand = isObj(c) ? "그대로" : "강사 콘텐츠 없음";
-  const cat = get("vcat"), P_KEYS = ["id", "title", "type", "status", "price", "sale", "saleEnd", "plans", "tiers", "accessDays", "eventAt", "eventMin", "seats", "next", "ebPrice", "ebDays", "coach", "tea", "dg", "iid", "share", "shipFee", "stock"];
+  const cat = get("vcat"), P_KEYS = ["id", "title", "type", "status", "price", "sale", "saleEnd", "plans", "accessDays", "eventAt", "eventMin", "seats", "next", "ebPrice", "ebDays", "coach", "tea", "dg", "iid", "share", "shipFee", "stock"];
   if (mine && isObj(cat) && Array.isArray(cat.products) && !cat.products.some((x) => isObj(x) && x.id === ID)) {
     const row = {}; P_KEYS.forEach((k) => { if (p[k] !== undefined) row[k] = clone(p[k]); }); row.dg = true; // 사용 중인 VOD 강사 계정 클래스 — 마스터 저장 때와 같게 (vod.js dgOpen)
     writes.vcat = Object.assign({}, cat, { products: cat.products.concat([row]) }); result.vcat = "결제 가격표에 추가 (오픈 예정 · 결제 막힘)";

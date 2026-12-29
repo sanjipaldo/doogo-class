@@ -48,8 +48,6 @@ function Form({ p, m, k, qs, onRules }) {
   const rf = X.rfSet();
   const agree2 = bk ? "보내기 전에는 바로 취소되고, 받은 날부터 7일 안에 반품할 수 있어요 (단순 변심은 왕복 배송비 구매자 부담)." : k === "coach" ? "질문을 남기기 전 7일 이내는 전액, 쓴 뒤에는 남은 횟수만큼 환불돼요." : k === "tea" ? "확정 전 · 확정 3일 전까지 전액, 1~2일 전 50% 환불되고 당일 · 불참은 환불되지 않아요." : X.typeOf(p) === "ebook" ? "전자책을 내려받으면 청약철회가 제한돼요." : X.isEvent(p) ? "강의 " + rf.eventDays + "일 전까지는 전액, 1~2일 전은 50% 환불되고 당일 · 불참은 환불되지 않아요." : "결제 후 " + rf.days + "일 이내 · 강의를 듣기 전이면 마이페이지에서 바로 100% 취소돼요. 강의를 재생하거나 자료를 내려받으면 그 부분은 청약철회가 제한될 수 있어요.";
   const opts = pr > 0 ? X.payOpts(p) : [], first = X.payFirst(opts), tot0 = pr + (coachOn ? c.price : 0) + (bk ? sf : 0);
-  // 금액 내역 (예전 pageCheckout · 2026-12-29 격차 결제 화면처럼): 정가 → 할인 → 얼리버드 혜택 → 쿠폰 → 최종 · 카드 12개월 할부 시 월 금액
-  const ebN = k === "course" ? X.ebName(p) : "", ebOff = ebN ? X.coEbOff(p, sel, 1) : 0, disc = list - pr - ebOff, mo0 = pr > 0 ? X.coMo(p, tot0) : 0;
   // 결제 설정(vod-config)이 그린 뒤에 오면 다시 그려요 — 결제 수단 목록이 설정에 따라 달라요 (새로 고침 · 카카오 로그인에서 돌아온 바로 그때 · 예전 화면 payReflow 와 같게)
   //  목록이 바뀌면 결제 수단 칸을 새로 그려요(key) — 처음 골라 둔 수단(defaultChecked)이 새 목록대로 (카드)
   const [, setCfgN] = useState(0);
@@ -93,13 +91,11 @@ function Form({ p, m, k, qs, onRules }) {
           <label className="vd-agree"><input type="checkbox" name="agree2" data-agree-req="" /><span>(필수) <button type="button" className="vd-link" data-v="refund">환불 규정</button>을 확인했어요. {agree2}<small>{bk ? "전자상거래법 제17조 · 받은 날부터 7일 이내 청약철회 (책을 훼손하면 제한돼요)" : "전자상거래법 제17조 제2항 제5호 · 디지털 콘텐츠 제공이 시작되면 청약철회가 제한될 수 있어요"}</small></span></label>
           <label className="vd-agree"><input type="checkbox" name="agree3" data-agree-req="" /><span>{bk ? <>(필수) 배송을 위해 받는 분 이름 · 연락처 · 주소를 택배사에 제공하는 데 동의해요<small>배송이 끝나면 택배사는 법령에 따른 기간 뒤 파기해요</small></> : <>(필수) 콘텐츠 이용 안내에 동의해요<small>{X.isEvent(p) ? "강의 녹화 · 촬영 · 녹음 금지 · 일정 안내 문자 받기" : k === "tea" || k === "coach" ? "코칭 · TEA TIME 내용 녹음 · 녹화 · 무단 공개 금지 · 안내 문자 받기" : "계정 공유 금지 · 기기 4대까지 · 녹화 · 캡처 · 배포 · 판매 금지 (저작권법)"}</small></>}</span></label></div>
       </div><aside className="vd-co-side"><div className="vd-co-sum"><h2>결제 금액</h2><dl><div><dt>{bk ? <>상품 금액 (<span data-co-qty="">1</span>권)</> : k === "course" ? (sel ? <>수강권 (<span data-co-plan="">{sel.label}</span>)</> : "상품 금액") : X.KIND[k]}</dt><dd data-co-list="">{won(list)}</dd></div>
-        <div data-co-disc-row="" hidden={!(disc > 0)}><dt>할인</dt><dd className="minus" data-co-disc="">-{won(disc)}</dd></div>
-        {ebN ? <div data-co-eb-row="" hidden={!(ebOff > 0)}><dt>{ebN + " 혜택"}</dt><dd className="minus" data-co-eb="">-{won(ebOff)}</dd></div> : null}
+        <div data-co-disc-row="" hidden={!(list > pr)}><dt>할인</dt><dd className="minus" data-co-disc="">-{won(list - pr)}</dd></div>
         {k === "course" && c && sel ? <div data-co-coach-row="" hidden={!coachOn}><dt>1:1 코칭권 {c.n}회</dt><dd data-co-coach="">+{won(c.price)}</dd></div> : null}
         {bk ? <div><dt>배송비</dt><dd data-co-ship="">{sf ? "+" + won(sf) : "무료"}</dd></div> : null}
         {pr > 0 ? <>{k === "course" && (!bk || cps.length) ? <div><dt>쿠폰 할인</dt><dd className="minus" data-co-cp="">-0원</dd></div> : null}<div><dt>포인트 사용</dt><dd className="minus" data-co-pt="">-0원</dd></div></> : null}
         <div className="tot"><dt>최종 결제 금액</dt><dd data-co-tot="">{won(tot0)}</dd></div></dl>
-        {pr > 0 ? <p className="vd-co-inst" data-co-inst="" hidden={!mo0}><Icon n="creditCard" c="xs" /><span>카드 12개월 할부 시 <b data-co-mo="">{"월 " + won(mo0)}</b><small>무이자 여부는 카드사마다 달라요</small></span></p> : null}
         <p className="vd-err" id="vd-pay-err" role="alert" /><button className="vd-btn vd-btn-p vd-btn-xl" type="submit" data-co-btn="">{pr === 0 ? (X.isEvent(p) ? "무료 LIVE 신청하기" : "무료로 수강 시작") : won(tot0) + " 결제하기"}</button></div></aside></form></div>
   );
 }

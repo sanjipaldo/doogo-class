@@ -646,18 +646,13 @@ div.vd-co-bank { padding: 16px 18px; }
 .vd-co-agree { padding: 4px 4px 0; }
 .vd-co-side { position: sticky; top: calc(var(--vd-top) + 16px); }
 .vd-co-sum { padding: 24px; border-radius: 4px; box-shadow: inset 0 0 0 1px var(--ln10); display: grid; gap: 12px; }
-.vd-co-sum h2 { font-size: 20px; font-weight: 700; letter-spacing: -0.02em; }
-/* 금액 내역 (2026-12-29 · 격차 결제 화면처럼): 16px 줄 · 이름은 회색 보통 굵기 · 금액은 검정 굵게 · 숫자 폭 고정 · 자간은 거의 그대로 */
-.vd-co-sum dl { display: grid; gap: 12px; font-variant-numeric: tabular-nums; }
-.vd-co-sum dl > div { display: flex; justify-content: space-between; gap: 12px; font-size: 16px; line-height: 1.45; color: #4f4f4f; letter-spacing: -0.01em; }
-.vd-co-sum dd { color: var(--on1); font-weight: 600; white-space: nowrap; }
+.vd-co-sum h2 { font-size: 18px; font-weight: 700; }
+.vd-co-sum dl { display: grid; gap: 10px; }
+.vd-co-sum dl > div { display: flex; justify-content: space-between; font-size: 14px; color: var(--on3); }
+.vd-co-sum dd { color: var(--on1); }
 .vd-co-sum dd.minus { color: var(--vd-pri); }
-.vd-co-sum .tot { padding-top: 16px; border-top: 1px solid #e8e8e8; color: var(--on1); font-weight: 700; align-items: baseline; }
-.vd-co-sum .tot dd { font-size: 28px; font-weight: 800; color: var(--vd-pri); letter-spacing: -0.02em; }
-.vd-co-inst { display: flex; align-items: flex-start; gap: 7px; margin: -2px 0 0; padding: 11px 12px; border-radius: 8px; background: #f6f7f9; font-size: 14px; line-height: 1.45; color: #4f4f4f; font-variant-numeric: tabular-nums; }
-.vd-co-inst .icon { flex: none; margin-top: 2px; color: #8b8f99; }
-.vd-co-inst b { color: #111; font-weight: 700; }
-.vd-co-inst small { display: block; margin-top: 1px; font-size: 12px; color: #8b8f99; }
+.vd-co-sum .tot { padding-top: 14px; border-top: 1px solid var(--ln10); color: var(--on1); font-weight: 700; align-items: baseline; }
+.vd-co-sum .tot dd { font-size: 26px; font-weight: 700; color: var(--vd-pri); letter-spacing: -0.03em; }
 .vd-co-test { display: flex; gap: 6px; font-size: 12px; line-height: 1.55; color: var(--on3); }
 .vd-co-test .icon { margin-top: 2px; }
 .vd-err { font-size: 14px; font-weight: 500; color: #c5213b; }
@@ -4756,27 +4751,6 @@ a.vd-fln:not(.is-after):hover { border-color: #e2c050; }
 .vd-hp-row strong.free { color: var(--vd-pri, #fc1c49); }
 .vd-hp-note { font-size: 13px; color: #6b7280; font-weight: 600; }
 .vd-pd8 .vd-pc .vd-cd { height: 36px; border-radius: 10px; }
-/* 얼리버드 단계 표 (2026-12-29 · 격차 상세처럼): 16px 줄 · 회색 이름 · 검정 굵은 가격 · 지금 단계만 빨강 · 지난 단계는 가격에 줄 · 숫자 폭 고정 */
-.vd-tier { margin-top: 2px; border-radius: 12px; background: #fff; box-shadow: inset 0 0 0 1px #e8e8e8; overflow: hidden; font-variant-numeric: tabular-nums; letter-spacing: -0.01em; }
-.vd-tier-h { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 11px 14px; background: #fff2f4; }
-.vd-tier-h > b { display: inline-flex; align-items: center; gap: 5px; font-size: 14.5px; font-weight: 800; color: var(--vd-pri, #fc1c49); }
-.vd-tier-h > span { display: inline-flex; align-items: center; gap: 4px; font-size: 13px; font-weight: 600; color: #4f4f4f; white-space: nowrap; }
-.vd-tier-h > span b { font-size: 14.5px; font-weight: 800; color: #111; }
-.vd-tier-h .icon { width: 14px !important; height: 14px !important; flex: none; }
-.vd-tier-l { margin: 0; padding: 2px 14px; list-style: none; }
-.vd-tier-l li { display: flex; align-items: center; gap: 8px; min-height: 52px; padding: 8px 0; border-top: 1px solid #f0f0f0; }
-.vd-tier-l li:first-child { border-top: 0; }
-.vd-tier-n { display: grid; gap: 2px; flex: 1; min-width: 0; }
-.vd-tier-n b { font-size: 16px; font-weight: 400; color: #4f4f4f; }
-.vd-tier-n small { font-size: 12.5px; font-weight: 500; color: #8b8f99; }
-.vd-tier-l em { flex: none; height: 22px; padding: 0 8px; border-radius: 999px; background: var(--vd-pri, #fc1c49); color: #fff; font-size: 11.5px; font-weight: 800; font-style: normal; line-height: 22px; }
-.vd-tier-l strong { flex: none; font-size: 16px; font-weight: 700; color: #111; }
-.vd-tier-l li.on .vd-tier-n b { font-weight: 800; color: #111; }
-.vd-tier-l li.on strong { font-size: 19px; font-weight: 800; color: var(--vd-pri, #fc1c49); letter-spacing: -0.02em; }
-.vd-tier-l li.past .vd-tier-n b, .vd-tier-l li.past .vd-tier-n small { color: #b4b7bf; }
-.vd-tier-l li.past strong { font-weight: 500; color: #b4b7bf; text-decoration: line-through; }
-.vd-tier-l li.reg strong { font-weight: 600; color: #4f4f4f; }
-.vd-tier-f { margin: 0; padding: 9px 14px 11px; border-top: 1px solid #f0f0f0; font-size: 12px; line-height: 1.5; color: #8b8f99; }
 .vd-hi { display: grid; gap: 11px; margin: 2px 0 0; padding: 16px 0 2px; border-top: 1px solid #eeeff2; list-style: none; }
 .vd-hi li { display: flex; align-items: flex-start; gap: 10px; font-size: 14.5px; line-height: 1.45; color: #2b2d33; font-weight: 500; }
 .vd-pd8 .vd-hi .icon { width: 19px !important; height: 19px !important; margin-top: 0; color: #8b8f99; stroke-width: 1.8; flex: none; }

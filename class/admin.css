@@ -1939,15 +1939,6 @@ body:not([data-mode="admin"]) .a-split { display: none; }
 .vda-plan { display: grid; gap: 6px; padding: 10px; border-radius: 10px; background: #fff; border: 1px solid var(--m-hairline-soft, #e5e7eb); }
 .vda-plan em { font-style: normal; font-size: 11px; font-weight: 800; color: #fff; background: #e0103a; padding: 1px 6px; border-radius: 999px; }
 .vda-addon-f { display: grid; gap: 8px; padding: 12px; border-radius: 10px; background: #fff; border: 1px solid var(--m-hairline-soft, #e5e7eb); }
-/* 얼리버드 단계 (2026-12-29 · 상품 tiers) — 종이책(도서정가제)에는 없어요 · 무료 LIVE 는 .vda-paid 로 숨겨요 */
-.vda-tiers { display: grid; gap: 12px; padding: 16px; border-radius: 12px; background: #fff7f8; border: 1px dashed #f4b5c2; }
-.vda-form[data-type="book"] .vda-tiers { display: none; }
-.vda-tier-row { padding: 10px 12px; border-radius: 10px; background: #fff; border: 1px solid var(--m-hairline-soft, #e5e7eb); }
-.vda-tier-prev { margin: 0; padding: 10px 12px; border-radius: 10px; background: #fff; box-shadow: inset 0 0 0 1px #f6d0d8; font-size: 13px; line-height: 1.7; color: #3a1d24; word-break: keep-all; font-variant-numeric: tabular-nums; }
-.vda-tier-prev svg { vertical-align: -2px; }
-.vda-tier-prev b.red { color: #d61f3c; }
-.vda-tier-prev s { color: #9aa0a6; }
-.vda-tier-now { display: inline-flex; align-items: center; height: 18px; padding: 0 6px; border-radius: 9px; background: #e0103a; color: #fff; font-size: 11px; font-weight: 800; font-style: normal; vertical-align: 1px; }
 .vda-set-h { margin: 18px 0 4px; font-size: 15px; font-weight: 800; }
 .vda-set-h small { font-weight: 600; font-size: 12px; color: var(--m-muted, #6b7280); margin-left: 6px; }
 .a-memo-red { color: #d61f3c !important; font-weight: 700; }
