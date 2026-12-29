@@ -6036,7 +6036,7 @@
         '<div class="a-field"><label for="vc-end">마감일</label><input class="a-input" id="vc-end" name="endAt" type="date" value="' + esc(c.endAt || "") + '"></div>' +
         '<div class="a-field"><span class="a-label">쓸 수 있는 상품 <small>(아무것도 안 고르면 전체 · 종이책은 ‘종이책’을 고른 쿠폰만 · 정가의 10%까지)</small></span><div class="vda-checks">' + Object.keys(T).map((k) => '<label class="a-check"><input type="checkbox" name="types" value="' + k + '"' + ((c.types || []).indexOf(k) >= 0 ? " checked" : "") + "><span>" + T[k][0] + "</span></label>").join("") + "</div></div>" +
         '<label class="a-check"><input type="checkbox" name="auto"' + (c.auto === "signup" ? " checked" : "") + "><span>새로 가입한 회원에게 자동으로 주기</span></label>" +
-        '<label class="a-check"><input type="checkbox" name="dl"' + (c.dl ? " checked" : "") + "><span>클래스 상세페이지 ‘사용 가능한 쿠폰이 있어요!’에서 받게 하기</span></label>" +
+        '<label class="a-check"><input type="checkbox" name="dl"' + (c.dl ? " checked" : "") + "><span>클래스 상세페이지 ‘쿠폰 N장 · 지금 받고 결제할 때 쓰기’ 줄에서 받게 하기</span></label>" +
         '<p class="a-error" id="vc-error"></p></form>',
       btn("취소", "modal-close") + '<button class="a-btn a-btn-primary" type="submit" form="vda-cp-form">저장</button>', "md");
   }

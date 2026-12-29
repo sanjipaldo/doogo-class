@@ -1804,6 +1804,9 @@ body[data-mode="vod"]:has(.vd-player) { background: #0c0c0c; }
 .vd-fbar .vd-likebtn { width: 50px; height: 50px; }
 .vd-fbar-pv { height: 50px; padding: 0 16px; }
 .vd-fbar-cta { height: 50px; min-width: 190px; padding: 0 22px; font-size: 16px; }
+/* 2026-12-29 격차식: 상세 신청 버튼과 같은 검정 (빨강으로 돌리려면 이 줄과 아래 ‘격차식 구매 칸’의 .vd-btn-p 두 줄만 지우면 돼요) */
+.vd-fbar .vd-fbar-cta.vd-btn-p { border-radius: 12px; background: #111; font-weight: 800; letter-spacing: -0.03em; }
+.vd-fbar .vd-fbar-cta.vd-btn-p:hover { background: #000; }
 .vd-fbar-cta .icon { transition: transform .3s ease; }
 .vd-fbar.open .vd-fbar-cta .icon { transform: rotate(180deg); }
 .vd-fbar-panel { display: none; }
@@ -2370,9 +2373,18 @@ body[data-mode="vod"]:has(.vd-player) { background: #0c0c0c; }
 .vd-pain-pitch p { margin: 0; font-size: 16px; line-height: 1.8; color: #222; word-break: keep-all; }
 
 /* ---------- v11: 사용 가능한 쿠폰 ---------- */
-.vd-cpdl { display: flex; align-items: center; justify-content: center; gap: 6px; width: 100%; margin: 12px 0 2px; padding: 11px 12px; border: 0; border-radius: 8px; background: #fff0f3; color: #e0103a; font-size: 14px; font-weight: 800; cursor: pointer; box-shadow: inset 0 0 0 1px rgba(224, 16, 58, .2); transition: background .15s; }
-.vd-cpdl:hover { background: #ffe2e8; }
-.vd-cpdl.got { background: #f2fbf5; color: #13803d; box-shadow: inset 0 0 0 1px rgba(19, 128, 61, .2); }
+/* 쿠폰 줄 (2026-12-29 격차식): 신청 버튼 바로 아래 가운데 한 줄(작은 빨간 네모 · 굵은 ‘쿠폰 N장’ · >) + 회색 안내 — 분홍 상자는 뺐어요 */
+.vd-cpdl { display: grid; justify-items: center; gap: 5px; width: 100%; margin: 0; padding: 4px 0 2px; border: 0; border-radius: 0; background: none; color: #111; font: inherit; font-size: 15.5px; font-weight: 600; letter-spacing: -0.03em; cursor: pointer; }
+.vd-cpdl-l { display: inline-flex; align-items: center; }
+.vd-cpdl-l b { margin-right: .3em; font-weight: 800; color: var(--vd-pri, #fc1c49); }
+.vd-cpdl .vd-sq { width: 22px; height: 22px; margin-right: 8px; border-radius: 6px; }
+.vd-cpdl-l > .icon:last-child { margin-left: 4px; }
+.vd-cpdl .vd-sq .icon { width: 13px !important; height: 13px !important; stroke-width: 2.4; }
+.vd-cpdl-l > .icon:last-child { width: 15px !important; height: 15px !important; color: #9a9a9a; transition: transform .15s; }
+.vd-cpdl small { font-size: 13.5px; font-weight: 400; color: #8a8a8a; letter-spacing: -0.02em; }
+.vd-cpdl:hover .vd-cpdl-l > .icon:last-child { transform: translateX(2px); color: #111; }
+.vd-cpdl.got .vd-cpdl-l b { color: #13803d; }
+.vd-cpdl.got .vd-sq-red { background: #13803d; }
 .vd-cpm { display: grid; gap: 12px; }
 .vd-cpm-lead { margin: 0; font-size: 15px; font-weight: 700; line-height: 1.5; }
 .vd-cpm-lead small { font-size: 13px; font-weight: 500; color: #6b6b73; }
@@ -4729,7 +4741,8 @@ a.vd-fln:not(.is-after):hover { border-color: #e2c050; }
 .vd-pdv-snd:hover { background: #fff !important; }
 @media (prefers-reduced-motion: reduce) { .vd-pdv-ph { transition: none; } }
 /* 오른쪽 카드 */
-.vd-pd8 .vd-pc { position: static; top: auto; gap: 14px; padding: 24px; border-radius: 16px; box-shadow: 0 18px 40px -30px rgba(0, 0, 0, .4); }
+/*  2026-12-29 격차식: 테두리 · 그림자 없는 흰 칸 — 얇은 선(#ececec)으로만 나눠요 (예전: 둥근 흰 카드 + 그림자) */
+.vd-pd8 .vd-pc { position: static; top: auto; gap: 16px; padding: 2px 2px 12px; border: 0; border-radius: 0; box-shadow: none; }
 /* 카드 맨 위 줄: 뱃지 + 오른쪽 ‘미리보기 N개’ (2026-11-08 — 썸네일 · 영상 위에서 이 자리로 · 미리보기 창은 그대로) */
 .vd-pc-tag { display: flex; align-items: center; gap: 8px; min-height: 32px; margin: 0 0 -4px; }
 .vd-pd8 .vd-pc .vd-pc-tag .vd-badges { margin: 0; min-width: 0; }
@@ -4740,24 +4753,62 @@ a.vd-fln:not(.is-after):hover { border-color: #e2c050; }
 .vd-pc-pv i .icon { width: 11px !important; height: 11px !important; fill: #fff; stroke: none; margin-left: 1px; }
 .vd-pc-pv b { color: #ff8aa1; font-weight: 800; }
 @media (prefers-reduced-motion: reduce) { .vd-pc-pv i::after { animation: none; } }
-.vd-pd8 .vd-pdt-h1 { margin: 0; font-size: 23px; line-height: 1.38; font-weight: 800; letter-spacing: -0.035em; }
-.vd-pd8 .vd-pc .vd-pdt-rate { margin: -4px 0 0; font-size: 13.5px; }
-.vd-hp { display: grid; gap: 2px; padding-top: 2px; }
-.vd-hp-was { font-size: 14px; color: #a1a4ad; font-weight: 500; text-decoration: line-through; }
+/*  글꼴 (2026-12-29 격차 화면을 재서 맞춤 · Pretendard 그대로): 제목 28px 800 −0.04em #0a0a0a · 부제 16px 400 #555 · ✓ 줄 16px 400(숫자 + 단위만 빨간 700) · 가격 26px 800 */
+.vd-pc-hd { display: grid; gap: 10px; padding-bottom: 20px; border-bottom: 1px solid #ececec; }
+.vd-pd8 .vd-pdt-h1 { margin: 0; font-size: 28px; line-height: 1.32; font-weight: 800; letter-spacing: -0.04em; color: #0a0a0a; word-break: keep-all; overflow-wrap: anywhere; }
+.vd-pc-lead { margin: -2px 0 0; font-size: 16px; line-height: 1.55; font-weight: 400; color: #555; letter-spacing: -0.02em; word-break: keep-all; }
+.vd-pd8 .vd-pc .vd-pdt-rate { margin: 2px 0 0; gap: 6px 10px; font-size: 15px; color: #6b6b6b; }
+.vd-pd8 .vd-pc .vd-pdt-rate button { font-size: 15px !important; color: #6b6b6b !important; }
+.vd-pd8 .vd-pc .vd-pdt-rate b { color: #111; }
+.vd-pd8 .vd-pc .vd-pdt-rate button > .icon:last-child { width: 14px !important; height: 14px !important; margin-left: -1px; color: #9a9a9a; }
+.vd-hp { display: grid; gap: 3px; padding-top: 0; }
+.vd-hp-was { font-size: 15px; color: #a3a3a3; font-weight: 500; text-decoration: line-through; }
 .vd-hp-row { display: flex; align-items: baseline; flex-wrap: wrap; gap: 4px 8px; }
-.vd-hp-row em { font-style: normal; font-size: 24px; font-weight: 900; color: var(--vd-pri, #fc1c49); letter-spacing: -0.03em; }
-.vd-hp-lab { font-size: 13px; font-weight: 700; color: var(--vd-pri, #fc1c49); }
-.vd-hp-row strong { font-size: 26px; font-weight: 900; letter-spacing: -0.035em; color: #111; }
+.vd-hp-row em { font-style: normal; font-size: 26px; font-weight: 800; color: var(--vd-pri, #fc1c49); letter-spacing: -0.03em; }
+.vd-hp-lab { font-size: 14px; font-weight: 700; color: var(--vd-pri, #fc1c49); }
+.vd-hp-row strong { font-size: 26px; font-weight: 800; letter-spacing: -0.04em; color: #0a0a0a; }
 .vd-hp-row strong.free { color: var(--vd-pri, #fc1c49); }
-.vd-hp-note { font-size: 13px; color: #6b7280; font-weight: 600; }
+.vd-hp-note { font-size: 14px; color: #6b6b6b; font-weight: 500; letter-spacing: -0.02em; }
 .vd-pd8 .vd-pc .vd-cd { height: 36px; border-radius: 10px; }
-.vd-hi { display: grid; gap: 11px; margin: 2px 0 0; padding: 16px 0 2px; border-top: 1px solid #eeeff2; list-style: none; }
-.vd-hi li { display: flex; align-items: flex-start; gap: 10px; font-size: 14.5px; line-height: 1.45; color: #2b2d33; font-weight: 500; }
-.vd-pd8 .vd-hi .icon { width: 19px !important; height: 19px !important; margin-top: 0; color: #8b8f99; stroke-width: 1.8; flex: none; }
+/*  ✓ 줄: 얇은 검정 체크 + 16px 보통 굵기 · ‘7강 · 1시간 50분 · 12개월’ 같은 숫자 + 단위만 빨간 굵은 글씨 (두잉고 줄 · 날짜 · 장소 · 배송 줄은 그대로) */
+.vd-hi { display: grid; gap: 5px; margin: 4px 0 0; padding: 0; list-style: none; }
+.vd-hi li { display: flex; align-items: flex-start; gap: 9px; font-size: 16px; line-height: 1.55; color: #1f1f1f; font-weight: 400; letter-spacing: -0.02em; word-break: keep-all; }
+.vd-hi li b { color: var(--vd-pri, #fc1c49); font-weight: 700; }
+.vd-pd8 .vd-hi .icon { width: 17px !important; height: 17px !important; margin-top: 4px; color: #1f1f1f; stroke-width: 2.2; flex: none; }
 .vd-hi li.dg { color: #111; font-weight: 700; }
-.vd-pd8 .vd-hi li.dg .icon { color: var(--vd-pri, #fc1c49); }
+.vd-pd8 .vd-hi li.dg .icon { color: var(--vd-pri, #fc1c49); stroke-width: 2; }
 .vd-pd8 .vd-pc .vd-fresh-band { margin: 0; }
-.vd-pd8 .vd-pc .vd-plans { margin-top: 2px; padding-top: 16px; border-top: 1px solid #eeeff2; }
+.vd-pd8 .vd-pc .vd-plans { margin-top: 2px; padding-top: 16px; border-top: 1px solid #ececec; }
+/*  혜택 줄 (가입 쿠폰 · 수강권 쿠폰): 둥근 네모 아이콘 + ‘빨간 머리말 · 굵은 글’ / 회색 설명 — 위에 얇은 선 */
+.vd-bnf { display: grid; gap: 14px; padding-top: 18px; border-top: 1px solid #ececec; }
+.vd-bnf-i { display: flex; align-items: center; gap: 12px; }
+.vd-bnf-t { display: grid; gap: 2px; min-width: 0; }
+.vd-bnf-t b { font-size: 16px; line-height: 1.4; font-weight: 700; color: #111; letter-spacing: -0.03em; }
+.vd-bnf-t b em { font-style: normal; color: var(--vd-pri, #fc1c49); }
+.vd-bnf-t small { font-size: 14px; line-height: 1.45; color: #6b6b6b; letter-spacing: -0.02em; }
+/*  둥근 네모 아이콘 (혜택 · 쿠폰 · 카카오톡 문의 줄이 같이 써요) */
+.vd-sq { flex: none; display: grid; place-items: center; width: 36px; height: 36px; border-radius: 10px; background: #f2f2f2; color: #111; font-style: normal; }
+.vd-sq .icon { width: 18px !important; height: 18px !important; stroke-width: 2.1; }
+.vd-sq-red { background: var(--vd-pri, #fc1c49); color: #fff; }
+.vd-sq-kk { background: #fee500; color: #191600; }
+.vd-sq-kk .vd-kk-ic { width: 20px; height: 20px; }
+/*  신청 버튼: 검정 58px · 글씨 18px 800 (격차처럼) — 빨강으로 돌리려면 .vd-btn-p 두 줄만 지우면 돼요 · 미리보기 버튼은 흰 52px */
+.vd-pd8 .vd-pc .vd-pc-btns { gap: 10px; }
+.vd-pd8 .vd-pc .vd-pc-btns .vd-btn-xl { height: 58px; border-radius: 12px; font-size: 18px; font-weight: 800; letter-spacing: -0.03em; }
+.vd-pd8 .vd-pc .vd-pc-btns .vd-btn-p { background: #111; }
+.vd-pd8 .vd-pc .vd-pc-btns .vd-btn-p:hover { background: #000; }
+.vd-pd8 .vd-pc .vd-pc-btns .vd-btn-o.vd-btn-xl { height: 52px; font-size: 16px; font-weight: 700; }
+/*  카카오톡 문의 줄: 노란 네모 · 굵은 한 줄 + 회색 설명 · 오른쪽 > — 위에 얇은 선 */
+.vd-pd8 .vd-ask { display: flex; align-items: center; gap: 12px; padding: 16px 0 2px; border-top: 1px solid #ececec; color: #111; text-decoration: none; }
+.vd-ask-t { flex: 1; display: grid; gap: 2px; min-width: 0; }
+.vd-ask-t b { font-size: 15px; line-height: 1.4; font-weight: 700; letter-spacing: -0.03em; }
+.vd-ask-t small { font-size: 13.5px; line-height: 1.45; color: #787878; letter-spacing: -0.02em; }
+.vd-ask > .icon { flex: none; width: 16px !important; height: 16px !important; color: #9a9a9a; transition: transform .15s, color .15s; }
+.vd-ask:hover > .icon { transform: translateX(2px); color: #111; }
+.vd-ask:hover .vd-ask-t b { text-decoration: underline; text-underline-offset: 3px; }
+/*  찜 · 공유 · 환불 안내: 한 톤 가볍게 */
+.vd-pd8 .vd-pc .vd-pc-like { height: 42px; border-color: #e6e6e6; font-size: 13.5px; font-weight: 600; color: #333; }
+.vd-pd8 .vd-pc .vd-buy-note { justify-content: center; font-size: 12.5px; color: #8a8a8a; }
 /* 탭: 본문 위에 붙어서 따라와요 (탈잉처럼 고르게 · 고른 탭은 빨간 밑줄) */
 .vd-pd8 .vd-pd-tabs { position: sticky; top: var(--vd-top); z-index: 20; margin: 0; background: rgba(255, 255, 255, .97); box-shadow: inset 0 -1px 0 #e9eaee; }
 .vd-pd8 .vd-pd-tabs-in { display: flex; justify-content: stretch; margin: 0; padding: 0; overflow-x: auto; scrollbar-width: none; }
@@ -4824,7 +4875,9 @@ a.vd-fln:not(.is-after):hover { border-color: #e2c050; }
   .vd-pd8 .vd-pdt-banner + .vd-pd8-g { margin-top: 0; }
   .vd-pd8-side { position: static; max-height: none; overflow: visible; border-radius: 0; }
   .vd-pd8 .vd-pc { padding: 18px 0 6px; border: 0; border-radius: 0; box-shadow: none; }
-  .vd-pd8 .vd-pdt-h1 { font-size: 22px; }
+  .vd-pd8 .vd-pdt-h1 { font-size: 24px; }
+  .vd-pc-lead, .vd-hi li, .vd-bnf-t b { font-size: 15px; }
+  .vd-hp-row em, .vd-hp-row strong { font-size: 24px; }
   .vd-pd8 .vd-pd-tabs { margin: 22px -16px 0; }
   .vd-pd8 .vd-pd-tabs-in { padding: 0 6px; }
   .vd-pd8 .vd-pd-tabs button { padding: 0 8px !important; font-size: 15px; height: 50px; }
@@ -4851,9 +4904,8 @@ a.vd-fln:not(.is-after):hover { border-color: #e2c050; }
   .vd-best-h h2 { font-size: 18px; }
 }
 @media (max-width: 640px) {
-  .vd-pd8 .vd-pdt-h1 { font-size: 21px; }
-  .vd-hp-row em { font-size: 22px; }
-  .vd-hp-row strong { font-size: 24px; }
+  .vd-pd8 .vd-pdt-h1 { font-size: 23px; }
+  .vd-hp-row em, .vd-hp-row strong { font-size: 24px; }
   .vd-pd8 .vd-pd-sec { padding-top: 40px; }
   .vd-pd8 .vd-pd-sec > h2 { font-size: 20px; margin-bottom: 14px; }
   .vd-pd8 .vd-hl { padding: 26px 20px; }
@@ -5072,7 +5124,7 @@ html.vd-pop-open, html.vd-pop-open body { overflow: hidden; }
 .dc-xmas .vd-pdt-banner:has(> .vd-bn-tm)::after { content: none; }
 .dc-xmas .vd-bn-lb { position: relative; }
 .dc-xmas .vd-bn-lb::before { content: ""; position: absolute; left: -.85em; top: -1.15em; width: 1.75em; height: 1.55em; background: url("/assets/vod/xmas/xm-hat.webp") center / contain no-repeat; transform: rotate(-20deg); pointer-events: none; filter: drop-shadow(0 2px 3px rgba(0, 0, 0, .25)); }
-@media (min-width: 1024px) { .dc-xmas .vd-pd8 .vd-pc8 { position: relative; } .dc-xmas .vd-pc8::before { content: ""; position: absolute; left: -1px; right: -1px; top: -1px; height: 8px; border-radius: 16px 16px 0 0; background: repeating-linear-gradient(-45deg, #e5243b 0 9px, #fff 9px 18px); box-shadow: inset 0 -1px 0 rgba(229, 36, 59, .18); pointer-events: none; } }
+/* (상세 오른쪽 카드 위 빨강 · 흰 줄무늬는 2026-12-29 테두리 없는 격차식 칸으로 바꾸면서 뺐어요) */
 
 /* ⑤ 메뉴 화면 머리말: 오른쪽에 3D 그림이 탭 줄 위에 서 있게 */
 .dc-xmas .vd-all, .dc-xmas .vd-tpg, .dc-xmas .vd-list { position: relative; }

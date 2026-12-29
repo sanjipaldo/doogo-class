@@ -7446,6 +7446,67 @@ const hookDeposit = (oid, secret) => hook({ createdAt: new Date().toISOString(),
       /\.rc-more > summary::-webkit-details-marker \{ display: none; \}/.test(csR) && /\.rc-more\[open\] > summary::after/.test(csR),
       "국외 이전 동의 칸(대표님 12-29): 체크 문구 ‘개인정보 공유에 동의합니다 (필수)’ · 안내 글 · 표 · 거부 방법은 ‘자세히 보기’(처음엔 접힘) 안 — 예전 화면 · React 같은 모양 · 오류 글 ‘개인정보 공유에 동의해 주세요’");
   }
+
+  {
+    console.log("상세 오른쪽 구매 칸 격차식 (2026-12-29 대표님 ‘얼리버드는 없이 · 글꼴만 격차처럼 · 이런 식으로 깔끔하게’) — ✓ 줄 숫자 빨강 · 혜택 줄 · 검정 신청 버튼 · 쿠폰 줄 · 카카오톡 문의 줄");
+    const vjG = fs.readFileSync(path.join(ROOT, "vod.js"), "utf8"), ppG = fs.readFileSync(path.join(ROOT, "../ui/store/ProductPage.jsx"), "utf8"), csG = fs.readFileSync(path.join(ROOT, "vod.css"), "utf8");
+    const cutG = (s, a, b) => { const i = s.indexOf(a), j = i < 0 ? -1 : s.indexOf(b, i + a.length); return i >= 0 && j > i ? s.slice(i, j) : ""; };
+    const escG = (s) => String(s == null ? "" : s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+    const wonG = (n) => Number(n).toLocaleString("ko-KR") + "원", JG = (o) => JSON.stringify(o), icG = (n) => '<svg data-i="' + n + '"></svg>', vmG = require("vm");
+    // 1) ✓ 줄 글 조각 (hiParts): 숫자 + 단위만 1
+    const sbH = {}; vmG.createContext(sbH); vmG.runInContext(cutG(vjG, "  const HI_NUM = ", "  /** 혜택 줄") + "\n;this.out = { hiParts };", sbH);
+    const hpG = sbH.out.hiParts, lnG = ["VOD · 총 7강 · 1시간 50분", "6개월 · 12개월 수강권", "PC · 모바일 · 태블릿에서 수강", "정원 30명 · 잔여 12석", "전자책 · 120쪽 · PDF", "강의 노트 제공"];
+    const numG = (t) => hpG(t).filter((x) => x[1]).map((x) => x[0]);
+    ok(JG(hpG(lnG[0])) === JG([["VOD · 총 ", 0], ["7강", 1], [" · ", 0], ["1시간 50분", 1]]) && JG(hpG(lnG[1])) === JG([["6개월", 1], [" · ", 0], ["12개월", 1], [" 수강권", 0]]) &&
+      JG(hpG(lnG[2])) === JG([[lnG[2], 0]]) && JG(numG(lnG[3])) === JG(["30명", "12석"]) && JG(numG(lnG[4])) === JG(["120쪽"]) && JG(hpG(lnG[5])) === JG([[lnG[5], 0]]) && JG(hpG("")) === "[]" &&
+      lnG.every((t) => hpG(t).map((x) => x[0]).join("") === t),
+      "✓ 줄 글 조각: ‘7강 · 1시간 50분 · 6개월 · 12개월 · 30명 · 12석 · 120쪽’ 같은 숫자 + 단위만 빨간 굵은 글씨 · 나머지는 그대로 (조각을 이으면 원래 글)");
+    // 2) 혜택 줄 (pcPerks · pcPerksHtml): 바깥 함수는 뜻이 같은 작은 가짜로
+    const cpWG = { id: "cp-welcome", name: "신규 가입 5,000원 할인", kind: "won", value: 5000, days: 30, auto: "signup" }, stG = { bv: {}, sc: cpWG };
+    const sbP = { buyView: () => stG.bv, isBook: (p) => p.type === "ebook" || p.type === "book", bookSignupCp: () => stG.sc, won: wonG, priceOf: (p) => p.price, icon: icG, esc: escG,
+      couponOff: (c, p, amt) => (c.kind === "pct" ? Math.floor(amt * c.value / 100) : Math.min(c.value, amt)), DB: { date: { fmtFull: (d) => d.replace(/^(\d+)-0?(\d+)-0?(\d+)$/, "$1년 $2월 $3일") } } };
+    vmG.createContext(sbP); vmG.runInContext(cutG(vjG, "  function pcPerks(p) {", "  /** 문의 줄") + "\n;this.out = { pcPerks, pcPerksHtml };", sbP);
+    const PKG = (bv, sc, p) => { stG.bv = Object.assign({ m: null, own: false, pr: 99000, best: null, ps: [], rb: 0 }, bv); stG.sc = sc === undefined ? cpWG : sc; return sbP.out.pcPerks(Object.assign({ status: "on", type: "vod", price: 99000 }, p)); };
+    const g1 = PKG({}), g2 = PKG({}, null), g3 = PKG({}, { name: "새해 10% 할인", kind: "pct", value: 10, days: 0, endAt: "2027-01-31", auto: "signup" }), g4 = PKG({}, { name: "첫 책 1,000원 할인", kind: "won", value: 1000, days: 30, auto: "signup" }, { type: "ebook", price: 12000 });
+    const mbG = { m: { id: "u1" }, best: { c: { name: "VOD 클래스 1만 원 할인" }, off: 10000 } };
+    const m1 = PKG(Object.assign({ ps: [{ d: 365 }] }, mbG)), m2 = PKG(mbG), m3 = PKG({ m: { id: "u1" } }), m4 = PKG(Object.assign({ ps: [{ d: 365 }] }, mbG), cpWG, { status: "off" });
+    const zG = [PKG({ own: true }), PKG({ pr: 0 }, cpWG, { price: 0 }), PKG({ rb: 30 }), PKG({}, cpWG, { status: "soon" })];
+    ok(JG(g1) === JG([{ tone: "red", ic: "gift", em: "가입 혜택", b: "5,000원 할인 쿠폰", sm: "가입하면 바로 받아요 · 30일 동안 쓸 수 있어요" }]) && JG(g2) === "[]" &&
+      g3.length === 1 && g3[0].b === "10% 할인 쿠폰" && g3[0].sm === "가입하면 바로 받아요 · 2027년 1월 31일까지 쓸 수 있어요" &&
+      g4.length === 1 && g4[0].b === "‘첫 책 1,000원 할인’ 쿠폰" && g4[0].sm === "가입하면 바로 받아요 · 쿠폰 적용가 11,000원" &&
+      m1.length === 1 && m1[0].em === "쿠폰 혜택" && m1[0].b === "‘VOD 클래스 1만 원 할인’ 쿠폰" && m1[0].sm === "결제 화면에서 수강권에 적용돼요" && JG(m2) === "[]" && JG(m3) === "[]" && JG(m4) === "[]" &&
+      zG.every((z) => JG(z) === "[]"),
+      "혜택 줄: 로그아웃 = 켜져 있는 가입 쿠폰의 금액 · 기간 그대로(5,000원 · 30일 / % · 날짜 / 책은 쿠폰 이름 + 적용가 · 쿠폰이 꺼지면 줄 없음) · 쿠폰 있는 회원 + 수강권 = ‘결제 화면에서 수강권에 적용’ · 그냥 가격이면 위 ‘쿠폰 적용가’ 줄 · 산 강의 · 무료 · 재수강 · 오픈 예정은 없음");
+    stG.bv = { m: null, own: false, pr: 12000, best: null, ps: [], rb: 0 }; stG.sc = { name: "<b>책</b>", kind: "won", value: 1000, days: 30 };
+    const hbG = sbP.out.pcPerksHtml({ status: "on", type: "ebook", price: 12000 }); stG.sc = null; const heG = sbP.out.pcPerksHtml({ status: "on", type: "vod", price: 99000 });
+    ok(hbG === '<div class="vd-bnf"><div class="vd-bnf-i"><i class="vd-sq vd-sq-red"><svg data-i="gift"></svg></i><span class="vd-bnf-t"><b><em>가입 혜택</em> · ‘&lt;b&gt;책&lt;/b&gt;’ 쿠폰</b><small>가입하면 바로 받아요 · 쿠폰 적용가 11,000원</small></span></div></div>' && heG === "",
+      "혜택 줄 HTML: 둥근 네모 아이콘 + ‘빨간 머리말 · 굵은 글’ / 회색 설명 · 쿠폰 이름은 글자로만(태그 안 됨) · 없으면 빈칸");
+    // 3) 카카오톡 문의 줄 (askRow)
+    const stA = { m: null, own: false }, sbA = { me: () => stA.m, owns: () => stA.own, opsKk: () => ({ chat: "https://pf.kakao.com/_e2etest/chat" }), esc: escG, KAKAO: '<svg class="vd-kk-ic"></svg>', priceOf: (p) => p.price, icon: icG };
+    vmG.createContext(sbA); vmG.runInContext(cutG(vjG, "  const askRow = ", "  /* ---------- 오른쪽 카드 위쪽") + "\n;this.out = { askRow };", sbA);
+    const a1 = sbA.out.askRow({ status: "on", price: 99000 }), a2 = sbA.out.askRow({ status: "on", price: 0 }), a3 = sbA.out.askRow({ status: "soon", price: 99000 });
+    stA.m = { id: "u1" }; stA.own = true; const a4 = sbA.out.askRow({ status: "on", price: 99000 }); stA.own = false; const a5 = sbA.out.askRow({ status: "on", price: 99000 });
+    ok(a1 === '<a class="vd-ask" href="https://pf.kakao.com/_e2etest/chat" target="_blank" rel="noopener" data-kk-ops><i class="vd-sq vd-sq-kk"><svg class="vd-kk-ic"></svg></i><span class="vd-ask-t"><b>결제 전에 카카오톡으로 물어보세요</b><small>수강 · 결제 · 환불 궁금한 점을 바로 물어볼 수 있어요</small></span><svg data-i="chevRight"></svg></a>' &&
+      /<b>신청 전에 카카오톡으로 물어보세요<\/b>/.test(a2) && a3 === "" && a4 === "" && a5 === a1,
+      "카카오톡 문의 줄: 운영 카카오톡 채널(다른 문의 버튼과 같은 주소) · 유료 ‘결제 전에’ / 무료 ‘신청 전에’ · 이미 듣는 강의 · 오픈 예정엔 안 보임");
+    // 4) 순서 · 두 화면 같은 모양 · 글꼴 (CSS)
+    const bcG = cutG(vjG, "  function buyCard(p) {", "\n  }\n"), phG = cutG(vjG, "  function pcHead(p) {", "\n  }\n"), rbG = cutG(ppG, "function BuyCard(", "\n}\n"), rhG = cutG(ppG, "function PcHead(", "\n}\n");
+    const ordG = (s, ks) => ks.every((k, i) => s.indexOf(k) >= 0 && (i === 0 || s.indexOf(ks[i - 1]) < s.indexOf(k)));
+    ok(ordG(bcG, ["pcHead(p)", "price + pcPerksHtml(p)", "plNudge(p)", '<div class="vd-pc-btns">', "cpDlBtn(p, m) + askRow(p)", "vd-pc-sub", "vd-buy-note"]) &&
+      ordG(rbG, ["<PcHead p={p} act={act} />", "{price}<Perks p={p} />", "X.plgView(p).give", '<div className="vd-pc-btns">', "<CpBtn p={p} m={m} onOpen={act.cpOpen} />", "<Ask p={p} own={own} />", "vd-pc-sub", "vd-buy-note"]) &&
+      ordG(phG, ['<div class="vd-pc-hd"><h1 class="vd-pdt-h1">', '<p class="vd-pc-lead">', '<ul class="vd-hi">', "vd-pdt-rate", '"vd-hp"']) && ordG(rhG, ['<div className="vd-pc-hd"><h1 className="vd-pdt-h1">', '<p className="vd-pc-lead">', '<ul className="vd-hi">', "vd-pdt-rate", '"vd-hp"']) &&
+      /icon\(r\[2\] \? r\[0\] : "check", "sm"\)/.test(phG) && /<Icon n=\{r\[2\] \? r\[0\] : "check"\} c="sm" \/>/.test(rhG) && /x\[1\] \? "<b>" \+ esc\(x\[0\]\) \+ "<\/b>"/.test(phG) && /x\[1\] \? <b key=\{j\}>\{x\[0\]\}<\/b>/.test(rhG) &&
+      (phG.match(/class="vd-hi"/g) || []).length === 1 && (rhG.match(/className="vd-hi"/g) || []).length === 1 && /VOD\(\)\.pcPerks\(p\)/.test(ppG) && !/vd-buy-cp"><span class="vd-tag vd-tag-red">쿠폰<\/span>가입하면/.test(vjG) &&
+      /, hiParts, pcPerks, askRow,/.test(vjG),
+      "순서(예전 화면 = React): 뱃지 → 제목 · 회색 부제 · ✓ 줄 · 다짐 · 후기 (한 덩어리) → 가격 → 수강권 → 혜택 줄 → 다짐 쿠폰 → 신청 버튼 · 미리보기 → 쿠폰 줄 → 카카오톡 문의 줄 → 찜 · 공유 → 환불 안내 · ✓ 줄은 한 번만");
+    ok(/\.vd-pd8 \.vd-pdt-h1 \{ margin: 0; font-size: 28px; line-height: 1\.32; font-weight: 800; letter-spacing: -0\.04em; color: #0a0a0a;/.test(csG) && /\.vd-pc-lead \{[^}]*font-size: 16px;[^}]*color: #555;/.test(csG) &&
+      /\.vd-hi li \{[^}]*font-size: 16px;[^}]*font-weight: 400;/.test(csG) && /\.vd-hi li b \{ color: var\(--vd-pri, #fc1c49\); font-weight: 700; \}/.test(csG) &&
+      /\.vd-pd8 \.vd-pc \{ position: static; top: auto; gap: 16px; padding: 2px 2px 12px; border: 0; border-radius: 0; box-shadow: none; \}/.test(csG) &&
+      /\.vd-pd8 \.vd-pc \.vd-pc-btns \.vd-btn-xl \{ height: 58px; border-radius: 12px; font-size: 18px; font-weight: 800;/.test(csG) && /\.vd-pd8 \.vd-pc \.vd-pc-btns \.vd-btn-p \{ background: #111; \}/.test(csG) &&
+      /\.vd-fbar \.vd-fbar-cta\.vd-btn-p \{[^}]*background: #111;/.test(csG) && /\.vd-sq-kk \{ background: #fee500;/.test(csG) && /\.vd-cpdl \{ display: grid; justify-items: center;/.test(csG) && !/\.dc-xmas \.vd-pc8::before/.test(csG) &&
+      !/vd-perk|vd-tile/.test(cutG(csG, ".vd-bnf {", ".vd-pd8 .vd-ask")),
+      "글꼴(격차 화면을 재서 · Pretendard 그대로): 제목 28px 800 −0.04em · 부제 16px #555 · ✓ 줄 16px 400 + 숫자 빨간 700 · 테두리 · 그림자 없는 칸 · 검정 신청 버튼 58px 18px 800(휴대폰 아래 줄도 검정) · 노란 카카오 네모 · 가운데 쿠폰 줄 · 크리스마스 줄무늬 띠 뺌");
+  }
   console.log("\n결과: " + pass + "개 통과 · " + failN + "개 실패");
   fs.rmSync(TMP, { recursive: true, force: true });
   process.exit(failN ? 1 : 0);

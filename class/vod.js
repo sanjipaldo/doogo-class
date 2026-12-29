@@ -3233,11 +3233,12 @@
     const got = list.filter((c) => issueCoupon(m.id, c)); save();
     return Promise.resolve(got.length);
   }
+  // 쿠폰 줄 (2026-12-29 격차식: 신청 버튼 바로 아래 가운데 한 줄 + 회색 안내) — 누르면 쿠폰 받기 창 · 받은 뒤엔 이 줄만 바꿔 끼워요(outerHTML)
   function cpDlBtn(p, m) {
     if (!(priceOf(p) > 0) || p.status !== "on" || isBook(p) || (m && owns(m.id, p.id))) return "";
     const cs = dlCoupons(p), left = m ? cs.filter((c) => !hasCp(m.id, c)).length : cs.length;
     if (!cs.length) return "";
-    return '<button type="button" class="vd-cpdl' + (left ? "" : " got") + '" data-v="cp-open" data-p="' + esc(p.id) + '">' + icon(left ? "download" : "check", "xs") + (left ? "사용 가능한 쿠폰이 있어요!" : "받은 쿠폰 " + cs.length + "장 · 결제할 때 적용돼요") + "</button>";
+    return '<button type="button" class="vd-cpdl' + (left ? "" : " got") + '" data-v="cp-open" data-p="' + esc(p.id) + '"><span class="vd-cpdl-l"><i class="vd-sq vd-sq-red">' + icon(left ? "gift" : "check", "xs") + "</i>" + (left ? "<b>쿠폰 " + left + "장</b> · 지금 받고 결제할 때 쓰기" : "<b>받은 쿠폰 " + cs.length + "장</b> · 결제할 때 적용돼요") + icon("chevRight", "xs") + "</span><small>" + (left ? "받은 쿠폰은 결제 화면에서 골라 쓸 수 있어요" : "결제 1건에 쿠폰 1장 · 마이페이지 › 쿠폰에서 볼 수 있어요") + "</small></button>";
   }
   // 쿠폰 받기 창에 쓰는 값 (예전 화면 · React 화면 같이 씀)
   function cpView(p) {
@@ -3263,6 +3264,34 @@
     const ps = plansOf(p), rb = !own && !!m && ps.length > 0 && p.status === "on" ? rebuyOf(m.id, p) : 0;
     return { m, own, pr, pct, left, isLiked, pvs, end, cps, best, mo, eb, ps, rb };
   }
+  /* ---------- 2026-12-29 격차식 구매 칸 (대표님: ‘얼리버드는 없이 · 글꼴만 격차처럼 · 이런 식으로 깔끔하게’) ----------
+   *  제목 크게 · 회색 부제(p.sub) · ✓ 줄(숫자 + 단위만 빨간 굵은 글씨) · 혜택 줄(둥근 네모 아이콘) · 검정 큰 신청 버튼 · 쿠폰 줄 · 카카오톡 문의 줄
+   *  보여 주는 내용은 예전 그대로(가격 · 수강권 · 쿠폰 · 환불 · 문의 채널) — 없는 혜택 · 숫자를 만들어 넣지 않아요 · 예전 화면 · React 같은 모양 */
+  const HI_NUM = /\d[\d,]*(?:\.\d+)?\s?(?:시간(?:\s?\d+분)?|분|강|개월|주|일|쪽|명|석|년|장|회|종|개)/g;
+  /** 한눈에 보는 정보 한 줄 → [[글, 숫자면 1]] (‘총 7강 · 1시간 50분’ · ‘6개월 · 12개월 수강권’ · ‘정원 30명’) */
+  function hiParts(t) {
+    const s = String(t || ""), out = []; let i = 0;
+    s.replace(HI_NUM, (x, at) => { if (at > i) out.push([s.slice(i, at), 0]); out.push([x, 1]); i = at + x.length; return x; });
+    if (i < s.length) out.push([s.slice(i), 0]);
+    return out;
+  }
+  /** 혜택 줄 [{ tone, ic, em, b, sm }] — 가격 칸에 있던 가입 쿠폰 · 수강권 쿠폰 안내를 격차식 ‘둥근 네모 아이콘 + 빨간 머리말 · 굵은 글 / 회색 설명’ 줄로 (내용은 예전 그대로) */
+  //  (이름: 카드의 perksHtml · .vd-perk, 홈 분야 바로가기 .vd-tile 과 겹치지 않게 pcPerks · .vd-bnf · .vd-sq)
+  function pcPerks(p) {
+    const { m, own, pr, best, ps, rb } = buyView(p);
+    if (p.status === "soon" || pr === 0 || own || rb) return [];
+    // 가진 쿠폰이 있으면: 수강권 강의는 ‘결제 화면에서 적용’ 줄 · 그냥 가격이면 위 ‘쿠폰 적용가’ 줄(dl)로 끝
+    if (best) return ps.length && p.status === "on" ? [{ tone: "red", ic: "gift", em: "쿠폰 혜택", b: "‘" + best.c.name + "’ 쿠폰", sm: "결제 화면에서 수강권에 적용돼요" }] : [];
+    // 로그아웃: 이 강의에 쓸 수 있는 가입 쿠폰이 켜져 있을 때만 — 금액 · 기간은 쿠폰 설정 그대로(마스터에서 바꾸거나 끄면 따라가요 · 예전엔 ‘5,000원’ 글자 고정)
+    const sc = m ? null : bookSignupCp(p);
+    if (!sc) return [];
+    if (isBook(p)) return [{ tone: "red", ic: "gift", em: "가입 혜택", b: "‘" + sc.name + "’ 쿠폰", sm: "가입하면 바로 받아요 · 쿠폰 적용가 " + won(priceOf(p) - couponOff(sc, p, priceOf(p))) }];
+    const life = sc.days ? Number(sc.days) + "일 동안 쓸 수 있어요" : sc.endAt ? DB.date.fmtFull(sc.endAt) + "까지 쓸 수 있어요" : "";
+    return [{ tone: "red", ic: "gift", em: "가입 혜택", b: (sc.kind === "pct" ? Number(sc.value) + "%" : won(sc.value)) + " 할인 쿠폰", sm: "가입하면 바로 받아요" + (life ? " · " + life : "") }];
+  }
+  const pcPerksHtml = (p) => { const ks = pcPerks(p); return ks.length ? '<div class="vd-bnf">' + ks.map((k) => '<div class="vd-bnf-i"><i class="vd-sq vd-sq-' + k.tone + '">' + icon(k.ic, "sm") + '</i><span class="vd-bnf-t"><b><em>' + esc(k.em) + "</em> · " + esc(k.b) + "</b><small>" + esc(k.sm) + "</small></span></div>").join("") + "</div>" : ""; };
+  /** 문의 줄: 결제 전에 카카오톡 채널(머리 ‘문의하기’와 같은 곳)로 물어보기 — 이미 듣는 강의 · 오픈 예정은 빼요 */
+  const askRow = (p) => { const m = me(); if ((m && owns(m.id, p.id)) || p.status === "soon") return ""; return '<a class="vd-ask" href="' + esc(opsKk().chat) + '" target="_blank" rel="noopener" data-kk-ops><i class="vd-sq vd-sq-kk">' + KAKAO + '</i><span class="vd-ask-t"><b>' + (priceOf(p) > 0 ? "결제" : "신청") + ' 전에 카카오톡으로 물어보세요</b><small>수강 · 결제 · 환불 궁금한 점을 바로 물어볼 수 있어요</small></span>' + icon("chevRight", "xs") + "</a>"; };
   /* ---------- 오른쪽 카드 위쪽 (2026-11-07 탈잉형): 뱃지 · 제목 · 별점 → 가격(제목 바로 아래) → 한눈에 보는 정보(아이콘 한 줄씩) ---------- */
   /** 위 가격 한눈에: 수강권이면 12개월 기준 ‘월 가격’ (탈잉처럼 정가 줄 긋고 % · 월 가격 크게) — 예전 화면 · React 화면 같이 */
   function headPrice(p) {
@@ -3291,7 +3320,9 @@
   function headView(p) {
     const m = me(), own = m && owns(m.id, p.id), rt = ratingOf(p.id), lk = likersOf(p), hp = headPrice(p), pr = priceOf(p), end = saleEndOf(p), eb = ebOf(p);
     const rb = !own && !!m && plansOf(p).length > 0 && p.status === "on" ? rebuyOf(m.id, p) : 0, cdOn = !!end && !own && p.status !== "soon" && pr > 0 && !rb;
-    return { m, own, rt, lk, hp, end, eb, cdOn, bs: badgesOf(p), rows: headInfo(p) };
+    // rows [아이콘, 글, 두잉고 줄, 글 조각] — 글 조각: 숫자 + 단위만 빨간 굵은 글씨 (2026-12-29 · 날짜 · 장소 · 배송 줄과 두잉고 줄은 그대로)
+    const plain = (r) => r[2] || r[0] === "truck" || r[0] === "mapPin" || (r[0] === "calendar" && isEvent(p));
+    return { m, own, rt, lk, hp, end, eb, cdOn, bs: badgesOf(p), rows: headInfo(p).map((r) => [r[0], r[1], r[2] || 0, plain(r) ? [[r[1], 0]] : hiParts(r[1])]) };
   }
   /** 후기 + 다짐 한마디 수 (‘다짐 · 후기’ 탭 · 제목 아래 줄) */
   const rvPlN = (p) => reviewsOf(p.id).length + pledgesOf(p.id).length;
@@ -3299,28 +3330,29 @@
   function pcHead(p) {
     const { hp, end, eb, cdOn, bs, rows } = headView(p), nt = rvPlN(p), lc = likeCount(p);
     // 0 인 숫자는 보여 주지 않아요 (찜 0 · 다짐 · 후기 0) — 둘 다 0 이면 이 줄이 없어요
-    return pcTag(p, bs) + '<h1 class="vd-pdt-h1">' + esc(p.title) + "</h1>" +
-      (lc || nt ? '<div class="vd-pdt-rate">' + (lc ? "<span>" + icon("heart", "xs") + lc + "</span>" : "") + (nt ? (lc ? "<i></i>" : "") + '<button type="button" data-v="jump" data-to="vd-s-reviews">' + icon("message", "xs") + (isBook(p) ? "다짐 · 독자 후기" : "다짐 · 후기") + " <b>" + nt + "</b></button>" : "") + "</div>" : "") +
+    // 2026-12-29 격차식: 제목 · 회색 부제(p.sub) · ✓ 줄 · 찜 · 후기 줄을 한 덩어리(.vd-pc-hd)로 묶고 아래에 얇은 선 → 가격
+    return pcTag(p, bs) + '<div class="vd-pc-hd"><h1 class="vd-pdt-h1">' + esc(p.title) + "</h1>" + (p.sub ? '<p class="vd-pc-lead">' + esc(p.sub) + "</p>" : "") +
+      '<ul class="vd-hi">' + rows.map((r) => "<li" + (r[2] ? ' class="dg"' : "") + ">" + icon(r[2] ? r[0] : "check", "sm") + "<span>" + r[3].map((x) => (x[1] ? "<b>" + esc(x[0]) + "</b>" : esc(x[0]))).join("") + "</span></li>").join("") + "</ul>" +
+      (lc || nt ? '<div class="vd-pdt-rate">' + (lc ? "<span>" + icon("heart", "xs") + lc + "</span>" : "") + (nt ? (lc ? "<i></i>" : "") + '<button type="button" data-v="jump" data-to="vd-s-reviews">' + icon("message", "xs") + (isBook(p) ? "다짐 · 독자 후기" : "다짐 · 후기") + " <b>" + nt + "</b>" + icon("chevRight", "xs") + "</button>" : "") + "</div>" : "") + "</div>" +
       (hp ? '<div class="vd-hp">' + (hp.was ? '<s class="vd-hp-was">' + hp.was + "</s>" : "") + '<div class="vd-hp-row">' + (hp.pct ? "<em>" + hp.pct + "%</em>" : "") + (hp.lab ? '<span class="vd-hp-lab">' + hp.lab + "</span>" : "") + "<strong" + (hp.free ? ' class="free"' : "") + ">" + hp.main + "</strong></div>" + (hp.note ? '<small class="vd-hp-note">' + esc(hp.note) + "</small>" : "") + "</div>" : "") +
       (cdOn ? '<div class="vd-cd' + (eb ? " vd-cd-eb" : "") + '">' + icon("clock", "xs") + "<span>" + (eb ? "얼리버드 마감까지" : "할인 마감까지") + '</span><b data-cd="' + esc(end) + '">' + cdTxt(end) + "</b><span>남음</span></div>" : "") +
-      '<ul class="vd-hi">' + rows.map((r) => "<li" + (r[2] ? ' class="dg"' : "") + ">" + icon(r[0], "sm") + "<span>" + esc(r[1]) + "</span></li>").join("") + "</ul>" +
       freshBand(p) +
       (p.fromFree ? '<a class="vd-pdt-free" href="#/free/' + esc(p.fromFree) + '">' + icon("sparkles", "sm") + "<span><b>신청자 전용 선물 자료 · 사전 질문</b>은 무료강의 안내 페이지에서 받아요</span>" + icon("chevRight", "xs") + "</a>" : "");
   }
   function buyCard(p) {
     const { m, own, pr, left, isLiked, pvs, best, ps, rb } = buyView(p);
-    const bc = !m && isBook(p) ? bookSignupCp(p) : null;
-    const signup = !m && !isBook(p) ? '<p class="vd-buy-cp"><span class="vd-tag vd-tag-red">쿠폰</span>가입하면 바로 쓰는 5,000원 할인 쿠폰을 드려요</p>' : bc ? '<p class="vd-buy-cp"><span class="vd-tag vd-tag-red">쿠폰</span>가입하면 바로 쓰는 ‘' + esc(bc.name) + "’ 쿠폰을 드려요 · 쿠폰 적용가 " + won(priceOf(p) - couponOff(bc, p, priceOf(p))) + "</p>" : "";
     // 가격 자세히: 무료 · 오픈 예정은 위 가격으로 끝 · 수강 중이면 남은 기간 · 재수강 · 수강권 고르기 · 그냥 가격이면 쿠폰 적용가만
+    // 가입 쿠폰 · 수강권 쿠폰 안내는 2026-12-29부터 혜택 줄(pcPerksHtml · 같은 자리: 수강권 아래 · 신청 버튼 위) · 쿠폰 받기 줄은 신청 버튼 아래 · 그 아래 카카오톡 문의 줄
     const price = p.status === "soon" || pr === 0 ? ""
       : own && ps.length ? ownBox(p, m)
       : rb ? '<p class="vd-pc-exp vd-rb-note">' + icon("refresh", "xs") + "<span>" + DB.date.fmtFull(DB.date.toStr(new Date(accessEnd(m.id, p.id)))) + "에 수강 기간이 끝났어요. <b>재수강 " + rb + "% 할인</b>이 자동으로 적용돼요 · 진도 · 노트는 그대로 이어져요.</span></p>" + planBox(p, "a") + '<p class="vd-buy-cp vd-rb-cp">재수강 할인은 쿠폰과 함께 쓸 수 없어요 (포인트는 쓸 수 있어요)</p>'
-      : ps.length && p.status === "on" ? planBox(p, "a") + (best ? '<p class="vd-buy-cp"><span class="vd-tag vd-tag-red">쿠폰</span>‘' + esc(best.c.name) + "’ 쿠폰은 결제 화면에서 수강권에 적용돼요</p>" : signup)
-      : own ? "" : best ? '<dl class="vd-pc-rows"><div><dt>쿠폰 적용가</dt><dd><b>' + won(pr - best.off) + "</b></dd></div></dl>" : signup;
-    return '<div class="vd-pc vd-pc8' + (ps.length ? " vd-pc-plans" : "") + '" id="vd-pdt-info">' + pcHead(p) + flNote(p) + price +
+      : ps.length && p.status === "on" ? planBox(p, "a")
+      : own ? "" : best ? '<dl class="vd-pc-rows"><div><dt>쿠폰 적용가</dt><dd><b>' + won(pr - best.off) + "</b></dd></div></dl>" : "";
+    return '<div class="vd-pc vd-pc8' + (ps.length ? " vd-pc-plans" : "") + '" id="vd-pdt-info">' + pcHead(p) + flNote(p) + price + pcPerksHtml(p) +
       (isEvent(p) && left != null ? '<div class="vd-seat"><div><span>신청 현황</span><b>' + (p.seats - left) + " / " + p.seats + "명</b></div><i><u style=\"width:" + Math.round((p.seats - left) / p.seats * 100) + '%"></u></i>' + (left && left <= 5 ? "<small>마감까지 " + left + "자리 남았어요</small>" : "") + "</div>" : "") +
-      cpDlBtn(p, m) + plNudge(p) +
+      plNudge(p) +
       '<div class="vd-pc-btns">' + ctaHtml(p, ctaOf(p, m), "vd-btn-xl") + (own ? addonBtns(p, m) : "") + (pvs.length && !own ? '<button type="button" class="vd-btn vd-btn-o vd-btn-xl" data-v="pv-open" data-p="' + esc(p.id) + '" data-l="' + esc(pvs[0].id) + '">' + icon("play", "sm") + "무료 미리보기 " + pvs.length + "개</button>" : "") + "</div>" +
+      cpDlBtn(p, m) + askRow(p) +
       '<div class="vd-pc-sub"><button type="button" class="vd-pc-like' + (isLiked ? " on" : "") + '" data-v="like" data-id="' + esc(p.id) + '">' + icon("heart", "sm") + "찜" + (likeNum(likeCount(p)) ? " " + likeNum(likeCount(p)) : "") + '</button><button type="button" class="vd-pc-like" data-v="share" data-id="' + esc(p.id) + '">' + icon("share", "sm") + "공유하기</button></div>" +
       '<p class="vd-buy-note">' + icon("shieldCheck", "xs") + (refundKey(p) === "vod" ? "결제 후 " + rfSet().days + "일 이내 · 강의를 듣기 전이면 100% 환불" : refundKey(p) === "ebook" ? "내려받기 전 7일 이내 전액 환불" : refundKey(p) === "book" ? "보내기 전이면 바로 취소 · 받은 날부터 7일 안 반품" : refundKey(p) === "event" ? "강의 3일 전까지 전액 환불" : "무료 강의 · 신청 즉시 수강") + ' <button type="button" class="vd-link" data-v="jump" data-to="vd-s-refund">환불 규정</button></p></div>';
   }
@@ -5703,7 +5735,7 @@
   // 약관 탭 줄이 휴대폰 폭을 넘으면 지금 탭이 보이게 가운데로 (2026-12-16 · 4번째 ‘계정 삭제’ 탭이 오른쪽 밖에 숨던 것) — React LegalPage.jsx 도 같게
   function lgTabFocus() { const n = root.querySelector(".vd-lg-tabs"), on = n && n.querySelector("a.on"); if (!on || n.scrollWidth <= n.clientWidth + 1) return; const nr = n.getBoundingClientRect(), or = on.getBoundingClientRect(); if (or.left < nr.left || or.right > nr.right) n.scrollLeft += or.left - nr.left - (nr.width - or.width) / 2; }
   // React 화면(ui/store/…)이 쓰는 계산 · 데이터 — 화면 그리기는 React 가 해요 (Next.js 전환 4-4 · 화면을 다 옮기면 공용 모듈로)
-  Object.assign(window.VOD, { me, myData, MYNAV, MYT, BADGES, myTopics, setTopics, streakOf, myCoupons, DOWK, today, now, liked, likersOf, saleEndOf, y365, aboutTxt, placeShort, shipFeeTxt, fmtLive, fmtOpen, cardInfo, xcardInfo, NAV, opsKk, cats, listed, sortList, mgKind, MG_KINDS, MG_IMG, tileImg, drawerSecs, heroOf, heroPh, heroWire, heroSnd, heroPause, heroToggle, tStart, bestOf, rvPlN, likeNum, STORE_TITLE, STORE_TAG, headView, cmtHtml, plgView, plPct, plHint, plKeep, SW_KEY, ss, ls, KEY_TOPIC, devTopics, isMyPath: isMy, likeFlip, topicFlip, logoutAll, legalDoc, LEGAL_TABS, acctCounts: (m) => ({ d: myData(m), cps: myCoupons(m.id).filter((x) => x.st === "ok").length }), likeTxt, crPhoto: phOf, liveBanners, avOf: (nick) => ({ c: AV_C[hash(String(nick)) % AV_C.length], t: String(nick).split(" ").pop().slice(0, 1) }), lSec, shipStOf, claimOf, SHIP_ST, CHIP, ownOrder, download, stars, doCoupon, doInquiry, doAcct, kakaoLink, kakaoUnlink, kakaoPic, kakaoPicOff, kpicOn, avPic, myDevices, devId, DEV_MAX,
+  Object.assign(window.VOD, { me, myData, MYNAV, MYT, BADGES, myTopics, setTopics, streakOf, myCoupons, DOWK, today, now, liked, likersOf, saleEndOf, y365, aboutTxt, placeShort, shipFeeTxt, fmtLive, fmtOpen, cardInfo, xcardInfo, NAV, opsKk, cats, listed, sortList, mgKind, MG_KINDS, MG_IMG, tileImg, drawerSecs, heroOf, heroPh, heroWire, heroSnd, heroPause, heroToggle, tStart, bestOf, rvPlN, likeNum, STORE_TITLE, STORE_TAG, headView, hiParts, pcPerks, askRow, cmtHtml, plgView, plPct, plHint, plKeep, SW_KEY, ss, ls, KEY_TOPIC, devTopics, isMyPath: isMy, likeFlip, topicFlip, logoutAll, legalDoc, LEGAL_TABS, acctCounts: (m) => ({ d: myData(m), cps: myCoupons(m.id).filter((x) => x.st === "ok").length }), likeTxt, crPhoto: phOf, liveBanners, avOf: (nick) => ({ c: AV_C[hash(String(nick)) % AV_C.length], t: String(nick).split(" ").pop().slice(0, 1) }), lSec, shipStOf, claimOf, SHIP_ST, CHIP, ownOrder, download, stars, doCoupon, doInquiry, doAcct, kakaoLink, kakaoUnlink, kakaoPic, kakaoPicOff, kpicOn, avPic, myDevices, devId, DEV_MAX,
     // React 화면이 처음 그리기 전에 한 번: 예전 VodApp.mount 와 같은 일 (결제 · 로그인 설정 받기 → 카카오 · 결제에서 돌아온 것 처리 · 봇 막기)
     //  — 설정(CFG)을 받기 전에는 쿠폰 받기 · 결제가 서버를 거치지 않는 시안 방식으로 처리돼요 (4-4 시험에서 찾음 · 11/4 마스터 환불 버그와 같은 종류)
     reactBoot: () => loadCfg().then(() => { kkReturn(); pgReturn(); tsMount(); }),

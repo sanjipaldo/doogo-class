@@ -24,6 +24,7 @@ const lines = (t) => String(t || "").split("\n").map((x, i) => <Fragment key={i}
 const jump = (id) => { const s = document.getElementById(id); if (s) window.scrollTo({ top: s.getBoundingClientRect().top + window.scrollY - 130, behavior: "smooth" }); };
 const fmtDay = (at) => DB().date.fmtFull(DB().date.toStr(new Date(at)));
 const Icx = ({ n, c }) => <RawOne html={VOD().icx(n, c)} />;
+const KAKAO = '<path fill="currentColor" d="M12 3.6c-5.1 0-9.2 3.2-9.2 7.2 0 2.6 1.7 4.8 4.3 6.1l-.9 3.3c-.1.3.3.6.6.4l3.9-2.6c.4 0 .9.1 1.3.1 5.1 0 9.2-3.2 9.2-7.2S17.1 3.6 12 3.6z"/>';
 
 /** 별점 (예전 stars) */
 function Stars({ v }) {
@@ -80,7 +81,19 @@ function CpBtn({ p, m, onOpen }) {
   if (!(X.priceOf(p) > 0) || p.status !== "on" || X.isBook(p) || (m && X.owns(m.id, p.id))) return null;
   const cs = X.dlCoupons(p), left = m ? cs.filter((c) => !X.hasCp(m.id, c)).length : cs.length;
   if (!cs.length) return null;
-  return <button type="button" className={"vd-cpdl" + (left ? "" : " got")} data-v="cp-open" data-p={p.id} onClick={onOpen}><Icon n={left ? "download" : "check"} c="xs" />{left ? "사용 가능한 쿠폰이 있어요!" : "받은 쿠폰 " + cs.length + "장 · 결제할 때 적용돼요"}</button>;
+  // 2026-12-29 격차식 쿠폰 줄 (예전 cpDlBtn 과 같은 모양): 신청 버튼 바로 아래 가운데 한 줄 + 회색 안내
+  return <button type="button" className={"vd-cpdl" + (left ? "" : " got")} data-v="cp-open" data-p={p.id} onClick={onOpen}><span className="vd-cpdl-l"><i className="vd-sq vd-sq-red"><Icon n={left ? "gift" : "check"} c="xs" /></i>{left ? <><b>{"쿠폰 " + left + "장"}</b>{" · 지금 받고 결제할 때 쓰기"}</> : <><b>{"받은 쿠폰 " + cs.length + "장"}</b>{" · 결제할 때 적용돼요"}</>}<Icon n="chevRight" c="xs" /></span><small>{left ? "받은 쿠폰은 결제 화면에서 골라 쓸 수 있어요" : "결제 1건에 쿠폰 1장 · 마이페이지 › 쿠폰에서 볼 수 있어요"}</small></button>;
+}
+/** 혜택 줄 (예전 pcPerksHtml): 둥근 네모 아이콘 + 빨간 머리말 · 굵은 글 / 회색 설명 — 가입 쿠폰 · 수강권 쿠폰 안내 (내용은 예전 그대로) */
+function Perks({ p }) {
+  const ks = VOD().pcPerks(p);
+  return ks.length ? <div className="vd-bnf">{ks.map((k, i) => <div key={i} className="vd-bnf-i"><i className={"vd-sq vd-sq-" + k.tone}><Icon n={k.ic} c="sm" /></i><span className="vd-bnf-t"><b><em>{k.em}</em>{" · " + k.b}</b><small>{k.sm}</small></span></div>)}</div> : null;
+}
+/** 문의 줄 (예전 askRow): 결제 전에 카카오톡 채널(머리 ‘문의하기’와 같은 곳)로 — 이미 듣는 강의 · 오픈 예정은 빼요 */
+function Ask({ p, own }) {
+  const X = VOD();
+  if (own || p.status === "soon") return null;
+  return <a className="vd-ask" href={X.opsKk().chat} target="_blank" rel="noopener" data-kk-ops=""><i className="vd-sq vd-sq-kk"><svg viewBox="0 0 24 24" aria-hidden="true" className="vd-kk-ic" dangerouslySetInnerHTML={{ __html: KAKAO }} /></i><span className="vd-ask-t"><b>{(X.priceOf(p) > 0 ? "결제" : "신청") + " 전에 카카오톡으로 물어보세요"}</b><small>수강 · 결제 · 환불 궁금한 점을 바로 물어볼 수 있어요</small></span><Icon n="chevRight" c="xs" /></a>;
 }
 /* ---------- 카드 위쪽: 뱃지 · 제목 · 별점 → 가격 → 한눈에 보는 정보 (예전 pcHead · headView) ---------- */
 /** 카드 맨 위 줄: 뱃지 + 오른쪽 ‘미리보기 N개’ 버튼 (예전 pcTag · 2026-11-08 — 썸네일 · 영상 위에서 이 자리로) + 맨 오른쪽 공유 버튼 (2026-12-01) */
@@ -94,33 +107,34 @@ function PcHead({ p, act }) {
   const X = VOD(), { hp, end, eb, cdOn, bs, rows } = X.headView(p), fb = X.freshBand(p), nt = X.rvPlN(p), lc = X.likeCount(p);
   return <>
     <PcTag p={p} bs={bs} act={act} />
-    <h1 className="vd-pdt-h1">{p.title}</h1>
-    {/* 제목 아래 줄 (예전 pcHead · 2026-11-08): ♥ 찜 수 | 다짐 · 후기 N — 수강생 · 판매 수 · 찜한 사람 얼굴은 보여 주지 않아요 · 0 인 숫자도 빼요 (둘 다 0 이면 줄 없음) */}
-    {lc || nt ? <div className="vd-pdt-rate">{lc ? <span><Icon n="heart" c="xs" />{lc}</span> : null}{nt ? <>{lc ? <i /> : null}<button type="button" data-v="jump" data-to="vd-s-reviews" onClick={() => jump("vd-s-reviews")}><Icon n="message" c="xs" />{(X.isBook(p) ? "다짐 · 독자 후기" : "다짐 · 후기") + " "}<b>{nt}</b></button></> : null}</div> : null}
-    {hp ? <div className="vd-hp">{hp.was ? <s className="vd-hp-was">{hp.was}</s> : null}<div className="vd-hp-row">{hp.pct ? <em>{hp.pct}%</em> : null}{hp.lab ? <span className="vd-hp-lab">{hp.lab}</span> : null}<strong className={hp.free ? "free" : undefined}>{hp.main}</strong></div>{hp.note ? <small className="vd-hp-note">{hp.note}</small> : null}</div> : null}
+    {/* 2026-12-29 격차식 (예전 pcHead 와 같은 모양): 제목 · 회색 부제 · ✓ 줄(숫자 + 단위만 빨간 굵은 글씨) · 찜 · 후기 줄을 한 덩어리로 묶고 아래 얇은 선 → 가격 */}
+    <div className="vd-pc-hd"><h1 className="vd-pdt-h1">{p.title}</h1>{p.sub ? <p className="vd-pc-lead">{p.sub}</p> : null}
+      <ul className="vd-hi">{rows.map((r, i) => <li key={i} className={r[2] ? "dg" : undefined}><Icon n={r[2] ? r[0] : "check"} c="sm" /><span>{r[3].map((x, j) => x[1] ? <b key={j}>{x[0]}</b> : <Fragment key={j}>{x[0]}</Fragment>)}</span></li>)}</ul>
+      {/* 제목 아래 줄 (예전 pcHead · 2026-11-08): ♥ 찜 수 | 다짐 · 후기 N — 수강생 · 판매 수 · 찜한 사람 얼굴은 보여 주지 않아요 · 0 인 숫자도 빼요 (둘 다 0 이면 줄 없음) */}
+      {lc || nt ? <div className="vd-pdt-rate">{lc ? <span><Icon n="heart" c="xs" />{lc}</span> : null}{nt ? <>{lc ? <i /> : null}<button type="button" data-v="jump" data-to="vd-s-reviews" onClick={() => jump("vd-s-reviews")}><Icon n="message" c="xs" />{(X.isBook(p) ? "다짐 · 독자 후기" : "다짐 · 후기") + " "}<b>{nt}</b><Icon n="chevRight" c="xs" /></button></> : null}</div> : null}</div>
+    {hp ?<div className="vd-hp">{hp.was ? <s className="vd-hp-was">{hp.was}</s> : null}<div className="vd-hp-row">{hp.pct ? <em>{hp.pct}%</em> : null}{hp.lab ? <span className="vd-hp-lab">{hp.lab}</span> : null}<strong className={hp.free ? "free" : undefined}>{hp.main}</strong></div>{hp.note ? <small className="vd-hp-note">{hp.note}</small> : null}</div> : null}
     {cdOn ? <div className={"vd-cd" + (eb ? " vd-cd-eb" : "")}><Icon n="clock" c="xs" /><span>{eb ? "얼리버드 마감까지" : "할인 마감까지"}</span><Cd end={end} /><span>남음</span></div> : null}
-    <ul className="vd-hi">{rows.map((r, i) => <li key={i} className={r[2] ? "dg" : undefined}><Icon n={r[0]} c="sm" /><span>{r[1]}</span></li>)}</ul>
-    {fb ? <RawOne html={fb} onClick={() => jump("vd-s-curri")} /> : null}
+    {fb ?<RawOne html={fb} onClick={() => jump("vd-s-curri")} /> : null}
     {p.fromFree ? <a className="vd-pdt-free" href={"#/free/" + p.fromFree}><Icon n="sparkles" c="sm" /><span><b>신청자 전용 선물 자료 · 사전 질문</b>은 무료강의 안내 페이지에서 받아요</span><Icon n="chevRight" c="xs" /></a> : null}
   </>;
 }
 function BuyCard({ p, act }) {
   const X = VOD(), { m, own, pr, left, isLiked, pvs, best, ps, rb } = X.buyView(p);
-  const bc = !m && X.isBook(p) ? X.bookSignupCp(p) : null;
-  const signup = !m && !X.isBook(p) ? <p className="vd-buy-cp"><span className="vd-tag vd-tag-red">쿠폰</span>가입하면 바로 쓰는 5,000원 할인 쿠폰을 드려요</p> : bc ? <p className="vd-buy-cp"><span className="vd-tag vd-tag-red">쿠폰</span>{"가입하면 바로 쓰는 ‘" + bc.name + "’ 쿠폰을 드려요 · 쿠폰 적용가 " + won(X.priceOf(p) - X.couponOff(bc, p, X.priceOf(p)))}</p> : null;
+  // 가입 쿠폰 · 수강권 쿠폰 안내는 2026-12-29부터 혜택 줄(Perks · 같은 자리) · 쿠폰 받기 줄은 신청 버튼 아래 · 그 아래 카카오톡 문의 줄 (예전 buyCard 와 같은 순서)
   let price = null;
   if (p.status === "soon" || pr === 0) price = null;
   else if (own && ps.length) price = <OwnBox p={p} m={m} />;
   else if (rb) price = <><p className="vd-pc-exp vd-rb-note"><Icon n="refresh" c="xs" /><span>{fmtDay(X.accessEnd(m.id, p.id))}에 수강 기간이 끝났어요. <b>재수강 {rb}% 할인</b>이 자동으로 적용돼요 · 진도 · 노트는 그대로 이어져요.</span></p><PlanBox p={p} sfx="a" onPlan={act.plan} /><p className="vd-buy-cp vd-rb-cp">재수강 할인은 쿠폰과 함께 쓸 수 없어요 (포인트는 쓸 수 있어요)</p></>;
-  else if (ps.length && p.status === "on") price = <><PlanBox p={p} sfx="a" onPlan={act.plan} />{best ? <p className="vd-buy-cp"><span className="vd-tag vd-tag-red">쿠폰</span>‘{best.c.name}’ 쿠폰은 결제 화면에서 수강권에 적용돼요</p> : signup}</>;
-  else price = own ? null : best ? <dl className="vd-pc-rows"><div><dt>쿠폰 적용가</dt><dd><b>{won(pr - best.off)}</b></dd></div></dl> : signup;
+  else if (ps.length && p.status === "on") price = <PlanBox p={p} sfx="a" onPlan={act.plan} />;
+  else price = own ? null : best ? <dl className="vd-pc-rows"><div><dt>쿠폰 적용가</dt><dd><b>{won(pr - best.off)}</b></dd></div></dl> : null;
   const fl = X.flNote(p), rk = X.refundKey(p);
   return (
-    <div className={"vd-pc vd-pc8" + (ps.length ? " vd-pc-plans" : "")} id="vd-pdt-info"><PcHead p={p} act={act} />{fl ? <RawOne html={fl} /> : null}{price}
+    <div className={"vd-pc vd-pc8" + (ps.length ? " vd-pc-plans" : "")} id="vd-pdt-info"><PcHead p={p} act={act} />{fl ? <RawOne html={fl} /> : null}{price}<Perks p={p} />
       {X.isEvent(p) && left != null ? <div className="vd-seat"><div><span>신청 현황</span><b>{p.seats - left} / {p.seats}명</b></div><i><u style={{ width: Math.round((p.seats - left) / p.seats * 100) + "%" }} /></i>{left && left <= 5 ? <small>마감까지 {left}자리 남았어요</small> : null}</div> : null}
-      <CpBtn p={p} m={m} onOpen={act.cpOpen} />
-      {X.plgView(p).give ? <button type="button" className="vd-plnudge" data-v="jump" data-to="vd-s-pledge" onClick={() => jump("vd-s-pledge")}><Icon n="pen" c="sm" /><span><b>다짐 한마디 쓰고 {won(window.DCS.price.PLEDGE.value)} 쿠폰 받기</b><small>{window.DCS.price.PLEDGE.min}자 이상 · 이 강의 전용 쿠폰</small></span><Icon n="chevRight" c="xs" /></button> : null}
+      {X.plgView(p).give ?<button type="button" className="vd-plnudge" data-v="jump" data-to="vd-s-pledge" onClick={() => jump("vd-s-pledge")}><Icon n="pen" c="sm" /><span><b>다짐 한마디 쓰고 {won(window.DCS.price.PLEDGE.value)} 쿠폰 받기</b><small>{window.DCS.price.PLEDGE.min}자 이상 · 이 강의 전용 쿠폰</small></span><Icon n="chevRight" c="xs" /></button> : null}
       <div className="vd-pc-btns"><Cta p={p} c={X.ctaOf(p, m)} cls="vd-btn-xl" onLike={act.like} />{own ? <AddonBtns p={p} m={m} /> : null}{pvs.length && !own ? <button type="button" className="vd-btn vd-btn-o vd-btn-xl" data-v="pv-open" data-p={p.id} data-l={pvs[0].id} onClick={() => act.pv(pvs[0].id)}><Icon n="play" c="sm" />무료 미리보기 {pvs.length}개</button> : null}</div>
+      <CpBtn p={p} m={m} onOpen={act.cpOpen} />
+      <Ask p={p} own={own} />
       <div className="vd-pc-sub"><button type="button" className={"vd-pc-like" + (isLiked ? " on" : "")} data-v="like" data-id={p.id} onClick={() => act.like(p.id)}><Icon n="heart" c="sm" />{"찜" + (X.likeNum(X.likeCount(p)) ? " " + X.likeNum(X.likeCount(p)) : "")}</button><button type="button" className="vd-pc-like" data-v="share" data-id={p.id} onClick={act.share}><Icon n="share" c="sm" />공유하기</button></div>
       <p className="vd-buy-note"><Icon n="shieldCheck" c="xs" />{rk === "vod" ? "결제 후 " + X.rfSet().days + "일 이내 · 강의를 듣기 전이면 100% 환불" : rk === "ebook" ? "내려받기 전 7일 이내 전액 환불" : rk === "book" ? "보내기 전이면 바로 취소 · 받은 날부터 7일 안 반품" : rk === "event" ? "강의 3일 전까지 전액 환불" : "무료 강의 · 신청 즉시 수강"} <button type="button" className="vd-link" data-v="jump" data-to="vd-s-refund" onClick={() => jump("vd-s-refund")}>환불 규정</button></p></div>
   );
