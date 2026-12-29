@@ -7506,6 +7506,26 @@ const hookDeposit = (oid, secret) => hook({ createdAt: new Date().toISOString(),
     ok(/vdTierFields\(d, f\) \+ vodPlanFields\(d, f\)/.test(adT) && /<TierFields d=\{d\} \/>\s*<PlanFields d=\{d\} \/>/.test(veT) && /"tr-" \+ x\[0\] \+ "-price"/.test(veT) && /\.vda-form\[data-type="book"\] \.vda-tiers \{ display: none; \}/.test(acT) &&
       /if \(tp\) tp\.innerHTML = vdTierPrev\(ui\.vdDraft\);/.test(adT) && /const tb = vdTierBad\(d\); if \(tb\) return fail\(tb\[0\], tb\[1\]\);/.test(adT) && /d\.tiers = Object\.keys\(tr\)\.length \? tr : undefined;/.test(adT),
       "마스터 › 클래스 세팅 2번(가격): ‘얼리버드 단계’ 칸 · 적는 대로 미리보기 · 저장할 때 확인 · 비우면 단계 지움 — 예전 화면 · React 같은 칸 · 종이책은 숨김");
+    // 미리보기(시험용 DB)에서만 도는 얼리버드 예시 (일회성 2026-12-29-eb-demo-preview · 대표님 ‘상세페이지는 한번 url 테스트 보여줄수있어?’)
+    const OOe = require(path.join(TMP, "class/api/_lib/oneoff.js")), tdE = PRt.KST.today();
+    const mE = (p, cat) => (k) => (k === "meta" ? { vod: { products: [{ id: "v0", type: "vod", price: 100 }].concat(p ? [p] : []) } } : k === "vcat" ? cat : null);
+    const v1E = { id: "v1", type: "vod", status: "on", price: 390000, sale: 290000, saleEnd: "2026-11-15" };
+    const catE = { products: [{ id: "v1", type: "vod", status: "on", price: 390000, sale: 290000, saleEnd: "2026-11-15" }, { id: "v2" }], coupons: [] };
+    const e1 = OOe.ebDemoPreview(mE(v1E, catE)), pE = e1.writes.meta && e1.writes.meta.vod.products.find((x) => x.id === "v1"), cE = e1.writes.vcat && e1.writes.vcat.products[0];
+    const e2 = OOe.ebDemoPreview(mE(Object.assign({}, v1E, { tiers: { early: { price: 1, end: "2027-01-01" } } }), catE));
+    const e3 = OOe.ebDemoPreview(mE(Object.assign({}, v1E, { saleEnd: "" }), catE)); // 할인 중(290,000원) — 얼리버드 299,000원보다 낮아서 그대로
+    const e4 = OOe.ebDemoPreview(mE(null, catE)), e5 = OOe.ebDemoPreview(() => null), e6 = OOe.ebDemoPreview(mE(v1E, null));
+    const opE = OOe.OPS.find((x) => x.id === "2026-12-29-eb-demo-preview"), envE = process.env.VERCEL_ENV;
+    const whenE = (v) => { if (v == null) delete process.env.VERCEL_ENV; else process.env.VERCEL_ENV = v; const r = opE.when(); if (envE == null) delete process.env.VERCEL_ENV; else process.env.VERCEL_ENV = envE; return r; };
+    const aE = PRt.make({ products: () => [pE], settings: () => ({}), biz: () => ({}), now: () => Date.now(), today: () => tdE, time: (s) => Date.parse(String(s).length <= 16 ? s + ":00+09:00" : s) || 0, dayOf: kdT, addDays: PRt.KST.addDays, endOfDay: (d) => Date.parse(d + "T23:59:59+09:00"), dgOpen: () => false });
+    const rowsE = pE ? aE.tierRows(pE).map((x) => x.k + ":" + x.price + (x.on ? ":on" : "")).join("|") : "";
+    ok(pE && pE.tiers.super.price === 249000 && pE.tiers.super.end === PRt.KST.addDays(tdE, 6) && pE.tiers.early.price === 299000 && pE.tiers.early.end === PRt.KST.addDays(tdE, 13) &&
+      cE && JSON.stringify(cE.tiers) === JSON.stringify(pE.tiers) && e1.writes.vcat.products[1].id === "v2" && !catE.products[0].tiers && !v1E.tiers && rowsE === "super:274000:on|early:329000|reg:429000" &&
+      !Object.keys(e2.writes).length && /이미 있어요/.test(e2.result.kept) && !Object.keys(e3.writes).length && /낮거나 같아요/.test(e3.result.skipped) &&
+      !Object.keys(e4.writes).length && /v1 없음/.test(e4.result.skipped) && !Object.keys(e5.writes).length && !!e6.writes.meta && !e6.writes.vcat && e6.result.vcat === "가격표 없음" &&
+      !!opE && opE.run === OOe.ebDemoPreview && whenE("preview") === true && whenE("production") === false && whenE(null) === false && whenE("development") === false,
+      "미리보기 얼리버드 예시(일회성 2026-12-29-eb-demo-preview): 시험용 DB v1 에 슈퍼 얼리버드 249,000원(+6일) · 얼리버드 299,000원(+13일) — 12개월 274,000 · 329,000 · 정상가 429,000 · 스토어 상품 · 결제 가격표 둘 다 · 이미 있거나 · 판매가가 낮거나 · v1 이 없으면 그대로 · 미리보기(VERCEL_ENV=preview)에서만 (운영 · 로컬은 안 돌아요)",
+      { e1: e1.result, e3: e3.result, rowsE });
   }
   console.log("\n결과: " + pass + "개 통과 · " + failN + "개 실패");
   fs.rmSync(TMP, { recursive: true, force: true });
