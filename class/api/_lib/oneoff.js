@@ -3227,33 +3227,6 @@ function recruit2027Banner(get) {
   return { writes: { meta: Object.assign({}, meta, { vod: v }) }, result: { banner: "새로 넣음 · " + nb.id + " · 맨 뒤(" + bs.length + "번째) · 링크 " + RC27.href } };
 }
 
-/* ---------- 미리보기(시험용 DB)에서만: 얼리버드 단계 예시 (2026-12-29 · 대표님 ‘상세페이지는 한번 url 테스트 보여줄수있어?’) ----------
- * 시험용 DB 의 문대표 예시 클래스(v1) 하나에 슈퍼 얼리버드 · 얼리버드 단계를 넣어, 미리보기 주소에서 상세 단계 표 · 남은 시간 · 결제 금액 내역을 볼 수 있게 해요.
- * 운영에서는 돌지 않아요 (OPS 의 when — VERCEL_ENV 가 preview 일 때만 · 로컬 시험도 안 돌아요). 운영 상품의 얼리버드는 마스터 › 클래스 세팅 ‘얼리버드 단계’에서 정해요.
- * 가격은 판매가 자리(6개월 수강권) 기준 — 슈퍼 얼리버드 249,000원 · 얼리버드 299,000원(12개월은 같은 비율), 마지막 날은 돌린 날(한국 날짜) + 6일 · + 13일.
- * 스토어 상품(meta.vod.products)과 결제 가격표(vcat) 둘 다 (서버가 가격표로 금액을 다시 계산해요) · 이미 단계가 있거나 · v1 이 없거나 · 판매가가 단계 가격보다 낮으면 그대로 */
-const EB_DEMO = { id: "v1", super: { price: 249000, days: 6 }, early: { price: 299000, days: 13 } };
-function ebDemoPreview(get) {
-  const PR = require("../../shared/price"), D = EB_DEMO, today = PR.KST.today();
-  const meta = get("meta");
-  if (!isObj(meta) || !isObj(meta.vod) || !Array.isArray(meta.vod.products)) return { writes: {}, result: { skipped: "두고클래스 상품 없음" } };
-  const v = clone(meta.vod), p = v.products.find((x) => isObj(x) && x.id === D.id);
-  if (!p) return { writes: {}, result: { skipped: D.id + " 없음" } };
-  if (isObj(p.tiers) && Object.keys(p.tiers).length) return { writes: {}, result: { kept: D.id + " 얼리버드 단계가 이미 있어요" } };
-  const reg = p.sale != null && p.sale !== "" && (!p.saleEnd || today <= p.saleEnd) ? Number(p.sale) : Number(p.price) || 0; // shared/price.js basePrice 와 같은 규칙
-  if (!(reg > D.early.price)) return { writes: {}, result: { skipped: D.id + " 판매가 " + reg + "원이 얼리버드 가격보다 낮거나 같아요" } };
-  const tiers = { super: { price: D.super.price, end: PR.KST.addDays(today, D.super.days) }, early: { price: D.early.price, end: PR.KST.addDays(today, D.early.days) } };
-  p.tiers = tiers;
-  const writes = { meta: Object.assign({}, meta, { vod: v }) }, cat = get("vcat");
-  let vc = "가격표 없음";
-  if (isObj(cat) && Array.isArray(cat.products)) {
-    const j = cat.products.findIndex((x) => isObj(x) && x.id === D.id);
-    if (j >= 0) { const list = cat.products.slice(); list[j] = Object.assign({}, list[j], { tiers: clone(tiers) }); writes.vcat = Object.assign({}, cat, { products: list }); vc = "맞춤"; }
-    else vc = D.id + " 이 가격표에 없음";
-  }
-  return { writes, result: { product: D.id, reg, super: tiers.super.price + "원 ~" + tiers.super.end, early: tiers.early.price + "원 ~" + tiers.early.end, vcat: vc } };
-}
-
 const OPS = [
   { id: "2026-10-08-docs-guide-6", note: "문대표 서류 준비 가이드를 6단계로", run: docsGuideSix },
   { id: "2026-10-08-motivation-videos", note: "문대표 동기부여 채널에 유튜브 영상 6개", run: motivationVideos },
@@ -3347,8 +3320,7 @@ const OPS = [
   { id: "2026-12-25-moon-grad-ceremony", note: "문대표 ‘수료식’ → ‘졸업식’ (대표님 ‘졸업식으로 진행하자’): 수업 캘린더 일정 이름(운영: 모든 기수 · 6주차 목요일 20:00 ‘수료식 · 성과 발표’) · AI 조교 FAQ 질문 · 답 · 태그 — ‘수료증’ · ‘수료’는 그대로 · 읽기만: 바꾼 모든 기수 일정이 기수마다 수강생 화면에 보이는지(진행 주차 안일 때만) · 공지 등 다른 곳의 ‘수료식’ 개수 · 다시 돌려도 그대로", run: moonGradCeremony },
   { id: "2026-12-25-moon-grad-thu", note: "문대표 졸업식 = 졸업 다음 주 목요일 저녁 8시 (대표님 ‘졸업 다음주 목요일로’): ‘졸업식’ 모든 기수 일정(운영: 6주차 목요일 20:00 — 5주 과정이라 안 보였어요)을 ‘졸업 다음 주 목요일’로(기수마다 졸업일이 있는 주의 다음 주 · 2026-12-25 전 졸업식은 안 만듦 · 옛 화면 대비 99주차) · 읽기만: 기수마다 졸업식 날짜 · 다시 돌려도 그대로", run: moonGradThu },
   { id: "2026-12-26-moon-4th-notice", note: "문대표 4기 안내 공지 (대표님 ‘좋아 이렇게 최종 배포 진행해줘’ · 12-26 초안 그대로 — 강의장 주소 · 이용 기간 빈칸 대신 ‘3층 강의장’ · 학생증 안내): 4기 수강생에게만 · 상단 고정(필독) · 게시일 오늘 · 목록 맨 앞 · 넣기 전에 4기 주차 일정 · 특별 일정 · 졸업식 · 수강생 메뉴 이름이 글과 같은지 확인(다르면 넣지 않고 다른 곳을 적어요) · ‘4기 입학 안내’ 공지가 이미 있으면 그대로", run: moon4Notice },
-  { id: "2026-12-29-recruit-2027-banner", note: "첫 화면 ‘강사 모집’ 배너 → ‘2027 강사 공개 모집’ (대표님 요청 12-28): 3D 강사 모집 배너 한 장의 문구(TEACHER · 2027 / 강사 공개 모집 · 지금 바로 지원하기) · 링크 #/vod/recruit(지원서) — 자리 · 색 · 3D 꾸밈 · 켜고 끔 그대로 · 이미 바꿨으면 그대로 · 없으면 맨 뒤에 새로", run: recruit2027Banner },
-  { id: "2026-12-29-eb-demo-preview", note: "미리보기(시험용 DB)에서만: 문대표 예시 클래스(v1)에 얼리버드 단계 예시 — 슈퍼 얼리버드 249,000원(돌린 날 + 6일까지) · 얼리버드 299,000원(+ 13일까지) · 스토어 상품 · 결제 가격표 둘 다 · 이미 단계가 있으면 그대로 (대표님 ‘상세페이지는 한번 url 테스트 보여줄수있어?’ · 운영에서는 안 돌아요)", run: ebDemoPreview, when: () => process.env.VERCEL_ENV === "preview" }
+  { id: "2026-12-29-recruit-2027-banner", note: "첫 화면 ‘강사 모집’ 배너 → ‘2027 강사 공개 모집’ (대표님 요청 12-28): 3D 강사 모집 배너 한 장의 문구(TEACHER · 2027 / 강사 공개 모집 · 지금 바로 지원하기) · 링크 #/vod/recruit(지원서) — 자리 · 색 · 3D 꾸밈 · 켜고 끔 그대로 · 이미 바꿨으면 그대로 · 없으면 맨 뒤에 새로", run: recruit2027Banner }
 ];
 
-module.exports = { OPS, ebDemoPreview, EB_DEMO, recruit2027Banner, RC27, moon4Notice, moon4NoticeCheck, MOON4_NOTICE, moonGradThu, MOON_GRAD_THU, moonGradCeremony, MOON_GRAD, moon3Close, MOON3_CLOSE, moonFree0127, MOON_FREE0127,moon4Open, MOON4, bualMerge, BUAL, careerOff, SELF_TILE, selfCat, SELF_CAT, thArtOld, moonTprof, MOON_TPROF, ludensVod, ludensTeachPhoto, ludensAi, ludensCopy, planRateAll, PLAN_RATE, lcPlanB, LC_PLAN_B, moonCard, MOON_CARD, vbankBookOnly, vbankFix, livePhotos, LIVE_PH, liveSoon, moonLinks, MOON_LINKS, liveCommerce, farmerEbookOff, heroArt3d, HERO_ART_BY, farmer2eok, FARM_RE, bestShiba, bualBlog, BUAL_KEYS, shibaCopy, SSAM_COPY, shibaSsam, SHIBA_RE, sellerToShiba, SHIBA, moonDesignChannel, MOON_DESIGN_CH, moonPtInqClear, progRestore, progDiag, progDiag2, storePopOn, storeHomeOrder, STORE_PINS, choiHomeOff, choiStoreOff, choiStoreOn,moonSeniorCats, moonSeniorDropBb, SENIOR_CATS, launchOrdersClean, TEST_NOS, moonLibItems, moonLibFiles, LIB_FILES, pgFee75, partnersTabLinks, familyDemo, bookCoupon, moon3W5Online, MOON3_W5, moonBookFinal, BOOK_OLD_TXT, moonW2Title3, demoResetNow, moonW2Benchmark, W2B_DESC, W2B_FILE, moonAciPartners, MOON_ACI_CH, MOON_PARTNERS_1109, menuOrder, menuSeq, moon3CurMain, v2Teaser, V2_TEASER, liveLectures, MOON3_LEC, moonCalV2, moonCohortDates, launchTestClean, demoPartnerClear, demoInqClear, moonCoachesLive, plans612, demoStaffStop, mediaDoogomd, mediaDoogomdChannel, storeChoiToYuna, fullProgress, docsGuideSix, motivationVideos, moonDemoAccounts, moonProfile, billingVatIncluded, menuNamesV15, logicToBualnam, foodQuickLinkDesc, farmerToGodFarmer, vodDemoMember, hanaSecondCourse, moonBook, storeBank, STORE_BANK, launchReset, moon4th, moonApplyLink, MOON_APPLY, moonFree1117, MOON_FREE, moonFreeMission, MOON_MISSION };
+module.exports = { OPS, recruit2027Banner, RC27, moon4Notice, moon4NoticeCheck, MOON4_NOTICE, moonGradThu, MOON_GRAD_THU, moonGradCeremony, MOON_GRAD, moon3Close, MOON3_CLOSE, moonFree0127, MOON_FREE0127,moon4Open, MOON4, bualMerge, BUAL, careerOff, SELF_TILE, selfCat, SELF_CAT, thArtOld, moonTprof, MOON_TPROF, ludensVod, ludensTeachPhoto, ludensAi, ludensCopy, planRateAll, PLAN_RATE, lcPlanB, LC_PLAN_B, moonCard, MOON_CARD, vbankBookOnly, vbankFix, livePhotos, LIVE_PH, liveSoon, moonLinks, MOON_LINKS, liveCommerce, farmerEbookOff, heroArt3d, HERO_ART_BY, farmer2eok, FARM_RE, bestShiba, bualBlog, BUAL_KEYS, shibaCopy, SSAM_COPY, shibaSsam, SHIBA_RE, sellerToShiba, SHIBA, moonDesignChannel, MOON_DESIGN_CH, moonPtInqClear, progRestore, progDiag, progDiag2, storePopOn, storeHomeOrder, STORE_PINS, choiHomeOff, choiStoreOff, choiStoreOn,moonSeniorCats, moonSeniorDropBb, SENIOR_CATS, launchOrdersClean, TEST_NOS, moonLibItems, moonLibFiles, LIB_FILES, pgFee75, partnersTabLinks, familyDemo, bookCoupon, moon3W5Online, MOON3_W5, moonBookFinal, BOOK_OLD_TXT, moonW2Title3, demoResetNow, moonW2Benchmark, W2B_DESC, W2B_FILE, moonAciPartners, MOON_ACI_CH, MOON_PARTNERS_1109, menuOrder, menuSeq, moon3CurMain, v2Teaser, V2_TEASER, liveLectures, MOON3_LEC, moonCalV2, moonCohortDates, launchTestClean, demoPartnerClear, demoInqClear, moonCoachesLive, plans612, demoStaffStop, mediaDoogomd, mediaDoogomdChannel, storeChoiToYuna, fullProgress, docsGuideSix, motivationVideos, moonDemoAccounts, moonProfile, billingVatIncluded, menuNamesV15, logicToBualnam, foodQuickLinkDesc, farmerToGodFarmer, vodDemoMember, hanaSecondCourse, moonBook, storeBank, STORE_BANK, launchReset, moon4th, moonApplyLink, MOON_APPLY, moonFree1117, MOON_FREE, moonFreeMission, MOON_MISSION };
