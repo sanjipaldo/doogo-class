@@ -804,7 +804,7 @@ CLASS_SQLITE=/tmp/class.db MASTER_PASSWORD=test node scripts/dev-server.js 4400 
 - **카카오톡 문의 줄 (새)**: 노란 네모 + ‘결제 전에 카카오톡으로 물어보세요 / 수강 · 결제 · 환불 궁금한 점을 바로 물어볼 수 있어요 >’(무료 강의는 ‘신청 전에’) — 머리 ‘문의하기’와 같은 운영 카카오톡 채널. 이미 듣는 강의 · 오픈 예정에는 안 보여요.
 - **예전 화면 = React**: 같은 함수(`headView` 의 글 조각 · `hiParts` · `pcPerks` · `askRow` · `dlCoupons`)로 같은 모양을 그려요(`vod.js` `pcHead` · `buyCard` · `cpDlBtn` = `ui/store/ProductPage.jsx` `PcHead` · `BuyCard` · `Perks` · `Ask` · `CpBtn`). 이름은 카드의 `perksHtml` · `.vd-perk`, 홈 분야 바로가기 `.vd-tile` 과 겹치지 않게 `pcPerks` · `.vd-bnf` · `.vd-sq` · `.vd-pc-lead` 를 새로 썼어요.
 - **테스트**: vod-test 1261개 통과 · 0개 실패 (새 검사 6개: 숫자 조각 · 혜택 줄 경우별 · 혜택 줄 HTML · 카카오톡 문의 줄 · 예전 화면 = React 순서 · CSS 값) · 브라우저 시험 react 47/47 · store 28/28 · reactdg 38/38 (모두 113개 통과) · 빌드 성공 · 로컬 화면 사진 14/14 (손님 · 회원 · PC · 휴대폰 · 예전 화면 · React — 예전 화면과 React 는 같은 모양)
-- **운영**: 아직 올리지 않았어요 (대표님 확인 뒤).
+- **운영**: 2026-12-29 대표님 ‘운영 배포해줘’ 뒤 운영 배포 main bd59552 · Vercel READY (운영 주소 모두) · 운영 `vod.css` · `vod.js` · React 화면 코드에 새 구매 칸(혜택 줄 · 카카오톡 문의 줄 · 제목 묶음) 들어간 것 확인 · 상세 페이지 열림(200) · 배포 뒤 서버 오류 0 · 일회성 작업 없음 · 결제 코드와 결제수단 설정은 그대로(얼리버드 없음).
 
 ## 마스터 화면 편의
 
