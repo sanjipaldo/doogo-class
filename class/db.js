@@ -857,7 +857,18 @@
     if (R.on) return call("public", Object.assign({ action: "partner-apply" }, a));
     const x = Object.assign({ id: uid("inq"), at: Date.now(), status: "new", memo: "" }, a);
     delete x.agree; // 2027 강사 공개 모집의 국외 이전(메일 전달) 동의 agreeX 는 서버처럼 남겨요
+    delete x.page; // 접수 페이지 주소는 접수 메일에만 (서버도 저장하지 않아요)
     return saveInquiry(x) ? { ok: true, id: x.id, at: x.at } : { error: "storage" };
+  }
+  /** 2027 강사 공개 모집 (2026-12-30): 서버가 못 보낸 접수 메일을 지원자 화면이 대신 보냈을 때 그 결과를 지원서에 남겨요
+   *  서버: /api/public rc-mailed (rcMail.web · 한 번만) · 이 브라우저 저장 모드는 지원서에 바로 · 남기지 못해도 접수는 됐어요 */
+  async function rcMailed(id, at, ok) {
+    if (!id) return null;
+    if (R.on) { try { return await call("public", { action: "rc-mailed", id, at, ok: !!ok }); } catch (e) { return null; } }
+    const x = inqMap()[id];
+    if (!x) return null;
+    x.rcMail = { at: Date.now(), ok: !!ok, by: "web" };
+    return saveInquiry(x) ? { ok: true } : null;
   }
 
   /* ---------------- 기수 이용료 신청 · 매출 ----------------
@@ -1374,7 +1385,7 @@
     curricula, curriculum, curriculumOf, weeksOf, cohortWeeks, studentCohort,
     weekOpen, weekUnlock, weekIsOpen, weekDeadline, baseClassDate, cohortEnd, cohortStatus, STATUS_LABEL, STU_STATUS, STU_ROLE, gradDate, currentWeek, noticesFor, LEVEL_SET, levelSteps, level, currentCohort, nextCohortName,
     EVENT_TYPES, events, gradEventDate, ruleText, evLabel, calTypes, calManual, calShort, calChip, calMain, CAL_ORDER, classOverOf, replayOver, calCfg, lectureOf, evTime, isWeekLec,
-    REQUEST_CATEGORIES, maskName, requests, inquiries, saveInquiry, removeInquiry, applyPartner, applyTrack, siteInfo, saveSite, SITE_DEFAULT, opsKakao,
+    REQUEST_CATEGORIES, maskName, requests, inquiries, saveInquiry, removeInquiry, applyPartner, rcMailed, applyTrack, siteInfo, saveSite, SITE_DEFAULT, opsKakao,
     BILLING_DEFAULT, BILL_VAT, BILL_STATE, billingInfo, saveBilling, bills, saveBill, removeBill, billMoney, billState, won,
     THEMES, themeOf, STUDENT_MENUS, LIB_MENUS, CUSTOM_ICONS, menuConfig, menuOn, libOn, isCustom, NOTE_PROMPTS, botNameOf,
     emptyProgress, progress, progressLoaded, saveProgress, allProgress, lastSub, subState, stats,

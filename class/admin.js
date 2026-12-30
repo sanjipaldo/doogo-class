@@ -2953,6 +2953,8 @@
   /* 처리 순서 (2026-11-02): 새 접수 → 열람(마스터가 처음 펼치면 자동) → 상담 중 → 계약 완료 / 계약 안 됨 / 보류
    * 예전 문서도 그대로 읽어요 (seen 이 없던 문서는 ‘상담’ 날짜를 열람 날짜로 같이 봐요) */
   const INQ_STATUS = [["new", "새 접수", "warn"], ["seen", "열람", "info"], ["contact", "상담 중", "info"], ["done", "계약 완료", "ok"], ["fail", "계약 안 됨", "bad"], ["hold", "보류", "mute"]];
+  /** 입점 문의 · 두고 파트너스 지원 화면의 탭 (주소 ?tab= 으로 열 수 있는 것) — 예전 화면 · React 같이 써요 */
+  const INQ_TABS = ["todo", "all", "rc", "aff", "vod", "msg"].concat(INQ_STATUS.map((s) => s[0]));
   /** 아직 끝나지 않은 일 — 마스터 직원이 들어온 순서(오래된 것 먼저)대로 하나씩 처리해요 */
   const INQ_TODO = ["new", "seen", "contact"];
   /** 처리할 일: 새 접수 · 열람 · 상담 중 + 계약 완료인데 아직 강사센터 계정을 안 만든 문의(새 강사) — 등록까지 끝나야 목록에서 빠져요 (2026-11-06) */
@@ -3108,6 +3110,17 @@
     if (d.ok) return "보냄 · " + fmtStamp(d.at);
     return "못 보냄 · " + (d.why === "off" ? "메일 연결 전" : d.why === "timeout" ? "응답 늦음" : "발송 오류") + " — 소개서를 직접 보내 주세요";
   };
+  /** 2027 강사 공개 모집 접수 메일 (2026-12-30 · 서버 rcmail.js 가 저장하자마자 회사 메일로 · 못 보내면 지원자 화면이 한 번 더) → { tx, ok } (기록 없는 예전 지원서는 null)
+   *  메일이 안 가도 지원서는 이 화면에 그대로 있어요 */
+  const inqRcMailTx = (x) => {
+    const m = x && inqIsRc(x) && x.rcMail;
+    if (!m) return null;
+    if (m.ok) return { ok: true, tx: "회사 메일로 보냄 · " + fmtStamp(m.at) };
+    if (m.web && m.web.ok) return { ok: true, tx: "회사 메일로 보냄 (지원자 화면에서) · " + fmtStamp(m.web.at) };
+    if (m.why === "activate") return { ok: false, tx: "못 보냄 — 회사 메일함의 FormSubmit ‘Activate Form’ 메일에서 버튼을 한 번 눌러 주세요 (지원서는 여기 그대로 있어요)" };
+    const why = m.why === "off" ? "메일 보내지 않는 환경" : m.why === "timeout" ? "응답 늦음" : m.why === "blocked" ? "메일 서비스가 막음" : m.why === "refused" ? "메일 서비스가 거절" : "발송 오류";
+    return { ok: false, tx: "못 보냄 · " + why + (m.web && m.web.ok === false ? " · 지원자 화면에서도 못 보냄" : "") + " — 지원서는 여기 그대로 있어요" };
+  };
   /** 두고 파트너스 지원서 칸 (form) → [이름, 화면 HTML] */
   const inqLink = (u) => (/^https?:\/\//i.test(u || "") ? '<a href="' + esc(u) + '" target="_blank" rel="noopener">' + esc(u) + "</a>" : esc(u || "-"));
   const inqFormRows = (F) => (F ? [["활동명", esc(F.nick || "")], ["연락받기 편한 시간", esc(F.ctime || "")], ["강의 분야", esc(F.cat || "")], ["열고 싶은 클래스", esc((F.kinds || []).join(", "))], ["클래스 주제", esc(F.topic || ""), 1], ["수강 대상", esc(F.target || ""), 1], ["강사 소개 · 이력", esc(F.career || ""), 1], ["직접 낸 결과", esc(F.result || ""), 1], ["커리큘럼 초안", esc(F.curri || ""), 1], ["강의 경험", esc(F.exp || "")], ["강의 자료 준비", esc(F.ready || "")], ["촬영 방식", esc(F.film || "")], ["원하는 오픈 시기", esc(F.when || "")], ["희망 판매가", esc(F.price || "")], ["채널 규모", esc(F.reach || "")], ["다른 주소", F.link2 ? inqLink(F.link2) : ""], ["알게 된 곳", esc(F.from || "")]].filter((r) => r[1]) : []);
@@ -3186,17 +3199,21 @@
    * 줄을 누르면 지원서가 펼쳐지고(처음 펼치면 자동 ‘열람’), 아래 상태 버튼으로 상담 중 → 계약 완료 / 계약 안 됨 / 보류. 바꿀 때마다 누가 · 언제 처리 기록에 남아요 */
   function pageMasterPartners(r, only) {
     const isVod = inqIsVod, fk = only ? "vrFilter" : "inqFilter";
+    // 주소로 탭 열기 (2026-12-30 · 접수 메일의 ‘마스터 화면’ 링크 = /center/master/partners?tab=rc → 2027 공개 모집 탭)
+    const tq = r && r.params && r.params.get("tab");
+    if (tq && INQ_TABS.indexOf(tq) >= 0 && !(only && (tq === "aff" || tq === "vod"))) { ui[fk] = tq; ui.inqOpen = null; ROUTE.replace("#/center/master/" + (only ? "vod-recruit" : "partners")); }
     const all = DB.inquiries().filter((x) => !only || isVod(x));
     const todo = all.filter(inqTodo);
     const noOf = {}; all.slice().sort((a, b) => (a.at || 0) - (b.at || 0)).forEach((x, i) => { noOf[x.id] = i + 1; });
     let f = ui[fk] || (todo.length ? "todo" : "all");
     const unread = all.filter((x) => msgUnreadM(x) > 0);
-    if ((f === "msg" && !unread.length) || (only && (f === "aff" || f === "vod")) || (!only && f === "rc")) f = ui[fk] = "all";
+    if ((f === "msg" && !unread.length) || (only && (f === "aff" || f === "vod"))) f = ui[fk] = "all";
     const shown = all.filter((x) => f === "all" || (f === "todo" ? inqTodo(x) : f === "msg" ? msgUnreadM(x) > 0 : f === "aff" ? !!inqAff(x) : f === "vod" ? isVod(x) : f === "rc" ? inqIsRc(x) : (x.status || "new") === f));
     if (f === "todo" || f === "new" || f === "seen" || f === "contact") shown.sort((a, b) => (a.at || 0) - (b.at || 0)); // 처리할 일은 오래된 것부터
     const nextId = (todo.slice().sort((a, b) => (a.at || 0) - (b.at || 0))[0] || {}).id;
     const tabBtn = (t) => '<button type="button" class="a-tab' + (f === t[0] ? " on" : "") + '" data-action="' + (only ? "vr-tab" : "inq-tab") + '" data-k="' + t[0] + '">' + t[1] + ' <span class="num">' + t[2] + "</span></button>";
-    const tabs = (unread.length ? [["msg", "새 메시지", unread.reduce((a, x) => a + msgUnreadM(x), 0)]] : []).concat([["todo", "처리할 일", todo.length], ["all", "전체", all.length]]).concat(only ? [["rc", "2027 공개 모집", all.filter(inqIsRc).length]] : [["aff", "패밀리 소개", all.filter((x) => inqAff(x)).length], ["vod", "두고 파트너스", all.filter(isVod).length]]).map(tabBtn).join("");
+    // 2027 공개 모집 탭: 두고 파트너스 지원 메뉴 · 강사 입점 문의(2026-12-30 대표님 요청 — 입점 메뉴에서도 언제든) 둘 다
+    const tabs = (unread.length ? [["msg", "새 메시지", unread.reduce((a, x) => a + msgUnreadM(x), 0)]] : []).concat([["todo", "처리할 일", todo.length], ["all", "전체", all.length], ["rc", "2027 공개 모집", all.filter(inqIsRc).length]]).concat(only ? [] : [["aff", "패밀리 소개", all.filter((x) => inqAff(x)).length], ["vod", "두고 파트너스", all.filter(isVod).length]]).map(tabBtn).join("");
     // 진행 흐름: 새 접수 › 열람 › 상담 중 › 계약 완료 · 계약 안 됨 · 보류 (누르면 그 상태만)
     const cnt = (k) => all.filter((x) => (x.status || "new") === k).length;
     const flow = '<ol class="a-inq-flow" aria-label="처리 단계별 건수">' + INQ_STATUS.map((s, i) => '<li class="' + s[2] + (i > 2 ? " end" : "") + '"><button type="button" class="' + (f === s[0] ? "on" : "") + '" data-action="' + (only ? "vr-tab" : "inq-tab") + '" data-k="' + s[0] + '"><small>' + (i < 3 ? "0" + (i + 1) : i < 5 ? "결과" : "잠시 멈춤") + "</small><b>" + s[1] + "</b><em>" + cnt(s[0]) + "</em></button></li>").join("") + "</ol>";
@@ -3220,7 +3237,8 @@
         '<dl class="a-inq-info">' + (x.email || !rc ? '<div><dt>이메일</dt><dd><a href="mailto:' + esc(x.email) + '">' + esc(x.email) + "</a></dd></div>" : "") + "<div><dt>연락처</dt><dd><a href=\"tel:" + esc(String(x.phone || "").replace(/[^0-9+]/g, "")) + '">' + esc(x.phone) + "</a></dd></div>" +
           (rc ? "<div><dt>모집</dt><dd>2027 강사 공개 모집 (#/vod/recruit)</dd></div>" : "<div><dt>강의 · 활동하는 곳</dt><dd>" + esc(String(x.where || "").replace(/^\[[^\]]*\]\s*/, "") || "-") + "</dd></div><div><dt>대표 채널 · 포트폴리오</dt><dd>" + link(x.link) + "</dd></div>") +
           (x.ref || x.byPartner ? "<div><dt>추천</dt><dd>" + (x.ref ? "추천 코드 " + esc(x.ref) : "") + (x.byPartner ? (x.ref ? " · " : "") + "패밀리가 직접 추천" : "") + "</dd></div>" : "") +
-          (inqDeckTx(x) ? '<div><dt>제안서 메일</dt><dd class="' + (x.deckMail.ok ? "a-inq-mail-ok" : "a-inq-mail-no") + '">' + esc(inqDeckTx(x)) + "</dd></div>" : "") + "</dl>" + (dz ? dz + "</div>" : "") +
+          (inqDeckTx(x) ? '<div><dt>제안서 메일</dt><dd class="' + (x.deckMail.ok ? "a-inq-mail-ok" : "a-inq-mail-no") + '">' + esc(inqDeckTx(x)) + "</dd></div>" : "") +
+          (inqRcMailTx(x) ? '<div class="wide"><dt>접수 메일</dt><dd class="' + (inqRcMailTx(x).ok ? "a-inq-mail-ok" : "a-inq-mail-no") + '">' + esc(inqRcMailTx(x).tx) + "</dd></div>" : "") + "</dl>" + (dz ? dz + "</div>" : "") +
         (rc ? "" : '<div class="a-inq-block"><b>어떤 강의인가요</b><p>' + esc(x.course) + "</p></div>") +
         (fo ? '<div class="a-inq-block a-inq-pt"><b>' + icon(fo.ic, "xs") + fo.t + "</b><dl class=\"a-inq-info\">" + fo.rows.map((r) => "<div" + (r[2] ? ' class="wide"' : "") + "><dt>" + r[0] + "</dt><dd>" + r[1] + "</dd></div>").join("") + "</dl></div>" : "") +
         (x.message ? '<div class="a-inq-block"><b>남긴 말</b><p>' + esc(x.message) + "</p></div>" : "") +
@@ -3242,12 +3260,12 @@
     return (only
       ? head("두고 파트너스 지원", "DOOGO CLASS ‘두고 파트너스’ 지원서(www.doogoclass.com/vod/partners) · ‘2027 강사 공개 모집’ 접수(www.doogoclass.com/vod/recruit)와 예전 ‘강사 모집’ 팝업으로 들어온 지원이 여기에 차곡차곡 쌓여요. 서버에 저장되고 마스터만 봐요. 연락한 뒤 상태를 바꾸고 메모를 남겨 두세요. (메모는 마스터만 봐요)",
           xlBtn + '<a class="a-btn a-btn-ghost" href="#/vod/partners" target="_blank" rel="noopener">' + icon("arrowUpRight", "sm") + "지원 페이지 열기</a>")
-      : head("강사 입점 문의", "두잉고 첫 화면의 ‘강사 입점 문의’와 DOOGO CLASS ‘두고 파트너스’ 지원서로 들어온 신청이에요. 연락한 뒤 상태를 바꾸고 메모를 남겨 두세요. 패밀리 추천 링크로 들어온 문의는 상태 · 1:1 대화가 그 패밀리의 패밀리센터에도 함께 보여요. (메모는 마스터만 봐요)",
+      : head("강사 입점 문의", "두잉고 첫 화면의 ‘강사 입점 문의’, DOOGO CLASS ‘두고 파트너스’ 지원서, ‘2027 강사 공개 모집’ 지원서(www.doogoclass.com/vod/recruit)로 들어온 신청이에요. 공개 모집 지원서는 ‘2027 공개 모집’ 탭에서 모아 보고, 들어올 때마다 회사 메일로도 보내요. 연락한 뒤 상태를 바꾸고 메모를 남겨 두세요. 패밀리 추천 링크로 들어온 문의는 상태 · 1:1 대화가 그 패밀리의 패밀리센터에도 함께 보여요. (메모는 마스터만 봐요)",
           xlBtn + '<a class="a-btn a-btn-ghost" href="#/partner" target="_blank" rel="noopener">' + icon("arrowUpRight", "sm") + "문의 화면 열기</a>")) +
       alertBar +
       '<section class="a-card"><div class="a-toolbar"><div class="a-tabs">' + tabs + "</div></div>" + flow +
         (f === "todo" && shown.length ? '<p class="a-inq-hint">' + icon("help", "xs") + "들어온 순서대로 위에서부터 처리해 주세요. 줄을 누르면 지원서가 펼쳐지고, 처음 펼치면 ‘열람’으로 바뀌어요.</p>" : "") +
-        (shown.length ? '<div class="a-stack a-inq-list">' + shown.map(card).join("") + "</div>" : emptyBox("handshake", f === "all" ? (only ? "아직 들어온 두고 파트너스 지원이 없어요." : "아직 들어온 입점 문의가 없어요.") : f === "todo" ? "처리할 지원이 없어요. 모두 처리했어요!" : f === "msg" ? "안 읽은 패밀리 메시지가 없어요." : "이 상태의 지원이 없어요.")) + "</section>";
+        (shown.length ? '<div class="a-stack a-inq-list">' + shown.map(card).join("") + "</div>" : emptyBox("handshake", f === "all" ? (only ? "아직 들어온 두고 파트너스 지원이 없어요." : "아직 들어온 입점 문의가 없어요.") : f === "rc" ? "아직 들어온 2027 강사 공개 모집 지원이 없어요." : f === "todo" ? "처리할 지원이 없어요. 모두 처리했어요!" : f === "msg" ? "안 읽은 패밀리 메시지가 없어요." : "이 상태의 지원이 없어요.")) + "</section>";
   }
   /** 입점 문의 · 두고 파트너스 지원 엑셀 — 지금 보고 있는 탭 그대로 (지원서 칸 · 상태 · 메모까지) */
   function inqXl(only, f) {
@@ -5802,7 +5820,7 @@
     return '<section class="a-card vda-pop"><div class="a-card-head"><h2>스토어 팝업</h2>' + st + '<span class="vda-ml">' + vdStoreBtn("#/vod?pop=1", "팝업 미리보기") + "</span></div>" +
       '<p class="a-muted p-small">스토어(홈 · 클래스 목록 · 상세 · 검색 · 강사진 · 소개)에 처음 들어오면 가운데에 떠요. 켜진 장이 둘이면 카드 양옆 화살표 · 밀기로 넘기고(오른쪽 위에 ‘1 / 2’) 5초마다 다음 장으로 넘어가요. 카드 바로 밑 ‘닫기’를 누르면 이번 방문 동안, ‘오늘 하루 보지 않기’를 누르면 오늘 하루 안 떠요. 결제 · 로그인 · 마이페이지에는 안 떠요.</p>' +
       '<div class="vda-pop-sls">' +
-        row("1장 · 2027 강사 공개 모집", !rc ? pill("빠져 있어요", "mute") : rcOver ? pill("마지막 날이 지났어요 · 안 떠요", "warn") : pill("보여요", "ok"), "‘지금 바로 지원하기’를 누르면 지원서 화면(/vod/recruit)으로 가요. 받은 지원서는 ‘두고 파트너스 지원’ › ‘2027 공개 모집’ 탭에 쌓이고 회사 메일로도 와요.", sw("vda-pop-rc", rc, "강사 공개 모집 장 보이기")) +
+        row("1장 · 2027 강사 공개 모집", !rc ? pill("빠져 있어요", "mute") : rcOver ? pill("마지막 날이 지났어요 · 안 떠요", "warn") : pill("보여요", "ok"), "‘지금 바로 지원하기’를 누르면 지원서 화면(/vod/recruit)으로 가요. 받은 지원서는 ‘강사 입점 문의’ · ‘두고 파트너스 지원’ 메뉴의 ‘2027 공개 모집’ 탭에 쌓이고, 들어올 때마다 회사 메일로도 와요.", sw("vda-pop-rc", rc, "강사 공개 모집 장 보이기")) +
         row("2장 · 정식 런칭 티켓", !on ? pill("꺼짐", "mute") : over ? pill("노출 기간이 끝났어요 · 안 떠요", "warn") : pill("보여요", "ok"), "아래 문구 · 런칭 날짜 · 노출 마지막 날로 그려요.", sw("vda-pop-on", on, "런칭 티켓 장 켜기")) +
       "</div>" +
       '<div class="vda-pop-sls">' + row("첫 화면 배너 · 정식 오픈 카운트다운", s.cd === false ? pill("꺼짐", "mute") : X.cdBanner && X.cdBanner() ? pill(Date.now() >= X.cdBanner().at ? "‘정식 오픈했어요’로 보여요" : "맨 앞에 보여요", "ok") : pill("오픈 " + ((X.CD_KEEP || 14)) + "일이 지나 안 보여요", "mute"), "첫 화면 배너 맨 앞에 ‘정식 오픈까지 남은 일 · 시간 · 분 · 초’가 1초마다 줄어요. 아래 ‘런칭 날짜’ 0시(한국 시간)에 ‘정식 오픈했어요’로 저절로 바뀌고, 오픈 " + (X.CD_KEEP || 14) + "일 뒤엔 저절로 빠져요.", sw("vda-pop-cd", s.cd !== false, "정식 오픈 카운트다운 배너 보이기")) + "</div>" +
@@ -10691,7 +10709,7 @@
     vodProds, VD_ST, vdMember, VD_OST, vdMask, vdRsTag, vdRbTag, VD_PAY, vdOnline, vdLive, vdYM, vdYMtxt, vdPayDate, vuChip, vdP, SALES_SUB, adTypeName,
     vdKey, vdKeep, vdStmt, vdStState, vdRefundsOf, vdRfAmt, vdRfKind, vdRfSettle, vdRfSum, vdRfCases, vdYMadd, vcMan, vsPayLine, vsPaySchedule, vdProf, vsMarkSeen, vsThisMonth, vsPayCard, vsRateCard, vdChTags, vdAdCell, vdNextTxt, teaItem, annSeenKey,
     // 마스터: 대시보드 · 강사 플랫폼 · 전체 수강생 (운영자 계정이면 맡지 않은 버튼 · 링크를 빼요 — staffStrip)
-    sumMoney, dgSplitBtn, insName, billKpis, masterLevels, staffStrip, SITE_FIELDS, tagCard, serverBackups, snapshot, insOk, insTheme, cohortStudents, dLeft, SLA, slaRows, hoursTxt, ageH, allRequests, reqWhere, ES_PLAN, esignPending, esignState, esignGate, inqDocsHtml, ctEsBtn, ctEsMemo, esInsCardHtml, ctInsDocTail, ctPeriod, myPwCan, myPwCardHtml, insPwCell, insPwDd, vdRecruitNew, vdAlarmOf, vdShipAll, boClaimOn, vdRefReqs, adTypeShort, HM_CUT, HM_ALL_NOTE, RAIL_MODE, BAN_PC, BAN_M, vdCpStat, vdSrv, rkRange, rkAgg, RK_PER, FIN_KIND, vdKeyName, vdRateIns, vdRoas, roasTxt, vdAdLocked, AD_CH, adChName, vdName, vdStmtKeys, vdKindsOf, vdKindChips, vdTaxCell, vdProfPill, vdRuleTxt, vdRateKeys, vdRateNextTxt, pageSlice, finMemoRun, vdFin, vdNetBetween, ymStart, finShort, vdSold, vdPayKey, vdKeep, vdFee, vdFeeRate, VD_PAY_KEYS, vdKindKey, vdLive, vdRefAmt, vdYM, vdRefWait, VD_BANK_MODES, vdBankMode, vdCash, vdCashTodo, vdCashMemo, vdAcctTxt, RF_KIND, rfKindOf, rfPg, BO_ST, BO_TABS, boIn, boTab, boPickable, boWhen, boPayTxt, boCash, boEsc, vdDue, vdDep, vdGrpAmt, vdBankLoad, vdWhen, vdCare, vdExpired, vdPending, vdRqTxt, adTypeName, vdFunMemo, vuChip, vdRoster, crmF, crmAll, crmList, crmSelIds, crmIn, CRM_CHIPS, crmStage, crmChs, crmAv, crmE, crmVia, crmDate, CRM_SRC, crmSrcK, crmAgo, CH3n, CRM, KK_IC, crmStamp, crmTest, CRM_FIELDS, crmFld, crmOpts, crmRuleTxt, CRM_AUTO, crmReach, CRM_CH, crmCfg, crmSendCfg, crmLive, CRM_LINK, VU_TPL, crmConv, crmChipName, CRM_ORDER, mdSeed, mdList, mdStmt, mdOrders, manTxt, mdYtLink, mdSubsTxt, mdRateWhy, mdSum, mdRs, mdPeriod, mdInPeriod, mdBase, mdOf, mdLinkProducts, MD_PERIODS, mdCreator, mdLinkRow, mdRange, mdRangeOrders, MD_RANGES, mdRangeOf, mdOrderTable, mdStState, billTodo, CAL_TYPES, billEvents, paidIn, BILL_KIND, dayOf, BILL_TABS, planEvs, certData, certNoOf, certNoLegacy, CONTRACTS, DOCS, contractState, docMissing, STAFF, masterNavRaw, masterDcNavRaw, affList, affSum, affMonths, inqAff, affNet, affRate, monthKo, TAX, affTaxKey, AFFN, affNoticeList, inqStatus, vidKind, matChip, vlHowto, vuHist, esc, crmProf, crmPh, crmSrc, customPages, inqIsVod, INQ_TODO, msgUnreadM, inqIsPt, markInqSeen, inqLink, inqFormRows, inqIsRc, inqKind, inqSub, inqRcRows, inqFormOf, inqDeckTx, inqLogHtml, INQ_STATUS, TRACK_TAB, refUrl, affInsCell, AFF_ST, affRows, affInqs, inqUpdated, findInq, inqTrack, inqRegHtml, inqAcc, inqTodo, inqThread, maskPhone, maskMail, drawAffQr, affKitT, AFF_FAQ, mdPaidOut, mdOst, mdMonths, lpDraft, FREE_TABS, LP_HINT, vdDraft, vdPrevHtml, vdFunPrev, vdDimgs, DM_OPTS, IMG_SPEC, adKind, adWhere, pageTrack, VOD_ONLY_PAGES, trackLockCard,
+    sumMoney, dgSplitBtn, insName, billKpis, masterLevels, staffStrip, SITE_FIELDS, tagCard, serverBackups, snapshot, insOk, insTheme, cohortStudents, dLeft, SLA, slaRows, hoursTxt, ageH, allRequests, reqWhere, ES_PLAN, esignPending, esignState, esignGate, inqDocsHtml, ctEsBtn, ctEsMemo, esInsCardHtml, ctInsDocTail, ctPeriod, myPwCan, myPwCardHtml, insPwCell, insPwDd, vdRecruitNew, vdAlarmOf, vdShipAll, boClaimOn, vdRefReqs, adTypeShort, HM_CUT, HM_ALL_NOTE, RAIL_MODE, BAN_PC, BAN_M, vdCpStat, vdSrv, rkRange, rkAgg, RK_PER, FIN_KIND, vdKeyName, vdRateIns, vdRoas, roasTxt, vdAdLocked, AD_CH, adChName, vdName, vdStmtKeys, vdKindsOf, vdKindChips, vdTaxCell, vdProfPill, vdRuleTxt, vdRateKeys, vdRateNextTxt, pageSlice, finMemoRun, vdFin, vdNetBetween, ymStart, finShort, vdSold, vdPayKey, vdKeep, vdFee, vdFeeRate, VD_PAY_KEYS, vdKindKey, vdLive, vdRefAmt, vdYM, vdRefWait, VD_BANK_MODES, vdBankMode, vdCash, vdCashTodo, vdCashMemo, vdAcctTxt, RF_KIND, rfKindOf, rfPg, BO_ST, BO_TABS, boIn, boTab, boPickable, boWhen, boPayTxt, boCash, boEsc, vdDue, vdDep, vdGrpAmt, vdBankLoad, vdWhen, vdCare, vdExpired, vdPending, vdRqTxt, adTypeName, vdFunMemo, vuChip, vdRoster, crmF, crmAll, crmList, crmSelIds, crmIn, CRM_CHIPS, crmStage, crmChs, crmAv, crmE, crmVia, crmDate, CRM_SRC, crmSrcK, crmAgo, CH3n, CRM, KK_IC, crmStamp, crmTest, CRM_FIELDS, crmFld, crmOpts, crmRuleTxt, CRM_AUTO, crmReach, CRM_CH, crmCfg, crmSendCfg, crmLive, CRM_LINK, VU_TPL, crmConv, crmChipName, CRM_ORDER, mdSeed, mdList, mdStmt, mdOrders, manTxt, mdYtLink, mdSubsTxt, mdRateWhy, mdSum, mdRs, mdPeriod, mdInPeriod, mdBase, mdOf, mdLinkProducts, MD_PERIODS, mdCreator, mdLinkRow, mdRange, mdRangeOrders, MD_RANGES, mdRangeOf, mdOrderTable, mdStState, billTodo, CAL_TYPES, billEvents, paidIn, BILL_KIND, dayOf, BILL_TABS, planEvs, certData, certNoOf, certNoLegacy, CONTRACTS, DOCS, contractState, docMissing, STAFF, masterNavRaw, masterDcNavRaw, affList, affSum, affMonths, inqAff, affNet, affRate, monthKo, TAX, affTaxKey, AFFN, affNoticeList, inqStatus, vidKind, matChip, vlHowto, vuHist, esc, crmProf, crmPh, crmSrc, customPages, inqIsVod, INQ_TODO, msgUnreadM, inqIsPt, markInqSeen, inqLink, inqFormRows, inqIsRc, inqKind, inqSub, inqRcRows, inqFormOf, inqDeckTx, inqRcMailTx, inqLogHtml, INQ_STATUS, INQ_TABS, TRACK_TAB, refUrl, affInsCell, AFF_ST, affRows, affInqs, inqUpdated, findInq, inqTrack, inqRegHtml, inqAcc, inqTodo, inqThread, maskPhone, maskMail, drawAffQr, affKitT, AFF_FAQ, mdPaidOut, mdOst, mdMonths, lpDraft, FREE_TABS, LP_HINT, vdDraft, vdPrevHtml, vdFunPrev, vdDimgs, DM_OPTS, IMG_SPEC, adKind, adWhere, pageTrack, VOD_ONLY_PAGES, trackLockCard,
     /** 아직 React 로 옮기지 않은 화면 · 다른 영역 안내 화면의 본문 (예전 HTML — React 틀 안에 그대로) */
     legacyPage: (p) => { const r = p.r; if (p.area === "partner") return (PPAGES[r.parts[1] || ""] || pagePartnerHome)(r); if (p.area === "media") return (MDPAGES[r.parts[1] || ""] || pageMediaHome)(r);
       const fn = p.master ? (MPAGES[r.parts[1] || ""] || pageMasterHome) : p.offTrack ? trackOffPage : (PAGES[p.k0] || pageDashboard);

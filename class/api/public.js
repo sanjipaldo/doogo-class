@@ -5,6 +5,8 @@
  *                                                       강사 입점 문의 (마스터 → 입점 문의에서 관리)
  *                                                       source "partners" = 두고클래스 ‘두고 파트너스’ 지원서 (form = 지원서 칸들)
  *                                                       → 지원자 이메일로 강사 입점 제안서 메일 (ptmail.js) · 답 { ok, mailed }
+ *                                                       source "recruit" = 2027 강사 공개 모집 지원서 → 저장한 뒤 회사 메일 알림(rcmail.js) · 답 { ok, id, at, mail }
+ *  { action: "rc-mailed", id, at, ok }                  2027 강사 공개 모집: 서버가 못 보낸 접수 메일을 지원자 화면이 대신 보낸 결과 (한 번만)
  *  { action: "track-apply", want: "live"|"vod", name, email, phone, where, course, link, message, agree, form? }
  *                                                       강사센터의 잠긴 영역(LIVE 두잉고 · DOOGO CLASS) 입점 신청 — 로그인한 강사 본인만 (2026-11)
  *  { action: "vdur", urls: [...] }                     강의 영상(비메오 · 유튜브)의 실제 길이(초) */
@@ -14,6 +16,7 @@ const { send, body, handler, ip } = require("./_lib/http");
 const store = require("./_lib/store");
 const auth = require("./_lib/auth");
 const ptmail = require("./_lib/ptmail");
+const rcmail = require("./_lib/rcmail");
 
 const LIMIT = 15;
 const kstToday = () => new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Seoul", year: "numeric", month: "2-digit", day: "2-digit" }).format(new Date());
@@ -74,7 +77,9 @@ function cleanForm(f, t) {
 /* 2027 강사 공개 모집 (2026-12-28 대표님 요청 · 스토어 #/vod/recruit) — 구글폼 대신 우리 DB(inq:<id> · source "recruit")에 쌓아요.
  *  질문은 모두 꼭: 성함 · 연락처(휴대전화번호) · 성별 · 출생년도 · 강의 분야(주제) · 강의 경력 · 기존 강의 상세 페이지/링크(없으면 X)
  *  · 최대 수익과 최근 3개월 평균 수익 · 두고클래스에서 강의하고 싶은 이유 + 개인정보 수집 · 이용 동의(agree) · 국외 이전 동의(agreeX · 접수 메일 전달)
- *  접수 메일(회사 메일 · 두고그룹 문의와 같은 FormSubmit 표 메일)은 저장이 끝난 뒤 화면(vod.js rcMail)이 보내요 — 서버 메일(Resend)은 운영에 아직 없어요 */
+ *  접수 메일(회사 메일 · 두고그룹 문의와 같은 FormSubmit 표 메일): 2026-12-30 부터 저장이 끝나면 서버가 바로 보내요 (api/_lib/rcmail.js · 8초까지)
+ *  → 보냈는지를 지원서 문서 rcMail 에 남기고(마스터 카드 ‘접수 메일’) 답에 mail("sent" · 못 보낸 까닭)을 실어요.
+ *    서버가 못 보냈으면(FormSubmit 활성화 전 말고) 지원자 화면(vod.js rcSubmit)이 예전처럼 한 번 더 보내고 결과를 rc-mailed 로 알려 줘요 */
 const RC_GENDER = ["남성", "여성"];
 const RC_TXT = { gender: 4, birth: 4, field: 120, link: 300 };
 const RC_LONG = { career: 1500, income: 600, reason: 1500 };
@@ -103,7 +108,23 @@ async function recruitApply(req, res, b, t) {
   const doc = Object.assign({ id: uid("inq"), at: Date.now(), status: "new", memo: "", agreeX: true }, a);
   await store.writeDoc("inq:" + doc.id, doc, null);
   await store.rlFail([k]);
-  send(res, 200, { ok: true, id: doc.id, at: doc.at });
+  // 회사 메일 알림 (2026-12-30) — 저장한 뒤에 보내고, 보냈는지(rcMail)를 지원서 문서에 남겨요. 메일이 안 돼도 접수는 됐어요
+  const rm = await rcmail.send(doc, { page: b.page });
+  try {
+    const row = await store.getDoc("inq:" + doc.id);
+    if (row && row.v) await store.writeDoc("inq:" + doc.id, Object.assign({}, row.v, { rcMail: rm }), row.ver);
+  } catch (e) { /* 남기지 못해도 접수는 됐어요 */ }
+  send(res, 200, { ok: true, id: doc.id, at: doc.at, mail: rm.ok ? "sent" : rm.why });
+}
+/* 지원자 화면이 대신 보낸 접수 메일 결과 (2026-12-30) — 서버가 못 보냈을 때만 화면이 한 번 더 보내고 그 결과를 알려 줘요 → rcMail.web
+ *  접수 번호 · 시각이 그 지원서와 같고 · 서버가 못 보낸 기록이 있고 · 아직 화면 결과가 없고 · 접수한 지 15분 안일 때 한 번만 (번호 · 시각은 보낸 사람만 알아요) */
+async function rcMailed(req, res, b) {
+  const id = String(b.id || ""), at = Number(b.at);
+  if (!/^inq[a-z0-9]{6,24}$/.test(id) || !(at > 0) || typeof b.ok !== "boolean") return send(res, 400, { error: "input" });
+  const row = await store.getDoc("inq:" + id), d = row && row.v, m = d && d.rcMail;
+  if (!d || d.source !== "recruit" || d.at !== at || !m || m.ok || m.web || !rcmail.webRetry(m) || Date.now() - at > 15 * 60e3) return send(res, 200, { ok: false });
+  const w = await store.writeDoc("inq:" + id, Object.assign({}, d, { rcMail: Object.assign({}, m, { web: { at: Date.now(), ok: b.ok } }) }), row.ver);
+  send(res, 200, { ok: w !== false });
 }
 async function partnerApply(req, res, b) {
   const t = (v, n) => String(v == null ? "" : v).replace(/\s+/g, " ").trim().slice(0, n);
@@ -243,6 +264,7 @@ module.exports = handler(["POST"], async (req, res) => {
   if (b.action === "signup") return signup(req, res, b);
   if (b.action === "free-question") return freeQuestion(req, res, b);
   if (b.action === "partner-apply") return partnerApply(req, res, b);
+  if (b.action === "rc-mailed") return rcMailed(req, res, b);
   if (b.action === "track-apply") return trackApply(req, res, b);
   if (b.action === "vdur") return vdur(req, res, b);
   send(res, 400, { error: "action" });

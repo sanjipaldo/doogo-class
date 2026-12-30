@@ -4648,6 +4648,8 @@
      한 장짜리 · 질문 8개(구글폼과 같은 질문) 모두 필수 · 동의 2개(수집 · 이용 / 국외 이전: 메일 전달 FormSubmit · 미국) 모두 필수
      서버 확인: api/public.js recruitApply (칸 · 길이 · 출생년도 · 동의) · 마스터: 두고클래스 › 두고 파트너스 지원 ‘2027 공개 모집’ 탭
      ※ FormSubmit 은 새 사이트에서 처음 보낼 때 회사 메일로 ‘활성화(Activate)’ 메일을 한 번 보내요 — 그 버튼을 눌러야 다음부터 메일이 와요 (README)
+     2026-12-30 대표님 요청(지원서가 들어올 때마다 회사 메일로): 접수 메일은 이제 서버가 저장하자마자 보내요 (api/_lib/rcmail.js · 같은 받는 곳 · 같은 표)
+       → 이 화면은 서버가 못 보냈을 때만(활성화 전 말고) 예전처럼 한 번 더 보내고, 그 결과를 지원서에 남겨요 (DB.rcMailed → 마스터 카드 ‘접수 메일’)
      예전 화면 · React 화면(ui/store/RecruitPage.jsx)이 같은 질문 · 확인 · 보내기 함수를 같이 써요 */
   const RC_URL = "#/vod/recruit", RC_DRAFT = "dc:rc-draft", RC_TITLE = "2027 강사 공개 모집 | 두고클래스 DOOGO CLASS";
   const RC_FS = "https://formsubmit.co/ajax/aceef5c71bff1c3bc5b0db0e1bc2c3b7", RC_FS_MS = 15000; // 두고그룹 홈페이지 문의와 같은 받는 곳 · 15초
@@ -4724,7 +4726,7 @@
       "두고클래스에서 강의하고 싶은 이유": F.reason,
       "개인정보 수집·이용 동의": "동의",
       "국외 이전 동의(지원서 메일 전달 · FormSubmit · 미국)": "동의",
-      "마스터 화면": "https://www.doogoclass.com/center/master/vod-recruit",
+      "마스터 화면": "https://www.doogoclass.com/center/master/partners?tab=rc", // 강사 입점 문의 › 2027 공개 모집 탭 (서버 rcmail.js 와 같아요)
       "접수 페이지": S.page || "",
       "접수 시각": rcKst(S.at || Date.now())
     };
@@ -4748,11 +4750,15 @@
     // 스팸 방지(허니팟): 사람에게는 안 보이는 칸이 채워졌으면 보내지 않고 접수된 것처럼만 (두고그룹 문의와 같아요)
     if (v("_honey")) { ss.set(RC_DRAFT, null); return { ok: true, sum: Object.assign(sum, { mailed: false, bot: true }) }; }
     try {
-      const r = await DB.applyPartner({ name: sum.name, phone: sum.phone, source: "recruit", form, agree: true, agreeX: true });
+      const r = await DB.applyPartner({ name: sum.name, phone: sum.phone, source: "recruit", form, agree: true, agreeX: true, page: sum.page });
       if (!r || r.error || r.ok === false) return { ok: false, err: r && r.error === "locked" ? "지원이 많이 들어와 잠시 막혔어요. 조금 뒤에 다시 보내 주세요." : "보내지 못했어요. 입력한 내용을 확인하고 잠시 후 다시 시도해 주세요." };
       sum.id = r.id || ""; sum.at = r.at || Date.now();
       ss.set(RC_DRAFT, null);
-      sum.mailed = await rcMail(sum);
+      // 회사 메일: 서버가 저장하자마자 보내요(r.mail "sent") — 못 보냈을 때만 이 화면이 한 번 더 보내 봐요 (FormSubmit 활성화 전 "activate" 면 다시 보내도 같은 답이라 안 보내요)
+      //  · 이 화면이 보낸 결과는 지원서에 남겨요 (기다리지 않아요 — 접수 완료 화면은 바로)
+      if (r.mail === "sent") sum.mailed = true;
+      else if (r.mail === "activate") sum.mailed = false;
+      else { sum.mailed = await rcMail(sum); if (DB.rcMailed) DB.rcMailed(sum.id, sum.at, sum.mailed); }
       return { ok: true, sum };
     } catch (e) { return { ok: false, err: "서버에 연결하지 못했어요. 잠시 후 다시 시도해 주세요." }; }
   }

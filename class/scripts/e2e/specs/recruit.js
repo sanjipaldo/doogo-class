@@ -3,15 +3,38 @@
  *  → 빈 칸 · 잘못된 출생년도 · 동의 빠짐은 그 질문만 빨갛게 → 다 채워 보내면 우리 DB(inq: · source recruit)에 저장 → 회사 메일(FormSubmit 표 메일 — 시험에선 가로채요)
  *  → 접수 완료 화면 → 마스터 › 두고 파트너스 지원 › ‘2027 공개 모집’ 탭에 지원서 칸까지
  *  · 메일이 안 가도(FormSubmit 이 막혀도) 접수는 돼요 · 허니팟 칸이 채워지면 저장도 메일도 안 해요 · 쓰던 내용은 이 탭에 잠깐 기억해요
- *  예전 화면 · React 화면(Next.js 서버 E2E_SERVER=next 에서) 모두 — 가짜 정보만 써요 (홍길동 · 010-0000-0000 · 1990) */
+ *  예전 화면 · React 화면(Next.js 서버 E2E_SERVER=next 에서) 모두 — 가짜 정보만 써요 (홍길동 · 010-0000-0000 · 1990)
+ *  · 2026-12-30 대표님 요청(들어올 때마다 회사 메일로 · 입점 메뉴에서 언제든): 접수 메일은 서버가 저장하자마자 보내요 (테스트 서버 RC_FS_URL → 아래 가짜 FormSubmit)
+ *    홍길동(예전 화면) = 서버 쪽이 막힌 것처럼(HTML 403) → 지원자 화면이 예전처럼 대신 보내고 결과를 지원서에 (rc-mailed) · 김지원(React) = 서버가 보냄 → 화면은 안 보내요
+ *    마스터 › 강사 입점 문의(입점 메뉴) — 메일 속 링크 /center/master/partners?tab=rc 로 바로 ‘2027 공개 모집’ 탭 · 카드 ‘접수 메일’ 줄 · 다른 탭도 그대로 */
 "use strict";
+const http = require("http");
 const FL = require("./_flows");
 const FS_RE = /^https:\/\/formsubmit\.co\/ajax\/[0-9a-f]{32}$/;
+// 가짜 FormSubmit (서버가 보내는 쪽) — 받은 요청은 FSV.got · 홍길동은 Cloudflare 가 막은 것처럼 HTML 403 · 그 밖은 성공
+const FSV = { got: [], url: "" };
+function fsMock() {
+  if (FSV.url) return FSV.url;
+  const srv = http.createServer((rq, rs) => {
+    let b = ""; rq.setEncoding("utf8"); rq.on("data", (c) => { b += c; });
+    rq.on("end", () => {
+      let j = null; try { j = JSON.parse(b); } catch (e) { j = null; }
+      FSV.got.push({ method: rq.method, headers: rq.headers, body: j });
+      if (j && j["성함"] === "홍길동") { rs.writeHead(403, { "Content-Type": "text/html; charset=UTF-8" }); return rs.end("<!DOCTYPE html><html><head><title>Just a moment...</title></head><body></body></html>"); }
+      rs.writeHead(200, { "Content-Type": "application/json" }); rs.end(JSON.stringify({ success: "true", message: "The form was submitted successfully." }));
+    });
+  });
+  srv.listen(0); srv.unref(); // 호스트 없이 listen 하면 포트가 바로 정해져요
+  FSV.url = "http://127.0.0.1:" + srv.address().port + "/ajax/e2e-recruit";
+  return FSV.url;
+}
 
 module.exports = {
-  title: "2027 강사 공개 모집: 첫 화면 배너 → 지원서 → DB 저장 · 접수 메일 → 마스터",
+  title: "2027 강사 공개 모집: 첫 화면 배너 → 지원서 → DB 저장 · 접수 메일(서버 · 못 보내면 화면) → 마스터 · 입점 메뉴",
+  get env() { return { RC_FS_URL: fsMock() }; }, // 이 시험의 테스트 서버만 (run.js 가 서버를 띄울 때 읽어요)
   async run({ base, info, browser, run, L }) {
     const modes = process.env.E2E_SERVER === "next" || process.env.E2E_BASE ? ["off", "all"] : ["off"];
+    const srvMail = !!FSV.url; // 외부 주소(E2E_BASE)면 서버 설정을 못 넣어요 — 예전처럼 화면이 보내요
     const adm = await L.newPage(browser); run.watch(adm, "마스터");
     const people = { off: { name: "홍길동", phone: "010-0000-0000" }, all: { name: "김지원", phone: "010-0000-0001" } };
     for (const mode of modes) {
@@ -72,8 +95,10 @@ module.exports = {
       await run.check(m0.has && !m0.open && m0.sum === "자세히 보기" && !m0.tblVis && !m0.loose && m0.lbl === "개인정보 공유에 동의합니다 (필수)" && m0.mailto && m1.open && m1.tblVis && m1.tblH > 40 && !m2.open && !m2.tblVis,
         tag + ": 국외 이전 동의 칸 — 체크 문구 ‘개인정보 공유에 동의합니다 (필수)’ · 안내 글 · 표는 ‘자세히 보기’ 안(처음엔 접힘 · 누르면 펼침 · 다시 누르면 접힘) · 회사 메일로 직접 보내는 길도 그 안", { m0, m1, m2 }, page);
       const bad = () => page.evaluate(() => ({ bad: Array.from(document.querySelectorAll("form[data-rc-form] .pt-gf-q.bad")).map((q) => q.dataset.q).join(), gbMsg: ((document.querySelector('.pt-gf-q[data-q="gb"] .pt-gf-err span') || {}).textContent || ""), err: ((document.getElementById("rc-err") || {}).textContent || "").trim(), done: !!document.querySelector(".rc-done") }));
-      const posts = [];
+      const posts = [], answered = [];
       page.on("request", (r) => { if (r.method() === "POST" && /\/api\/public/.test(r.url())) posts.push(r.postData() || ""); });
+      page.on("response", (r) => { const q = r.request(); if (q.method() === "POST" && /\/api\/public/.test(q.url())) { try { answered.push(JSON.parse(q.postData() || "{}").action); } catch (e) { answered.push(""); } } });
+      const acts = () => posts.map((p) => { try { return JSON.parse(p).action; } catch (e) { return ""; } });
       // 3) 빈 채로 보내기 → 모두 빨갛게 · 서버 · 메일 안 감
       await page.click("form[data-rc-form] button[type=submit]"); await page.waitForTimeout(500);
       const b0 = await bad();
@@ -106,16 +131,35 @@ module.exports = {
       await page.waitForSelector(".rc-done", { timeout: 15000 }).catch(() => {});
       const dn = await page.evaluate(() => { const d = document.querySelector(".rc-done"); return d ? { h1: (d.querySelector("h1") || {}).textContent || "", sum: Array.from(d.querySelectorAll(".pt-done-sum dd")).map((x) => x.textContent).join("|"), next: d.querySelectorAll(".pt-done-next li").length, draft: sessionStorage.getItem("dc:rc-draft") } : null; });
       const mail = mails.filter((m) => m.body)[0] || {}, M = mail.body || {};
-      await run.check(!!dn && dn.h1 === "지원서가 접수됐어요" && dn.sum === "위탁판매로 첫 매출 내기|남성 · 1990년생|" + P.phone && dn.next === 3 && !dn.draft && posts.length === 1 && mails.filter((m) => m.body).length === 1,
-        tag + ": 고쳐서 보내면 접수 완료 화면(분야 · 성별 · 출생년도 · 연락처 · 다음 단계 3개) · 서버에 한 번 · 메일 한 번" + (mode === "all" ? " — 메일 서버가 막혀도 접수는 돼요" : "") + " · 쓰던 내용은 지워요", { dn, posts: posts.length, mails: mails.length }, page);
-      const sent = posts.length ? JSON.parse(posts[0]) : {};
-      await run.check(sent.action === "partner-apply" && sent.source === "recruit" && sent.agree === true && sent.agreeX === true && sent.name === P.name && sent.form && sent.form.birth === "1990" && sent.form.link === "X" && !("_honey" in sent) && !("email" in sent),
-        tag + ": 서버에 보낸 지원서 — partner-apply · source recruit · 동의 2개 · 질문 답 (허니팟 · 이메일 없음)", { action: sent.action, source: sent.source, keys: Object.keys(sent.form || {}).join() });
+      const srvSent = srvMail && mode === "all"; // 김지원(React): 서버가 보내서 화면은 안 보내요
+      // 지원자 화면이 대신 보낸 결과(rc-mailed)는 기다리지 않고 따로 가요 — 서버 답까지 기다렸다가 세요
+      if (!srvSent) for (let i = 0; i < 60 && answered.indexOf("rc-mailed") < 0; i++) await page.waitForTimeout(100);
+      else await page.waitForTimeout(400);
+      const nApply = acts().filter((a) => a === "partner-apply").length, nMailed = acts().filter((a) => a === "rc-mailed").length, nWeb = mails.filter((m) => m.body).length;
+      const sv = FSV.got.filter((g) => g.body && g.body["성함"] === P.name);
+      await run.check(!!dn && dn.h1 === "지원서가 접수됐어요" && dn.sum === "위탁판매로 첫 매출 내기|남성 · 1990년생|" + P.phone && dn.next === 3 && !dn.draft && nApply === 1 &&
+        (srvSent ? nWeb === 0 && nMailed === 0 && sv.length === 1 : nWeb === 1 && nMailed === 1 && answered.indexOf("rc-mailed") >= 0 && sv.length === (srvMail ? 1 : 0)),
+        tag + ": 고쳐서 보내면 접수 완료 화면(분야 · 성별 · 출생년도 · 연락처 · 다음 단계 3개) · 서버에 한 번 · " +
+          (srvSent ? "접수 메일은 서버가 보냈고 화면은 안 보내요" : (srvMail ? "서버 쪽 메일이 막혀서 " : "") + "지원자 화면이 메일 한 번 · 결과를 지원서에 (rc-mailed)" + (mode === "all" ? " — 메일이 다 막혀도 접수는 돼요" : "")) + " · 쓰던 내용은 지워요",
+        { dn, nApply, nMailed, nWeb, srv: sv.length }, page);
+      const sent = posts.map((p) => { try { return JSON.parse(p); } catch (e) { return {}; } }).find((x) => x.action === "partner-apply") || {};
+      await run.check(sent.action === "partner-apply" && sent.source === "recruit" && sent.agree === true && sent.agreeX === true && sent.name === P.name && sent.form && sent.form.birth === "1990" && sent.form.link === "X" && !("_honey" in sent) && !("email" in sent) && /\/vod\/recruit/.test(sent.page || ""),
+        tag + ": 서버에 보낸 지원서 — partner-apply · source recruit · 동의 2개 · 질문 답 · 접수 페이지 주소(메일에만) (허니팟 · 이메일 없음)", { action: sent.action, source: sent.source, keys: Object.keys(sent.form || {}).join() });
+      if (srvMail) {
+        const g = sv[0] || {}, H = g.headers || {}, B = g.body || {};
+        await run.check(g.method === "POST" && H.referer === "https://www.doogoclass.com/" && H.origin === "https://www.doogoclass.com" && /application\/json/.test(H["content-type"] || "") &&
+          B._subject === "[두고클래스 2027 강사 공개 모집] " + P.name + " · 위탁판매로 첫 매출 내기" && B._template === "table" && B._captcha === "false" && B["성함"] === P.name && B["연락처(휴대전화번호)"] === P.phone &&
+          B["성별 및 나이(출생년도)"] === "남성 · 1990년생" && B["강의 경력"] === "강의는 처음이에요\n블로그 3년" && B["개인정보 수집·이용 동의"] === "동의" && B["국외 이전 동의(지원서 메일 전달 · FormSubmit · 미국)"] === "동의" &&
+          B["마스터 화면"] === "https://www.doogoclass.com/center/master/partners?tab=rc" && B["접수 페이지"] === "https://www.doogoclass.com/vod/recruit" && /^inq/.test(B["접수 번호"] || "") &&
+          /^\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2} \(KST\)$/.test(B["접수 시각"] || "") && Object.keys(B).length === 18,
+          tag + ": 서버가 저장하자마자 보낸 접수 메일(가짜 FormSubmit) — 우리 사이트 Referer · Origin · 18칸 표(제목 · 질문 답 · 동의 2개 · 마스터 화면 링크 = 강사 입점 문의 › 2027 공개 모집 · 접수 페이지는 우리 사이트 주소만 · 시각 · 번호)" + (mode === "off" ? " — 이 지원서엔 막힌 것처럼 답했어요" : ""),
+          { n: sv.length, ref: H.referer, keys: Object.keys(B).length });
+      }
       if (mode === "off") {
         await run.check(FS_RE.test(mail.url || "") && /^\[두고클래스 2027 강사 공개 모집\] 홍길동 · 위탁판매로 첫 매출 내기$/.test(M._subject || "") && M._template === "table" && M._captcha === "false" &&
           M["성함"] === P.name && M["연락처(휴대전화번호)"] === P.phone && M["성별 및 나이(출생년도)"] === "남성 · 1990년생" && M["강의 경력"] === "강의는 처음이에요\n블로그 3년" && M["기존 강의 상세 페이지 · 링크"] === "X" &&
           M["두고클래스에서 강의하고 싶은 이유"] === "직접 해 본 경험을 나누고 싶어요" && M["개인정보 수집·이용 동의"] === "동의" && M["국외 이전 동의(지원서 메일 전달 · FormSubmit · 미국)"] === "동의" &&
-          M["마스터 화면"] === "https://www.doogoclass.com/center/master/vod-recruit" && /\/vod\/recruit/.test(M["접수 페이지"] || "") && /^\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2} \(KST\)$/.test(M["접수 시각"] || "") && /^inq/.test(M["접수 번호"] || ""),
+          M["마스터 화면"] === "https://www.doogoclass.com/center/master/partners?tab=rc" && /\/vod\/recruit/.test(M["접수 페이지"] || "") && /^\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2} \(KST\)$/.test(M["접수 시각"] || "") && /^inq/.test(M["접수 번호"] || ""),
           "예전 화면: 접수 메일 = FormSubmit 표 메일(두고그룹 홈페이지 문의와 같은 받는 곳 · 별칭 주소라 메일 주소가 화면 · 소스에 없음) — 제목 · 질문 답 전부 · 동의 · 마스터 화면 링크 · 접수 페이지 · 접수 시각(KST) · 접수 번호",
           { url: FS_RE.test(mail.url || ""), keys: Object.keys(M).join(" | ") });
       }
@@ -151,6 +195,30 @@ module.exports = {
       await run.check(mc.found && mc.tab && mc.pill === "2027 강사 공개 모집" && mc.sub === "위탁판매로 첫 매출 내기 · 남성 · 1990년생" && mc.open && mc.formT === "2027 강사 공개 모집 지원서" &&
         /위탁판매로 첫 매출 내기/.test(mc.txt) && /블로그 3년/.test(mc.txt) && /직접 해 본 경험을 나누고 싶어요/.test(mc.txt) && mc.react === (mode === "all"),
         tag + ": 마스터 › 두고 파트너스 지원 › ‘2027 공개 모집’ 탭 — 이름 · ‘2027 강사 공개 모집’ 알약 · 분야 · 성별 · 출생년도 · 펼치면 지원서 칸 전부", mc, adm);
+      // 8) 입점 메뉴 (2026-12-30 대표님 요청): 마스터 › 강사 입점 문의 — 메일 속 링크(/center/master/partners?tab=rc)로 들어오면 바로 ‘2027 공개 모집’ 탭
+      //    · 카드 ‘접수 메일’ 줄(회사 메일로 보냈는지) · 주소의 ?tab= 은 지워서 다른 탭도 그대로 눌려요
+      await L.open(adm, base, "/center/master/partners?tab=rc"); await adm.waitForTimeout(600);
+      const pcOf = () => adm.evaluate((nm) => {
+        const arts = Array.from(document.querySelectorAll("article.a-inq")), a = arts.find((x) => ((x.querySelector(".a-inq-who b") || {}).textContent || "").trim() === nm);
+        const dd = a && a.querySelector("dd.a-inq-mail-ok, dd.a-inq-mail-no"), dt = dd && dd.parentNode.querySelector("dt");
+        return { on: Array.from(document.querySelectorAll('[data-action="inq-tab"].a-tab.on')).map((b) => b.dataset.k).join(), rcTab: !!document.querySelector('[data-action="inq-tab"][data-k="rc"]'), vrTab: !!document.querySelector('[data-action="vr-tab"]'),
+          n: arts.length, allRc: arts.length > 0 && arts.every((x) => !!x.querySelector(".inq-rc")), found: !!a, open: !!a && a.classList.contains("open"), url: location.pathname + location.search,
+          dt: dt ? dt.textContent.trim() : "", mail: dd ? dd.textContent.trim() : "", ok: !!dd && dd.classList.contains("a-inq-mail-ok"), wide: !!dd && dd.parentNode.classList.contains("wide"), react: !!window.DC_REACT_PAGE };
+      }, P.name);
+      const p0 = await pcOf();
+      const row2 = await adm.evaluateHandle((nm) => { const a = Array.from(document.querySelectorAll("article.a-inq")).find((x) => ((x.querySelector(".a-inq-who b") || {}).textContent || "").trim() === nm); return a ? a.querySelector(".a-inq-row") : null; }, P.name);
+      if (row2 && (await row2.evaluate((x) => !!x))) { await row2.asElement().click(); await adm.waitForTimeout(500); }
+      const p1 = await pcOf();
+      const wantMail = srvSent ? /^회사 메일로 보냄 · \S/ : (mode === "off" ? /^회사 메일로 보냄 \(지원자 화면에서\) · \S/ : /^못 보냄 · .+ · 지원자 화면에서도 못 보냄 — 지원서는 여기 그대로 있어요$/);
+      await run.check(p0.rcTab && !p0.vrTab && p0.on === "rc" && p0.url === "/center/master/partners" && p0.allRc && p0.found && p1.open && p1.dt === "접수 메일" && wantMail.test(p1.mail) && p1.ok === (srvSent || mode === "off") && p1.wide && p1.react === (mode === "all"),
+        tag + ": 마스터 › 강사 입점 문의(입점 메뉴) — 메일 속 링크로 들어오면 바로 ‘2027 공개 모집’ 탭(공개 모집 지원서만 · 주소는 /center/master/partners 로 정리) · 카드를 펼치면 ‘접수 메일’ 줄 = " +
+          (srvSent ? "‘회사 메일로 보냄’(서버)" : mode === "off" ? "‘회사 메일로 보냄 (지원자 화면에서)’" : "‘못 보냄 … 지원서는 여기 그대로’"), { p0, p1: { open: p1.open, dt: p1.dt, mail: p1.mail, ok: p1.ok } }, adm);
+      await adm.click('[data-action="inq-tab"][data-k="all"]'); await adm.waitForTimeout(500);
+      const p2 = await pcOf();
+      await adm.click('[data-action="inq-tab"][data-k="rc"]'); await adm.waitForTimeout(500);
+      const p3 = await pcOf();
+      await run.check(p2.on === "all" && p2.n >= p0.n && p2.found && p2.url === "/center/master/partners" && p3.on === "rc" && p3.allRc && p3.found && p3.n === p0.n,
+        tag + ": 강사 입점 문의 — 링크로 연 뒤에도 ‘전체’ · ‘2027 공개 모집’ 탭이 그대로 눌려요 (주소의 탭으로 되돌아가지 않아요)", { p2: { on: p2.on, n: p2.n }, p3: { on: p3.on, n: p3.n }, n0: p0.n }, adm);
     }
   }
 };

@@ -890,6 +890,9 @@ body[data-coach="1"] .a-logo-role { color: #00866b; }
 .a-inq-info div { min-width: 0; }
 .a-inq-info dt { font-size: 12px; font-weight: 700; color: #707070; }
 .a-inq-info dd { margin: 2px 0 0; font-size: 14px; overflow-wrap: anywhere; }
+/* 메일 보냄 · 못 보냄 (제안서 메일 · 2027 공개 모집 접수 메일 — 2026-12-30) */
+.a-inq-info dd.a-inq-mail-ok { color: #0a7a3d; font-weight: 600; }
+.a-inq-info dd.a-inq-mail-no { color: #c2410c; font-weight: 600; }
 .a-inq-block { padding: 12px 14px; border-radius: 10px; background: #fafafa; }
 .a-inq-block b { display: block; font-size: 12.5px; color: #474747; margin-bottom: 4px; }
 .a-inq-block p { margin: 0; font-size: 14px; line-height: 1.6; white-space: pre-wrap; }

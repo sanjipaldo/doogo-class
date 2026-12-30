@@ -24,6 +24,8 @@ const auth = require(path.join(TMP, "class/api/_lib/auth.js"));
 const PG = {}, TIDEM = {}, AMT = {}, ESC = {}, calls = [], PAY = [], AI = { reqs: [], next: null }, SOL = [], RES = [], VDC = [];
 // 앱 푸시 (2026-12-16): 가짜 구글 OAuth · FCM HTTP v1 — oauth(접근 토큰 요청) · sent(보낸 알림) · dead(앱을 지운 기기 토큰 → UNREGISTERED) · f401(접근 토큰 끝남 401 을 몇 번)
 const FCM = { oauth: [], sent: [], dead: [], f401: 0 };
+// 2027 강사 공개 모집 접수 메일 (2026-12-30): 가짜 FormSubmit (fs.test · RC_FS_URL 로만) — mode ok(보냄) · act(활성화 전) · html(막힘 HTML 403) · sent(받은 요청)
+const FSM = { mode: "ok", sent: [] };
 // 2부 B1: 가짜 Supabase Storage (새 키 sb_secret_… · 예전 service_role JWT 키 둘 다)
 const FAKE_ST = require(path.join(ROOT, "scripts/fake-storage.js")), FS38 = FAKE_ST.make("sb_secret_test38"), FSJ = FAKE_ST.make("eyJhbGciOi.legacy.jwt38");
 let kakaoUser = null;
@@ -89,6 +91,11 @@ global.fetch = async (url, opt) => {
       if (p.onCancel) await p.onCancel();
     }
     return R(200, p);
+  }
+  if (u.host === "fs.test") {
+    FSM.sent.push({ path: u.pathname, headers: Object.assign({}, opt.headers || {}), body: JSON.parse(opt.body || "{}") });
+    if (FSM.mode === "html") return { ok: false, status: 403, json: async () => { throw new Error("html"); }, text: async () => "<!DOCTYPE html><html><title>Just a moment...</title></html>" };
+    return J(200, FSM.mode === "act" ? { success: "false", message: "This form needs Activation. We've sent you an email containing an 'Activate Form' button. Please click the button to activate the form." } : { success: "true", message: "The form was submitted successfully." });
   }
   if (u.host === "st38.supabase.test") return FS38.fetchLike(url, opt);
   if (u.host === "jwt38.supabase.test") return FSJ.fetchLike(url, opt);
@@ -7411,11 +7418,18 @@ const hookDeposit = (oid, secret) => hook({ createdAt: new Date().toISOString(),
     const qR = (vjR.slice(vjR.indexOf("const RC_Q = ["), vjR.indexOf("];", vjR.indexOf("const RC_Q = [")) + 2).match(/\["(\w+)", "([^"]+)"/g) || []).map((x) => x.split('"')[1]);
     ok(qR.join() === "name,phone,gb,field,career,link,income,reason" && /\["income", "본인의 부업 아이템으로 낸 최대 수익과 최근 3개월 평균 수익"/.test(vjR) && /\["link", "기존에 강의하셨던 상세 페이지 또는 링크", "없다면 X 라고 적어 주세요\."/.test(vjR) &&
       /const rcBirthOk = \(v\) => \{ const y = Number\(v\); return \/\^\\d\{4\}\$\/\.test\(String\(v \|\| ""\)\) && y >= 1930 && y <= new Date\(\)\.getUTCFullYear\(\) - 14; \};/.test(vjR) &&
-      /DB\.applyPartner\(\{ name: sum\.name, phone: sum\.phone, source: "recruit", form, agree: true, agreeX: true \}\)/.test(vjR) && /if \(v\("_honey"\)\)/.test(vjR) && /name="_honey" tabindex="-1"/.test(vjR) &&
+      /DB\.applyPartner\(\{ name: sum\.name, phone: sum\.phone, source: "recruit", form, agree: true, agreeX: true, page: sum\.page \}\)/.test(vjR) && /if \(v\("_honey"\)\)/.test(vjR) && /name="_honey" tabindex="-1"/.test(vjR) &&
       /return !!j && String\(j\.success\) === "true";/.test(vjR) && /_template: "table", _captcha: "false"/.test(vjR) && /const RC_FS = "https:\/\/formsubmit\.co\/ajax\/[0-9a-f]{32}"/.test(vjR) && !/RC_FS = "https:\/\/formsubmit\.co\/ajax\/[^"]*@/.test(vjR) &&
-      /"마스터 화면": "https:\/\/www\.doogoclass\.com\/center\/master\/vod-recruit"/.test(vjR) && /\["master\/vod-recruit", "두고 파트너스 지원"/.test(adR) &&
+      /"마스터 화면": "https:\/\/www\.doogoclass\.com\/center\/master\/partners\?tab=rc"/.test(vjR) && /\["master\/vod-recruit", "두고 파트너스 지원"/.test(adR) &&
       /X\.rcSubmit|VOD\(\)\.rcSubmit|rcSubmit\(/.test(rpR) && /X\.RC_Q|VOD\(\)\.RC_Q|RC_Q/.test(rpR),
-      "질문 8개(성함 · 연락처 · 성별 및 출생년도 · 분야 · 경력 · 링크(없으면 X) · 최대 · 최근 3개월 수익 · 이유) 모두 필수 · 출생년도 1930~(올해-14) · 저장 먼저(source recruit · 동의 2개) → 회사 메일(FormSubmit 표 · 별칭이라 소스에 메일 주소 없음 · success \"true\" 만 성공) · 허니팟 · 메일 속 ‘마스터 화면’ 링크 = 두고 파트너스 지원 화면 · React 도 같은 함수");
+      "질문 8개(성함 · 연락처 · 성별 및 출생년도 · 분야 · 경력 · 링크(없으면 X) · 최대 · 최근 3개월 수익 · 이유) 모두 필수 · 출생년도 1930~(올해-14) · 저장 먼저(source recruit · 동의 2개) → 회사 메일(FormSubmit 표 · 별칭이라 소스에 메일 주소 없음 · success \"true\" 만 성공) · 허니팟 · 메일 속 ‘마스터 화면’ 링크 = 강사 입점 문의 › 2027 공개 모집 탭 · React 도 같은 함수");
+    // 2026-12-30 대표님 요청(지원서가 들어올 때마다 회사 메일로): 서버가 저장하자마자 보내고 · 화면은 서버가 못 보냈을 때만(활성화 전 말고) 한 번 더
+    const rcmSrc = fs.readFileSync(path.join(ROOT, "api/_lib/rcmail.js"), "utf8"), RC_FS_V = (vjR.match(/const RC_FS = "([^"]+)"/) || [])[1];
+    ok(/if \(r\.mail === "sent"\) sum\.mailed = true;\s*else if \(r\.mail === "activate"\) sum\.mailed = false;\s*else \{ sum\.mailed = await rcMail\(sum\); if \(DB\.rcMailed\) DB\.rcMailed\(sum\.id, sum\.at, sum\.mailed\); \}/.test(vjR) &&
+      !!RC_FS_V && rcmSrc.indexOf('const FS_URL = "' + RC_FS_V + '"') >= 0 && !/[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[a-z]{2,}/.test(rcmSrc) &&
+      /const urlOf = \(\) => String\(process\.env\.RC_FS_URL \|\| ""\)\.trim\(\) \|\| \(process\.env\.VERCEL_ENV === "production" \? FS_URL : ""\);/.test(rcmSrc) &&
+      /async function rcMailed\(id, at, ok\)/.test(fs.readFileSync(path.join(ROOT, "db.js"), "utf8")) && /applyPartner, rcMailed, applyTrack/.test(fs.readFileSync(path.join(ROOT, "db.js"), "utf8")),
+      "접수 메일 순서: 서버가 보냈으면(sent) 화면은 안 보내고 · 활성화 전(activate)이면 다시 보내도 같아서 안 보내고 · 그 밖(off · 막힘 · 오류 · 예전 서버)이면 화면이 예전처럼 보내고 결과를 지원서에 (DB.rcMailed) · 서버도 같은 FormSubmit 별칭(메일 주소 없음) · 진짜 보내기는 운영만(시험은 RC_FS_URL)");
     const ipR = { "x-forwarded-for": "10.152.0.1" }, stR = require(path.join(TMP, "class/api/_lib/store.js"));
     const rcBase = { action: "partner-apply", source: "recruit", name: "홍길동", phone: "010-0000-0000", agree: true, agreeX: true, email: "x@example.com", form: { gender: "남성", birth: "1990", field: "위탁판매로 첫 매출 내기", career: "강의 처음\n\n\n\n블로그 3년", link: "example.com/class", income: "최대 월 300만 원", reason: "나누고 싶어요", evil: "<b>x</b>", nick: "no" } };
     let rr = await call("public", { body: rcBase, headers: ipR });
@@ -7424,6 +7438,38 @@ const hookDeposit = (oid, secret) => hook({ createdAt: new Date().toISOString(),
     ok(rr.status === 200 && rr.json.ok && /^inq/.test(rr.json.id || "") && rr.json.at > 0 && dR.id === rr.json.id && dR.status === "new" && dR.agreeX === true && dR.where === "[2027 강사 공개 모집] 위탁판매로 첫 매출 내기" && dR.course === "위탁판매로 첫 매출 내기" &&
       dR.link === "" && dR.form && dR.form.career === "강의 처음\n\n블로그 3년" && dR.form.link === "example.com/class" && dR.form.birth === "1990" && !("evil" in dR.form) && !("nick" in dR.form) && !("email" in dR),
       "지원서 저장: inq 문서(source recruit · 새 접수 · 국외 이전 동의 기록) · 마스터 목록용 분야 · 링크(http 로 시작할 때만) · 줄바꿈은 두 줄까지 · 모르는 칸 · 이메일은 안 받아요 · 답에 접수 번호 · 시각", { r: rr.json, d: Object.keys(dR) });
+    // 접수 메일 (2026-12-30): 운영이 아니고 RC_FS_URL 도 없으면 보내지 않아요(off) — 기록은 남기고 화면이 예전처럼 보내요
+    ok(rr.json.mail === "off" && dR.rcMail && dR.rcMail.ok === false && dR.rcMail.why === "off" && dR.rcMail.by === "server" && dR.rcMail.at > 0 && !("page" in dR) && !FSM.sent.length,
+      "접수 메일: 운영이 아니면(미리보기 · 로컬 · 시험) 서버는 보내지 않고 ‘off’ 를 지원서 rcMail 에 남기고 답에 mail: off · 접수 페이지 주소는 저장 안 해요", { mail: rr.json.mail, m: dR.rcMail });
+    const ipM = { "x-forwarded-for": "10.152.0.9" }, keepFs = process.env.RC_FS_URL, keepVe = process.env.VERCEL_ENV;
+    delete process.env.VERCEL_ENV; process.env.RC_FS_URL = "https://fs.test/ajax/rc";
+    const rcOne = async (mode, nm, page) => { FSM.mode = mode; const n0 = FSM.sent.length; const r = await call("public", { body: Object.assign({}, rcBase, { name: nm, page }), headers: ipM }); const d = (await inqR()).find((x) => x.id === (r.json || {}).id) || {}; return { r, d, req: FSM.sent[n0] }; };
+    const mOk = await rcOne("ok", "김지원", "https://www.doogoclass.com/vod/recruit?utm=x"), mAct = await rcOne("act", "이지원"), mHtml = await rcOne("html", "박지원", "https://evil.example/vod/recruit");
+    const P = (mOk.req || {}).body || {}, H = (mOk.req || {}).headers || {};
+    ok(mOk.r.status === 200 && mOk.r.json.mail === "sent" && mOk.d.rcMail && mOk.d.rcMail.ok === true && mOk.d.rcMail.by === "server" && mOk.d.status === "new" &&
+      H.Referer === "https://www.doogoclass.com/" && H.Origin === "https://www.doogoclass.com" && H.Accept === "application/json" && /^DOOGOCLASS-server/.test(H["User-Agent"] || "") &&
+      P._subject === "[두고클래스 2027 강사 공개 모집] 김지원 · 위탁판매로 첫 매출 내기" && P._template === "table" && P._captcha === "false" && P["접수 번호"] === mOk.d.id && P["성함"] === "김지원" && P["연락처(휴대전화번호)"] === "010-0000-0000" &&
+      P["성별 및 나이(출생년도)"] === "남성 · 1990년생" && P["강의 경력"] === "강의 처음\n\n블로그 3년" && P["국외 이전 동의(지원서 메일 전달 · FormSubmit · 미국)"] === "동의" &&
+      P["마스터 화면"] === "https://www.doogoclass.com/center/master/partners?tab=rc" && P["접수 페이지"] === "https://www.doogoclass.com/vod/recruit?utm=x" && /^\d{4}-\d\d-\d\d \d\d:\d\d:\d\d \(KST\)$/.test(P["접수 시각"]) && Object.keys(P).length === 18 && !("ref" in P) && !("email" in P),
+      "접수 메일(서버 · FormSubmit 표): 저장하자마자 보내요 — 우리 사이트 Referer · Origin · 예전 화면과 같은 18칸(제목 · 표 · 접수 번호 · 성함 · 연락처 · 질문 답 · 동의 2개 · ‘마스터 화면’ 링크 = 강사 입점 문의 › 2027 공개 모집 탭 · 접수 페이지 · KST 시각) · 추천 코드 · 이메일은 안 넣어요 · 답 mail: sent · 지원서 rcMail.ok", { mail: mOk.r.json.mail, m: mOk.d.rcMail, keys: Object.keys(P).length });
+    ok(mAct.r.status === 200 && mAct.r.json.ok && mAct.r.json.mail === "activate" && mAct.d.rcMail.why === "activate" && mAct.d.rcMail.ok === false && /Activation/.test(mAct.d.rcMail.msg) && mAct.d.status === "new" &&
+      mHtml.r.status === 200 && mHtml.r.json.ok && mHtml.r.json.mail === "blocked" && mHtml.d.rcMail.why === "blocked" && mHtml.d.rcMail.code === 403 && ((mHtml.req || {}).body || {})["접수 페이지"] === "https://www.doogoclass.com/vod/recruit",
+      "접수 메일을 못 보내도 접수는 그대로(200 · 새 접수): FormSubmit 활성화 전 → activate · HTML 403(막힘) → blocked 로 남겨요 · 우리 사이트가 아닌 접수 페이지 주소는 지원서 화면 주소로", { a: mAct.r.json.mail, h: mHtml.r.json.mail });
+    // 지원자 화면이 대신 보낸 결과 (rc-mailed): 서버가 못 보냈고(활성화 전 말고) · 번호 · 시각이 맞고 · 15분 안 · 한 번만
+    const rcMd = (b) => call("public", { body: Object.assign({ action: "rc-mailed" }, b), headers: ipM });
+    const w1 = await rcMd({ id: mHtml.d.id, at: mHtml.d.at, ok: true }), w2 = await rcMd({ id: mHtml.d.id, at: mHtml.d.at, ok: false }), w3 = await rcMd({ id: mAct.d.id, at: mAct.d.at, ok: true }), w4 = await rcMd({ id: mOk.d.id, at: mOk.d.at, ok: true });
+    const w5 = await rcMd({ id: dR.id, at: dR.at + 1, ok: true }), w6 = await rcMd({ id: dR.id, at: dR.at, ok: false }), w7 = await rcMd({ id: "x", at: 1, ok: true }), w8 = await rcMd({ id: dR.id, at: dR.at, ok: "yes" });
+    const tOld = Date.now() - 16 * 60e3, tPt = Date.now() - 60e3; // 16분 전 공개 모집 지원서 · 1분 전 다른 문의(두고 파트너스)
+    await stR.writeDoc("inq:inqoldrc0001", { id: "inqoldrc0001", at: tOld, source: "recruit", name: "스팸봇", status: "new", rcMail: { at: tOld, ok: false, by: "server", why: "off" } }, null);
+    await stR.writeDoc("inq:inqoldpt0001", { id: "inqoldpt0001", at: tPt, source: "partners", name: "스팸봇", status: "new", rcMail: { at: tPt, ok: false, by: "server", why: "off" } }, null);
+    const w9 = await rcMd({ id: "inqoldrc0001", at: tOld, ok: true }), w10 = await rcMd({ id: "inqoldpt0001", at: tPt, ok: true });
+    const all2 = await inqR(), dH = all2.find((x) => x.id === mHtml.d.id) || {}, dA = all2.find((x) => x.id === mAct.d.id) || {}, dO = all2.find((x) => x.id === dR.id) || {}, dOld = all2.find((x) => x.id === "inqoldrc0001") || {};
+    ok(w1.json.ok === true && dH.rcMail.web && dH.rcMail.web.ok === true && dH.rcMail.why === "blocked" && w2.json.ok === false && w3.json.ok === false && !dA.rcMail.web && w4.json.ok === false &&
+      w5.json.ok === false && w6.json.ok === true && dO.rcMail.web && dO.rcMail.web.ok === false && w7.status === 400 && w8.status === 400 && w9.json.ok === false && !dOld.rcMail.web && w10.json.ok === false,
+      "지원자 화면이 대신 보낸 결과(rc-mailed): 서버가 못 보낸 지원서에 한 번만 rcMail.web 으로(보냄 · 못 보냄) · 활성화 전 · 서버가 보낸 지원서 · 번호와 시각이 다르면 · 15분 지나면 · 다른 문의면 안 남겨요 · 이상한 값은 400", [w1.json, w2.json, w3.json, w4.json, w5.json, w6.json, w7.status, w8.status, w9.json, w10.json]);
+    if (keepFs === undefined) delete process.env.RC_FS_URL; else process.env.RC_FS_URL = keepFs;
+    if (keepVe !== undefined) process.env.VERCEL_ENV = keepVe;
+    FSM.mode = "ok";
     const yNow = new Date().getUTCFullYear(), badR = [];
     const tryR = async (patch, form) => { const r = await call("public", { body: Object.assign({}, rcBase, patch, form ? { form: Object.assign({}, rcBase.form, form) } : {}), headers: ipR }); return r.status; };
     badR.push(await tryR({ agreeX: false }), await tryR({ agree: false }), await tryR({ phone: "0101" }), await tryR({ name: " " }), await tryR({}, { gender: "기타" }), await tryR({}, { birth: "1929" }), await tryR({}, { birth: String(yNow - 13) }), await tryR({}, { birth: "90" }), await tryR({}, { reason: "  " }), await tryR({}, { link: "" }), await tryR({ form: "x" }));
@@ -7439,6 +7485,25 @@ const hookDeposit = (oid, secret) => hook({ createdAt: new Date().toISOString(),
     useJar({});
     ok(/const inqIsRc = \(x\) => x\.source === "recruit";/.test(adR) && /\["rc", "2027 공개 모집"/.test(adR) && /inqIsRc\(x\) \? \["2027 강사 공개 모집", "megaphone"\]/.test(adR),
       "마스터 › 두고 파트너스 지원: ‘2027 공개 모집’ 탭 · 카드 이름 ‘2027 강사 공개 모집’ · 지원서 칸 표");
+    // 2026-12-30 대표님 요청: 입점 메뉴(마스터 › 두잉고 › 지원 › 강사 입점 문의)에서도 언제든 — 탭 · 주소 ?tab=rc · 카드 ‘접수 메일’ 줄 (예전 화면 · React 같게)
+    const miR = fs.readFileSync(path.join(ROOT, "../ui/center/MasterInq.jsx"), "utf8");
+    const tabsOld = /\["todo", "처리할 일", todo\.length\], \["all", "전체", all\.length\], \["rc", "2027 공개 모집", all\.filter\(inqIsRc\)\.length\]\]\)\.concat\(only \? \[\] : \[\["aff", "패밀리 소개"/.test(adR);
+    const tabsNew = /\["todo", "처리할 일", todo\.length\], \["all", "전체", all\.length\], \["rc", "2027 공개 모집", all\.filter\(A\.inqIsRc\)\.length\]\]\)\.concat\(only \? \[\] : \[\["aff", "패밀리 소개"/.test(miR);
+    ok(tabsOld && tabsNew && !/!only && f === "rc"/.test(adR + miR) &&
+      /const INQ_TABS = \["todo", "all", "rc", "aff", "vod", "msg"\]\.concat\(INQ_STATUS\.map\(\(s\) => s\[0\]\)\);/.test(adR) && /inqRcMailTx, inqLogHtml, INQ_STATUS, INQ_TABS,/.test(adR) &&
+      /if \(tq && INQ_TABS\.indexOf\(tq\) >= 0 && !\(only && \(tq === "aff" \|\| tq === "vod"\)\)\) \{ ui\[fk\] = tq; ui\.inqOpen = null; ROUTE\.replace\("#\/center\/master\/" \+ \(only \? "vod-recruit" : "partners"\)\); \}/.test(adR) &&
+      /if \(tq && A\.INQ_TABS\.indexOf\(tq\) >= 0 && !\(only && \(tq === "aff" \|\| tq === "vod"\)\)\) \{ ui\[fk\] = tq; ui\.inqOpen = null; window\.ROUTE\.replace\("#\/center\/master\/" \+ \(only \? "vod-recruit" : "partners"\)\); \}/.test(miR) &&
+      /export function MasterPartners\(\{ r, only \}\)/.test(miR) && /<dt>접수 메일<\/dt>/.test(adR) && /<dt>접수 메일<\/dt>/.test(miR) && /f === "rc" \? "아직 들어온 2027 강사 공개 모집 지원이 없어요\."/.test(adR + miR) &&
+      /‘2027 강사 공개 모집’ 지원서\(www\.doogoclass\.com\/vod\/recruit\)로 들어온 신청이에요\. 공개 모집 지원서는 ‘2027 공개 모집’ 탭에서 모아 보고, 들어올 때마다 회사 메일로도 보내요\./.test(adR) && /‘2027 강사 공개 모집’ 지원서\(www\.doogoclass\.com\/vod\/recruit\)로 들어온 신청이에요\. 공개 모집 지원서는/.test(miR),
+      "마스터 › 강사 입점 문의(입점 메뉴)에도 ‘2027 공개 모집’ 탭(두고 파트너스 지원과 같은 지원서) · 주소 ?tab=rc 로 바로 그 탭(접수 메일 링크 · 한 번 고르면 주소에서 지움) · 카드 ‘접수 메일’ 줄 · 안내 글 — 예전 화면 · React 같게");
+    // ‘접수 메일’ 줄 글 (예전 화면 조각을 그대로 돌려 봐요)
+    const txSrc = (adR.match(/\n  const inqRcMailTx = \(x\) => \{[\s\S]*?\n  \};/) || [""])[0];
+    const txFn = txSrc ? new Function("inqIsRc", "fmtStamp", txSrc.replace(/^\s*const inqRcMailTx = /, "return ").replace(/;\s*$/, ""))((x) => x.source === "recruit", () => "12/30 09:00") : null;
+    const tx = (m, src) => (txFn ? txFn({ source: src || "recruit", rcMail: m }) : "x");
+    ok(!!txFn && tx(undefined) === null && tx({ ok: true, at: 1 }, "partners") === null && tx({ ok: true, at: 1 }).ok === true && tx({ ok: true, at: 1 }).tx === "회사 메일로 보냄 · 12/30 09:00" &&
+      tx({ ok: false, why: "blocked", web: { ok: true, at: 2 } }).tx === "회사 메일로 보냄 (지원자 화면에서) · 12/30 09:00" && /Activate Form/.test(tx({ ok: false, why: "activate" }).tx) && tx({ ok: false, why: "activate" }).ok === false &&
+      tx({ ok: false, why: "off" }).tx === "못 보냄 · 메일 보내지 않는 환경 — 지원서는 여기 그대로 있어요" && tx({ ok: false, why: "timeout", web: { ok: false, at: 2 } }).tx === "못 보냄 · 응답 늦음 · 지원자 화면에서도 못 보냄 — 지원서는 여기 그대로 있어요",
+      "카드 ‘접수 메일’ 줄: 보냄(서버 · 지원자 화면) · 활성화 전이면 ‘Activate Form’ 버튼 안내 · 못 보낸 까닭 · 예전 지원서(기록 없음)와 다른 문의는 줄 없음 · 메일이 안 가도 지원서는 여기 그대로");
     // 5) 개인정보처리방침 5차 개정 — 강사 공개 모집 지원자 항목 · 지원서 메일 전달(FormSubmit · 미국) 위탁 · 국외 이전 (공지 12/29 · 시행 1/5 한국 시간 0시에 저절로)
     const lgR = fs.readFileSync(path.join(ROOT, "legal.js"), "utf8");
     const ldR = (iso) => { const w = {}, real = Date.now; Date.now = () => Date.parse(iso); try { new Function("window", lgR)(w); } finally { Date.now = real; } return w; };
