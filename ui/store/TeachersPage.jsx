@@ -11,7 +11,7 @@ import { Eg, useMotion } from "../lib/motion.jsx";
 import { VOD, storeRoute } from "../lib/legacy.js";
 import { usePageLike } from "./pageActs.js";
 
-const TITLE = "DOOGO CLASS — 돈 되는 클래스";
+const TITLE = "두고클래스 DOOGO CLASS"; // 2027-01-01 방향성 문서 (예전 ‘DOOGO CLASS — 돈 되는 클래스’)
 
 /** 빈 상자 (예전 emptyBox) */
 export function EmptyBox({ ic, t, p, children }) {
@@ -44,7 +44,7 @@ function Teachers() {
   const clear = (reset) => { set("", reset ? "" : undefined); const q = qRef.current; if (q) { q.value = ""; if (!reset) q.focus(); } };
   return (
     <div className="vd-wrap vd-tpg">
-      <div className="vd-tpg-h"><p className="vd-tpg-k" data-rv="fade">DOOGO CLASS TEACHERS</p><h1 className="vd-h1">강사진 <small>{list.length}명 · 클래스 {total}개</small></h1><p data-rv="fade">직접 해서 번 사람만 가르쳐요. 강사님을 누르면 그 강사님이 DOOGO CLASS에서 여는 강의만 모아 볼 수 있어요.</p></div>
+      <div className="vd-tpg-h"><p className="vd-tpg-k" data-rv="fade">DOOGO CLASS TEACHERS</p><h1 className="vd-h1">강사진 <small>{list.length}명 · 클래스 {total}개</small></h1><p data-rv="fade">현장에서 쌓은 경험을 나누는 전문가에게 배워요. 강사님을 누르면 그 강사님이 DOOGO CLASS에서 여는 강의만 모아 볼 수 있어요.</p></div>
       {list.length ? <>
         <div className="vd-tpg-bar"><label className="vd-search vd-tpg-q"><Icon n="search" c="sm" /><input ref={qRef} type="search" data-tpg-q="" defaultValue={q0} onChange={(e) => set(e.target.value)} placeholder="강사 이름 · 분야로 찾기 (초성도 돼요)" aria-label="강사 검색" autoComplete="off" enterKeyHint="search" /><button type="button" className="vd-tpg-x" data-v="tpg-clear" aria-label="검색어 지우기" hidden={!f.q} onClick={() => clear(false)}><Icon n="x" c="xs" /></button></label>
           {cats.length > 1 ? <nav className="vd-pills vd-tpg-cats" aria-label="분야">{[["", "전체"]].concat(cats.map((c) => [c, c])).map((c) => <button key={c[0] || "-"} type="button" className={"vd-pill" + (c[0] === f.c ? " on" : "")} data-v="tpg-cat" data-tpg-cat={c[0]} aria-pressed={String(c[0] === f.c)} onClick={() => set(undefined, c[0])}>{c[1]}</button>)}</nav> : null}</div>

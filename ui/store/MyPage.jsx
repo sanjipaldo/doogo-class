@@ -17,7 +17,7 @@ import { ShipStrip, Pending, OrderList, Ship, RfNowModal } from "./MyOrders.jsx"
  *  push(알림 설정)는 앱에서만 메뉴에 있어요 (vod.js MYNAV · 웹에서는 X.MYT 에 없어서 홈으로) */
 const TABS = { "": null, classes: Classes, free: Free, vod: Vods, addons: Addons, ebooks: Ebooks, live: Live, alarm: Alarm, likes: Likes, pending: Pending, orders: OrderList, ship: Ship, coupons: Coupons, points: Points, reviews: Reviews, posts: Posts, badges: Badges, account: Account, devices: Devices, push: Push, help: Help, withdraw: Withdraw };
 
-const TITLE = "DOOGO CLASS — 돈 되는 클래스";
+const TITLE = "두고클래스 DOOGO CLASS"; // 2027-01-01 방향성 문서 (예전 ‘DOOGO CLASS — 돈 되는 클래스’)
 const fmt = (at) => DB().date.toStr(new Date(at));
 
 function Blk({ title, more, cls, children }) {
@@ -57,7 +57,7 @@ function Home({ m, d, onLike, onTopic }) {
             : <Empty text="아직 수강 중인 강의가 없어요. 관심 분야의 강의를 둘러보세요." label="강의 둘러보기" href="#/vod/c/all" />}</section></div>
       <Blk title="학습 통계"><div className="vd-stats"><div><small>완강률</small><b>{d.vods.length ? Math.round(d.done.length / d.vods.length * 100) : 0}<i>%</i></b><span>완강 {d.done.length} / 수강 {d.vods.length}</span></div><div><small>학습 시간</small><b>{Math.floor(mins / 60)}<i>시간</i> {mins % 60}<i>분</i></b><span>끝까지 본 강의 기준</span></div><div><small>완료한 클립</small><b>{d.doneL.length}<i>개</i></b><span>전체 {allL}개 중</span></div></div></Blk>
       <Blk title={<>내 배지 <small>{earned.length} / {X.BADGES.length}</small></>} more="#/vod/my/badges">{earned.length ? <div className="vd-bdg-row">{earned.map((x) => <span key={x.b[0]} className="vd-bdg on"><Icon n={x.b[3]} c="sm" /><b>{x.b[1]}</b></span>)}</div> : <Empty text="아직 받은 배지가 없어요. 강의를 시작하면 첫 배지를 드려요." label="강의 시작하기" href="#/vod/c/all" />}</Blk>
-      {tps.length ? <Blk title="내가 찜한 부업" more="#/vod/my/likes?t=topics"><div className="vd-mytp-chips">{tps.map((k) => <TopicChip key={k} t={k} onTopic={onTopic} />)}</div></Blk> : null}
+      {tps.length ? <Blk title="내가 찜한 분야" more="#/vod/my/likes?t=topics"><div className="vd-mytp-chips">{tps.map((k) => <TopicChip key={k} t={k} onTopic={onTopic} />)}</div></Blk> : null}
       <Blk title="내 게시글" more="#/vod/my/posts">{posts.length ? <ul className="vd-my-posts">{posts.map((x, i) => <li key={i}><span className={"vd-tag vd-tag-" + (x.k === "후기" ? "blue" : "red")}>{x.k}</span><a href={"#/vod/p/" + x.p}>{x.t}</a><time>{fmt(x.at)}</time></li>)}</ul> : <Empty text="아직 쓴 글이 없어요. 강의 상세에서 다짐 한마디를 남겨 보세요." label="클래스 둘러보기" href="#/vod/c/all" />}</Blk>
       <Blk title="찜한 강의" more="#/vod/my/likes">{d.likes.length ? <div className="vd-grid vd-grid-3">{d.likes.slice(0, 3).map((p) => <Card key={p.id} p={p} onLike={onLike} />)}</div> : <Empty text="찜한 강의가 아직 없어요. 마음에 드는 강의를 담아두세요." label="강의 둘러보기" href="#/vod/c/all" />}</Blk>
     </>

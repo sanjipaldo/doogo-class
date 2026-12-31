@@ -1941,6 +1941,9 @@ body:not([data-mode="admin"]) .a-split { display: none; }
 .vda-plans { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
 .vda-plan { display: grid; gap: 6px; padding: 10px; border-radius: 10px; background: #fff; border: 1px solid var(--m-hairline-soft, #e5e7eb); }
 .vda-plan em { font-style: normal; font-size: 11px; font-weight: 800; color: #fff; background: #e0103a; padding: 1px 6px; border-radius: 999px; }
+/* 수강권 정가(줄긋기 · 선택 · 2027-01-01) */
+.vda-plan-list { display: grid; gap: 3px; }
+.vda-plan-list small { font-size: 11px; font-weight: 700; color: var(--m-muted, #6b7280); }
 .vda-addon-f { display: grid; gap: 8px; padding: 12px; border-radius: 10px; background: #fff; border: 1px solid var(--m-hairline-soft, #e5e7eb); }
 .vda-set-h { margin: 18px 0 4px; font-size: 15px; font-weight: 800; }
 .vda-set-h small { font-weight: 600; font-size: 12px; color: var(--m-muted, #6b7280); margin-left: 6px; }

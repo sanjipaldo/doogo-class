@@ -10,7 +10,7 @@ import Raw, { RawOne } from "../lib/Raw.jsx";
 import Modal from "../lib/Modal.jsx";
 import { VOD, DB, won, today, hash, storeRoute, toast } from "../lib/legacy.js";
 
-const TITLE = "DOOGO CLASS — 돈 되는 클래스";
+const TITLE = "두고클래스 DOOGO CLASS"; // 2027-01-01 방향성 문서 (예전 ‘DOOGO CLASS — 돈 되는 클래스’)
 const CO_KINDS = ["extend", "coach", "tea"];
 const fmtFull = (d) => DB().date.fmtFull(d);
 

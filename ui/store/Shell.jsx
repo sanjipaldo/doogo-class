@@ -55,7 +55,7 @@ function SearchForm({ cls, value, onDone }) {
   const submit = (e) => { e.preventDefault(); const q = e.currentTarget.q.value.trim(); if (onDone) onDone(); go("#/vod/search?q=" + encodeURIComponent(q)); };
   return (
     <form className={cls} data-vd-search="" role="search" onSubmit={submit}>
-      <input name="q" type="search" placeholder="어떤 부업을 배워 볼까요?" defaultValue={value} aria-label="클래스 검색" autoComplete="off" />
+      <input name="q" type="search" placeholder="어떤 직업이나 기술이 궁금하세요?" defaultValue={value} aria-label="클래스 검색" autoComplete="off" />
       <button type="submit" aria-label="검색"><Icon n="search" c="sm" /></button>
     </form>
   );
@@ -91,7 +91,7 @@ function Mega({ cat, onPick }) {
     <div className="vd-mega" id="vd-mega" role="region" aria-label="전체 카테고리"><div className="vd-wrap vd-mg-in">
       <nav className="vd-mg-cats" aria-label="분야"><p className="vd-mg-cap">분야</p>{row("all", "전체 클래스", "layers", ls.length)}{cs.map((c) => row(c.key, c.label, c.icon, ls.filter((p) => p.cat === c.key).length))}</nav>
       <MegaMain k={k} />
-      <aside className="vd-mg-side"><p className="vd-mg-cap">바로가기</p>{goLink("#/vod/c/soon", "bell", "오픈 예정", "알림 신청하면 오픈 할인")}{goLink("#/vod/teachers", "users", "강사진", "직접 해서 번 강사님들")}{X.bizOn("flive") ? goLink("#/vod/c/all?tab=flive", "video", "무료 LIVE", "") : null}{goLink("#/vod/my/classes", "monitorPlay", "내 강의실", "")}{goLink("#/vod/about", "store", "DOOGO CLASS 소개", "")}
+      <aside className="vd-mg-side"><p className="vd-mg-cap">바로가기</p>{goLink("#/vod/c/soon", "bell", "오픈 예정", "알림 신청하면 오픈 할인")}{goLink("#/vod/teachers", "users", "강사진", "현장 전문가 강사님들")}{X.bizOn("flive") ? goLink("#/vod/c/all?tab=flive", "video", "무료 LIVE", "") : null}{goLink("#/vod/my/classes", "monitorPlay", "내 강의실", "")}{goLink("#/vod/about", "store", "DOOGO CLASS 소개", "")}
         <a className="vd-mg-pt" href="#/vod/partners"><small>DOOGO PARTNERS</small><b>내 노하우로<br />클래스를 열어 보세요</b><span>파트너 강사로 지원하기<Icon n="arrowRight" c="xs" /></span></a></aside>
     </div></div>
   );
@@ -198,14 +198,13 @@ function Footer({ open }) {
   const biz = [S.ceo && ["대표", S.ceo], S.bizNo && ["사업자등록번호", S.bizNo], S.mailOrderNo && ["통신판매업신고", S.mailOrderNo], S.address && ["주소", S.address], S.phone && ["고객센터", tel(S.phone)], S.email && ["이메일", <a href={"mailto:" + S.email}>{S.email}</a>], S.privacyOfficer && ["개인정보 보호책임자", S.privacyOfficer], ["호스팅 제공자", S.hosting || "Vercel Inc."]].filter(Boolean);
   const col = (t, items) => <div className="vd-gf-col" key={t}><b>{t}</b>{items.map((x) => <a key={x[0]} href={x[0]}>{x[1]}</a>)}</div>;
   const mq = (i) => [<span key={i + "a"}>YOUR SUCCESS</span>, <i key={i + "b"}>✳</i>, <span key={i + "c"} className="o">DOOGO CLASS</span>, <i key={i + "d"}>✳</i>];
-  const kinds = ["VOD", X.bizOn("ebook") && "전자책", (X.bizOn("live") || X.bizOn("flive")) && "LIVE"].filter(Boolean).join(" · ");
   const LN = typeof window !== "undefined" ? window.CLASS_LEGAL_NOTICE : null;
   return (
     <footer className="vd-gf"><div className="vd-gf-mq" aria-hidden="true"><div className="vd-gf-mq-t">{[0, 1, 2, 3, 4, 5].map(mq)}</div></div>
-      <div className="vd-wrap"><div className="vd-gf-top"><div className="vd-gf-brand"><img className="vd-logo-img" src={LOGO_SRC} alt="DOOGO CLASS" /><p>돈 되는 노하우를 {kinds}{/책$/.test(kinds) ? "으로" : "로"}.<br />직접 해서 번 사람에게 배워요.</p>
+      <div className="vd-wrap"><div className="vd-gf-top"><div className="vd-gf-brand"><img className="vd-logo-img" src={LOGO_SRC} alt="DOOGO CLASS" /><p>세상의 모든 직업, 배움이 되다.<br />현직 전문가에게 배우는 온라인 클래스</p>
         <div className="vd-gf-login" aria-label="로그인 바로가기"><small>로그인 바로가기</small>{[["#/center/login", "monitorPlay", "강사센터 로그인", "강사 · 코치 · 패밀리"], ["#/login", "users", "수강생 로그인", "두잉고 기수 강의실"]].map((x) => <a key={x[0]} className="vd-gf-lg" href={x[0]}><span className="vd-gf-lg-ic"><Icon n={x[1]} c="sm" /></span><span><b>{x[2]}</b><em>{x[3]}</em></span><Icon n="arrowUpRight" c="xs" /></a>)}</div></div>
         <nav className="vd-gf-grid" aria-label="바로가기">
-          {col("클래스", [["#/vod", "돈되는 클래스"], ["#/vod/c/all?tab=vod", "VOD 강의"], X.bizOn("ebook") && ["#/vod/c/all?tab=ebook", "전자책"], X.bizOn("flive") && ["#/vod/c/all?tab=flive", "무료 LIVE"], X.bizOn("live") && ["#/vod/c/all?tab=premium", "LIVE · 오프라인 강의"], X.bizOn("free") && ["#/vod/c/all?tab=free", "무료강의"], ["#/vod/teachers", "강사진"], ["#/vod/c/soon", "오픈 예정"]].filter(Boolean))}
+          {col("클래스", [["#/vod", "홈"], ["#/vod/c/all?tab=vod", "VOD 강의"], X.bizOn("ebook") && ["#/vod/c/all?tab=ebook", "전자책"], X.bizOn("flive") && ["#/vod/c/all?tab=flive", "무료 LIVE"], X.bizOn("live") && ["#/vod/c/all?tab=premium", "LIVE · 오프라인 강의"], X.bizOn("free") && ["#/vod/c/all?tab=free", "무료강의"], ["#/vod/teachers", "강사진"], ["#/vod/c/soon", "오픈 예정"]].filter(Boolean))}
           {col("마이페이지", [["#/vod/my/classes", "내 강의실"], ["#/vod/my/coupons", "쿠폰"], ["#/vod/my/orders", "주문 · 결제 내역"], ["#/vod/my/account", "회원 정보 수정"]])}
           {col("DOOGO CLASS", [["#/vod/about", "두고클래스 소개"], ["#/vod/partners", "두고 파트너스"], ["#/doinggo", "두잉고"], ["#/center", "강사센터"]])}
         </nav>

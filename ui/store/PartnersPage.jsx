@@ -18,7 +18,7 @@ import PartnerApply from "./PartnerApply.jsx";
 import Family from "./FamilyTab.jsx";
 import { jump, faqOne, useFloat } from "./ptKit.jsx";
 
-const TITLE = "DOOGO CLASS — 돈 되는 클래스";
+const TITLE = "두고클래스 DOOGO CLASS"; // 2027-01-01 방향성 문서 (예전 ‘DOOGO CLASS — 돈 되는 클래스’)
 /** 소개서 안내 한 줄 (진행 과정 아래 · 예전 ptDeckNote) — 소개서는 지원서를 보내면 메일로 */
 const DeckNote = () => <p className="pt-deck-note" data-rv=""><Icon n="mail" c="xs" /><span dangerouslySetInnerHTML={{ __html: VOD().PT_DECK_TX }} /></p>;
 /** 흐르는 분야 줄 (예전 ptCatRows 의 한 줄) — 10개가 넘게 이어 붙여 두 번 */

@@ -140,7 +140,7 @@ function vodDetail(html, vod, id, now, map, brandPhoto) {
     para(p.sub) + para(p.pitch, 600) +
     (Array.isArray(p.learn) && p.learn.length ? "        <h2>이 클래스에서 배우는 것</h2>" + li(p.learn) + "\n" : "") + (Array.isArray(p.who) && p.who.length ? "        <h2>이런 분께 추천해요</h2>" + li(p.who) + "\n" : "") +
     links(url, title, ' · <a href="' + ORIGIN + '/vod/c/all">클래스 둘러보기</a>');
-  return inject(html, { docTitle: title + " | DOOGO CLASS — 돈 되는 클래스", title, desc, url, img, imgMeta: vi.meta, ld, body }); // 제목은 화면(vod.js)이 쓰는 제목과 같게
+  return inject(html, { docTitle: title + " | 두고클래스 DOOGO CLASS", title, desc, url, img, imgMeta: vi.meta, ld, body }); // 제목은 화면(vod.js)이 쓰는 제목과 같게
 }
 
 /* ---------- 강사 소개 /p/<강사> · 무료강의 /free/<강사> ---------- */

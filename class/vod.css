@@ -5538,6 +5538,88 @@ body:has(.vd-fbar.on) .xm-snowbtn { bottom: 100px; }
 @media (prefers-reduced-motion: reduce) { .vd-slide.vd-cdsl.on .vd-cd-open { animation: none; } }
 /* 크리스마스 트리 장식(.dc-xmas .vd-slide::after)이 PC 카운트다운의 ‘초’ 칸 · OPEN 도장을 가려요 — 카운트다운 배너에서만 빼요 (2026-12-28) */
 .dc-xmas .vd-slide.vd-cdsl::after { content: none; }
+/* 정식 오픈했어요 (2027-01-01 · 오픈 시각이 지나면 .open) — 밝은 분홍 무대 · 검정 글 · 빨간 ‘정식 오픈’ · OPEN 도장 둘레 색종이 */
+.vd-slide.vd-cdsl.open { color: #101114 !important; background: radial-gradient(50% 90% at 79% 50%, rgba(255, 0, 55, .16), transparent 72%), radial-gradient(40% 70% at 0% 100%, rgba(255, 180, 0, .14), transparent 70%), linear-gradient(115deg, #fff8fa, #ffeef2 55%, #ffdde6); }
+.vd-slide.vd-cdsl.open::before { background-image: radial-gradient(rgba(255, 0, 55, .55) 1px, transparent 1.5px); opacity: .12; }
+.vd-slide.vd-cdsl.open .vd-slide-t { max-width: 56%; }
+.vd-slide.vd-cdsl.open .vd-slide-t small { background: #ff0037; color: #fff; }
+.vd-slide.vd-cdsl.open .vd-slide-t b { color: #101114; font-size: clamp(19px, 4.1cqw, 36px); letter-spacing: -.045em; }
+.vd-slide.vd-cdsl.open .vd-slide-t b em { font-style: normal; color: #ff0037; }
+.vd-slide.vd-cdsl.open .vd-slide-t p { color: #4b4f56; font-weight: 600; gap: .25em; } /* ‘되다.’ 와 ‘지금’ 사이는 보통 띄어쓰기만큼 */
+.vd-cd-conf { position: absolute; inset: 0; z-index: 1; pointer-events: none; }
+.vd-cd-conf i { position: absolute; left: var(--x); top: var(--y); width: clamp(5px, 1.05cqw, 9px); height: clamp(9px, 1.9cqw, 16px); border-radius: 2px; background: var(--c); rotate: var(--r); opacity: .9; }
+.vd-cd-conf i.o { height: clamp(5px, 1.05cqw, 9px); border-radius: 50%; }
+.vd-slide.vd-cdsl.open.on .vd-cd-conf i { animation: vd-cd-conf .9s cubic-bezier(.2, .8, .3, 1) both; }
+.vd-slide.vd-cdsl.open.on .vd-cd-conf i:nth-child(3n + 2) { animation-delay: .12s; }
+.vd-slide.vd-cdsl.open.on .vd-cd-conf i:nth-child(3n) { animation-delay: .24s; }
+@keyframes vd-cd-conf { from { opacity: 0; translate: 0 -26px; } }
+@media (max-width: 639px) {
+  .vd-slide.vd-cdsl.open .vd-slide-t { max-width: 66%; }
+  .vd-slide.vd-cdsl.open .vd-slide-t b { font-size: 17px; }
+  .vd-slide.vd-cdsl.open .vd-slide-t p { font-size: 11.5px; }
+  /* 휴대폰: 한 줄에 다 안 들어가면 ‘세상의 모든 직업, 배움이 되다.’ / ‘지금 둘러보세요 →’ 로 나눠요 — 한 칸(flex)이면 줄이 바뀔 때 화살표만 오른쪽에 따로 떠 있었어요 (2027-01-01 화면 사진) */
+  .vd-slide.vd-cdsl.open .vd-slide-t p { display: block; line-height: 1.5; }
+}
+/* ‘지금 둘러보세요 →’ 는 한 덩어리 — 줄이 바뀌어도 ‘지금’ 만 윗줄에 남거나 화살표만 떨어지지 않게 */
+.vd-slide.vd-cdsl.open .vd-slide-t p .vd-cd-more { display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; }
+@media (prefers-reduced-motion: reduce) { .vd-slide.vd-cdsl.open.on .vd-cd-conf i { animation: none; } }
+
+/* ===== 새해 인사 배너 (2027-01-01 · 1월 한 달 첫 화면 배너 맨 앞) — 해 뜨는 하늘 그림(SVG .vd-ny-art) 위 가운데 글
+ * 금색 HAPPY NEW YEAR · 크림 → 금색 큰 연도 · 새해 복 많이 받으세요 · 감사 두 줄 · 구성원 일동 드림 (다른 회사 그림 · 로고 없음)
+ * 크기는 배너 폭 기준(container) — PC 836px · 휴대폰 ~350px (휴대폰은 감사 두 줄을 줄여요) */
+.vd-slide.vd-nysl { container-type: inline-size; justify-content: center; align-items: flex-start; background: #050816; color: #fff !important; text-align: center; }
+.vd-ny-art { position: absolute; inset: 0; z-index: 0; display: block; width: 100%; height: 100%; }
+.vd-ny-t { position: relative; z-index: 2; display: grid; justify-items: center; gap: clamp(1px, .55cqw, 5px); padding: clamp(14px, 4.6cqw, 40px) 6% 0; }
+.vd-ny-t small { font-family: Georgia, "Times New Roman", serif; font-size: clamp(9.5px, 1.6cqw, 14px); font-weight: 700; letter-spacing: .42em; margin-right: -.42em; color: #f3d48a; }
+.vd-ny-t b { font-family: Georgia, "Times New Roman", serif; font-size: clamp(40px, 11cqw, 94px); line-height: 1; font-weight: 700; letter-spacing: .03em; background: linear-gradient(180deg, #fffaf0 20%, #f6dc9c 64%, #d9a54c); -webkit-background-clip: text; background-clip: text; color: transparent; filter: drop-shadow(0 6px 22px rgba(255, 186, 92, .35)); }
+.vd-ny-t strong { font-size: clamp(15px, 3.3cqw, 28px); font-weight: 800; letter-spacing: -.03em; color: #fff; text-shadow: 0 2px 14px rgba(0, 0, 0, .4); }
+.vd-ny-t i { display: block; width: clamp(24px, 5.4cqw, 46px); height: 1px; margin: clamp(2px, .7cqw, 6px) 0; background: linear-gradient(90deg, transparent, #f3d48a, transparent); }
+.vd-ny-t p { font-size: clamp(11px, 1.55cqw, 13.5px); line-height: 1.65; font-weight: 500; color: rgba(255, 255, 255, .88); text-shadow: 0 1px 8px rgba(0, 0, 0, .45); }
+.vd-ny-t em { margin-top: clamp(0px, .4cqw, 4px); font-style: normal; font-size: clamp(10px, 1.3cqw, 12px); font-weight: 600; color: rgba(255, 238, 205, .82); text-shadow: 0 1px 8px rgba(0, 0, 0, .45); }
+.vd-slide.vd-nysl.on .vd-ny-t > * { animation: vd-rise .9s cubic-bezier(.2, .8, .2, 1) both; }
+.vd-slide.vd-nysl.on .vd-ny-t > :nth-child(2) { animation-delay: .08s; }
+.vd-slide.vd-nysl.on .vd-ny-t > :nth-child(3), .vd-slide.vd-nysl.on .vd-ny-t > :nth-child(4) { animation-delay: .18s; }
+.vd-slide.vd-nysl.on .vd-ny-t > :nth-child(n + 5) { animation-delay: .28s; }
+.vd-slide.vd-nysl.on .vd-ny-sun { animation: vd-ny-sun 2.6s cubic-bezier(.2, .8, .2, 1) both; }
+.vd-slide.vd-nysl.on .vd-ny-stars { animation: vd-ny-tw 3.6s ease-in-out 1s infinite alternate; }
+@keyframes vd-ny-sun { from { opacity: .35; translate: 0 40px; } }
+@keyframes vd-ny-tw { to { opacity: .55; } }
+@media (max-width: 639px) {
+  .vd-slide.vd-nysl { align-items: flex-start; }
+  .vd-ny-t { padding-top: 16px; gap: 2px; }
+  .vd-ny-t i, .vd-ny-t p { display: none; }
+  .vd-ny-t em { margin-top: 4px; }
+}
+/* PC · 태블릿: ‘구성원 일동 드림’은 해 아래 어두운 산 위(배너 맨 아래 가운데)로 — 감사 두 줄 밑에 두면 떠오르는 해와 겹쳐 안 보였어요 (2027-01-01 화면 사진 확인)
+ * 글 칸을 배너 높이만큼 늘리고(줄 간격은 위에서부터 그대로) 서명만 아래에 붙여요 · 휴대폰은 감사 두 줄이 없어 글 바로 밑 그대로 */
+@media (min-width: 640px) {
+  .vd-ny-t { align-self: stretch; align-content: start; padding-top: clamp(14px, 4cqw, 36px); }
+  .vd-ny-t b { font-size: clamp(40px, 10cqw, 88px); }
+  .vd-ny-t em { position: absolute; left: 0; right: 0; bottom: clamp(8px, 2.4cqw, 22px); margin: 0; }
+}
+@media (prefers-reduced-motion: reduce) { .vd-slide.vd-nysl.on .vd-ny-t > *, .vd-slide.vd-nysl.on .vd-ny-sun, .vd-slide.vd-nysl.on .vd-ny-stars { animation: none; } }
+.dc-xmas .vd-slide.vd-nysl::after { content: none; }
+
+/* ===== 첫 화면 브랜드 줄 (2027-01-01 · 대표님 방향성 문서 ‘세상의 모든 직업, 배움이 되다.’) — 배너 위 · 큰 제목은 HTML 글자(h1) · 두 버튼 */
+.vd-brand { background: #fff; }
+.vd-brand-in { display: flex; align-items: flex-end; justify-content: space-between; gap: 24px; padding-top: 30px; }
+.vd-brand-t { display: grid; gap: 8px; min-width: 0; }
+.vd-brand-t small { font-size: 12px; font-weight: 800; letter-spacing: .16em; color: #ff0037; }
+.vd-brand-t h1 { margin: 0; font-size: 38px; font-size: clamp(26px, 3.2vw, 40px); line-height: 1.22; font-weight: 800; letter-spacing: -.045em; color: #101114; }
+.vd-brand-t h1 em { font-style: normal; color: #ff0037; }
+.vd-brand-t p { margin: 0; font-size: 15px; line-height: 1.6; color: #5b5e63; letter-spacing: -.02em; }
+.vd-brand-cta { display: flex; flex: none; gap: 8px; }
+.vd-brand-cta .vd-btn { height: 44px; padding: 0 18px; border-radius: 999px; font-size: 14px; font-weight: 700; }
+.vd-brand-cta .vd-btn-p { background: #ff0037; }
+@media (max-width: 860px) { .vd-brand-in { flex-direction: column; align-items: flex-start; gap: 14px; } }
+@media (max-width: 639px) {
+  .vd-brand-in { align-items: stretch; gap: 12px; padding-top: 18px; }
+  .vd-brand-t { gap: 6px; }
+  .vd-brand-t small { font-size: 11px; }
+  .vd-brand-t h1 { font-size: 24px; }
+  .vd-brand-t p { font-size: 13px; }
+  .vd-brand-cta .vd-btn { flex: 1; height: 42px; padding: 0 10px; font-size: 13.5px; }
+}
 
 /* 3D 강사 모집 배너 · 제목 첫 줄이 연도면 크게 (2027 강사 공개 모집) — 아래 ‘지금 바로 지원하기’는 빨간 버튼 모양 */
 .vd-slide.art-recruit .vd-yr { display: inline-block; font-style: normal; font-size: 2.15em; font-weight: 900; line-height: 1; letter-spacing: -.03em; background: linear-gradient(180deg, #fff 32%, #ff9db2); -webkit-background-clip: text; background-clip: text; color: transparent; filter: drop-shadow(0 6px 18px rgba(255, 24, 70, .45)); }

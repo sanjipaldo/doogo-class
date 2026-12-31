@@ -19,7 +19,7 @@ import { Eg, useMotion } from "../lib/motion.jsx";
 import { VOD, DB, won, hash, toast, storeRoute } from "../lib/legacy.js";
 import { usePageLike } from "./pageActs.js";
 
-const TITLE = "DOOGO CLASS — 돈 되는 클래스";
+const TITLE = "두고클래스 DOOGO CLASS"; // 2027-01-01 방향성 문서 (예전 ‘DOOGO CLASS — 돈 되는 클래스’)
 const lines = (t) => String(t || "").split("\n").map((x, i) => <Fragment key={i}>{i ? <br /> : null}{x}</Fragment>);
 const jump = (id) => { const s = document.getElementById(id); if (s) window.scrollTo({ top: s.getBoundingClientRect().top + window.scrollY - 130, behavior: "smooth" }); };
 const fmtDay = (at) => DB().date.fmtFull(DB().date.toStr(new Date(at)));

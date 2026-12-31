@@ -13,7 +13,7 @@ import { useMotion } from "../lib/motion.jsx";
 import { VOD, go, storeRoute } from "../lib/legacy.js";
 import { usePageLike } from "./pageActs.js";
 
-const TITLE = "DOOGO CLASS — 돈 되는 클래스";
+const TITLE = "두고클래스 DOOGO CLASS"; // 2027-01-01 방향성 문서 (예전 ‘DOOGO CLASS — 돈 되는 클래스’)
 
 /** 가로 줄 넘기기 (예전 pager + wireRails 의 쪽수 표시) — 줄(id)을 넘기면 지금 쪽 / 전체 쪽 · 끝이면 버튼이 꺼져요 */
 export function Pager({ id }) {
@@ -69,7 +69,7 @@ function List({ k, q, onLike }) {
   const search = (e) => { e.preventDefault(); go("#/vod/search?q=" + encodeURIComponent(e.currentTarget.q.value.trim())); };
   return (
     <div className="vd-wrap vd-list">
-      {q != null ? <form key={q} className="vd-search vd-search-lg" data-vd-search="" onSubmit={search}><input name="q" type="search" defaultValue={q} placeholder="클래스 · 크리에이터 · 부업으로 찾기" aria-label="클래스 검색" /><button type="submit" aria-label="검색"><Icon n="search" c="sm" /></button></form> : null}
+      {q != null ? <form key={q} className="vd-search vd-search-lg" data-vd-search="" onSubmit={search}><input name="q" type="search" defaultValue={q} placeholder="클래스 · 강사 · 직업 · 기술로 찾기" aria-label="클래스 검색" /><button type="submit" aria-label="검색"><Icon n="search" c="sm" /></button></form> : null}
       {tch ? <nav className="vd-tp-bc vd-all-bc" aria-label="위치"><a href="#/vod/teachers">강사진</a><Icon n="chevRight" c="xs" /><a href={tch.href}>{tch.name}</a><Icon n="chevRight" c="xs" /><span>클래스</span></nav> : null}
       <div className="vd-list-h"><div><h1 className="vd-h1">{title} <small>{list.length}개</small></h1>{sub ? <p>{sub}</p> : null}</div></div>
       {q == null && k !== "soon" && !tk ? <nav className="vd-pills" aria-label="분야"><a className="vd-pill" href="#/vod/c/all">전체</a>{X.cats().map((c) => <a key={c.key} className={"vd-pill" + (c.key === k ? " on" : "")} href={"#/vod/c/" + c.key}>{c.label}</a>)}</nav> : null}

@@ -9,7 +9,7 @@ import { RawOne } from "../lib/Raw.jsx";
 import Modal from "../lib/Modal.jsx";
 import { VOD, hash, storeRoute, toast } from "../lib/legacy.js";
 
-const TITLE = "DOOGO CLASS — 돈 되는 클래스";
+const TITLE = "두고클래스 DOOGO CLASS"; // 2027-01-01 방향성 문서 (예전 ‘DOOGO CLASS — 돈 되는 클래스’)
 const LOGO = <img className="vd-logo-img" src="assets/brand/doogo-class-word.svg" alt="DOOGO CLASS" />;
 const KAKAO = '<path fill="currentColor" d="M12 3.6c-5.1 0-9.2 3.2-9.2 7.2 0 2.6 1.7 4.8 4.3 6.1l-.9 3.3c-.1.3.3.6.6.4l3.9-2.6c.4 0 .9.1 1.3.1 5.1 0 9.2-3.2 9.2-7.2S17.1 3.6 12 3.6z"/>';
 const DgLogo = () => (typeof window !== "undefined" && window.doinggoB ? <RawOne html={window.doinggoB("black", "vd-dg-logo")} /> : "두잉고");
@@ -81,7 +81,7 @@ function Auth({ signup, n }) {
       <div className="vd-svc-pane" data-pane="dg" hidden={!dg}>{dg ? <DgPane /> : null}</div>
       <div className="vd-svc-pane" data-pane="vod" hidden={dg}>{LOGO}
         {toDg ? <div className="vd-auth-dg"><span className="vd-dg-ic"><DgLogo /></span><div><b>로그인하면 두잉고 VOD 강의실로 바로 들어가요</b><small>DOOGO CLASS에서 VOD를 살 때 가입한 이메일 · 비밀번호(또는 카카오)로 로그인해 주세요. 두잉고 기수 수강생은 왼쪽 ‘두잉고’ 탭이에요.</small></div></div> : null}
-        <h1>{signup ? <>돈 되는 배움의 시작,<br />DOOGO CLASS 회원가입</> : <>돈 되는 배움,<br />DOOGO CLASS.</>}</h1>
+        <h1>{signup ? <>새로운 배움의 시작,<br />DOOGO CLASS 회원가입</> : <>세상의 모든 직업,<br />배움이 되다.</>}</h1>
         <button type="button" className="vd-kakao" data-v="kakao" onClick={() => X.kakaoStart()}><svg viewBox="0 0 24 24" aria-hidden="true" className="vd-kk-ic" dangerouslySetInnerHTML={{ __html: KAKAO }} />카카오로 1초 만에 {signup ? "가입하기" : "시작하기"}</button>
         <div className="vd-or"><span>또는 이메일로 {signup ? "가입" : "로그인"}</span></div>
         <form ref={formRef} className="vd-form" data-vd-auth={page} data-next={ret} noValidate onSubmit={(e) => { e.preventDefault(); X.doAuth(e.currentTarget); }} onInput={ready} onChange={ready}>

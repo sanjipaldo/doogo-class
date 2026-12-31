@@ -13,7 +13,7 @@ import Icon from "../lib/Icon.jsx";
 import { Eg, useMotion } from "../lib/motion.jsx";
 import { VOD } from "../lib/legacy.js";
 
-const TITLE = "DOOGO CLASS — 돈 되는 클래스";
+const TITLE = "두고클래스 DOOGO CLASS"; // 2027-01-01 방향성 문서 (예전 ‘DOOGO CLASS — 돈 되는 클래스’)
 const lines = (t) => String(t || "").split("\n").map((x, i) => <Fragment key={i}>{i ? <br /> : null}{x}</Fragment>);
 /** 사진 슬라이드 카드 안쪽 (예전 abCard 와 같은 모양 — 사진 3장을 깔고 지금 것만 on) */
 function AbCard({ X, sl }) {
@@ -114,7 +114,7 @@ export default function AboutPage({ n, moved }) {
             <p className="ab2-k" data-rv="fade">WHY DOOGO CLASS</p>
             <Eg as="h2">돈을 내고 들을 이유,<br /><span data-accent="">세 가지</span>로 증명해요.</Eg>
             <div className="ab2-pr-g" data-rv-kids="">
-              <article className="ab2-pc"><span className="ab2-pc-n">01</span><small>검증된 강사</small><b>직접 해서 번 사람만 가르쳐요.</b><p>이론만 아는 사람이 아니라, 지금도 그 일로 돈을 버는 사람이에요. 강의를 열기 전에 실제 경험과 결과를 함께 확인해요.</p></article>
+              <article className="ab2-pc"><span className="ab2-pc-n">01</span><small>검증된 강사</small><b>현장에서 쌓은 경험을 나누는 전문가.</b><p>이론만 아는 사람이 아니라, 지금도 그 일을 하고 있는 현직 전문가예요. 강의를 열기 전에 실제 경험과 결과를 함께 확인해요.</p></article>
               <article className="ab2-pc"><span className="ab2-pc-n">02</span><small>단계별 커리큘럼</small><b>처음부터 첫 매출까지, 순서대로.</b><p>준비 → 실행 → 판매 → 확장. 무엇부터 해야 할지 고민하지 않도록, 해 본 순서 그대로 Part를 나눴어요.</p></article>
               <article className="ab2-pc"><span className="ab2-pc-n">03</span><small>끝까지 가는 시스템</small><b>듣고 끝나지 않게, 끝까지.</b><p>진도 · 강의 노트 · 수업 자료 · AI 조교 · 강사님 1:1 코칭까지. 혼자 멈추지 않도록 강의실이 같이 움직여요.</p></article>
             </div>
@@ -296,7 +296,7 @@ export default function AboutPage({ n, moved }) {
         <section className="ab-sec ab2-tch">
           <div className="vd-wrap">
             <div className="ab2-tch-h">
-              <div><p className="ab-dot"><i />이 사람들에게 배워요</p><Eg as="h2">직접 해서 번 사람만<br /><span data-accent="">가르칩니다.</span></Eg></div>
+              <div><p className="ab-dot"><i />이 사람들에게 배워요</p><Eg as="h2">현장에서 쌓은 경험을<br /><span data-accent="">나누는 전문가</span></Eg></div>
               <a className="ab2-more" href="#/vod/teachers">{"강사진 전체보기 "}<Icon n="arrowRight" c="xs" /></a>
             </div>
             <div className="vd-teach-box"><div className="vd-teach-g vd-teach-rail" id="ab-r-teach" data-rv-kids="" data-drag="">{tl.map((t, i) => <TcCard key={t.iid} t={t} i={i} />)}</div><TeachArrows id="ab-r-teach" /></div><Prog id="ab-r-teach" />

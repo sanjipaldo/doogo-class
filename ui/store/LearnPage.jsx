@@ -10,7 +10,7 @@ import Icon from "../lib/Icon.jsx";
 import Raw, { RawOne } from "../lib/Raw.jsx";
 import { VOD, DB, today, hash, storeRoute, toast, go } from "../lib/legacy.js";
 
-const TITLE = "DOOGO CLASS — 돈 되는 클래스";
+const TITLE = "두고클래스 DOOGO CLASS"; // 2027-01-01 방향성 문서 (예전 ‘DOOGO CLASS — 돈 되는 클래스’)
 const fmtFull = (t) => DB().date.fmtFull(DB().date.toStr(new Date(t)));
 const DgLogo = () => (typeof window !== "undefined" && window.doinggoB ? <RawOne html={window.doinggoB("black", "vd-dg-logo")} /> : "두잉고");
 

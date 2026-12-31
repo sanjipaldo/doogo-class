@@ -58,7 +58,7 @@ module.exports = {
     for (const p of detail.slice(0, 3)) {
       const h = await raw("/vod/p/" + p.id + "?rs=e2e");
       const t = (h.match(/<title>([^<]*)<\/title>/) || [])[1] || "", og = (h.match(/<meta property="og:url" content="([^"]*)"/) || [])[1] || "";
-      await run.check(t.indexOf(p.title.replace(/&/g, "&amp;").replace(/</g, "&lt;").slice(0, 10)) === 0 && /\| DOOGO CLASS — 돈 되는 클래스$/.test(t) && og === "https://www.doogoclass.com/vod/p/" + encodeURIComponent(p.id), "공유 미리보기: /vod/p/" + p.id + " 에 그 클래스 제목 · 주소", { t, og });
+      await run.check(t.indexOf(p.title.replace(/&/g, "&amp;").replace(/</g, "&lt;").slice(0, 10)) === 0 && /\| 두고클래스 DOOGO CLASS$/.test(t) && og === "https://www.doogoclass.com/vod/p/" + encodeURIComponent(p.id), "공유 미리보기: /vod/p/" + p.id + " 에 그 클래스 제목 · 주소", { t, og });
     }
     const hidden = (vod.products || []).find((p) => p && p.status === "on" && p.title && off.indexOf(p.iid) >= 0 && !p.showOff);
     const hNo = await raw("/vod/p/no-such-class"), hHid = hidden ? await raw("/vod/p/" + hidden.id) : "";

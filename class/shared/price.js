@@ -69,10 +69,11 @@
     /** 지금 파는 가격 (얼리버드 중이면 얼리버드 가격) */
     const priceOf = (p) => { const e = ebOf(p); return e ? e.price : basePrice(p); };
     /** VOD 유료 강의의 수강권 목록 — 클래스마다 정한 가격, 비우면 6개월 = 판매가 · 12개월 = × 1.1 (천 원 단위) */
+    /*  정가(줄긋기) = 수강권마다 정한 정가(plans[d].list · 2027-01-01 부알남 6개월 590,000 → 390,000 · 12개월 790,000 → 490,000), 비우면 클래스 정가 × 배수 */
     function plansOf(p) {
       if (!p || typeOf(p) !== "vod" || priceOf(p) === 0) return [];
       const cfg = p.plans || {}, base = priceOf(p), list0 = Number(p.price) || base, eb = ebOf(p), er = eb ? eb.price / basePrice(p) : 1;
-      return PLAN_DAYS.map((x) => { const c = cfg[x[0]] || {}; if (c.on === false) return null; const sale = c.price != null && c.price !== "" ? (eb ? r1k(Number(c.price) * er) : Number(c.price)) : r1k(base * x[2]); return { d: x[0], label: x[1], mo: x[3], sale, list: Math.max(sale, r1k(list0 * x[2])), day: Math.round(sale / x[0]), month: perMonth(sale, x[3]) }; }).filter(Boolean);
+      return PLAN_DAYS.map((x) => { const c = cfg[x[0]] || {}; if (c.on === false) return null; const sale = c.price != null && c.price !== "" ? (eb ? r1k(Number(c.price) * er) : Number(c.price)) : r1k(base * x[2]); const lc = Number(c.list) > 0 ? Number(c.list) : 0; return { d: x[0], label: x[1], mo: x[3], sale, list: Math.max(sale, lc || r1k(list0 * x[2])), day: Math.round(sale / x[0]), month: perMonth(sale, x[3]) }; }).filter(Boolean);
     }
     const defPlan = (p) => { const ps = plansOf(p); return ps.find((x) => x.d === 365) || ps[0] || null; };
     const planOf = (p, d) => plansOf(p).find((x) => x.d === Number(d)) || defPlan(p);

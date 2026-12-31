@@ -7,7 +7,7 @@ import Icon from "../lib/Icon.jsx";
 import { RawOne } from "../lib/Raw.jsx";
 import { VOD, DB, won, hash, storeRoute, toast } from "../lib/legacy.js";
 
-const TITLE = "DOOGO CLASS — 돈 되는 클래스";
+const TITLE = "두고클래스 DOOGO CLASS"; // 2027-01-01 방향성 문서 (예전 ‘DOOGO CLASS — 돈 되는 클래스’)
 const fmtFull = (t) => DB().date.fmtFull(DB().date.toStr(new Date(t)));
 const copy = (tx) => { (navigator.clipboard ? navigator.clipboard.writeText(tx) : Promise.reject()).then(() => toast("계좌번호를 복사했어요. " + tx), () => toast("계좌번호: " + tx)); };
 

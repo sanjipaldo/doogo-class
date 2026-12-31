@@ -2444,7 +2444,8 @@ const hookDeposit = (oid, secret) => hook({ createdAt: new Date().toISOString(),
       { id: "s1", type: "vod", status: "soon", title: "오픈 예정 강의", iid: "choi", price: 50000, thumb: "idb:abc" }
     ] };
     const h1 = PM.vodDetail(html, vod, "a1", now28);
-    ok(h1 && /<title>AI 굿즈 &lt;만들기&gt; &amp; &quot;판매&quot; \| DOOGO CLASS — 돈 되는 클래스<\/title>/.test(h1) && /<meta property="og:url" content="https:\/\/www\.doogoclass\.com\/vod\/p\/a1" \/>/.test(h1) && /<link rel="canonical" href="https:\/\/www\.doogoclass\.com\/vod\/p\/a1" \/>/.test(h1) && /<meta property="og:image" content="https:\/\/www\.doogoclass\.com\/assets\/vod\/a1\.jpg" \/>/.test(h1) && !/og:image:width/.test(h1),
+    // 2027-01-01 방향성 문서: 제목 뒤 ‘| 두고클래스 DOOGO CLASS’ (예전 ‘| DOOGO CLASS — 돈 되는 클래스’)
+    ok(h1 && /<title>AI 굿즈 &lt;만들기&gt; &amp; &quot;판매&quot; \| 두고클래스 DOOGO CLASS<\/title>/.test(h1) && !/돈 되는 클래스/.test(h1) &&/<meta property="og:url" content="https:\/\/www\.doogoclass\.com\/vod\/p\/a1" \/>/.test(h1) && /<link rel="canonical" href="https:\/\/www\.doogoclass\.com\/vod\/p\/a1" \/>/.test(h1) && /<meta property="og:image" content="https:\/\/www\.doogoclass\.com\/assets\/vod\/a1\.jpg" \/>/.test(h1) && !/og:image:width/.test(h1),
       "보이는 클래스: 제목(글자 이스케이프) · 주소 · 클래스 사진(전체 주소 · 기본 사진 크기 칸은 빼요)");
     ok(/<meta name="description" content="그림 실력 없이 AI로 · 0원 시작 — 유나" \/>/.test(h1) && /"@type":"AggregateOffer","lowPrice":139000,"highPrice":153000,"priceCurrency":"KRW"/.test(h1) && /<h1>AI 굿즈 &lt;만들기&gt;/.test(h1) && /<li>&lt;b&gt;인쇄&lt;\/b&gt;<\/li>/.test(h1) && !/<\/script><script>/.test(h1) && (h1.match(/application\/ld\+json/g) || []).length === 2,
       "설명 · 가격(결제와 같은 규칙: 6개월 139,000 ~ 12개월 153,000) · 로봇용 안내 글(이스케이프) · 구조화 데이터 추가");
@@ -4513,11 +4514,12 @@ const hookDeposit = (oid, secret) => hook({ createdAt: new Date().toISOString(),
     const P82 = Function("return " + pd82)(), pg82 = (vj82.match(/const POP_PAGES = (\[[^\]]*\]);/) || [])[1] || "[]", PG82 = JSON.parse(pg82);
     // 2026-12-17: ‘12월 31일 (목) 정식 런칭’ · 토스페이먼츠 심사 안내 · 토스 그림은 빼고 런칭 티켓(달력 · D-day) — 런칭 날이 지나면 비워 둔 칸은 ‘정식 런칭했어요’
     const pa82 = (vj82.match(/const POP_AFTER = (\{[^\n]*\});/) || [])[1] || "{}", PA82 = Function("return " + pa82)();
-    ok(/^12월 31일 \(목\)\n정식 런칭합니다$/.test(P82.title) && /정식 런칭/.test(P82.eyebrow) && !/토스|PG|심사|중순/.test([P82.eyebrow, P82.title, P82.body].join(" ")) && P82.on === false && P82.img === "" &&
-      P82.launch === "2026-12-31" && new Date(P82.launch + "T00:00:00Z").getUTCDay() === 4 && /정식 런칭했어요/.test(PA82.title) && !PA82.eyebrow && !PA82.btn &&
-      /today\(\) > ln\) Object\.assign\(o, P\.after\)/.test(vj82) && /n > 0 \? "D-" \+ n : n === 0 \? "D-DAY" : "OPEN"/.test(vj82) && /if \(kind !== "dg"\) return popCarHtml\(c, popSlides\(c, true\)\);/.test(vj82) &&
+    // 2027-01-01 대표님 요청 ‘1월 1일 27년, 두고클래스가 오픈 되었다’: 런칭 날 = 2027-01-01 (금) · 런칭 날 0시부터(>=) ‘정식 런칭했어요’
+    ok(/^1월 1일 \(금\)\n정식 런칭합니다$/.test(P82.title) && /정식 런칭/.test(P82.eyebrow) && !/토스|PG|심사|중순/.test([P82.eyebrow, P82.title, P82.body].join(" ")) && P82.on === false && P82.img === "" &&
+      P82.launch === "2027-01-01" && new Date(P82.launch + "T00:00:00Z").getUTCDay() === 5 && /정식 런칭했어요/.test(PA82.title) && !PA82.eyebrow && !PA82.btn &&
+      /today\(\) >= ln\) Object\.assign\(o, P\.after\)/.test(vj82) && /n > 0 \? "D-" \+ n : n === 0 \? "D-DAY" : "OPEN"/.test(vj82) && /if \(kind !== "dg"\) return popCarHtml\(c, popSlides\(c, true\)\);/.test(vj82) &&
       PG82.indexOf("") >= 0 && ["checkout", "login", "my", "order", "learn"].every((k) => PG82.indexOf(k) < 0) && /popCheck\(\);\s*\/\/ 스토어 팝업/.test(vj82) && /window\.VOD = \{ popCheck, popCfg, POP_DEF,/.test(vj82),
-      "팝업 기본 문구: ‘12월 31일 (목) 정식 런칭합니다’ (2026-12-31 = 목요일) · 토스페이먼츠 · PG 심사 문구와 토스 그림 없음 · 런칭 날 지나면 ‘정식 런칭했어요’ · D-day(D-n · D-DAY · OPEN) · 두잉고 팝업은 예전 모양 · 결제 · 로그인 · 마이페이지 · 강의실엔 안 떠요 · 예전 화면 render() 와 React(window.VOD.popCheck)가 같이 불러요", { def: P82, after: PA82, pages: PG82 });
+      "팝업 기본 문구: ‘1월 1일 (금) 정식 런칭합니다’ (2027-01-01 = 금요일) · 토스페이먼츠 · PG 심사 문구와 토스 그림 없음 · 런칭 날 0시부터 ‘정식 런칭했어요’ · D-day(D-n · D-DAY · OPEN) · 두잉고 팝업은 예전 모양 · 결제 · 로그인 · 마이페이지 · 강의실엔 안 떠요 · 예전 화면 render() 와 React(window.VOD.popCheck)가 같이 불러요", { def: P82, after: PA82, pages: PG82 });
     const sj82 = fs.readFileSync(path.join(ROOT, "../ui/store/Shell.jsx"), "utf8"), cs82 = fs.readFileSync(path.join(ROOT, "vod.css"), "utf8");
     ok(/X\.popCheck\(\)/.test(sj82) && /\.vd-pop-bg \{[^}]*position: fixed/.test(cs82) && /\.vd-pop-today \{/.test(cs82) && /\.vd-pop-img \{/.test(cs82) && /html\.vd-pop-open/.test(cs82) &&
       /\.vd-pop\.vd-pop-ln \{[^}]*mask:/.test(cs82) && /\.vd-pln-cal \{/.test(cs82) && /\.vd-pln-stub \{/.test(cs82) && /\.vd-pln-dd strong \{/.test(cs82),
@@ -7355,7 +7357,7 @@ const hookDeposit = (oid, secret) => hook({ createdAt: new Date().toISOString(),
     ok(/\.vd-pop-bg\.vd-pop-bg-car \{/.test(csR) && /\.vd-pcar-st \{/.test(csR) && /\.vd-pop-bar \{/.test(csR) && /\.vd-pop\.vd-pop-rc \{/.test(csR) && /\.vd-prc-cta \{/.test(csR) &&
       /case "vda-pop-rc": \{ const v = VD\(\); v\.popup = Object\.assign\(\{\}, v\.popup \|\| \{\}\); v\.popup\.rc = v\.popup\.rc === false;/.test(adR) &&
       /case "vda-pop-cd": \{ const v = VD\(\); v\.popup = Object\.assign\(\{\}, v\.popup \|\| \{\}\); v\.popup\.cd = v\.popup\.cd === false;/.test(adR) &&
-      /rcTo: val\("rcTo"\) \}\);/.test(adR) && /id="vp-rcto" name="rcTo"/.test(adR) && /1장 · 2027 강사 공개 모집/.test(adR) && /2장 · 정식 런칭 티켓/.test(adR) && /첫 화면 배너 · 정식 오픈 카운트다운/.test(adR),
+      /rcTo: val\("rcTo"\) \}\);/.test(adR) && /id="vp-rcto" name="rcTo"/.test(adR) && /1장 · 2027 강사 공개 모집/.test(adR) && /2장 · 정식 런칭 티켓/.test(adR) && /첫 화면 배너 · 정식 오픈"/.test(adR),
       "모양(vod.css) · 마스터 › 스토어 팝업: 장마다 스위치(1장 강사 공개 모집 · 2장 런칭 티켓) · 1장 마지막 날 · 카운트다운 배너 스위치 (처음엔 켜짐 — 한 번 누르면 꺼짐) — React 마스터도 같은 카드(A.vdPopCard)");
     // 2026-12-29 대표님 요청(휴대폰 사진): 아래 화살표 · 점 줄 없앰 · ‹ › 는 카드 왼쪽 · 오른쪽 세로 가운데 · ‘오늘 하루 보지 않기 | 닫기’ 띠를 카드 바로 밑에 틈 없이 · 장 번호 ‘1 / 2’
     {
@@ -7373,23 +7375,53 @@ const hookDeposit = (oid, secret) => hook({ createdAt: new Date().toISOString(),
         "팝업 모양(12-29): 아래 점 줄 없음(장 번호 ‘1 / 2’ 카드 오른쪽 위 · 넘기면 2 / 2) · ‹ › = 카드 세로 가운데(PC 바깥 68px · 휴대폰 카드 가장자리에 반쯤 걸침 · 덮개 양옆 24px 라 화면 안) · 띠는 카드 바로 밑(틈 0 · 카드 아래 모서리 각지고 띠 아래 모서리 둥글게 · 그림자 덩어리째) · 두 장 높이 같음 · 마스터 안내 문구", mob.length);
     }
     // 2) 정식 오픈 카운트다운 배너 — 오픈 시각 = 팝업 런칭 날짜 0시(한국) · 0이 되면 그 자리에서 ‘정식 오픈했어요’ · 오픈 14일 뒤 저절로 빠짐 · 마스터 배너 목록엔 없음
+    //    2027-01-01 대표님 요청: 오픈 날 = 1월 1일 (금) — 기본 런칭 날짜(POP_DEF.launch)를 vod.js 에서 그대로 읽어 써요
+    //    + 새해 인사 배너(nyBanner): 한국 날짜 1월 한 달 맨 앞 (오늘 날짜 today() = 한국 날짜)
     const cdSrc = vjR.slice(vjR.indexOf("const CD_KEEP = 14"), vjR.indexOf("const cdCellsHtml"));
-    const cdMk = (popup, at, banners) => Function("V", "popCfg", "isDay", "now", "liveBanners", "DOWK", cdSrc + "\nreturn { cdBanner, heroBanners, cdLeft, cdDayLabel, CD_KEEP };")(
-      () => ({ popup }), () => ({ launch: popup && /^\d{4}-\d{2}-\d{2}$/.test(popup.launch || "") ? popup.launch : "2026-12-31" }), (d) => /^\d{4}-\d{2}-\d{2}$/.test(String(d || "")), () => Date.parse(at), () => banners || [{ id: "vb1" }, { id: "vb3" }], ["일", "월", "화", "수", "목", "금", "토"]);
+    const LN = Function("return " + ((vjR.match(/const POP_DEF = (\{[^\n]*\});/) || [])[1] || "{}"))().launch;
+    const escT = (s) => String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+    const cdMk = (popup, at, banners) => Function("V", "popCfg", "isDay", "now", "today", "liveBanners", "DOWK", "esc", "ui", cdSrc + "\nreturn { cdBanner, nyBanner, heroBanners, nyInner, cdLeft, cdDayLabel, cdOpenDay, CD_KEEP };")(
+      () => ({ popup }), () => ({ launch: popup && /^\d{4}-\d{2}-\d{2}$/.test(popup.launch || "") ? popup.launch : LN }), (d) => /^\d{4}-\d{2}-\d{2}$/.test(String(d || "")), () => Date.parse(at),
+      () => new Date(Date.parse(at) + 9 * 36e5).toISOString().slice(0, 10), () => banners || [{ id: "vb1" }, { id: "vb3" }], ["일", "월", "화", "수", "목", "금", "토"], escT, { slide: 0 });
+    const ids = (m) => m.heroBanners().map((b) => b.id).join();
     const cdA = cdMk({ on: true }, "2026-12-29T03:00:00Z"), cA = cdA.cdBanner(), hA = cdA.heroBanners();
-    const cdB = cdMk({ on: true }, "2026-12-30T15:00:00Z"), cdC = cdMk({ on: true }, "2027-01-13T14:59:59Z"), cdD = cdMk({ on: true }, "2027-01-13T15:00:00Z"), cdE = cdMk({ on: true, cd: false }, "2026-12-29T03:00:00Z"), cdF = cdMk({ launch: "2027-01-01" }, "2026-12-31T14:00:00Z");
-    ok(cA && cA.id === "vb-cd" && cA.kind === "cd" && cA.day === "2026-12-31" && cA.at === Date.parse("2026-12-30T15:00:00Z") && cA.href === "#/vod/c/all" && hA.length === 3 && hA[0].id === "vb-cd" && hA[1].id === "vb1" &&
-      cdA.cdLeft(cA.at).join() === "1,12,0,0" && cdA.cdDayLabel("2026-12-31") === "12월 31일 (목)" && cdA.CD_KEEP === 14 &&
-      cdB.cdBanner() && cdB.cdLeft(cdB.cdBanner().at).join() === "0,0,0,0" && cdC.cdBanner() && cdD.cdBanner() === null && cdD.heroBanners().map((b) => b.id).join() === "vb1,vb3" &&
-      cdE.cdBanner() === null && cdE.heroBanners().length === 2 && cdF.cdBanner().at === Date.parse("2026-12-31T15:00:00Z") && cdF.cdLeft(cdF.cdBanner().at).join() === "0,1,0,0",
-      "카운트다운: 12/29 12시(한국) → 1일 12시간 남음 · 오픈 시각 = 12/31 (목) 0시(한국) · 0시 = 0초(‘정식 오픈했어요’) · 오픈 14일째 23:59 까지 보이고 그다음 빠짐 · 마스터가 끄면(popup.cd=false) 없음 · 런칭 날짜를 1/1 로 바꾸면 그 0시로", { a: cA && cdA.cdLeft(cA.at), f: cdF.cdBanner() });
+    const cdB0 = cdMk({ on: true }, "2026-12-31T14:59:59Z"), cdB = cdMk({ on: true }, "2026-12-31T15:00:00Z"), cdC = cdMk({ on: true }, "2027-01-14T14:59:59Z"), cdD = cdMk({ on: true }, "2027-01-14T15:00:00Z");
+    const cdE = cdMk({ on: true, cd: false }, "2026-12-29T03:00:00Z"), cdF = cdMk({ launch: "2027-01-04" }, "2027-01-03T14:00:00Z");
+    ok(LN === "2027-01-01" && cA && cA.id === "vb-cd" && cA.kind === "cd" && cA.day === "2027-01-01" && cA.at === Date.parse("2026-12-31T15:00:00Z") && cA.href === "#/vod/c/all" && hA.length === 3 && hA[0].id === "vb-cd" && hA[1].id === "vb1" &&
+      cdA.cdLeft(cA.at).join() === "2,12,0,0" && cdA.cdDayLabel("2027-01-01") === "1월 1일 (금)" && cdA.cdOpenDay("2027-01-01") === "2027년 1월 1일" && cdA.CD_KEEP === 14 &&
+      cdB0.cdLeft(cdB0.cdBanner().at).join() === "0,0,0,1" && ids(cdB0) === "vb-cd,vb1,vb3" &&
+      cdB.cdBanner() && cdB.cdLeft(cdB.cdBanner().at).join() === "0,0,0,0" && ids(cdB) === "vb-ny,vb-cd,vb1,vb3" && cdC.cdBanner() && cdD.cdBanner() === null && ids(cdD) === "vb-ny,vb1,vb3" &&
+      cdE.cdBanner() === null && cdE.heroBanners().length === 2 && cdF.cdBanner().at === Date.parse("2027-01-03T15:00:00Z") && cdF.cdLeft(cdF.cdBanner().at).join() === "0,1,0,0",
+      "정식 오픈 배너: 기본 오픈 날 = 2027-01-01 (금) 0시(한국) · 12/29 12시(한국) → 2일 12시간 남음 · 12/31 23:59:59 → 1초 · 1/1 0시 = 0초(‘정식 오픈했어요’ · 새해 인사 배너가 그 앞) · 오픈 14일째(1/14) 23:59 까지 보이고 그다음 빠짐 · 마스터가 끄면(popup.cd=false) 없음 · 런칭 날짜를 바꾸면 그 0시로", { ln: LN, a: cA && cdA.cdLeft(cA.at), b: ids(cdB), f: cdF.cdBanner() });
+    {
+      const nyA = cdMk({ on: true }, "2026-12-31T15:00:00Z").nyBanner(), nyZ = cdMk({ on: true }, "2027-01-31T14:59:59Z").nyBanner(), nyF = cdMk({ on: true }, "2027-01-31T15:00:00Z").nyBanner();
+      const nyOff = cdMk({ on: true, ny: false }, "2027-01-01T03:00:00Z"), ny28 = cdMk({ on: true }, "2028-01-10T03:00:00Z"), nyN = cdMk({ on: true }, "2027-01-01T03:00:00Z");
+      const h27 = nyN.nyInner(nyA || {}), hX = nyN.nyInner({ year: "<b>" });
+      ok(nyA && nyA.id === "vb-ny" && nyA.kind === "ny" && nyA.year === "2027" && nyA.href === "#/vod/c/all" && !!nyZ && nyF === null && cdA.nyBanner() === null &&
+        nyOff.nyBanner() === null && ids(nyOff) === "vb-cd,vb1,vb3" && ny28.nyBanner().year === "2028" && ny28.cdBanner() === null && ids(ny28) === "vb-ny,vb1,vb3" &&
+        /^<svg class="vd-ny-art" viewBox="0 0 1200 420"[^>]* aria-hidden="true"/.test(h27) && /<small>HAPPY NEW YEAR<\/small><b>2027<\/b><strong>새해 복 많이 받으세요<\/strong>/.test(h27) &&
+        /2027년에도 누군가의 경험이 당신의 새로운 시작이 되도록/.test(h27) && /<em>두고클래스 구성원 일동 드림<\/em>/.test(h27) && !NO_CLAIM.test(h27) && !/<img|https?:\/\//.test(h27) &&
+        h27 === nyN.nyInner(nyA || {}) && /<b>&lt;b&gt;<\/b>/.test(hX) && /&lt;b&gt;년에도/.test(hX),
+        "새해 인사 배너: 한국 날짜 1월 1일 0시 ~ 1월 31일 23:59:59 맨 앞(2월 1일 0시엔 빠짐 · 12월엔 없음) · 마스터가 끄면(popup.ny=false) 없음 · 내년 1월엔 그 해(2028) 숫자 · 해 뜨는 하늘 SVG(그림 파일 · 다른 회사 그림 · 링크 없음 · 별 자리 늘 같음) + HTML 글자 ‘HAPPY NEW YEAR · 2027 · 새해 복 많이 받으세요 · 감사 인사 · 두고클래스 구성원 일동 드림’ · 연도 글자 이스케이프",
+        { a: nyA, z: !!nyZ, f: nyF, off: ids(nyOff), y28: ny28.nyBanner() });
+    }
     ok(/const liveBanners = \(\) => V\(\)\.banners\.filter\(\(b\) => banLive\(b\) && \(!b\.pid \|\| bizShow\(product\(b\.pid\)\)\)/.test(vjR) && /const bs = heroBanners\(\);/.test(vjR) && /if \(b\.kind === "cd"\) return cdSlide\(b, i, clone\);/.test(vjR) &&
       /if \(open !== x\.classList\.contains\("open"\)\) \{ x\.classList\.toggle\("open", open\); x\.innerHTML = cdInner\(at, x\.dataset\.cdday, open\); return; \}/.test(vjR) && /clearInterval\(ui\.cdo\)/.test(vjR) && /if \(document\.querySelector\("\[data-cdat\]"\)\) ui\.cdo = setInterval\(cdTick, 1000\);/.test(vjR) &&
-      /const n = heroBanners\(\)\.length; if \(!n\) return;/.test(vjR) && /heroBanners\(\)\.length > 1\) ui\.timer = setInterval/.test(vjR) && /"GRAND OPEN" : "OPEN COUNTDOWN"/.test(vjR) && /"정식 오픈했어요" : "정식 오픈까지"/.test(vjR) &&
-      /window\.VOD = \{ popCheck, popCfg, POP_DEF, POP_RC, popSlides, cdBanner, heroBanners, cdLeft, cdDayLabel, CD_UNITS, CD_KEEP, heroYear,/.test(vjR) &&
+      /const n = heroBanners\(\)\.length; if \(!n\) return;/.test(vjR) && /heroBanners\(\)\.length > 1\) ui\.timer = setInterval/.test(vjR) &&
+      // 2027-01-01: 오픈 뒤 = ‘GRAND OPEN · 2027.01.01 / 2027년 1월 1일, 두고클래스가 정식 오픈했어요 / 세상의 모든 직업, 배움이 되다.’ + OPEN 도장 · 색종이
+      /'<span class="vd-cd-conf" aria-hidden="true">' \+ CD_CONF_HTML \+ '<\/span><div class="vd-slide-t"><small>GRAND OPEN · ' \+ esc\(day\.replace\(\/-\/g, "\."\)\) \+ "<\/small><b>" \+ esc\(cdOpenDay\(day\)\) \+ ",<br>두고클래스가 <em>정식 오픈<\/em>했어요<\/b><p>세상의 모든 직업, 배움이 되다\. <span class=\\"vd-cd-more\\">지금 둘러보세요 " \+ icon\("arrowRight", "xs"\) \+ "<\/span><\/p><\/div>"/.test(vjR) &&
+      /'<span class="vd-cd-open" aria-hidden="true"><b>OPEN<\/b><small>' \+ esc\(cdDayLabel\(day\)\)/.test(vjR) && /<small>OPEN COUNTDOWN<\/small><b>두고클래스<br>정식 오픈까지<\/b>/.test(vjR) &&
+      /if \(b\.kind === "ny"\) return nySlide\(b, i, clone\);\s*if \(b\.kind === "cd"\) return cdSlide\(b, i, clone\);/.test(vjR) && /const heroBanners = \(\) => \[nyBanner\(\), cdBanner\(\)\]\.filter\(Boolean\)\.concat\(liveBanners\(\)\);/.test(vjR) &&
+      /window\.VOD = \{ popCheck, popCfg, POP_DEF, POP_RC, popSlides, cdBanner, heroBanners, cdLeft, cdDayLabel, cdOpenDay, CD_CONF_HTML, CD_UNITS, CD_KEEP, nyBanner, nyInner, heroYear,/.test(vjR) &&
       /function CdSlide\(\{ b, on, i, clone \}\)/.test(hpR) && /const bs = X\.heroBanners \? X\.heroBanners\(\) : X\.liveBanners\(\);/.test(hpR) && /if \(b\.kind === "cd"\) return <CdSlide/.test(hpR) && /X\.cdLeft\(b\.at\)/.test(hpR) && /data-i=\{clone \? "" : i\} data-cdat=\{b\.at\} data-cdday=\{b\.day\}/.test(hpR) &&
-      /\.vd-slide\.vd-cdsl \{/.test(csR) && /\.vd-cd-cells \{/.test(csR) && /\.vd-cd-open \{/.test(csR),
-      "첫 화면: 카운트다운은 맨 앞 가상 배너(heroBanners) — 마스터 배너 목록 · 순서(liveBanners)는 그대로 · 1초마다 숫자만 고치고 0이 되면 그 배너만 ‘정식 오픈했어요’로 · 화면을 다시 그리면 타이머 정리 · React(HomePage.jsx CdSlide)도 같은 모양");
+      /<b>\{X\.cdOpenDay\(b\.day\)\},<br \/>두고클래스가 <em>정식 오픈<\/em>했어요<\/b><p>세상의 모든 직업, 배움이 되다\. <span className="vd-cd-more">지금 둘러보세요 <Icon n="arrowRight" c="xs" \/><\/span><\/p>/.test(hpR) && /X\.CD_CONF_HTML/.test(hpR) &&
+      /\.vd-slide\.vd-cdsl\.open \.vd-slide-t p \.vd-cd-more \{ display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; \}/.test(csR) &&
+      /function NySlide\(\{ b, on, i, clone \}\)/.test(hpR) && /dangerouslySetInnerHTML=\{\{ __html: VOD\(\)\.nyInner\(b\) \}\}/.test(hpR) && /if \(b\.kind === "ny"\) return <NySlide key=\{j\}/.test(hpR) &&
+      /\.vd-slide\.vd-cdsl \{/.test(csR) && /\.vd-cd-cells \{/.test(csR) && /\.vd-cd-open \{/.test(csR) && /\.vd-slide\.vd-cdsl\.open \{/.test(csR) && /\.vd-cd-conf \{/.test(csR) &&
+      /\.vd-slide\.vd-nysl \{/.test(csR) && /\.vd-ny-art \{/.test(csR) && /\.vd-ny-t \{/.test(csR) && /@media \(prefers-reduced-motion: reduce\) \{ \.vd-slide\.vd-cdsl\.open\.on \.vd-cd-conf i \{ animation: none; \} \}/.test(csR) &&
+      /@media \(prefers-reduced-motion: reduce\) \{ \.vd-slide\.vd-nysl\.on \.vd-ny-t > \*, \.vd-slide\.vd-nysl\.on \.vd-ny-sun, \.vd-slide\.vd-nysl\.on \.vd-ny-stars \{ animation: none; \} \}/.test(csR) &&
+      /case "vda-pop-ny": \{ const v = VD\(\); v\.popup = Object\.assign\(\{\}, v\.popup \|\| \{\}\); v\.popup\.ny = v\.popup\.ny === false;/.test(adR) && /sw\("vda-pop-ny", s\.ny !== false, "새해 인사 배너 보이기"\)/.test(adR) && /첫 화면 배너 · 정식 오픈"/.test(adR),
+      "첫 화면: 새해 인사(1월) → 정식 오픈 → 마스터 배너 순서의 맨 앞 가상 배너(heroBanners) — 마스터 배너 목록 · 순서(liveBanners)는 그대로 · 1초마다 숫자만 고치고 0이 되면 그 배너만 ‘2027년 1월 1일, 두고클래스가 정식 오픈했어요’(GRAND OPEN · OPEN 도장 · 색종이 · ‘움직임 줄이기’면 안 움직임)로 · 화면을 다시 그리면 타이머 정리 · React(HomePage.jsx CdSlide · NySlide)도 같은 글 · 그림 · 마스터 › 스토어 팝업 ‘새해 인사’ · ‘정식 오픈’ 스위치");
     // 3) 첫 화면 ‘강사 모집’ 배너 → ‘2027 강사 공개 모집’ (누르면 지원서) — 2027 을 크게 · 아래 빨간 알약 ‘지금 바로 지원하기’
     const hyR = Function("esc", (vjR.match(/const heroYear = [^\n]*/) || [""])[0] + "\nreturn heroYear;")((s) => s);
     const sb3 = (vjR.match(/\{ id: "vb3", [^\n]*\}/) || [""])[0];
@@ -7586,6 +7618,140 @@ const hookDeposit = (oid, secret) => hook({ createdAt: new Date().toISOString(),
       /\.vd-fbar \.vd-fbar-cta\.vd-btn-p \{[^}]*background: #111;/.test(csG) && /\.vd-sq-kk \{ background: #fee500;/.test(csG) && /\.vd-cpdl \{ display: grid; justify-items: center;/.test(csG) && !/\.dc-xmas \.vd-pc8::before/.test(csG) &&
       !/vd-perk|vd-tile/.test(cutG(csG, ".vd-bnf {", ".vd-pd8 .vd-ask")),
       "글꼴(격차 화면을 재서 · Pretendard 그대로): 제목 28px 800 −0.04em · 부제 16px #555 · ✓ 줄 16px 400 + 숫자 빨간 700 · 테두리 · 그림자 없는 칸 · 검정 신청 버튼 58px 18px 800(휴대폰 아래 줄도 검정) · 노란 카카오 네모 · 가운데 쿠폰 줄 · 크리스마스 줄무늬 띠 뺌");
+  }
+  {
+    console.log("2027-01-01 부알남 ‘블로그 수익화 공식’ 정식 오픈 (대표님 요청) — 상세 이미지 16장(이미지만) · 21강(1강 · 2강 무료) · 6개월 390,000원 / 12개월 490,000원 · 공개 홍보 영상 · 운영 반영(일회성)");
+    const BF = require(path.join(ROOT, "api/_lib/bualformula.js")), BB = require(path.join(ROOT, "api/_lib/bualblog.js")), OOb = require(path.join(TMP, "class/api/_lib/oneoff.js"));
+    const N = BF.BUAL_FORMULA, JB = (o) => JSON.stringify(o), CLb = (o) => JSON.parse(JSON.stringify(o));
+    const canon = (o) => (Array.isArray(o) ? o.map(canon) : o && typeof o === "object" ? Object.keys(o).sort().reduce((r, k) => { r[k] = canon(o[k]); return r; }, {}) : o), JC = (o) => JSON.stringify(canon(o));
+    const NO_CLAIM_B = /포브스|Forbes|타이탄|TITAN|대상|수상|최고|1위|보장/i;
+    // 1) 상세 이미지 16장 — 파일의 실제 가로 · 세로(WebP 머리 VP8X · VP8 · VP8L)가 데이터 w · h 와 같은지
+    const webpWH = (b) => {
+      if (b.length < 30 || b.toString("ascii", 0, 4) !== "RIFF" || b.toString("ascii", 8, 12) !== "WEBP") return null;
+      const c = b.toString("ascii", 12, 16);
+      if (c === "VP8X") return [1 + b.readUIntLE(24, 3), 1 + b.readUIntLE(27, 3)];
+      if (c === "VP8 ") return [b.readUInt16LE(26) & 0x3fff, b.readUInt16LE(28) & 0x3fff];
+      if (c === "VP8L") { const n = b.readUInt32LE(21); return [1 + (n & 0x3fff), 1 + ((n >>> 14) & 0x3fff)]; }
+      return null;
+    };
+    const imgs = BF.DETAIL_IMGS, dims = imgs.map((x) => { const f = path.join(ROOT, x.url); return fs.existsSync(f) ? webpWH(fs.readFileSync(f)) : null; });
+    const sizes = imgs.map((x) => { try { return fs.statSync(path.join(ROOT, x.url)).size; } catch (e) { return 0; } });
+    ok(imgs.length === 16 && imgs.every((x, i) => x.url === "assets/vod/bual/detail-" + String(i + 1).padStart(2, "0") + ".webp" && x.name && x.w > 0 && x.h > 0) &&
+      dims.every((d, i) => d && d[0] === imgs[i].w && d[1] === imgs[i].h) && imgs.filter((x) => x.w === 860).length >= 15 && sizes.every((s) => s > 0 && s < 3.5 * 1048576) &&
+      JB(N.detailImgs) === JB(imgs) && N.detailMode === "img",
+      "상세 이미지 16장: assets/vod/bual/detail-01~16.webp (GIF 움직임 그대로) · 파일의 실제 가로 · 세로 = 데이터 w · h · 860px 폭 · 한 장 3.5MB 아래 · ‘이미지만’ 모드",
+      { dims: dims.map((d) => d && d.join("x")).join(" "), mb: (sizes.reduce((a, s) => a + s, 0) / 1048576).toFixed(1) });
+    // 상세 이미지 HTML: 크기를 아는 이미지는 width · height (내려받기 전에도 자리를 잡아 아래 이미지는 보일 때 내려받음) · 크기 없는 예전 이미지는 그대로
+    const vjB = fs.readFileSync(path.join(ROOT, "vod.js"), "utf8"), cutB = (s, a, b) => { const i = s.indexOf(a), j = i < 0 ? -1 : s.indexOf(b, i + a.length); return i >= 0 && j > i ? s.slice(i, j) : ""; };
+    const escB = (s) => String(s == null ? "" : s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+    const sbD = { esc: escB, imgAttr: (u, at) => at + '="' + escB(u || "") + '"' }, vmB = require("vm");
+    vmB.createContext(sbD); vmB.runInContext(cutB(vjB, "  const detailImgsOf = ", "  // 강사 숫자:") + "\n;this.out = { detailImgsHtml, detailModeOf };", sbD);
+    const dhB = sbD.out.detailImgsHtml({ title: "부알남의 <블로그>", detailImgs: imgs.slice(0, 3) }), dhOld = sbD.out.detailImgsHtml({ title: "t", introImg: "assets/x.webp" });
+    ok(dhB.startsWith('<div class="vd-dimgs"><img class="vd-dimg" src="assets/vod/bual/detail-01.webp" alt="부알남의 &lt;블로그&gt; 상세 이미지 1" width="' + imgs[0].w + '" height="' + imgs[0].h + '" loading="eager" decoding="async">') &&
+      (dhB.match(/ width="\d+" height="\d+"/g) || []).length === 3 && (dhB.match(/loading="eager"/g) || []).length === 2 && (dhB.match(/loading="lazy"/g) || []).length === 1 &&
+      dhOld === '<div class="vd-dimgs"><img class="vd-dimg" src="assets/x.webp" alt="t 상세 이미지 1" loading="eager" decoding="async"></div>' &&
+      sbD.out.detailModeOf({ detailImgs: imgs, detailMode: "img" }) === "img" && sbD.out.detailModeOf({}) === "text" && /\.vd-dimg \{ display: block; width: 100%; height: auto; \}/.test(fs.readFileSync(path.join(ROOT, "vod.css"), "utf8")),
+      "상세 이미지 HTML: 한 줄로 위에서 아래로 · width · height 로 자리 먼저 잡기(화면 폭에 맞춰 줄어듦 · height auto) · 처음 2장만 바로, 나머지는 보일 때 내려받기 · 제목은 글자로만 · 크기 모르는 예전 이미지는 그대로", dhB.slice(0, 200));
+    // 2) 21강 · 1강 · 2강만 무료 미리보기 · 영상 링크는 비워 둠
+    const cu = N.curriculum, ls = cu.reduce((a, c) => a.concat(c.lessons), []);
+    ok(cu.length === 1 && cu[0].id === "v4f-c1" && JB(cu) === JB(BF.CURRICULUM) && ls.length === 21 &&
+      ls.every((l, i) => { const n = String(i + 1).padStart(2, "0"); return l.id === "v4f-" + n && l.title === "부알남의 블로그 수익화 공식 " + n + "강" && l.video === "" && l.preview === (i < 2) && Array.isArray(l.files) && !l.files.length; }) &&
+      ls.filter((l) => l.preview).map((l) => l.id).join() === "v4f-01,v4f-02",
+      "커리큘럼 21강: 유튜브 재생목록 순서대로 ‘부알남의 블로그 수익화 공식 01강 ~ 21강’ · 무료 미리보기는 1강 · 2강만 · 영상 링크는 비워 둠 (공개 저장소라 일부 공개 영상 주소는 강사센터에서 넣어요)");
+    // 3) 가격 · 영상 · 글
+    const srcBF = fs.readFileSync(path.join(ROOT, "api/_lib/bualformula.js"), "utf8"), urlsBF = srcBF.match(/https?:\/\/[^\s"'`]+/g) || [];
+    ok(N.price === 590000 && N.sale === 390000 && N.saleEnd === "" && JC(N.plans) === JC({ 180: { on: true, price: 390000, list: 590000 }, 365: { on: true, price: 490000, list: 790000 } }) &&
+      N.teaser === "https://www.youtube.com/watch?v=7NjnQiA4Buc" && BF.TEASER === N.teaser && urlsBF.length >= 1 && urlsBF.every((u) => u === N.teaser),
+      "가격 · 영상: 6개월 390,000원(정가 590,000원) · 12개월 490,000원(정가 790,000원) · 상세 맨 위 영상 = 대표님 공개 홍보 영상 하나뿐 (강의 영상 주소 · 다른 주소 없음)", urlsBF);
+    const txtB = BF.BUAL_FORMULA_TEXT, allTxt = JB(txtB.map((k) => N[k]));
+    ok(JB(txtB) === JB(["title", "sub", "thumbText", "hook", "creatorBio", "comment", "faq"]) && txtB.every((k) => N[k] != null && N[k] !== "" && JB(N[k]) !== JB(BB.BUAL_BLOG[k])) &&
+      N.title === "부알남의 블로그 수익화 공식" && N.faq.length === 8 && N.faq.every((f) => Array.isArray(f) && f.length === 2 && f[0] && f[1]) && !NO_CLAIM_B.test(allTxt) && !/월 ?\d+ ?만 ?원|\d+ ?억/.test(allTxt),
+      "글: 제목 ‘부알남의 블로그 수익화 공식’ · 부제 · 카드 글씨 · 한 줄 · 강사 소개 · 코멘트 · 자주 묻는 질문 8개 (모두 예전 값과 다름 · ‘최고 · 1위 · 수익 보장’ · 매출 금액 같은 말 없음)");
+    // 4) 수강권 가격 계산 (화면 = 서버) — 수강권마다 정가(list)
+    const PRb = require(path.join(ROOT, "shared/price.js")), VPb = require(path.join(TMP, "class/api/_lib/vodprice.js"));
+    const pB = { id: "v4", type: "vod", status: "on", price: N.price, sale: N.sale, saleEnd: N.saleEnd, plans: CLb(N.plans) };
+    const prB = PRb.make({ products: () => [pB], settings: () => ({}), biz: () => ({}), now: () => Date.now(), today: () => PRb.KST.today(), time: PRb.KST.time, dayOf: PRb.KST.day, addDays: PRb.KST.addDays, endOfDay: PRb.KST.endOfDay, dgOpen: () => false });
+    const plB = prB.plansOf(pB), XB = VPb.pricer({ products: [pB], settings: { coach: { n: 5, days: 180, price: 150000 } }, biz: {} }, Date.now()), plS = XB.plansOf(XB.product("v4"));
+    const y365B = plB.find((x) => x.d === 365) || { sale: 0, list: 1 }, pctB = Math.round((1 - y365B.sale / y365B.list) * 100);
+    const lowL = prB.plansOf(Object.assign({}, pB, { plans: { 180: { on: true, price: 390000, list: 100000 }, 365: { on: true, price: 490000 } } }));
+    ok(plB.map((x) => [x.d, x.sale, x.list, x.month].join(":")).join(",") === "180:390000:590000:65000,365:490000:790000:40900" && JB(plS) === JB(plB) && prB.defPlan(pB).d === 365 && pctB === 38 &&
+      XB.planOf(XB.product("v4"), 180).sale === 390000 && XB.planOf(XB.product("v4"), 365).sale === 490000 && XB.coachOf(Object.assign({}, pB, { dg: true })).price === 150000 &&
+      lowL.map((x) => x.d + ":" + x.list).join(",") === "180:390000,365:649000",
+      "수강권: 6개월 390,000원(정가 590,000원 · 월 65,000원) · 12개월 490,000원(정가 790,000원 · 월 40,900원) · 상세 가격 칸 = 12개월 ‘월 40,900원 · 38%’ · 서버 결제 금액도 같은 값 · 1:1 코칭권 150,000원 그대로 · 정가를 판매가보다 낮게 적으면 판매가 · 비우면 예전처럼 클래스 정가 × 배수", plB);
+    // 5) 운영 반영: 일회성 2027-01-01-bual-formula — 2026-11-30 값(bualblog.js) 그대로인 v4 를 새 값으로
+    const seedV4 = () => Object.assign({ id: "v4", type: "vod", status: "on", iid: "logic", creator: "부알남", cat: "marketing", accessDays: 365, badges: ["NEW"], color: ["#111", "#222"] }, CLb(BB.BUAL_BLOG));
+    const metaB = (v4) => ({ vod: { products: [{ id: "v1", type: "vod", title: "다른 클래스", price: 100000 }].concat(v4 ? [v4] : []).concat([{ id: "v5", type: "ebook", title: "전자책", price: 10000 }]), banners: [{ id: "vb1", title: "x" }], settings: { coach: { price: 150000 } } }, other: { keep: 1 } });
+    const vcatB = (row) => ({ products: [{ id: "v1", title: "다른 클래스", type: "vod", status: "on", price: 100000 }].concat(row === undefined ? [{ id: "v4", title: BB.BUAL_BLOG.title, type: "vod", status: "on", price: 590000, sale: null, plans: CLb(BB.BUAL_BLOG.plans), iid: "logic" }] : row ? [row] : []), settings: { coach: { price: 150000 } }, at: 1 });
+    const getB = (d) => (k) => (d[k] === undefined ? null : d[k]);
+    const m1 = metaB(seedV4()), c1 = vcatB(), s1 = JB([m1, c1]), r1 = OOb.bualFormula(getB({ meta: m1, vcat: c1 }));
+    const w1 = r1.writes.meta, p1 = w1 && w1.vod.products.find((x) => x.id === "v4"), q1 = r1.writes.vcat && r1.writes.vcat.products.find((x) => x.id === "v4");
+    const ls1 = p1 ? p1.curriculum.reduce((a, c) => a.concat(c.lessons), []) : [];
+    ok(p1 && txtB.every((k) => JB(p1[k]) === JB(N[k])) && p1.price === 590000 && p1.sale === 390000 && p1.saleEnd === "" && JC(p1.plans) === JC(N.plans) &&
+      p1.teaser === N.teaser && !("teaserOff" in p1) && JB(p1.detailImgs) === JB(N.detailImgs) && p1.detailMode === "img" && JB(p1.curriculum) === JB(N.curriculum) && ls1.length === 21 &&
+      p1.iid === "logic" && p1.creator === "부알남" && p1.status === "on" && p1.cat === "marketing" && p1.accessDays === 365 && JB(p1.badges) === '["NEW"]' && JB(p1.tagline) === JB(BB.BUAL_BLOG.tagline) && JB(p1.learn) === JB(BB.BUAL_BLOG.learn) && !("coach" in p1) &&
+      JB(w1.vod.products.filter((x) => x.id !== "v4")) === JB(m1.vod.products.filter((x) => x.id !== "v4")) && JB(w1.vod.banners) === JB(m1.vod.banners) && JB(w1.vod.settings) === JB(m1.vod.settings) && JB(w1.other) === JB(m1.other) &&
+      JB([m1, c1]) === s1 && q1 && q1.title === N.title && q1.price === 590000 && q1.sale === 390000 && q1.saleEnd === "" && JC(q1.plans) === JC(N.plans) && q1.status === "on" && q1.iid === "logic" && !("curriculum" in q1) &&
+      JB(r1.writes.vcat.products[0]) === JB(c1.products[0]) && JB(r1.writes.vcat.settings) === JB(c1.settings) && r1.writes.vcat.at === 1 &&
+      r1.result.text === "바꿈 title · sub · thumbText · hook · creatorBio · comment · faq" && r1.result.teaser === "넣음 (상세 맨 위 영상)" && r1.result.detail === "상세 이미지 16장 · 이미지만" &&
+      /^예전 43강 → 21강 · 무료 미리보기 1강 · 2강/.test(r1.result.curriculum) && r1.result.vcat === "v4 가격표 맞춤" && /^6개월 390,000원\(정가 590,000원\) · 12개월 490,000원\(정가 790,000원\)/.test(r1.result.price),
+      "운영 반영(일회성 2027-01-01-bual-formula): 예전 그대로인 v4 → 새 제목 · 글 · 가격 · 수강권 · 영상 · 상세 이미지 16장 · 21강 / 강사 · 분야 · 수강 기간 · 다른 글 · 다른 클래스 · 배너 · 설정(1:1 코칭권) 그대로 · 원본은 안 바꿈 · 결제 가격표 v4 줄도 같이", r1.result);
+    const r2 = OOb.bualFormula(getB({ meta: w1, vcat: r1.writes.vcat })), p2 = r2.writes.meta && r2.writes.meta.vod.products.find((x) => x.id === "v4");
+    ok(JB(p2) === JB(p1) && JB(r2.writes.vcat) === JB(r1.writes.vcat) && r2.result.text === "바꾼 글 없음" && r2.result.teaser === "이미 같은 영상" && r2.result.curriculum === "이미 21강 (그대로)" && /^그대로 \(이미 상세 이미지 16장/.test(r2.result.detail),
+      "다시 돌려도 같은 값 (글 · 21강 · 영상 · 상세 이미지 그대로)", r2.result);
+    const v4e = Object.assign(seedV4(), { title: "마스터가 고친 제목", teaser: "https://youtu.be/AAAAAAAAA01", teaserOff: true, detailImgs: [{ url: "assets/x.webp", name: "a" }], detailMode: "img-text" });
+    v4e.curriculum[0].lessons[0].video = "https://youtu.be/AAAAAAAAA02";
+    const r3 = OOb.bualFormula(getB({ meta: metaB(v4e), vcat: vcatB() })), p3 = r3.writes.meta.vod.products.find((x) => x.id === "v4");
+    ok(p3.title === "마스터가 고친 제목" && p3.sub === N.sub && JB(p3.curriculum) === JB(v4e.curriculum) && JB(p3.detailImgs) === JB(v4e.detailImgs) && p3.detailMode === "img-text" &&
+      p3.teaser === N.teaser && !("teaserOff" in p3) && p3.sale === 390000 && JC(p3.plans) === JC(N.plans) &&
+      r3.result.text === "바꿈 sub · thumbText · hook · creatorBio · comment · faq (마스터가 고쳐서 그대로: title)" && /^그대로 \(영상이 붙은 강의 1개 · 마스터가 고친 커리큘럼 43강/.test(r3.result.curriculum) &&
+      /^그대로 \(이미 상세 이미지 1장/.test(r3.result.detail) && r3.result.teaser === "다른 영상 → 대표님 홍보 영상으로 바꿈" && r3.writes.vcat.products.find((x) => x.id === "v4").title === "마스터가 고친 제목",
+      "마스터가 고친 값은 그대로: 고친 제목 · 영상 링크가 붙은 커리큘럼 · 이미 넣은 상세 이미지 (가격 · 수강권 · 상세 맨 위 영상은 대표님이 정한 값으로 · 꺼 둔 영상도 다시 켬)", r3.result);
+    const r4 = OOb.bualFormula(getB({ meta: metaB(Object.assign(seedV4(), { introImg: "assets/y.webp" })), vcat: null })), p4 = r4.writes.meta.vod.products.find((x) => x.id === "v4");
+    const r5 = OOb.bualFormula(getB({ meta: metaB(seedV4()), vcat: vcatB(null) })), q5 = r5.writes.vcat.products.find((x) => x.id === "v4");
+    const pkB = (fs.readFileSync(path.join(ROOT, "api/vod-pay.js"), "utf8").match(/const P_KEYS = (\[[^\]]*\]);/) || [])[1];
+    ok(!p4.detailImgs && p4.introImg === "assets/y.webp" && /^그대로 \(이미 상세 이미지 1장/.test(r4.result.detail) && !r4.writes.vcat && r4.result.vcat === "가격표 없음 (마스터가 저장하면 만들어져요)" &&
+      r5.writes.vcat.products.length === 2 && q5 && Object.keys(q5).every((k) => OOb.VCAT_KEYS.includes(k)) && q5.title === N.title && q5.type === "vod" && q5.status === "on" && q5.sale === 390000 && JC(q5.plans) === JC(N.plans) &&
+      q5.accessDays === 365 && q5.iid === "logic" && r5.result.vcat === "v4 가격표 줄 새로 넣음" && !!pkB && JB(JSON.parse(pkB)) === JB(OOb.VCAT_KEYS),
+      "예전 상세 이미지 한 장(introImg)이 있어도 그대로 · 결제 가격표가 아직 없으면 데이터만 · 가격표에 v4 줄이 없으면 결제에 쓰는 칸만 골라 새로 (칸 이름 = 마스터 저장 때 쓰는 vod-pay.js P_KEYS)", [r4.result, q5]);
+    const skB = [OOb.bualFormula(getB({ meta: null })), OOb.bualFormula(getB({ meta: metaB(null) })), OOb.bualFormula(getB({ meta: metaB(Object.assign(seedV4(), { iid: "other", creator: "다른 강사" })) }))];
+    const idsB = OOb.OPS.map((o) => o.id), iRB = idsB.indexOf("2026-12-29-recruit-2027-banner"), iFB = idsB.indexOf("2027-01-01-bual-formula"), iCB = idsB.indexOf("2027-01-01-store-copy");
+    ok(skB.every((x) => !Object.keys(x.writes).length) && skB[0].result.skipped === "두고클래스 데이터 없음" && skB[1].result.skipped === "v4 클래스 없음" && skB[2].result.skipped === "v4 가 부알남 클래스가 아님 (그대로)" &&
+      iRB >= 0 && iFB === iRB + 1 && iCB === iFB + 1 && OOb.OPS[iFB].run === OOb.bualFormula && OOb.OPS[iCB].run === OOb.storeCopy2027 && new Set(idsB).size === idsB.length && !!OOb.OPS[iFB].note && !!OOb.OPS[iCB].note,
+      "건너뜀: 데이터 없음 · v4 없음 · v4 가 다른 강사 클래스면 아무것도 안 바꿈 · 작업 목록: 강사 모집 배너 다음 → 부알남 정식 오픈 → 첫 화면 기본 배너 문구 (이름 겹침 없음)");
+    // 6) 운영 반영: 일회성 2027-01-01-store-copy — 첫 화면 기본 배너(vb1) 문구
+    const scM = (bs, rails) => ({ vod: { banners: bs, homeRails: rails }, other: 1 });
+    const s1m = scM([{ id: "vb1", eyebrow: "DOOGO CLASS", title: OOb.VB1_OLD, sub: "s", on: true }, { id: "vb3", title: "2027\n강사 공개 모집" }], [{ k: "best", on: true }, { k: "new", on: false }]), s1s = JB(s1m);
+    const sc1 = OOb.storeCopy2027(getB({ meta: s1m })), sb1 = sc1.writes.meta && sc1.writes.meta.vod.banners, sc2 = OOb.storeCopy2027(getB({ meta: sc1.writes.meta }));
+    const sc3 = OOb.storeCopy2027(getB({ meta: scM([{ id: "vb1", title: "직접 쓴 문구", on: true }], []) }));
+    const sc4 = OOb.storeCopy2027(getB({ meta: scM([{ id: "vb3", title: "x" }], [{ k: "best", tag: "인기" }, { k: "free", t: ["a", "b", ""] }, { k: "new", t: [] }]) }));
+    const sc5 = OOb.storeCopy2027(getB({ meta: scM([{ id: "vb1", title: OOb.VB1_OLD, on: false }]) })), sc6 = OOb.storeCopy2027(getB({ meta: null }));
+    ok(sb1 && sb1[0].title === OOb.VB1_NEW && sb1[0].sub === "s" && sb1[0].eyebrow === "DOOGO CLASS" && sb1[0].on === true && JB(sb1[1]) === JB(s1m.vod.banners[1]) && JB(s1m) === s1s && sc1.writes.meta.other === 1 &&
+      sc1.result.vb1 === "‘돈 되는 노하우,’ → ‘배우고 싶은 직업,’" && sc1.result.rails === "저장된 섹션 제목 없음 (새 기본 문구가 바로 보여요)" &&
+      !Object.keys(sc2.writes).length && sc2.result.vb1 === "이미 새 문구" && !Object.keys(sc3.writes).length && sc3.result.vb1 === "마스터가 고친 문구 (그대로)" &&
+      !Object.keys(sc4.writes).length && sc4.result.vb1 === "없음" && sc4.result.rails === "저장된 섹션 제목 · 표시 그대로: best · free (마스터 › 홈 첫 화면에서 고쳐요)" &&
+      sc5.writes.meta.vod.banners[0].title === OOb.VB1_NEW && sc5.writes.meta.vod.banners[0].on === false && / · 지금 꺼져 있어요$/.test(sc5.result.vb1) && !Object.keys(sc6.writes).length && sc6.result.skipped === "두고클래스 데이터 없음" &&
+      OOb.VB1_NEW === "배우고 싶은 직업,\n먼저 들어 보고 시작해요" && vjB.includes('{ id: "vb1", eyebrow: "DOOGO CLASS", title: "배우고 싶은 직업,\\n먼저 들어 보고 시작해요"'),
+      "운영 반영(일회성 2027-01-01-store-copy): 첫 화면 기본 배너(vb1) 문구가 처음 값 ‘돈 되는 노하우,’ 그대로일 때만 ‘배우고 싶은 직업,’ (다른 칸 · 다른 배너 · 마스터가 고친 문구 · 꺼 둔 상태 그대로) · 처음 데이터도 같은 문구 · 저장된 섹션 제목이 있으면 알려 줌", [sc1.result, sc4.result, sc5.result]);
+    // 7) 첫 화면 문구 (대표님 방향성 문서 ‘세상의 모든 직업, 배움이 되다.’) — 예전 화면 = React
+    const hpB = fs.readFileSync(path.join(ROOT, "../ui/store/HomePage.jsx"), "utf8"), shB = fs.readFileSync(path.join(ROOT, "../ui/store/Shell.jsx"), "utf8"), ixB = fs.readFileSync(path.join(ROOT, "index.html"), "utf8");
+    const pmB = fs.readFileSync(path.join(ROOT, "api/_lib/pagemeta.js"), "utf8"), mfB = JSON.parse(fs.readFileSync(path.join(ROOT, "manifest.webmanifest"), "utf8"));
+    const railB = cutB(vjB, "  const RAIL_DEF = [", "  ];"), homeB = cutB(vjB, "  function pageHome() {", "\n  }\n"), brandB = cutB(vjB, "  const BRAND = ", "  function pageHome() {");
+    const railT = (k) => { const m = railB.match(new RegExp('\\{ k: "' + k + '", tag: "([^"]*)", color: "[a-z]+", t: (\\[[^\\]]*\\])')); return m ? m[1] + "|" + JSON.parse(m[2]).join("") : ""; };
+    ok(/const BRAND = \{ k: "DOOGO CLASS", h: \["세상의 모든 직업, ", "배움", "이 되다\."\], p: "현직 전문가에게 배우는 온라인 클래스\. 새로운 직업을 발견하고, 원하는 기술을 내 속도로 배워보세요\." \};/.test(brandB) &&
+      /<h1 id="vd-brand-h">/.test(brandB) && /shell\("home", brandBand\(\) \+ hero \+/.test(homeB) && /, BRAND, /.test(vjB) &&
+      /function Brand\(\)/.test(hpB) && /VOD\(\)\.BRAND/.test(hpB) && /<Brand \/>\s*<Hero bs=\{bs\} \/>/.test(hpB) && /<h1 id="vd-brand-h">\{B\.h\[0\]\}<em>\{B\.h\[1\]\}<\/em>\{B\.h\[2\]\}<\/h1>/.test(hpB),
+      "첫 화면 맨 위 브랜드 줄: ‘DOOGO CLASS · 세상의 모든 직업, 배움이 되다.’ + 설명 + ‘클래스 둘러보기 · 강사진 보기’ (예전 화면 brandBand = React Brand · 같은 글 VOD.BRAND · 페이지 제목 h1)");
+    ok(railT("best") === "추천|지금 시작할 수 있는 클래스" && railT("cat") === "분야별|관심 있는 분야를 찾아보세요" && railT("new") === "NEW|새로 열린 클래스" && railT("free") === "|무료로 먼저 배워보기" &&
+      railT("why") === "DOOGO CLASS VOD|배움이 이어지는 나만의 강의실" && railT("topics") === "|배우고 싶은 직업과 기술" && !/인기|돈 되는|돈되는/.test(railB) &&
+      /<p data-rv="fade">현장에서 쌓은 경험을 나누는 전문가<\/p>/.test(vjB) && /<p data-rv="fade">현장에서 쌓은 경험을 나누는 전문가<\/p>/.test(hpB),
+      "첫 화면 섹션 제목: 지금 시작할 수 있는 클래스(‘인기’ 대신 ‘추천’ · 확인된 숫자 없이 인기라고 하지 않음) · 관심 있는 분야를 찾아보세요 · 새로 열린 클래스 · 무료로 먼저 배워보기 · 배움이 이어지는 나만의 강의실 · 배우고 싶은 직업과 기술 · 강사진 ‘현장에서 쌓은 경험을 나누는 전문가’");
+    ok(/STORE_TITLE = "두고클래스 DOOGO CLASS \| 세상의 모든 직업, 배움이 되다", STORE_TAG = "세상의 모든 직업, 배움이 되다\.", SITE_NAME = "두고클래스 DOOGO CLASS"/.test(vjB) &&
+      ixB.includes("<title>두고클래스 DOOGO CLASS | 세상의 모든 직업, 배움이 되다</title>") && !/돈 되는/.test(ixB) && /docTitle: title \+ " \| 두고클래스 DOOGO CLASS"/.test(pmB) && !/돈 되는/.test(JB(mfB)) &&
+      // 머리 검색 · 휴대폰 전체 메뉴 검색(role="search" 두 곳) 모두 새 문구 (2027-01-01 e2e react 가 전체 메뉴 검색 칸에서 예전 문구를 찾아냄)
+      ((s) => s.length === 2 && s.every((x) => /placeholder="어떤 직업이나 기술이 궁금하세요\?"/.test(x)))(vjB.match(/<form class="vd-search[^"]*" data-vd-search role="search"><input [^>]*placeholder="[^"]*"/g) || []) &&
+      !/부업을 배워 볼까요/.test(vjB) && /placeholder="어떤 직업이나 기술이 궁금하세요\?"/.test(shB) && /const TITLE = "두고클래스 DOOGO CLASS \| 세상의 모든 직업, 배움이 되다";/.test(hpB) &&
+      !/돈 되는|돈되는/.test(homeB + brandB) && !/돈 되는 클래스|돈되는 클래스/.test(vjB),
+      "검색 제목 · 탭 제목 ‘두고클래스 DOOGO CLASS | 세상의 모든 직업, 배움이 되다’ (index.html = 예전 화면 = React · 상세는 ‘제목 | 두고클래스 DOOGO CLASS’) · 검색창 ‘어떤 직업이나 기술이 궁금하세요?’(머리 · 휴대폰 전체 메뉴 둘 다) · 첫 화면에 ‘돈 되는’ 문구 없음");
   }
   console.log("\n결과: " + pass + "개 통과 · " + failN + "개 실패");
   fs.rmSync(TMP, { recursive: true, force: true });

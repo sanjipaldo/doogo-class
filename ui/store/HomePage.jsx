@@ -17,7 +17,7 @@ import { Eg, useMotion } from "../lib/motion.jsx";
 import { VOD, toast } from "../lib/legacy.js";
 import { usePageLike } from "./pageActs.js";
 
-const TITLE = "해 보면 달라져, 두고클래스! | 실전 온라인 클래스"; // 기본값 — 문구는 VOD.STORE_TITLE 한 곳 (전체 메뉴 로고 아래 문구와 같이)
+const TITLE = "두고클래스 DOOGO CLASS | 세상의 모든 직업, 배움이 되다"; // 기본값 — 문구는 VOD.STORE_TITLE 한 곳 (전체 메뉴 로고 아래 문구와 같이 · 2027-01-01 방향성 문서)
 const TAGC = { red: "red", blue: "blue", pink: "pink", yellow: "yellow", orange: "orange", green: "green" };
 const PAUSE = '<rect x="6" y="5" width="4" height="14" rx="1"/><rect x="14" y="5" width="4" height="14" rx="1"/>';
 const lines = (t) => String(t || "").split("\n").map((x, i) => <Fragment key={i}>{i ? <br /> : null}{x}</Fragment>);
@@ -28,18 +28,36 @@ function imgP(u, at) {
   return o;
 }
 
-/* ---------- 정식 오픈 카운트다운 배너 (2026-12-28 · 예전 vod.js cdSlide 와 같은 모양) ----------
- *  배너 맨 앞(VOD.heroBanners) · 1초마다 남은 일 · 시간 · 분 · 초가 줄고 0이 되면 그 자리에서 ‘정식 오픈했어요’로 바뀌어요 */
+/* ---------- 정식 오픈 배너 (2026-12-28 카운트다운 · 2027-01-01 ‘○년 ○월 ○일, 두고클래스가 정식 오픈했어요’ · 예전 vod.js cdSlide 와 같은 모양) ----------
+ *  배너 맨 앞(VOD.heroBanners) · 1초마다 남은 일 · 시간 · 분 · 초가 줄고 0이 되면 그 자리에서 밝은 분홍 ‘정식 오픈’ 배너(색종이 · OPEN 도장)로 바뀌어요 */
 function CdSlide({ b, on, i, clone }) {
   const X = VOD(), [, setT] = useState(0);
-  useEffect(() => { const k = setInterval(() => setT((n) => n + 1), 1000); return () => clearInterval(k); }, []);
   const open = X.now() >= b.at, day = X.cdDayLabel(b.day);
+  useEffect(() => { if (open) return undefined; const k = setInterval(() => setT((n) => n + 1), 1000); return () => clearInterval(k); }, [open]);
   return (
     <a className={"vd-slide vd-cdsl" + (open ? " open" : "") + (on ? " on" : "")} href={b.href} data-i={clone ? "" : i} data-cdat={b.at} data-cdday={b.day} tabIndex={on ? 0 : -1} aria-hidden={clone ? "true" : undefined}>
-      <div className="vd-slide-t"><small>{open ? "GRAND OPEN" : "OPEN COUNTDOWN"}</small><b>두고클래스<br />{open ? "정식 오픈했어요" : "정식 오픈까지"}</b><p>{open ? "새해, 두고클래스에서 함께 배워요" : day + " 0시 정식 오픈"} <Icon n="arrowRight" c="xs" /></p></div>
+      {open ? <span className="vd-cd-conf" aria-hidden="true" dangerouslySetInnerHTML={{ __html: X.CD_CONF_HTML || "" }} /> : null}
+      {open ? <div className="vd-slide-t"><small>{"GRAND OPEN · " + b.day.replace(/-/g, ".")}</small><b>{X.cdOpenDay(b.day)},<br />두고클래스가 <em>정식 오픈</em>했어요</b><p>세상의 모든 직업, 배움이 되다. <span className="vd-cd-more">지금 둘러보세요 <Icon n="arrowRight" c="xs" /></span></p></div>
+        : <div className="vd-slide-t"><small>OPEN COUNTDOWN</small><b>두고클래스<br />정식 오픈까지</b><p>{day + " 0시 정식 오픈"} <Icon n="arrowRight" c="xs" /></p></div>}
       {open ? <span className="vd-cd-open" aria-hidden="true"><b>OPEN</b><small>{day}</small></span>
         : <span className="vd-cd-cells">{X.cdLeft(b.at).map((n, k) => <Fragment key={k}>{k ? <i aria-hidden="true">:</i> : null}<span className="vd-cd-u"><b>{String(n).padStart(2, "0")}</b><small>{X.CD_UNITS[k]}</small></span></Fragment>)}</span>}
     </a>
+  );
+}
+
+/* ---------- 새해 인사 배너 (2027-01-01 · 1월 한 달 배너 맨 앞 · 예전 vod.js nySlide 와 같은 그림 · 글 VOD.nyInner) ---------- */
+function NySlide({ b, on, i, clone }) {
+  return <a className={"vd-slide vd-nysl" + (on ? " on" : "")} href={b.href} data-i={clone ? "" : i} tabIndex={on ? 0 : -1} aria-hidden={clone ? "true" : undefined} dangerouslySetInnerHTML={{ __html: VOD().nyInner(b) }} />;
+}
+
+/* ---------- 첫 화면 브랜드 줄 (2027-01-01 대표님 방향성 문서 · 예전 vod.js brandBand 와 같은 글 VOD.BRAND) ---------- */
+function Brand() {
+  const B = VOD().BRAND || { k: "DOOGO CLASS", h: ["세상의 모든 직업, ", "배움", "이 되다."], p: "" };
+  return (
+    <section className="vd-brand" aria-labelledby="vd-brand-h"><div className="vd-wrap vd-brand-in">
+      <div className="vd-brand-t"><small>{B.k}</small><h1 id="vd-brand-h">{B.h[0]}<em>{B.h[1]}</em>{B.h[2]}</h1>{B.p ? <p>{B.p}</p> : null}</div>
+      <div className="vd-brand-cta"><a className="vd-btn vd-btn-p" href="#/vod/c/all">클래스 둘러보기 <Icon n="arrowRight" c="xs" /></a><a className="vd-btn vd-btn-o" href="#/vod/teachers">강사진 보기</a></div>
+    </div></section>
   );
 }
 
@@ -83,6 +101,7 @@ function Hero({ bs }) {
       {loop.map((b, j) => {
         const i = j - off, clone = i < 0 || i >= n, on = i === st.i, p = b.pid ? X.product(b.pid) : null, ph = b.img || (p ? X.phOf(p) : ""), href = b.href || (p ? "#/vod/p/" + p.id : "#/vod/c/all");
         const hi = !clone && i === first.current ? "high" : undefined;
+        if (b.kind === "ny") return <NySlide key={j} b={b} on={on} i={i} clone={clone} />;
         if (b.kind === "cd") return <CdSlide key={j} b={b} on={on} i={i} clone={clone} />;
         if (b.kind === "img") {
           const pc = b.pc || b.m, m = b.m || "";
@@ -159,7 +178,7 @@ function Topics({ r, onTopic }) {
   if (!tp.length) return null;
   const chip = (t, dup, key) => { const on = mine.indexOf(t) >= 0; return <button key={key} type="button" className={"vd-tchip" + (on ? " on" : "")} data-v="topic" data-t={t} aria-pressed={String(on)} tabIndex={dup ? -1 : undefined} aria-hidden={dup ? "true" : undefined} onClick={() => onTopic(t)}>{t}<Icon n="heart" c="xs" /></button>; };
   return (
-    <section className="vd-sec vd-topics"><div className="vd-topics-h"><Eg as="h2" t={r.t} /><p data-rv="">다음에 열 부업은 찜으로 골라요. <b>찜이 많은 부업부터 클래스를 열어요.</b><small>마우스를 올리면 멈춰요 · <a href="#/vod/my/likes?t=topics">내가 찜한 부업 보기 ›</a></small></p></div>
+    <section className="vd-sec vd-topics"><div className="vd-topics-h"><Eg as="h2" t={r.t} /><p data-rv="">배우고 싶은 직업 · 기술을 찜해 주세요. <b>찜이 많은 분야부터 클래스를 열어요.</b><small>마우스를 올리면 멈춰요 · <a href="#/vod/my/likes?t=topics">내가 찜한 분야 보기 ›</a></small></p></div>
       {rows.map((x, ri) => <div key={ri} className={"vd-chiprow" + (ri % 2 ? " rev" : "")} data-rv="fade" style={{ "--d": ri * 0.12 + "s" }}><div className="vd-chipmq" style={{ "--dur": 48 + ri * 8 + "s" }}>{x.map((t, k) => chip(t, false, "a" + k))}{x.map((t, k) => chip(t, true, "b" + k))}</div></div>)}</section>
   );
 }
@@ -167,7 +186,7 @@ function Teach({ r }) {
   const list = VOD().teachHome(r).slice(0, 8);
   if (!list.length) return null;
   return (
-    <section className="vd-sec vd-teach"><div className="vd-teach-h"><a className="vd-teach-link" href="#/vod/teachers"><Eg as="h2">강사진</Eg><span data-rv="fade">Teachers</span><Icon n="chevRight" c="sm" /></a><p data-rv="fade">직접 해서 번 사람만 가르쳐요.</p><a className="vd-more vd-teach-more" href="#/vod/teachers">강사진 전체보기<Icon n="chevRight" c="xs" /></a></div>
+    <section className="vd-sec vd-teach"><div className="vd-teach-h"><a className="vd-teach-link" href="#/vod/teachers"><Eg as="h2">강사진</Eg><span data-rv="fade">Teachers</span><Icon n="chevRight" c="sm" /></a><p data-rv="fade">현장에서 쌓은 경험을 나누는 전문가</p><a className="vd-more vd-teach-more" href="#/vod/teachers">강사진 전체보기<Icon n="chevRight" c="xs" /></a></div>
       <div className="vd-teach-box"><div className="vd-teach-g vd-teach-rail" id="vd-r-teach" data-rv-kids="" data-drag="">{list.map((t, i) => <TcCard key={t.iid} t={t} i={i} />)}</div><TeachArrows id="vd-r-teach" /></div><Prog id="vd-r-teach" /></section>
   );
 }
@@ -183,9 +202,10 @@ export default function HomePage({ n, moved }) {
     if (moved) window.scrollTo(0, 0);
     const root = document.getElementById("root"); if (root && X.hydrate) X.hydrate(root);
   }, [n, moved, X]);
-  const bs = X.heroBanners ? X.heroBanners() : X.liveBanners(); // 맨 앞 = 정식 오픈 카운트다운(있으면)
+  const bs = X.heroBanners ? X.heroBanners() : X.liveBanners(); // 맨 앞 = 새해 인사(1월) · 정식 오픈(있으면)
   return (
     <Shell nav="home" tab="home" n={n}>
+      <Brand />
       <Hero bs={bs} />
       <div className="vd-wrap"><Tiles />
         {X.homeRails().filter((r) => r.on && (!r.biz || X.bizOn(r.biz))).map((r) => (r.k === "why" ? <Why key={r.k} r={r} /> : r.k === "cat" ? <CatSec key={r.k} r={r} onLike={onLike} /> : r.k === "topics" ? <Topics key={r.k} r={r} onTopic={onTopic} /> : r.k === "teach" ? <Teach key={r.k} r={r} /> : <Rail key={r.k} r={r} items={X.railItems(r)} onLike={onLike} />))}
