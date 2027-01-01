@@ -30,7 +30,7 @@ export default function Shell({ r, children, pageHtml }) {
   const myPw = A.myPwCan(); // 강사 본인: 이름 칸 · 왼쪽 메뉴 아래 ‘비밀번호 바꾸기’ (2026-12-09 · 창은 예전 admin.js myPwModal)
   const tOth = (vod ? [["#/center", "grid", "대시보드"], ["#/center/vod-students", "users", "VOD 수강생"], ["#/center/vod", "monitorPlay", "판매"], ["#/center/coaching", "message", "코칭"]] : [["#/center", "grid", "대시보드"], ["#/center/students", "users", "수강생"], ["#/center/reviews", "checks", "과제 검수"], ["#/center/questions", "message", "1:1"]]).filter((x) => { const k = x[0].replace(/^#\/center\/?/, ""); return !k || A.can(k); }).filter((x) => x[0] !== "#/center"), tHalf = Math.floor(tOth.length / 2), tabA = (x) => <a key={x[0]} className="bw-tab" href={x[0]}><Icon n={x[1]} /><span>{x[2]}</span></a>; // 휴대폰 아래 탭: 전체(메뉴) 왼쪽 · 가운데 동그란 홈(대시보드)
   return (
-    <div className="adm a-app" id="a-app">
+    <div className={"adm a-app" + (master ? " a-app-ms" : "")} id="a-app">
       {S.role === "master" && S.actingAs ? <div className="a-acting"><Icon n="shieldCheck" c="sm" /><span>마스터 권한으로 <b>{ins.name}</b> 강사센터를 보고 있어요.</span><Btn action="stop-acting" cls="a-btn-light a-btn-sm">마스터로 돌아가기</Btn></div> : null}
       <header className={"a-top" + (many ? " has-csw" : "") + (A.coSwOn(ins) ? " has-cosw" : "")}>
         <button className="a-icon-btn a-menu" type="button" data-action="toggle-nav" aria-label="메뉴"><Icon n="menu" /></button>

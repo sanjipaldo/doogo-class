@@ -1,7 +1,7 @@
 "use client";
 /* 스토어 홈 (/vod) — 예전 vod.js pageHome 을 React 로 (Next.js 전환 · 스토어 공개 화면)
  *  배너(끝에서 처음으로 같은 방향으로 이어져요 · 10초마다(VOD.HERO_MS · 2026-11-30 예전 5초의 2배) · 멈춤 · 휴대폰 밀기) → 카테고리 아이콘(없으면 분야 알약)
- *  → 홈 화면 섹션 (마스터 › 홈 꾸미기 순서 · 켜기): BEST · 학습 시스템 · 전자책 · 분야별 탭 · NEW · 무료 LIVE · 얼리버드 · 프리미엄 · 무료 · 오픈 예정 · 다루는 부업 · 강사진
+ *  → 홈 화면 섹션 (마스터 › 홈 꾸미기 순서 · 켜기): BEST · 학습 시스템 · 전자책 · 분야별 탭 · NEW · 무료 LIVE · 얼리버드 · 프리미엄 · 무료 · 오픈 예정 · 배우고 싶은 직업과 기술 · 강사진 · 강사 참여(2027-01-02)
  *  · 어떤 배너 · 섹션 · 클래스를 어떤 순서로 보여 줄지는 예전 계산 그대로 (VOD.liveBanners · homeRails · railItems · catTabs · teachHome)
  *  · 배너 몇 번째 · 멈춤 · 고른 분야 탭은 예전처럼 다른 화면에 다녀와도 남아요 (VOD.homeUi)
  *  · 검색 · 공유 미리보기는 서버가 예전처럼 넣어요 (app/(react)/layout.js → pagemeta) */
@@ -48,6 +48,23 @@ function CdSlide({ b, on, i, clone }) {
 /* ---------- 새해 인사 배너 (2027-01-01 · 1월 한 달 배너 맨 앞 · 예전 vod.js nySlide 와 같은 그림 · 글 VOD.nyInner) ---------- */
 function NySlide({ b, on, i, clone }) {
   return <a className={"vd-slide vd-nysl" + (on ? " on" : "")} href={b.href} data-i={clone ? "" : i} tabIndex={on ? 0 : -1} aria-hidden={clone ? "true" : undefined} dangerouslySetInnerHTML={{ __html: VOD().nyInner(b) }} />;
+}
+
+/* ---------- 브랜드 배너 (2027-01-02 · ‘세상의 모든 직업, 배움이 되다.’ · 새해 인사 · 정식 오픈 다음 · 예전 vod.js brandSlide 와 같은 글 · 그림 VOD.brandInner) ---------- */
+function BrandSlide({ b, on, i, clone }) {
+  return <a className={"vd-slide vd-bdsl" + (on ? " on" : "")} href={b.href} data-i={clone ? "" : i} tabIndex={on ? 0 : -1} aria-hidden={clone ? "true" : undefined} dangerouslySetInnerHTML={{ __html: VOD().brandInner() }} />;
+}
+
+/* ---------- 강사 참여 칸 (2027-01-02 · 강사진 바로 뒤 · 예전 vod.js joinBand 와 같은 글 VOD.JOIN) ---------- */
+function Join({ r }) {
+  const J = VOD().JOIN || { p: "", a: ["강사 지원하기", "#/vod/recruit"], b: ["두고 파트너스 알아보기", "#/vod/partners"] };
+  return (
+    <section className="vd-sec vd-join" aria-labelledby="vd-join-h"><div className="vd-join-in">
+      <div className="vd-join-t">{r.tag ? <span className="vd-join-k">{r.tag}</span> : null}<Eg as="h2" t={r.t} id="vd-join-h" /><p data-rv="fade">{J.p}</p>
+        <div className="vd-join-cta"><a className="vd-btn vd-btn-p" href={r.more || J.a[1]}>{J.a[0]}<Icon n="arrowRight" c="xs" /></a><a className="vd-btn vd-btn-o" href={J.b[1]}>{J.b[0]}</a></div></div>
+      <span className="vd-join-art" aria-hidden="true"><img className="vd-join-mic" src="assets/vod/hero3d/mic.webp" alt="" width="403" height="560" loading="lazy" decoding="async" /><img className="vd-join-cam" src="assets/vod/hero3d/cam.webp" alt="" width="560" height="500" loading="lazy" decoding="async" /></span>
+    </div></section>
+  );
 }
 
 /* ---------- 첫 화면 브랜드 줄 (2027-01-01 대표님 방향성 문서 · 예전 vod.js brandBand 와 같은 글 VOD.BRAND) ----------
@@ -104,6 +121,7 @@ function Hero({ bs }) {
         const hi = !clone && i === first.current ? "high" : undefined;
         if (b.kind === "ny") return <NySlide key={j} b={b} on={on} i={i} clone={clone} />;
         if (b.kind === "cd") return <CdSlide key={j} b={b} on={on} i={i} clone={clone} />;
+        if (b.kind === "brand") return <BrandSlide key={j} b={b} on={on} i={i} clone={clone} />;
         if (b.kind === "img") {
           const pc = b.pc || b.m, m = b.m || "";
           return <a key={j} className={"vd-slide img" + (b.fit === "contain" ? " fit" : "") + (on ? " on" : "")} href={href} target={b.newTab ? "_blank" : undefined} rel={b.newTab ? "noopener" : undefined} style={{ "--a": b.bg || (b.color || [])[0] || "#111" }} data-i={clone ? "" : i} tabIndex={on ? 0 : -1} aria-hidden={clone ? "true" : undefined}>
@@ -205,12 +223,12 @@ export default function HomePage({ n, moved }) {
     if (moved) window.scrollTo(0, 0);
     const root = document.getElementById("root"); if (root && X.hydrate) X.hydrate(root);
   }, [n, moved, X]);
-  const bs = X.heroBanners ? X.heroBanners() : X.liveBanners(); // 맨 앞 = 새해 인사(1월) · 정식 오픈(있으면)
+  const bs = X.heroBanners ? X.heroBanners() : X.liveBanners(); // 맨 앞 = 새해 인사(1월) · 정식 오픈(있으면) · 브랜드(세상의 모든 직업, 배움이 되다)
   return (
     <Shell nav="home" tab="home" n={n}>
       <Hero bs={bs} />
       <div className="vd-wrap"><Tiles />
-        {(X.homeBlocks ? X.homeBlocks() : X.homeRails().filter((r) => r.on && (!r.biz || X.bizOn(r.biz)))).map((r) => (r.k === "brand" ? <Brand key={r.k} /> : r.k === "why" ? <Why key={r.k} r={r} /> : r.k === "cat" ? <CatSec key={r.k} r={r} onLike={onLike} /> : r.k === "topics" ? <Topics key={r.k} r={r} onTopic={onTopic} /> : r.k === "teach" ? <Teach key={r.k} r={r} /> : <Rail key={r.k} r={r} items={X.railItems(r)} onLike={onLike} />))}
+        {(X.homeBlocks ? X.homeBlocks() : X.homeRails().filter((r) => r.on && (!r.biz || X.bizOn(r.biz)))).map((r) => (r.k === "brand" ? <Brand key={r.k} /> : r.k === "join" ? <Join key={r.k} r={r} /> : r.k === "why" ? <Why key={r.k} r={r} /> : r.k === "cat" ? <CatSec key={r.k} r={r} onLike={onLike} /> : r.k === "topics" ? <Topics key={r.k} r={r} onTopic={onTopic} /> : r.k === "teach" ? <Teach key={r.k} r={r} /> : <Rail key={r.k} r={r} items={X.railItems(r)} onLike={onLike} />))}
       </div>
     </Shell>
   );

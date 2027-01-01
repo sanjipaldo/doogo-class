@@ -849,15 +849,15 @@
   function funnelTo(p) { return PRC().funnelTo(p); }
   const basePrice = (p) => PRC().basePrice(p);
   function ebOf(p) { return PRC().ebOf(p); }
-  /* 얼리버드 단계 (상품 tiers · 2026-12-29 대표님 요청 · 2027-01-01 다시 · 격차 상세처럼): 하이퍼 얼리버드 → 슈퍼 얼리버드 → 얼리버드 → 정상가 — 규칙은 shared/price.js */
+  /* 얼리버드 단계 (상품 tiers · 2026-12-29 대표님 요청 · 2027-01-01 다시 · 격차 상세처럼 · 2027-01-02 두 단계만): 슈퍼 얼리버드 → 얼리버드 → 정상가 — 규칙은 shared/price.js */
   const tierOf = (p) => PRC().tierOf(p);
   const tierRows = (p) => PRC().tierRows(p);
   const tierSum = (p) => PRC().tierSum(p);
   /** 단계 마지막 날 밤 12시 (한국 시간) — 마감 시계 · 카운트다운 */
   const tierEnd = (day) => day + "T23:59:59+09:00";
   const tiersOf = (p) => PRC().tiersOf(p); // 마스터 편집 미리보기 (날짜와 상관없이 맞는 단계 모두)
-  const plansAt = (p, base) => PRC().plansAt(p, base); // 이 판매가일 때 수강권 가격 (마스터 편집 미리보기)
-  /** 얼리버드 이름: 무료 LIVE 얼리버드 → "얼리버드" · 단계 → "하이퍼 얼리버드" | "슈퍼 얼리버드" | "얼리버드" · 아니면 "" (뱃지 · 카드 D-day · 마감 시계 · 수강권 상자) */
+  const plansAt = (p, base, t) => PRC().plansAt(p, base, t); // 이 판매가(· 이 단계)일 때 수강권 가격 (마스터 편집 미리보기 · 단계의 12개월 가격 pp 포함)
+  /** 얼리버드 이름: 무료 LIVE 얼리버드 → "얼리버드" · 단계 → "슈퍼 얼리버드" | "얼리버드" · 아니면 "" (뱃지 · 카드 D-day · 마감 시계 · 수강권 상자) */
   const ebName = (p) => (ebOf(p) ? "얼리버드" : (tierOf(p) || {}).name || "");
   /** 선착순 수량 단계의 ‘N자리 남음’ (2027-01-01) — 날짜 없는 단계의 카드 뱃지 (수량 단계가 아니면 "") */
   const tierSeatTxt = (p) => { const t = !ebOf(p) && tierOf(p); return t && t.qty ? t.left + "자리 남음" : ""; };
@@ -1497,8 +1497,27 @@
     const d = today(); if (!isDay(d) || d.slice(5, 7) !== "01") return null;
     return { id: "vb-ny", kind: "ny", year: d.slice(0, 4), href: "#/vod/c/all" };
   }
-  // 배너 순서: 새해 인사 → 정식 오픈 → 마스터가 정한 배너
-  const heroBanners = () => [nyBanner(), cdBanner()].filter(Boolean).concat(liveBanners());
+  /* 브랜드 배너 (2027-01-02 · 대표님 요청 ‘랜딩페이지도 지금 있는 기업 방향성으로’ · 방향성 문서 §4 ‘첫 배너에 브랜드 철학과 탐색 CTA’)
+   *  · 어두운 무대(#101114) + 빨간 빛 · 왼쪽 HTML 글자 ‘세상의 모든 직업, 배움이 되다.’ (그림에 글자를 넣지 않아요 — 검색 · 화면 읽기 프로그램이 읽어요)
+   *  · 오른쪽: 여러 직업 3D 아이콘 9개(미용 · 연기 · 음악 · 요리 · 공예 · 디자인 · AI · 비즈니스 · 마케팅) — 돈 · 동전 그림은 쓰지 않아요
+   *  · 누르면 전체 클래스 · 새해 인사 · 정식 오픈 배너 바로 뒤(그 둘이 끝나면 맨 앞) · 늘 보여요
+   *  · 마스터 › 스토어 팝업 › ‘브랜드 배너’ 스위치(popup.brand · 처음엔 켜짐)로 꺼요 · React 는 HomePage.jsx 가 같은 글 · 그림(brandInner) */
+  function brandBanner() {
+    const raw = V().popup, s = raw && typeof raw === "object" ? raw : {};
+    return s.brand === false ? null : { id: "vb-brand", kind: "brand", href: "#/vod/c/all" };
+  }
+  const BRAND_ICONS = ["beauty", "acting", "music", "food", "craft", "design", "ai", "biz", "marketing"];
+  /** 브랜드 배너 안쪽 (예전 화면 · React 같이 써요) */
+  function brandInner() {
+    return '<div class="vd-slide-t"><small>' + BRAND.k + "</small><b>" + esc(BRAND.h[0].trim()) + "<br><em>" + esc(BRAND.h[1]) + "</em>" + esc(BRAND.h[2]) + '</b><p>현직 전문가에게 배우는 온라인 클래스 <span class="vd-bd-more">클래스 둘러보기 ' + icon("arrowRight", "xs") + "</span></p></div>" +
+      '<span class="vd-bd-art" aria-hidden="true"><i class="vd-bd-glow"></i><span class="vd-bd-g">' + BRAND_ICONS.map((k, n) => '<img src="assets/vod/cat/' + k + '.webp" alt="" width="96" height="96" draggable="false" decoding="async" style="--n:' + n + '">').join("") + "</span></span>";
+  }
+  function brandSlide(b, i, clone) {
+    const on = i === ui.slide;
+    return '<a class="vd-slide vd-bdsl' + (on ? " on" : "") + '" href="' + esc(b.href) + '" data-i="' + (clone ? "" : i) + '" tabindex="' + (on ? 0 : -1) + '"' + (clone ? ' aria-hidden="true"' : "") + ">" + brandInner() + "</a>";
+  }
+  // 배너 순서: 새해 인사 → 정식 오픈 → 브랜드(세상의 모든 직업, 배움이 되다) → 마스터가 정한 배너
+  const heroBanners = () => [nyBanner(), cdBanner(), brandBanner()].filter(Boolean).concat(liveBanners());
   // 별: 늘 같은 자리 (그릴 때마다 바뀌지 않게 정해진 수열)
   const NY_STARS = (() => { let s = 11, o = ""; const r = () => (s = (s * 9301 + 49297) % 233280) / 233280; for (let k = 0; k < 54; k++) o += '<circle cx="' + Math.round(r() * 1200) + '" cy="' + Math.round(8 + r() * 214) + '" r="' + (0.6 + r() * 1.4).toFixed(1) + '" opacity="' + (0.3 + r() * 0.65).toFixed(2) + '"/>'; return o; })();
   const NY_ART = '<svg class="vd-ny-art" viewBox="0 0 1200 420" preserveAspectRatio="xMidYMax slice" aria-hidden="true" focusable="false"><defs>' +
@@ -1926,7 +1945,7 @@
       '<i class="vd-art-go" aria-hidden="true">' + icon("arrowUpRight", "xs") + "</i></span>";
   }
 
-  window.VOD = { popCheck, popCfg, POP_DEF, POP_RC, popSlides, cdBanner, heroBanners, cdLeft, cdDayLabel, cdOpenDay, CD_CONF_HTML, CD_UNITS, CD_KEEP, nyBanner, nyInner, heroYear, DG_POP_DEF,storeAs, STORE_AS, crossIns, BANKS, bankName, acctFields, acctRead, extPh, phOf, RATE_KEYS, rateAt, rateDef, rateKeyOf, rateKeyOfP, keyOfOrder, shareVal, TAX_MODES, taxMode, PG_FEE_DEF, payKeyOf, pgRate, pgFeeOf, settleFeePct, settleFeeOf, insBase, RS_DEF, rsRules, rsRateOf, rsCode, rsProduct, rsOf, rsUrl, rsFor, buyersOf, vodOrdersOf, vodAccess, findBuyer, enterDg, dgOpen, dgCard, pctDone, prog, last4, V, save, CATS, TYPE, cats, catOf, catLb, typeOf, isEvent, products, product, priceOf, pctOf, monthOf, lessons, totalMin, durTxt, reviewsOf, ratingOf, paidOrders, soldOf, seatsLeft, shareOf, accessTxt, metaOf, fmtEvent, thumbArt, insPhoto, owns, bankInfo, seed, nickOf, likeCount, pledgesOf, couponOf, couponTxt, couponCond, demoCp, shareBody, shareKakao, shareCopy, shareShort, shortMake, shortHave, shortUrl, shortErr, shortOn, ACC, TOPICS };
+  window.VOD = { popCheck, popCfg, POP_DEF, POP_RC, popSlides, cdBanner, heroBanners, cdLeft, cdDayLabel, cdOpenDay, CD_CONF_HTML, CD_UNITS, CD_KEEP, nyBanner, nyInner, brandBanner, brandInner, BRAND_ICONS, heroYear, DG_POP_DEF,storeAs, STORE_AS, crossIns, BANKS, bankName, acctFields, acctRead, extPh, phOf, RATE_KEYS, rateAt, rateDef, rateKeyOf, rateKeyOfP, keyOfOrder, shareVal, TAX_MODES, taxMode, PG_FEE_DEF, payKeyOf, pgRate, pgFeeOf, settleFeePct, settleFeeOf, insBase, RS_DEF, rsRules, rsRateOf, rsCode, rsProduct, rsOf, rsUrl, rsFor, buyersOf, vodOrdersOf, vodAccess, findBuyer, enterDg, dgOpen, dgCard, pctDone, prog, last4, V, save, CATS, TYPE, cats, catOf, catLb, typeOf, isEvent, products, product, priceOf, pctOf, monthOf, lessons, totalMin, durTxt, reviewsOf, ratingOf, paidOrders, soldOf, seatsLeft, shareOf, accessTxt, metaOf, fmtEvent, thumbArt, insPhoto, owns, bankInfo, seed, nickOf, likeCount, pledgesOf, couponOf, couponTxt, couponCond, demoCp, shareBody, shareKakao, shareCopy, shareShort, shortMake, shortHave, shortUrl, shortErr, shortOn, ACC, TOPICS };
 
   /* ================= 두잉고 강의 묶음 (전체 클래스) ================= */
   // 무료강의 = 무료 VOD + 두잉고 강사 무료 LIVE(#/free) · 프리미엄강의 = LIVE · 오프라인 상품 + 두잉고 기수 강의(#/p) · VOD강의 = 유료 VOD · 전자책
@@ -2083,12 +2102,12 @@
   const CHIP = { vod: "VOD 클래스", ebook: "전자책", book: "종이책", live: "LIVE 클래스", offline: "오프라인 클래스" };
   /* 카드 썸네일 아래 정보 (2026-11-19 · 탈잉 · Class101 처럼 — 휴대폰에서 아래가 비어 보이지 않게)
    *  종류 칩(탈잉 [VOD] 처럼 테두리 · VOD 는 ▶) + 배지(NEW · UPDATE …) + 보조 칩(난이도 · 강의 수 · 길이 / 쪽수 / 날짜 · 장소)
-   *  → 제목 → 강사 | 분야 → 할인율 + 가격(수강권 강의는 상세와 같은 12개월 기준 ‘월 OO원’) + 작은 안내(‘12개월 수강권 · 총 OO원’)
+   *  → 제목 → 강사 | 분야 → 할인율 + 가격(수강권 강의는 6개월 수강권 실제 가격 · 2027-01-02) + 작은 안내(‘6개월 수강권 · 월 OO원’)
    *  → 혜택 칩(다짐 쿠폰 · 두잉고 강의실 — 해당될 때만) → ‘OO님이 찜했어요’. 별점 · 후기 수 · 수강생 수는 예전처럼 카드에 넣지 않아요
    *  React 카드(ui/store/Card.jsx)도 이 값을 그대로 써요 */
   const KTAG = { vod: "VOD", ebook: "전자책", book: "종이책", live: "LIVE", offline: "오프라인" };
   function cardInfo(p) {
-    const t = typeOf(p), pr = priceOf(p), y = y365(p), soon = p.status === "soon", free = !soon && pr === 0, left = seatsLeft(p), lz = lessons(p), mins = totalMin(p);
+    const t = typeOf(p), pr = priceOf(p), y = plansOf(p)[0] || null, soon = p.status === "soon", free = !soon && pr === 0, left = seatsLeft(p), lz = lessons(p), mins = totalMin(p);
     const kind = soon ? { t: "오픈 예정", k: "soon", ic: "" } : free ? { t: t === "live" ? "무료 LIVE" : "무료 특강", k: "free", ic: t === "vod" ? "play" : "" } : { t: KTAG[t] || "클래스", k: t, ic: t === "vod" ? "play" : "" };
     const bk = ["NEW", "UPDATE", "HOT", "NICE"].find((b) => (p.badges || []).indexOf(b) >= 0 || (b === "UPDATE" && isUpd(p)));
     const badge = bk ? { t: BADGE[bk][0], k: BADGE[bk][1] } : null;
@@ -2101,7 +2120,8 @@
     let price;
     if (soon) price = { k: "soon", pct: 0, main: "오픈 예정", was: pr ? won(pr) : "", note: "알림 받으면 오픈 할인" };
     else if (free) price = { k: "free", pct: pctOf(p), main: "무료", was: "", note: "" };
-    else if (y) price = { k: "", pct: y.list > y.sale ? Math.round((1 - y.sale / y.list) * 100) : 0, main: "월 " + won(y.month), was: "", note: y.label + " 수강권 · 총 " + won(y.sale) };
+    // 수강권 강의 (2027-01-02 대표님 요청 · 패스트캠퍼스 목록처럼): 첫 수강권(6개월)의 실제 가격을 크게 + 정가 줄긋기 · 작은 안내 ‘6개월 수강권 · 월 OO원’
+    else if (y) price = { k: "", pct: y.list > y.sale ? Math.round((1 - y.sale / y.list) * 100) : 0, main: won(y.sale), was: y.list > y.sale ? won(y.list) : "", note: y.label + " 수강권 · 월 " + won(y.month) };
     else { const pct = pctOf(p); price = { k: "", pct, main: won(pr), was: pct ? won(p.price) : "", note: t === "vod" && p.accessDays ? accessTxt(p) : "" }; }
     const g = plgView(p), perks = [];
     if (g.give) perks.push({ t: "다짐 쿠폰 " + won(g.amt), k: "cp", ic: "gift" });
@@ -2188,7 +2208,9 @@
     { k: "free", tag: "", color: "yellow", t: ["무료로 ", "먼저 배워보기", ""], more: "#/vod/c/all?tab=free", rule: "무료 VOD 특강 · 많이 들은 순", biz: "free" },
     { k: "soon", tag: "오픈 예정", color: "orange", t: ["곧 열리는 클래스, ", "알림 받고 할인", ""], more: "#/vod/c/soon", rule: "오픈 예정 클래스" },
     { k: "topics", tag: "", color: "red", t: ["배우고 싶은 ", "직업과 기술", ""], rule: "‘배우고 싶은 직업과 기술’ 칩 · 찜이 많은 분야부터 강사님을 먼저 찾아요", fixed: true },
-    { k: "teach", tag: "", color: "red", t: ["강사진", "", ""], rule: "판매 중인 강의가 있는 강사 · 첫 화면에는 8명까지", fixed: true }
+    { k: "teach", tag: "", color: "red", t: ["강사진", "", ""], rule: "판매 중인 강의가 있는 강사 · 첫 화면에는 8명까지", fixed: true },
+    // 강사 참여 (2027-01-02 · 방향성 문서 §5.2-12 ‘전문가 · 강사 참여 CTA’ · §5.3 ‘당신의 경험이 누군가의 새로운 시작이 됩니다.’) — 저장된 섹션 설정에 없으면 맨 끝(강사진 뒤)
+    { k: "join", tag: "강사 참여", color: "red", t: ["당신의 경험이 ", "누군가의 새로운 시작", "이 됩니다."], more: "#/vod/recruit", rule: "고정 안내 · 강사 지원하기(2027 공개 모집 지원서) · 두고 파트너스 알아보기", fixed: true }
   ];
   // 저장 모양: { k, on, tag, t, mode, picks: 앞에 고정할 id, hide: 뺀 id, cats: [{ k: 분야, on, picks, hide }] } (마스터 › 홈 꾸미기)
   const railIds = (a) => (Array.isArray(a) ? a.filter((x) => typeof x === "string" && x) : []);
@@ -2283,6 +2305,12 @@
   const BRAND = { k: "DOOGO CLASS", h: ["세상의 모든 직업, ", "배움", "이 되다."], p: "현직 전문가에게 배우는 온라인 클래스. 새로운 직업을 발견하고, 원하는 기술을 내 속도로 배워보세요." };
   const brandBand = () => '<section class="vd-brand vd-brand-mid" aria-labelledby="vd-brand-h"><div class="vd-brand-in"><div class="vd-brand-t"><small>' + BRAND.k + '</small><h1 id="vd-brand-h">' + esc(BRAND.h[0]) + "<em>" + esc(BRAND.h[1]) + "</em>" + esc(BRAND.h[2]) + "</h1><p>" + esc(BRAND.p) + "</p></div>" +
     '<div class="vd-brand-cta"><a class="vd-btn vd-btn-p" href="#/vod/c/all">클래스 둘러보기' + icon("arrowRight", "xs") + '</a><a class="vd-btn vd-btn-o" href="#/vod/teachers">강사진 보기</a></div></div></section>';
+  /* 강사 참여 칸 (2027-01-02 · RAIL_DEF k: "join" · 강사진 바로 뒤) — 어두운 카드 · 빨간 빛 · 3D 마이크 · 카메라(강사 모집 배너와 같은 그림)
+   *  제목은 마스터 › 홈 꾸미기에서 바꿀 수 있어요 · 버튼: 강사 지원하기(2027 공개 모집 지원서) · 두고 파트너스 알아보기 — React 는 HomePage.jsx Join 이 같은 글(JOIN) */
+  const JOIN = { p: "현장에서 쌓은 기술과 경험을 클래스로 나눠 보세요. 강의 경험이 없는 현직자도 지원할 수 있어요.", a: ["강사 지원하기", "#/vod/recruit"], b: ["두고 파트너스 알아보기", "#/vod/partners"] };
+  const joinBand = (r) => '<section class="vd-sec vd-join" aria-labelledby="vd-join-h"><div class="vd-join-in"><div class="vd-join-t">' + (r.tag ? '<span class="vd-join-k">' + esc(r.tag) + "</span>" : "") + '<h2 id="vd-join-h" data-eg>' + egTitle(r.t) + '</h2><p data-rv="fade">' + esc(JOIN.p) + "</p>" +
+    '<div class="vd-join-cta"><a class="vd-btn vd-btn-p" href="' + esc(r.more || JOIN.a[1]) + '">' + JOIN.a[0] + icon("arrowRight", "xs") + '</a><a class="vd-btn vd-btn-o" href="' + JOIN.b[1] + '">' + JOIN.b[0] + "</a></div></div>" +
+    '<span class="vd-join-art" aria-hidden="true"><img class="vd-join-mic" src="assets/vod/hero3d/mic.webp" alt="" width="403" height="560" loading="lazy" decoding="async"><img class="vd-join-cam" src="assets/vod/hero3d/cam.webp" alt="" width="560" height="500" loading="lazy" decoding="async"></span></div></section>';
   function pageHome() {
     const bs = heroBanners(); // 맨 앞 = 새해 인사 · 정식 오픈(있으면) · 그다음 마스터가 정한 배너
     ui.slide = Math.min(ui.slide, Math.max(0, bs.length - 1));
@@ -2291,6 +2319,7 @@
       loop.map((b, j) => { const i = j - off, clone = i < 0 || i >= bs.length; const p = b.pid ? product(b.pid) : null, ph = b.img || (p ? phOf(p) : ""), href = b.href || (p ? "#/vod/p/" + p.id : "#/vod/c/all");
         if (b.kind === "ny") return nySlide(b, i, clone);
         if (b.kind === "cd") return cdSlide(b, i, clone);
+        if (b.kind === "brand") return brandSlide(b, i, clone);
         if (b.kind === "img") return imgSlide(b, i, clone, href);
         const st = String(b.sticker || "").split("\n"), art = heroArtOf(b), op = slideOpen(b, p);
         return '<a class="vd-slide' + (b.dark && b.art !== "recruit" ? " dark" : "") + (art ? " art art-" + b.art : "") + (op ? " has-open" : "") + (i === ui.slide ? " on" : "") + '" href="' + esc(href) + '" style="--a:' + esc((b.color || [])[0] || "#111") + ";--b:" + esc((b.color || [])[1] || (b.color || [])[0] || "#333") + '" data-i="' + (clone ? "" : i) + '" tabindex="' + (i === ui.slide ? 0 : -1) + '"' + (clone ? ' aria-hidden="true"' : "") + '><div class="vd-slide-t">' + (b.eyebrow ? "<small>" + esc(b.eyebrow) + "</small>" : "") + "<b>" + heroTitle(b) + "</b>" + (b.sub ? "<p>" + esc(b.sub) + " " + icon("arrowRight", "xs") + "</p>" : "") + "</div>" +
@@ -2300,7 +2329,7 @@
     const tiles = '<nav class="vd-tiles" aria-label="카테고리 바로가기" style="--n:' + Math.min(12, Math.max(6, tl.length)) + ";--c:" + Math.max(4, Math.ceil(tl.length / 2)) + '">' + tl.map((t, i) => '<a class="vd-tile" href="' + esc(t.href || "#/vod/c/all") + '" style="--d:' + (i * 0.035).toFixed(3) + 's"><span class="vd-tile-ic">' + (t.img ? "<img " + imgAttr(t.img, "src") + ' alt="" width="56" height="56" draggable="false">' : icon("grid")) + (t.badge ? "<em>" + esc(t.badge) + "</em>" : "") + "</span><b>" + esc(t.label) + "</b></a>").join("") + "</nav>";
     const pills = tl.length ? tiles : '<nav class="vd-pills" aria-label="분야" data-rv-kids><a class="vd-pill on" href="#/vod/c/all">전체</a>' + cats().map((c) => '<a class="vd-pill" href="#/vod/c/' + esc(c.key) + '">' + esc(c.label) + "</a>").join("") + '' + (bizOn("ebook") ? '<a class="vd-pill" href="#/vod/c/all?tab=ebook">전자책</a>' : "") + (bizOn("live") ? '<a class="vd-pill" href="#/vod/c/all?tab=premium">LIVE · 오프라인 강의</a>' : "") + "</nav>";
     return shell("home", hero + '<div class="vd-wrap">' + pills +
-      homeBlocks().map((r) => (r.k === "brand" ? brandBand() : r.k === "why" ? whyBand(r) : r.k === "cat" ? catSec(r) : r.k === "topics" ? topicsSec(r) : r.k === "teach" ? teachers(r) : rail("vd-r-" + (r.k === "best" ? "now" : r.k), r.tag, r.color, r.t, r.more, railItems(r), r.rank ? { rank: true } : null))).join("") +
+      homeBlocks().map((r) => (r.k === "brand" ? brandBand() : r.k === "join" ? joinBand(r) : r.k === "why" ? whyBand(r) : r.k === "cat" ? catSec(r) : r.k === "topics" ? topicsSec(r) : r.k === "teach" ? teachers(r) : rail("vd-r-" + (r.k === "best" ? "now" : r.k), r.tag, r.color, r.t, r.more, railItems(r), r.rank ? { rank: true } : null))).join("") +
       "</div>", "home");
   }
   function topicsSec(r) {
@@ -2956,14 +2985,20 @@
   function fbarView(p) {
     const m = me(), c = ctaOf(p, m), pr = priceOf(p), pct = pctOf(p), pvs = previewsOf(p), own = m && owns(m.id, p.id), end = own ? "" : saleEndOf(p);
     const rbB = m && !own && p.status === "on" ? rebuyOf(m.id, p) : 0, best = m && pr > 0 && p.status === "on" && !rbB ? usableCoupons(m.id, p)[0] : null, toCheckout = !!c.co || (!!c.href && /checkout\/[^?]*$/.test(c.href));
-    const fy = plansOf(p).length ? (() => { const ps = plansFor(p, m && !own ? m.id : ""); return ps.find((x) => x.d === 365) || ps[0]; })() : null;
+    // 가격 자리 (2027-01-02): 고른 수강권(처음엔 12개월 추천)의 실제 가격 크게 + ‘12개월 수강권 · 월 OO원’ 작게 — 수강권을 바꾸면 planSync 가 다시 그려요
+    const fy = plansOf(p).length ? (() => { const ps = plansFor(p, m && !own ? m.id : ""), s = PSEL[p.id] || {}; return ps.find((x) => x.d === Number(s.d)) || ps.find((x) => x.d === 365) || ps[0]; })() : null;
     // 얼리버드 단계 (2027-01-01 격차식 · 휴대폰): 막대 위 ‘얼리버드 마감까지 27일 06:47:48 ›’(누르면 단계 상자로) + 가격 자리에 ‘얼리버드 적용 중 · 1월 28일까지’
     //  선착순 수량 단계(2027-01-01): 날짜가 없으면 위 줄 ‘슈퍼 얼리버드 남은 자리 2자리 ›’ · 가격 자리 ‘선착순 20명’ / 날짜 + 수량이면 위 줄에 ‘· 2자리 남음’
     const t = tierLive(p, m, own, rbB) ? tierOf(p) : null, eb = t ? { name: t.name, end: t.end ? tierEnd(t.end) : "", day: t.end ? ebDayTxt(t.end).replace(/\(.\)$/, "") : "", qty: t.qty, left: t.left } : null;
     return { m, c, pr, pct, pvs, own, end, rbB, best, toCheckout, fy, eb };
   }
+  /** 휴대폰 아래 막대 가격 자리 안쪽 (fbarHtml · planSync 가 같이 써요 — React Fbar 와 같은 모양) */
+  function fbarPIn(p, v) {
+    const { pr, pct, end, fy } = v, off = fy && !fy.rb && fy.list > fy.sale ? Math.round((1 - fy.sale / fy.list) * 100) : 0;
+    return (p.status === "soon" ? "<strong>오픈 예정</strong>" : pr === 0 ? '<strong class="free">무료</strong>' : fy ? '<small class="vd-fbar-from">' + (fy.rb ? "재수강 " + fy.rb + "% · " : "") + fy.label + " 수강권 · 월 " + won(fy.month) + "</small>" + (off ? "<em>" + off + "%</em>" : "") + "<strong>" + won(fy.sale) + "</strong>" : (pct ? "<em>" + pct + "%</em>" : "") + "<strong>" + won(pr) + "</strong>") + (end ? '<small>' + icon("clock", "xs") + '<b data-cd="' + esc(end) + '">' + cdTxt(end) + "</b> 남음</small>" : "");
+  }
   function fbarHtml(p) {
-    const { m, c, pr, pct, pvs, own, end, rbB, best, toCheckout, fy, eb } = fbarView(p);
+    const v = fbarView(p), { m, c, pr, pct, pvs, own, best, toCheckout, eb } = v;
     return '<div class="vd-fbar' + (eb ? " has-eb" : "") + '" id="vd-fbar">' +
       (toCheckout ? '<div class="vd-fbar-panel" id="vd-fbar-panel"><div class="vd-wrap vd-fbp"><div class="vd-fbp-h"><b>수강 옵션 선택</b><button type="button" data-v="fbar" aria-label="옵션 창 닫기">' + icon("x", "sm") + "</button></div>" +
         (plansOf(p).length ? planBox(p, "b") : '<label class="vd-fbp-opt"><input type="radio" checked><span><b>' + esc(TYPE[typeOf(p)][0]) + " · " + esc(accessTxt(p)) + "</b><small>" + esc(metaOf(p).join(" · ")) + "</small></span><strong>" + won(pr) + "</strong></label>") +
@@ -2972,7 +3007,7 @@
       (eb ? '<button type="button" class="vd-fbar-eb" data-v="jump" data-to="vd-tier"><span>' + esc(eb.name) + (eb.end ? " 마감까지" + (eb.qty ? " · " + eb.left + "자리 남음" : "") + '</span><b data-cd="' + esc(eb.end) + '">' + cdTxt(eb.end) + "</b>" : " 남은 자리</span><b>" + eb.left + "자리</b>") + icon("chevRight", "xs") + "</button>" : "") +
       '<div class="vd-wrap vd-fbar-in"><span class="vd-fbar-th">' + thumbArt(p) + '</span><div class="vd-fbar-t"><b>' + esc(p.title) + "</b><small>" + esc(TYPE[typeOf(p)][0] + " · " + accessTxt(p)) + "</small></div>" +
         (eb ? '<span class="vd-fbar-ebt"><small>' + esc(eb.name) + " 적용 중</small><b>" + esc(eb.day ? eb.day + "까지" : "선착순 " + eb.qty + "명") + "</b></span>" : "") +
-        '<div class="vd-fbar-p">' + (p.status === "soon" ? "<strong>오픈 예정</strong>" : pr === 0 ? '<strong class="free">무료</strong>' : fy ? '<small class="vd-fbar-from">' + (fy.rb ? "재수강 " + fy.rb + "% · " : "") + fy.label + " · 총 " + won(fy.sale) + "</small><strong>월 " + won(fy.month) + "</strong>" : (pct ? "<em>" + pct + "%</em>" : "") + "<strong>" + won(pr) + "</strong>") + (end ? '<small>' + icon("clock", "xs") + '<b data-cd="' + esc(end) + '">' + cdTxt(end) + "</b> 남음</small>" : "") + "</div>" +
+        '<div class="vd-fbar-p" data-fbp="' + esc(p.id) + '">' + fbarPIn(p, v) + "</div>" +
         '<button type="button" class="vd-likebtn' + (liked(m && m.id, p.id) ? " on" : "") + '" data-v="like" data-id="' + esc(p.id) + '" aria-label="찜하기">' + icon("heart", "sm") + "<small>" + likeNum(likeCount(p)) + "</small></button>" +
         (pvs.length && !own ? '<button type="button" class="vd-btn vd-btn-o vd-fbar-pv" data-v="pv-open" data-p="' + esc(p.id) + '" data-l="' + esc(pvs[0].id) + '">' + icon("play", "sm") + "<span>미리보기</span></button>" : "") +
         (toCheckout ? '<button type="button" class="vd-btn vd-btn-p vd-fbar-cta" data-v="fbar">' + c.txt + icon("chevDown", "xs") + "</button>" : ctaHtml(p, c, "vd-fbar-cta")) + "</div></div>";
@@ -3339,12 +3374,12 @@
   }
   /* ---------- 수강권 선택 상자 (상세 가격 카드 · 하단 옵션 창 · 같은 선택을 함께 써요) ---------- */
   const PSEL = {};
-  /** 수강권 한 줄 (탈잉처럼 ‘월 가격’을 크게 · 총액과 기간을 바로 아래) — 상세 가격 상자 · 하단 옵션 창 · 결제 화면이 같이 써요
+  /** 수강권 한 줄 (2027-01-02 대표님 요청: 실제 가격(총액)을 크게 · ‘월 OO원 · 180일 수강’을 바로 아래 작게) — 상세 가격 상자 · 하단 옵션 창 · 결제 화면이 같이 써요
    *  재수강이면 할인 전 가격(was)에 줄을 긋고 재수강 % · 아니면 정가(list) 대비 할인 % */
   function planRow(y, name, on, attr, sub) {
     const off = y.rb ? y.rb : y.list > y.sale ? Math.round((1 - y.sale / y.list) * 100) : 0, was = y.rb ? y.was : y.list > y.sale ? y.list : 0;
     return '<label class="vd-plan' + (on ? " on" : "") + '"><input type="radio" name="' + name + '" value="' + y.d + '"' + (attr ? " " + attr : "") + (on ? " checked" : "") + '><span class="vd-plan-t"><b>' + y.label + " 수강권</b>" + (y.d === 365 ? "<em>추천</em>" : "") +
-      "<small>총 " + won(y.sale) + " · " + (sub || y.d + "일 수강") + "</small></span><span class=\"vd-plan-p\">" + (was ? "<s>" + won(was) + "</s>" : "") + '<span class="vd-plan-mo">' + (off ? "<em>" + off + "%</em>" : "") + "<strong>" + won(y.month) + "<small>/월</small></strong></span></span></label>";
+      "<small>월 " + won(y.month) + " · " + (sub || y.d + "일 수강") + "</small></span><span class=\"vd-plan-p\">" + (was ? "<s>" + won(was) + "</s>" : "") + '<span class="vd-plan-mo">' + (off ? "<em>" + off + "%</em>" : "") + "<strong>" + won(y.sale) + "</strong></span></span></label>";
   }
   // 수강권 선택 상자에 쓰는 값 (예전 화면 · React 화면 같이 씀)
   function planView(p) {
@@ -3370,6 +3405,9 @@
       const tt = b.querySelector("[data-plan-tot]"); if (tt) tt.textContent = won(tot);
     });
     document.querySelectorAll('[data-co-link="' + pid + '"]').forEach((a) => { a.setAttribute("href", "#/vod/checkout/" + pid + "?plan=" + y.d + (s.coach && c ? "&coach=1" : "")); });
+    // 위 가격 한눈에 · 휴대폰 아래 막대 가격도 고른 수강권으로 (2027-01-02 · React 는 다시 그려요)
+    const hp = headPrice(p); if (hp) document.querySelectorAll('[data-hp="' + pid + '"]').forEach((el) => { el.outerHTML = hpHtml(p, hp); });
+    document.querySelectorAll('[data-fbp="' + pid + '"]').forEach((el) => { el.innerHTML = fbarPIn(p, fbarView(p)); });
   }
   /** 상세 본문 ‘수강권 · 코칭’: 기간별 가격(월 가격 크게) · 1:1 코칭권 · TEA TIME · 재수강 할인 */
   function plansSec(p, sec) {
@@ -3379,7 +3417,7 @@
       t ? ["coffee", "강사님과 TEA TIME " + t.min + "분", won(t.price), "수강생만 신청하는 1:1 만남이에요 (" + TEA_MODE[t.mode] + "). 희망 날짜 · 주제를 남기면 강사님이 일정을 확정해요."] : null,
       rs.on ? ["refresh", "재수강 " + rs.pct + "% 할인", "기간이 끝나면", "수강 기간이 끝난 뒤 다시 들을 때는 6개월 · 12개월 수강권을 " + rs.pct + "% 할인된 가격으로 결제해요. 진도 · 노트는 그대로 이어져요."] : null].filter(Boolean);
     return sec("plans", "수강권 · <span data-accent>1:1 코칭</span>", '<p class="vd-curri-sum">평생 소장 대신 필요한 기간만 골라서 더 합리적으로 들어요. 오래 볼수록 한 달 가격이 내려가요.</p>' +
-      '<div class="vd-plg">' + ps.map((y) => '<div class="vd-plg-c' + (y.d === dp.d ? " rec" : "") + '">' + (y.d === dp.d ? "<em>추천</em>" : "") + "<small>" + y.label + " 수강권" + (y.rb ? " · 재수강 " + y.rb + "%" : "") + "</small><b>월 " + won(y.month) + "</b><span>총 <strong>" + won(y.sale) + "</strong>" + (y.rb ? " <s>" + won(y.was) + "</s>" : y.list > y.sale ? " <s>" + won(y.list) + "</s>" : "") + "</span></div>").join("") + "</div>" +
+      '<div class="vd-plg">' + ps.map((y) => '<div class="vd-plg-c' + (y.d === dp.d ? " rec" : "") + '">' + (y.d === dp.d ? "<em>추천</em>" : "") + "<small>" + y.label + " 수강권" + (y.rb ? " · 재수강 " + y.rb + "%" : "") + "</small><b>" + won(y.sale) + "</b><span>월 <strong>" + won(y.month) + "</strong>" + (y.rb ? " <s>" + won(y.was) + "</s>" : y.list > y.sale ? " <s>" + won(y.list) + "</s>" : "") + "</span></div>").join("") + "</div>" +
       (feats.length ? '<ul class="vd-plf">' + feats.map((f) => '<li><span class="vd-plf-ic">' + (f[0] === "coffee" ? icx("coffee", "sm") : icon(f[0], "sm")) + "</span><div><b>" + f[1] + " <em>" + f[2] + "</em></b><p>" + f[3] + "</p></div></li>").join("") + "</ul>" : "") +
       '<p class="vd-muted vd-plf-n">' + icon("alert", "xs") + "1:1 코칭권 · TEA TIME은 수강권이 있는 동안 상세 페이지 · 마이페이지에서 따로 살 수 있어요. 쿠폰은 수강권에만 적용돼요.</p>", "vd-pd-plans");
   }
@@ -3457,7 +3495,9 @@
   /** 문의 줄: 결제 전에 카카오톡 채널(머리 ‘문의하기’와 같은 곳)로 물어보기 — 이미 듣는 강의 · 오픈 예정은 빼요 */
   const askRow = (p) => { const m = me(); if ((m && owns(m.id, p.id)) || p.status === "soon") return ""; return '<a class="vd-ask" href="' + esc(opsKk().chat) + '" target="_blank" rel="noopener" data-kk-ops><i class="vd-sq vd-sq-kk">' + KAKAO + '</i><span class="vd-ask-t"><b>' + (priceOf(p) > 0 ? "결제" : "신청") + ' 전에 카카오톡으로 물어보세요</b><small>수강 · 결제 · 환불 궁금한 점을 바로 물어볼 수 있어요</small></span>' + icon("chevRight", "xs") + "</a>"; };
   /* ---------- 오른쪽 카드 위쪽 (2026-11-07 탈잉형): 뱃지 · 제목 · 별점 → 가격(제목 바로 아래) → 한눈에 보는 정보(아이콘 한 줄씩) ---------- */
-  /** 위 가격 한눈에: 수강권이면 12개월 기준 ‘월 가격’ (탈잉처럼 정가 줄 긋고 % · 월 가격 크게) — 예전 화면 · React 화면 같이 */
+  /** 위 가격 한눈에 — 예전 화면 · React 화면 같이
+   *  수강권 강의 (2027-01-02 대표님 요청 · 패스트캠퍼스 상세처럼): 고른 수강권(처음엔 12개월 추천)의 ‘% · 월 OO원’을 크게 + ‘12개월 수강권 · 총액 ÷ 12개월’
+   *   → 아래 줄 정가(줄긋기) · 할인 금액 · 실제로 내는 금액(슈퍼 얼리버드가 · 판매가 · 재수강가) — 수강권을 바꾸면 같이 바뀌어요 (PSEL · planSync · React 는 다시 그림) */
   function headPrice(p) {
     const m = me(), own = m && owns(m.id, p.id), pr = priceOf(p), pct = pctOf(p), mo = monthOf(p);
     if (own) return null;
@@ -3465,11 +3505,16 @@
     if (pr === 0) return { main: "무료", free: true };
     const ps = p.status === "on" ? plansFor(p, m && m.id) : [];
     if (ps.length) {
-      const y = ps.find((x) => x.d === 365) || ps[0], off = y.rb ? y.rb : y.list > y.sale ? Math.round((1 - y.sale / y.list) * 100) : 0, was = y.rb ? y.was : y.list > y.sale ? y.list : 0;
-      return { was: was ? won(was) : "", pct: off, lab: !y.rb && tierOf(p) && !ebOf(p) ? ebName(p) + "가" : "", main: "월 " + won(y.month), note: y.label + " 수강권 · 총 " + won(y.sale) + (y.rb ? " · 재수강 할인" : "") };
+      const s = PSEL[p.id] || {}, y = ps.find((x) => x.d === Number(s.d)) || ps.find((x) => x.d === 365) || ps[0];
+      const was = y.rb ? y.was : y.list > y.sale ? y.list : 0, off = y.rb ? y.rb : was ? Math.round((1 - y.sale / was) * 100) : 0, en = ebName(p);
+      const rows = (was ? [["정가", won(was), "was"], [y.rb ? "재수강 할인" : "할인 금액", "−" + won(was - y.sale), "off"]] : []).concat([[y.rb ? "재수강가" : en ? en + "가" : "판매가", won(y.sale), "now"]]);
+      return { pct: off, main: "월 " + won(y.month), note: y.label + " 수강권 " + won(y.sale) + "을 " + y.mo + "개월로 나눈 금액", rows };
     }
     return { was: pct ? won(p.price) : "", pct, lab: ebName(p) ? ebName(p) + "가" : "", main: won(pr), note: mo ? "12개월 할부 시 월 " + won(mo) : "" };
   }
+  /** 위 가격 한눈에 HTML (pcHead · 수강권을 바꿀 때 planSync 가 다시 그려요 — React PcHead 와 같은 모양) */
+  const hpHtml = (p, hp) => '<div class="vd-hp' + (hp.rows ? " vd-hp-ps" : "") + '" data-hp="' + esc(p.id) + '">' + (hp.was ? '<s class="vd-hp-was">' + hp.was + "</s>" : "") + '<div class="vd-hp-row">' + (hp.pct ? "<em>" + hp.pct + "%</em>" : "") + (hp.lab ? '<span class="vd-hp-lab">' + hp.lab + "</span>" : "") + "<strong" + (hp.free ? ' class="free"' : "") + ">" + hp.main + "</strong></div>" + (hp.note ? '<small class="vd-hp-note">' + esc(hp.note) + "</small>" : "") +
+    (hp.rows ? '<dl class="vd-hp-dl">' + hp.rows.map((r) => '<div class="is-' + r[2] + '"><dt>' + esc(r[0]) + "</dt><dd>" + (r[2] === "was" ? "<s>" + r[1] + "</s>" : r[1]) + "</dd></div>").join("") + "</dl>" : "") + "</div>";
   /** 한눈에 보는 정보 [아이콘, 글, 강조] — 탈잉의 ‘VOD · 총 36강 · 6시간’ 줄처럼 */
   function headInfo(p) {
     const t = typeOf(p), lz = lessons(p), rows = [];
@@ -3490,10 +3535,10 @@
     const plain = (r) => r[2] || r[0] === "truck" || r[0] === "mapPin" || (r[0] === "calendar" && isEvent(p));
     return { m, own, rt, lk, hp, end, eb, cdOn, tb, bs: badgesOf(p), rows: headInfo(p).map((r) => [r[0], r[1], r[2] || 0, plain(r) ? [[r[1], 0]] : hiParts(r[1])]) };
   }
-  /* ---------- 상세 얼리버드 단계 (2026-12-29 · 2027-01-01 다시 · 격차 상세처럼) ----------
-   *  ‘얼리버드 마감 · 1월 28일 (목)’ + 큰 검정 카운트다운(일 · 시간 · 분 · 초) → ‘12개월 수강권 최대 혜택 N원’ · 정상가 → 지금 가격
-   *  → ‘M월 D일부터 혜택이 N원 줄어요’ → 단계 사다리(끝난 단계 줄긋기 · 마감 / 지금 신청 중 · 빨간 혜택 / 다음 단계 / 정상가 혜택 종료)
-   *  막대 길이 = 그 단계 혜택 ÷ 가장 큰 혜택. 예전 화면 · React(TierBox) 가 이 값을 같이 써요 — 휴대폰 아래 막대에도 ‘얼리버드 마감까지’ 줄 */
+  /* ---------- 상세 얼리버드 단계 (2026-12-29 · 2027-01-01 다시 · 격차 상세처럼 · 2027-01-02 슈퍼 얼리버드 · 얼리버드 두 단계) ----------
+   *  ‘얼리버드 마감 · 1월 28일 (목)’ + 큰 검정 카운트다운(일 · 시간 · 분 · 초) → ‘M월 D일부터 가격이 올라요’
+   *  → 단계 표(끝난 단계 줄긋기 · 마감 / 지금 신청 중 / 다음 단계 / 정상가 — 단계마다 수강권별 실제 가격 + 월 금액)
+   *  예전 화면 · React(TierBox) 가 이 값을 같이 써요 — 휴대폰 아래 막대에도 ‘얼리버드 마감까지’ 줄 */
   /** 얼리버드 단계를 보여 줄지: 판매 중 · 유료 · 아직 안 산 · 재수강 할인 아님 · 무료 LIVE 얼리버드 아님 */
   const tierLive = (p, m, own, rb) => !own && p.status === "on" && priceOf(p) > 0 && !rb && !ebOf(p) && !!tierOf(p);
   const tierCls = (r) => (r.on ? "on" : r.past ? "past" : r.k === "reg" ? "reg" : "next");
@@ -3502,18 +3547,20 @@
   const TIER_UNITS = ["일", "시간", "분", "초"];
   const tierCdHtml = (end) => tierLeft(end).map((n, k) => "<span><b>" + (k ? String(n).padStart(2, "0") : n) + "</b><small>" + TIER_UNITS[k] + "</small></span>").join("");
   /*  선착순 수량 단계 (2027-01-01 · 와디즈식 ‘선착순 N명’): 날짜 없이 수량만 → 머리 ‘슈퍼 얼리버드 선착순 · 20명 한정’ · 카운트다운 대신 ‘남은 자리 2 / 20’ 막대
-   *  · ‘남은 2자리가 다 팔리면 혜택이 N원 줄어요’ / 날짜 + 수량 → 날짜 상자 그대로 + 남은 자리 막대 + ‘남은 N자리가 먼저 팔리면 그때 바로 줄어요’
+   *  · ‘남은 2자리가 다 팔리면 가격이 올라요’ / 날짜 + 수량 → 날짜 상자 그대로 + 남은 자리 막대 + ‘남은 N자리가 먼저 팔리면 그때 바로 올라요’
    *  남은 자리 = 수량 − (이 사이트 결제 완료 + 마스터가 적은 ‘다른 곳에서 실제로 판 수량’) — 날짜만 있는 단계는 예전 모양 그대로 */
+  //  2027-01-02 대표님 요청 (‘혜택 83,000원’ 같은 금액이 헷갈려서): 혜택 막대 · 최대 혜택 줄은 빼고, 단계마다 수강권별 실제 가격 + 월 금액
+  //   ‘슈퍼 얼리버드 [지금 신청 중] ~ 1월 28일 · 선착순 50명’ → 6개월 수강권 324,000원 · 월 54,000원 | 12개월 수강권 407,000원 · 월 34,000원 → … → 정상가
+  //   아래로 ‘1월 29일부터 가격이 올라요’ (수량 단계면 ‘남은 N자리가 다 팔리면 가격이 올라요’)
   function tierView(p, trs) {
     const ts = tierSum(p); if (!ts) return null;
-    const max = Math.max.apply(null, trs.map((r) => r.off)) || 1, c = trs.find((r) => r.on) || {};
+    const c = trs.find((r) => r.on) || {}, dday = (d) => ebDayTxt(d).replace(/\(.\)$/, "");
     return {
-      name: ts.cur.name, day: ts.end ? ebDayTxt(ts.end).replace("(", " (") : "", end: ts.end ? tierEnd(ts.end) : "", off: ts.off, plan: ts.plan,
-      reg: ts.cur.price + ts.off, now: ts.cur.price, qty: c.qty || 0, left: c.qty ? c.left : null,
-      drop: ts.drop > 0 ? { from: ts.from ? ebDayTxt(ts.from).replace(/\(.\)$/, "") : "", amt: ts.drop } : null,
-      rows: trs.map((r) => ({ k: r.k, cls: tierCls(r), name: r.name, w: r.k === "reg" ? 0 : Math.max(6, Math.round(r.off / max * 100)),
-        sub: r.on ? "지금 신청 중" : r.k === "reg" || r.past ? "" : r.end ? "~ " + ebDayTxt(r.end).replace(/\(.\)$/, "") + (r.qty ? " · " + r.qty + "명" : "") : "선착순 " + r.qty + "명",
-        val: r.past ? "마감" : r.k === "reg" ? "혜택 종료" : won(r.off) }))
+      name: ts.cur.name, day: ts.end ? ebDayTxt(ts.end).replace("(", " (") : "", end: ts.end ? tierEnd(ts.end) : "", qty: c.qty || 0, left: c.qty ? c.left : null,
+      up: ts.next ? { from: ts.from ? dday(ts.from) : "" } : null,
+      rows: trs.map((r) => ({ k: r.k, cls: tierCls(r), name: r.name, st: r.on ? "지금 신청 중" : r.past ? "마감" : "",
+        sub: r.k === "reg" ? (r.from ? dday(r.from) + "부터" : "얼리버드가 끝나면") : [r.end ? "~ " + dday(r.end) : "", r.qty ? "선착순 " + r.qty + "명" : ""].filter(Boolean).join(" · "),
+        ps: (r.ps && r.ps.length ? r.ps : [{ d: 0, label: "", sale: r.price, month: 0 }]).map((y) => ({ d: y.d, label: y.label ? y.label + " 수강권" : "", sale: won(y.sale), month: y.month ? "월 " + won(y.month) : "" })) }))
     };
   }
   /** 남은 자리 줄: ‘남은 자리 2 / 20’ + 팔린 만큼 찬 막대 (수량 단계만) */
@@ -3522,11 +3569,10 @@
   function tierBox(tb) {
     return '<div class="vd-tier" id="vd-tier"><div class="vd-tier-h"><b>' + esc(tb.name) + (tb.end ? " 마감</b><span>" + esc(tb.day) : " 선착순</b><span>" + tb.qty + "명 한정") + "</span></div>" +
       (tb.end ? '<div class="vd-tier-cd" data-cdbox="' + esc(tb.end) + '" role="timer" aria-label="' + esc(tb.name) + ' 마감까지 남은 시간">' + tierCdHtml(tb.end) + "</div>" : "") + (tb.qty ? tierSeatHtml(tb) : "") +
-      '<div class="vd-tier-max"><b>' + (tb.plan ? esc(tb.plan) + " 수강권 " : "") + "<em>" + (tb.plan ? "최대 혜택 " : esc(tb.name) + " 혜택 ") + won(tb.off) + "</em></b><small>정상가 " + won(tb.reg) + " → 지금 " + won(tb.now) + "</small></div>" +
-      (tb.drop ? '<p class="vd-tier-drop">' + (tb.drop.from ? esc(tb.drop.from) + "부터 혜택이 <b>" + won(tb.drop.amt) + "</b> 줄어요" + (tb.qty ? "<small>남은 " + tb.left + "자리가 먼저 팔리면 그때 바로 줄어요</small>" : "")
-        : "남은 <b>" + tb.left + "자리</b>가 다 팔리면 혜택이 <b>" + won(tb.drop.amt) + "</b> 줄어요") + "</p>" : "") +
-      '<ol class="vd-tier-l">' + tb.rows.map((r) => '<li class="' + r.cls + '"><span class="vd-tier-n">' + (r.cls === "past" ? "<s>" + esc(r.name) + "</s>" : "<b>" + esc(r.name) + "</b>") + (r.sub ? "<small>" + esc(r.sub) + "</small>" : "") + "</span>" +
-        '<i aria-hidden="true">' + (r.w ? '<u style="width:' + r.w + '%"></u>' : "") + "</i><strong>" + esc(r.val) + "</strong></li>").join("") + "</ol></div>";
+      (tb.up ? '<p class="vd-tier-drop">' + (tb.up.from ? "<b>" + esc(tb.up.from) + "부터</b> 가격이 올라요" + (tb.qty ? "<small>남은 " + tb.left + "자리가 먼저 팔리면 그때 바로 올라요</small>" : "")
+        : "남은 <b>" + tb.left + "자리</b>가 다 팔리면 가격이 올라요") + "</p>" : "") +
+      '<ol class="vd-tier-l vd-tier-l2">' + tb.rows.map((r) => '<li class="' + r.cls + '"><div class="vd-tier-n">' + (r.cls === "past" ? "<s>" + esc(r.name) + "</s>" : "<b>" + esc(r.name) + "</b>") + (r.st ? "<em>" + esc(r.st) + "</em>" : "") + (r.sub ? "<small>" + esc(r.sub) + "</small>" : "") + "</div>" +
+        '<div class="vd-tier-ps">' + r.ps.map((y) => '<p class="vd-tier-p">' + (y.label ? "<small>" + esc(y.label) + "</small>" : "") + "<strong>" + esc(y.sale) + "</strong>" + (y.month ? "<span>" + esc(y.month) + "</span>" : "") + "</p>").join("") + "</div></li>").join("") + "</ol></div>";
   }
   /** 후기 + 다짐 한마디 수 (‘다짐 · 후기’ 탭 · 제목 아래 줄) */
   const rvPlN = (p) => reviewsOf(p.id).length + pledgesOf(p.id).length;
@@ -3538,7 +3584,7 @@
     return pcTag(p, bs) + '<div class="vd-pc-hd"><h1 class="vd-pdt-h1">' + esc(p.title) + "</h1>" + (p.sub ? '<p class="vd-pc-lead">' + esc(p.sub) + "</p>" : "") +
       '<ul class="vd-hi">' + rows.map((r) => "<li" + (r[2] ? ' class="dg"' : "") + ">" + icon(r[2] ? r[0] : "check", "sm") + "<span>" + r[3].map((x) => (x[1] ? "<b>" + esc(x[0]) + "</b>" : esc(x[0]))).join("") + "</span></li>").join("") + "</ul>" +
       (lc || nt ? '<div class="vd-pdt-rate">' + (lc ? "<span>" + icon("heart", "xs") + lc + "</span>" : "") + (nt ? (lc ? "<i></i>" : "") + '<button type="button" data-v="jump" data-to="vd-s-reviews">' + icon("message", "xs") + (isBook(p) ? "다짐 · 독자 후기" : "다짐 · 후기") + " <b>" + nt + "</b>" + icon("chevRight", "xs") + "</button>" : "") + "</div>" : "") + "</div>" +
-      (hp ? '<div class="vd-hp">' + (hp.was ? '<s class="vd-hp-was">' + hp.was + "</s>" : "") + '<div class="vd-hp-row">' + (hp.pct ? "<em>" + hp.pct + "%</em>" : "") + (hp.lab ? '<span class="vd-hp-lab">' + hp.lab + "</span>" : "") + "<strong" + (hp.free ? ' class="free"' : "") + ">" + hp.main + "</strong></div>" + (hp.note ? '<small class="vd-hp-note">' + esc(hp.note) + "</small>" : "") + "</div>" : "") +
+      (hp ? hpHtml(p, hp) : "") +
       (tb ? tierBox(tb) : cdOn ? '<div class="vd-cd' + (eb ? " vd-cd-eb" : "") + '">' + icon("clock", "xs") + "<span>" + (eb ? eb + " 마감까지" : "할인 마감까지") + '</span><b data-cd="' + esc(end) + '">' + cdTxt(end) + "</b><span>남음</span></div>" : "") +
       freshBand(p) +
       (p.fromFree ? '<a class="vd-pdt-free" href="#/free/' + esc(p.fromFree) + '">' + icon("sparkles", "sm") + "<span><b>신청자 전용 선물 자료 · 사전 질문</b>은 무료강의 안내 페이지에서 받아요</span>" + icon("chevRight", "xs") + "</a>" : "");
@@ -6059,7 +6105,7 @@
   // 약관 탭 줄이 휴대폰 폭을 넘으면 지금 탭이 보이게 가운데로 (2026-12-16 · 4번째 ‘계정 삭제’ 탭이 오른쪽 밖에 숨던 것) — React LegalPage.jsx 도 같게
   function lgTabFocus() { const n = root.querySelector(".vd-lg-tabs"), on = n && n.querySelector("a.on"); if (!on || n.scrollWidth <= n.clientWidth + 1) return; const nr = n.getBoundingClientRect(), or = on.getBoundingClientRect(); if (or.left < nr.left || or.right > nr.right) n.scrollLeft += or.left - nr.left - (nr.width - or.width) / 2; }
   // React 화면(ui/store/…)이 쓰는 계산 · 데이터 — 화면 그리기는 React 가 해요 (Next.js 전환 4-4 · 화면을 다 옮기면 공용 모듈로)
-  Object.assign(window.VOD, { applyMeta, seoOf, pageNotFound, nfNow, me, myData,MYNAV, MYT, BADGES, myTopics, setTopics, streakOf, myCoupons, DOWK, today, now, liked, likersOf, saleEndOf, y365, aboutTxt, placeShort, shipFeeTxt, fmtLive, fmtOpen, cardInfo, xcardInfo, NAV, opsKk, cats, listed, sortList, mgKind, MG_KINDS, MG_IMG, tileImg, drawerSecs, heroOf, heroPh, heroWire, heroSnd, heroPause, heroToggle, tStart, bestOf, rvPlN, likeNum, STORE_TITLE, STORE_TAG, SITE_NAME, BRAND, headView, openTag, slideOpen, OPEN_DAYS, hiParts, pcPerks, askRow, cmtHtml, plgView, plPct, plHint, plKeep, SW_KEY, ss, ls, KEY_TOPIC, devTopics, isMyPath: isMy, likeFlip, topicFlip, logoutAll, legalDoc, LEGAL_TABS, acctCounts: (m) => ({ d: myData(m), cps: myCoupons(m.id).filter((x) => x.st === "ok").length }), likeTxt, crPhoto: phOf, liveBanners, avOf: (nick) => ({ c: AV_C[hash(String(nick)) % AV_C.length], t: String(nick).split(" ").pop().slice(0, 1) }), lSec, shipStOf, claimOf, SHIP_ST, CHIP, ownOrder, download, stars, doCoupon, doInquiry, doAcct, kakaoLink, kakaoUnlink, kakaoPic, kakaoPicOff, kpicOn, avPic, myDevices, devId, DEV_MAX,
+  Object.assign(window.VOD, { applyMeta, seoOf, pageNotFound, nfNow, me, myData,MYNAV, MYT, BADGES, myTopics, setTopics, streakOf, myCoupons, DOWK, today, now, liked, likersOf, saleEndOf, y365, aboutTxt, placeShort, shipFeeTxt, fmtLive, fmtOpen, cardInfo, xcardInfo, NAV, opsKk, cats, listed, sortList, mgKind, MG_KINDS, MG_IMG, tileImg, drawerSecs, heroOf, heroPh, heroWire, heroSnd, heroPause, heroToggle, tStart, bestOf, rvPlN, likeNum, STORE_TITLE, STORE_TAG, SITE_NAME, BRAND, JOIN, headView, openTag, slideOpen, OPEN_DAYS, hiParts, pcPerks, askRow, cmtHtml, plgView, plPct, plHint, plKeep, SW_KEY, ss, ls, KEY_TOPIC, devTopics, isMyPath: isMy, likeFlip, topicFlip, logoutAll, legalDoc, LEGAL_TABS, acctCounts: (m) => ({ d: myData(m), cps: myCoupons(m.id).filter((x) => x.st === "ok").length }), likeTxt, crPhoto: phOf, liveBanners, avOf: (nick) => ({ c: AV_C[hash(String(nick)) % AV_C.length], t: String(nick).split(" ").pop().slice(0, 1) }), lSec, shipStOf, claimOf, SHIP_ST, CHIP, ownOrder, download, stars, doCoupon, doInquiry, doAcct, kakaoLink, kakaoUnlink, kakaoPic, kakaoPicOff, kpicOn, avPic, myDevices, devId, DEV_MAX,
     // React 화면이 처음 그리기 전에 한 번: 예전 VodApp.mount 와 같은 일 (결제 · 로그인 설정 받기 → 카카오 · 결제에서 돌아온 것 처리 · 봇 막기)
     //  — 설정(CFG)을 받기 전에는 쿠폰 받기 · 결제가 서버를 거치지 않는 시안 방식으로 처리돼요 (4-4 시험에서 찾음 · 11/4 마스터 환불 버그와 같은 종류)
     reactBoot: () => loadCfg().then(() => { kkReturn(); pgReturn(); tsMount(); }),

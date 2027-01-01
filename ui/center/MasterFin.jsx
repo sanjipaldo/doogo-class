@@ -164,7 +164,7 @@ export function MasterVodRates({ n }) {
           <td>{ex.length ? ex.map((p) => <span key={p.id} className="vda-ex">{p.title.slice(0, 14) + " " + p.share + "%"}</span>) : <span className="a-muted">없음</span>}</td>
           <td className="vda-memo">{r.memo ? <span title={r.memo}>{r.memo}</span> : <span className="a-muted">기본 계약</span>}{r.next ? <small className="a-memo vda-next"><Icon n="clock" c="xs" /> 예정 · {A.vdRateNextTxt(r)}</small> : r.at ? <small className="a-memo">{DB.date.fmtFull(DB.date.toStr(new Date(r.from || r.at))) + "부터 · " + (r.by || "마스터") + " 확정"}</small> : null}</td>
           <td className="right"><Btn action="vda-rate-edit" cls="a-btn-ghost a-btn-sm" data-k={x.id}>비율 정하기</Btn></td></tr>; })}</tbody></table></div><Pager k="vdRate" pg={pg} />
-      <p className="a-muted p-small"><Icon n="alert" c="xs" /> 비율에는 ‘적용 시작일’이 있어요. 그날부터 결제한 주문은 새 비율, 그 전에 결제한 주문은 그때 비율로 정산해요. 강의 하나만 따로 정할 때는 VOD 클래스 관리 › 클래스 수정 › ‘강사 정산 비율’을 쓰면 그 강의가 먼저예요.</p></section>
+      <p className="a-muted p-small"><Icon n="alert" c="xs" /> 비율에는 ‘적용 시작일’이 있어요. 그날부터 결제한 주문은 새 비율, 그 전에 결제한 주문은 그때 비율로 정산해요. 강의 하나만 따로 정할 때는 VOD 강의 관리 › 클래스 수정 › ‘강사 정산 비율’을 쓰면 그 강의가 먼저예요.</p></section>
     <PriceCard n={n} />
   </>;
 }

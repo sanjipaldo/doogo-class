@@ -3507,6 +3507,126 @@ function choiStoreClean(get, keys) {
   return { writes, result };
 }
 
+/* ---------- VOD 얼리버드 2단계 · 수강권 실제 가격 (대표님 요청 2027-01-02) ----------
+ * ‘우리는 슈퍼얼리버드 / 얼리버드 2가지만’ · ‘진짜 가격이 6개월 짜리 가격이 나오게 … 월로 기준으로 했을 때 저 가격’
+ * 가격 규칙(shared/price.js)이 바뀌었어요 — 예전: 클래스 판매가 자리(정가 · 할인가)에 얼리버드 단계 가격을 적고, 수강권은 같은 비율로 내려 계산
+ *   → 이제: 6개월 수강권 = 클래스 정가(줄긋기) · 판매가 · 12개월 = 수강권 칸 · 단계 = 6개월 가격(price) + 12개월 가격(pp.365) 그대로
+ * 얼리버드 단계가 있는 클래스만 새 규칙으로 옮겨요 — 옮긴 값을 새 규칙으로 다시 계산해, 예전에 보이던 금액(수강권마다 · 단계마다) · 남은 자리가 모두 같을 때만 써요
+ *  · VOD: 클래스 정가 · 판매가 = 예전 6개월 수강권 정가 · 판매가 (할인 마감일 없음) · 6개월 칸은 켜짐만 · 12개월 칸 = 예전에 보이던 판매가 · 정가
+ *         단계 가격 = 예전에 보이던 수강권별 단계 가격 (6개월 price · 12개월 pp.365) · 다른 종류(전자책 등)는 단계 가격 그대로
+ *  · 하이퍼 얼리버드를 빼고 슈퍼 얼리버드 · 얼리버드 2단계만: 지금 하이퍼가 열려 있으면 한 칸씩 당겨요
+ *    (하이퍼 → 슈퍼 얼리버드 · 슈퍼 → 얼리버드 · 예전 얼리버드 단계는 빠짐) = 지금 보이는 가격 · 남은 자리 · 마지막 날 그대로
+ *    하이퍼로 팔린 주문(tk hyper)은 새 슈퍼 얼리버드가 was 로 같이 세요 · 하이퍼가 이미 끝났으면(날짜 · 매진) 하이퍼만 빼요
+ *  · 빠진 단계는 가격 · 마지막 날 · 수량 · 다른 곳 판매 수를 결과에 그대로 적어요 (배포 전 백업에도 있어요)
+ *  · 주문(vo:*)은 단계 판매 수를 세려고 읽기만 해요 · 결제 가격표(vcat)의 같은 줄도 가격 칸(price · sale · saleEnd · plans · tiers)만 같이 (dg · hidden 그대로)
+ *  · 이미 새 모양(단계에 pp · was)이면 그대로 · nowMs 는 시험용 (운영은 지금 시각) */
+const TIER2_OLD = [["hyper", "하이퍼 얼리버드"], ["super", "슈퍼 얼리버드"], ["early", "얼리버드"]];
+const TIER2_KEYS = ["price", "sale", "saleEnd", "plans", "tiers"];
+function vodTier2(get, keys, ctx, nowMs) {
+  const PR = require("../../shared/price"), K = PR.KST, meta = get("meta");
+  if (!isObj(meta) || !isObj(meta.vod) || !Array.isArray(meta.vod.products)) return { writes: {}, result: { skipped: "두고클래스 데이터 없음" } };
+  const now = Number(nowMs) || Date.now(), today = K.day(now), W = (n) => String(n).replace(/\B(?=(\d{3})+(?!\d))/g, ",");
+  const mk = (p, sold) => PR.make({ products: () => [p], settings: () => meta.vod.settings || {}, biz: () => meta.vod.biz || {}, now: () => now, today: () => today,
+    time: K.time, dayOf: K.day, addDays: K.addDays, endOfDay: K.endOfDay, dgOpen: (x) => !!x.dg, sold: (x, k) => Number((sold || {})[k]) || 0 });
+  // 단계 자리를 잡은 주문 수 (서버 vod.js tierHeld 와 같은 기준: 결제 완료 · 입금 대기 · 15분 안의 결제 대기) — 읽기만
+  const held = {};
+  keys("vo:").forEach((k) => {
+    const o = get(k);
+    if (!isObj(o) || !o.pid || !PR.tierKey(o) || (o.kind || "course") !== "course") return;
+    if (!(o.status === "paid" || o.status === "pending" || (o.status === "ready" && now - (Number(o.createdAt) || 0) < 15 * 6e4))) return;
+    const h = held[o.pid] || (held[o.pid] = {}); h[o.tk] = (h[o.tk] || 0) + 1;
+  });
+  const v = clone(meta.vod), done = [], lines = [], skip = [];
+  v.products.forEach((p, i) => {
+    if (!isObj(p) || !isObj(p.tiers) || PR.isBook(p)) return;
+    const t0 = p.tiers, ks = Object.keys(t0).filter((k) => isObj(t0[k])), who = p.id + (p.creator ? "(" + p.creator + ")" : "");
+    if (!ks.length) return;
+    if (ks.some((k) => isObj(t0[k].pp) || t0[k].was)) { skip.push(who + " 이미 새 모양 (그대로)"); return; }
+    const sold = held[p.id] || {}, X = mk(p, sold), vod = PR.typeOf(p) === "vod", reg0 = Number(X.basePrice(p)) || 0;
+    if (!(reg0 > 0)) { skip.push(who + " 판매가 0원 (단계 안 씀 · 그대로)"); return; }
+    // 예전 규칙(2027-01-01 tiersOf)으로 본 단계 — 판매가보다 싼 단계만 · 마지막 날이나 수량 · 순서가 어긋난 앞 단계는 빼요
+    const rs0 = TIER2_OLD.map((x) => {
+      const o = t0[x[0]]; if (!isObj(o)) return null;
+      const price = Math.round(Number(o.price)) || 0, end = String(o.end || ""), qty = PR.qtyN(o.qty);
+      if (!(price > 0 && price < reg0) || (end && !/^\d{4}-\d\d-\d\d$/.test(end)) || (!end && !qty)) return null;
+      return { k: x[0], name: x[1], price, end, qty, used: qty ? (sold[x[0]] || 0) + PR.qtyN(o.ext) : 0, o };
+    }).filter(Boolean);
+    const rs = rs0.filter((r, j) => !rs0.slice(j + 1).some((n) => n.price <= r.price || (!!r.end && !!n.end && n.end <= r.end) || (!r.end && !!n.end)));
+    const open = (r) => (!r.end || today <= r.end) && (!r.qty || r.used < r.qty), cur = rs.find(open) || null;
+    const hy = rs.find((r) => r.k === "hyper") || null, shift = !!hy && cur === hy;
+    const src = shift ? rs.slice(0, 2) : rs.filter((r) => r.k !== "hyper"), nk = (r, j) => (shift ? ["super", "early"][j] : r.k);
+    const gone = rs.filter((r) => src.indexOf(r) < 0), unseen = ks.filter((k) => !rs.some((r) => r.k === k));
+    // 예전 규칙(2027-01-01 plansAt)의 수강권 가격 — 단계 가격 b 를 같은 비율로 내려요 (수강권을 꺼 둔 것도 계산은 켠 것처럼)
+    const pl = p.plans || {}, all = {};
+    PR.PLAN_DAYS.forEach((x) => { all[x[0]] = Object.assign({}, pl[x[0]], { on: true }); });
+    const oldAt = (b) => {
+      const list0 = Number(p.price) || reg0, er = b / reg0;
+      return PR.PLAN_DAYS.map((x) => {
+        const c = all[x[0]], own = c.price != null && c.price !== "", reg = own ? Number(c.price) : PR.r1k(reg0 * x[2]);
+        const sale = b === reg0 ? reg : own ? PR.r1k(Number(c.price) * er) : PR.r1k(b * x[2]), lc = Number(c.list) > 0 ? Number(c.list) : 0;
+        return { d: x[0], label: x[1], sale, reg, list: Math.max(reg, lc || PR.r1k(list0 * x[2])) };
+      });
+    };
+    const p2 = Object.assign({}, p), tr = {}, y0 = vod ? oldAt(reg0) : null;
+    if (vod) {
+      const y6 = y0[0], y12 = y0[1], c12 = Object.assign({}, pl[365], { on: (pl[365] || {}).on !== false, price: y12.reg });
+      if (y12.list > y12.reg) c12.list = y12.list; else delete c12.list;
+      Object.assign(p2, y6.list > y6.reg ? { price: y6.list, sale: y6.reg } : { price: y6.reg, sale: null }, { saleEnd: "", plans: Object.assign({}, pl, { 180: { on: (pl[180] || {}).on !== false }, 365: c12 }) });
+    }
+    src.forEach((r, j) => {
+      const o = Object.assign({}, r.o); delete o.was; delete o.pp;
+      if (vod) { const a = oldAt(r.price); o.price = a[0].sale; o.pp = { 365: a[1].sale }; }
+      if (shift && r.k === "hyper") o.was = "hyper";
+      tr[nk(r, j)] = o;
+    });
+    if (Object.keys(tr).length) p2.tiers = tr; else delete p2.tiers;
+    // 새 규칙으로 다시 계산해 봐요 — 수강권 정상가 · 정가 · 단계마다 수강권 가격 · 남은 자리 · 지금 단계가 예전과 같아야 써요
+    const X2 = mk(p2, sold), rows2 = X2.tiersOf(p2), bad = [], want = src.map(nk);
+    if (rows2.map((r) => r.k).join() !== want.join()) bad.push("단계 " + (rows2.map((r) => r.k).join("·") || "없음") + " ≠ " + (want.join("·") || "없음"));
+    const all2 = {}; PR.PLAN_DAYS.forEach((x) => { all2[x[0]] = Object.assign({}, p2.plans && p2.plans[x[0]], { on: true }); });
+    const pA = vod ? Object.assign({}, p2, { plans: all2 }) : null, b2 = Number(X2.basePrice(p2)) || 0;
+    if (vod) {
+      const yN = X2.plansAt(pA, b2, null);
+      y0.forEach((y, j) => { const n = yN[j] || {}; if (n.sale !== y.reg || n.reg !== y.reg || n.list !== y.list) bad.push(y.label + " 정상가 " + y.reg + "/" + y.list + " → " + n.reg + "/" + n.list); });
+    } else if (b2 !== reg0) bad.push("판매가 " + reg0 + " → " + b2);
+    rows2.forEach((r2, j) => {
+      const s = src[j]; if (!s || r2.k !== want[j]) return;
+      if ((s.qty ? Math.max(0, s.qty - s.used) : null) !== r2.left) bad.push(r2.name + " 남은 자리 " + (s.qty - s.used) + " → " + r2.left);
+      if (!vod) { if (r2.price !== s.price) bad.push(r2.name + " " + s.price + " → " + r2.price); return; }
+      const a = oldAt(s.price), n = X2.plansAt(pA, r2.price, r2);
+      a.forEach((y, m) => { if (!n[m] || n[m].sale !== y.sale) bad.push(r2.name + " " + y.label + " " + y.sale + " → " + (n[m] ? n[m].sale : "-")); });
+    });
+    const c2 = X2.tierOf(p2), ci = cur ? src.indexOf(cur) : -1;
+    if ((ci >= 0 ? want[ci] : "") !== (c2 ? c2.k : "")) bad.push("지금 단계 " + (cur ? cur.k : "없음") + " → " + (c2 ? c2.k : "없음"));
+    if (bad.length) { skip.push(who + " 못 옮김 — 금액이 달라져요 (" + bad.slice(0, 4).join(" · ") + ") · 마스터 › VOD 강의 관리 › 편집에서 직접 확인"); return; }
+    v.products[i] = p2; done.push(p2);
+    const pr = (r, j) => {
+      const n = rows2[j], money = vod ? X2.plansAt(pA, n.price, n).map((y) => y.label + " " + W(y.sale)).join(" / ") : W(n.price);
+      return n.name + (shift ? " ← 예전 " + r.name : "") + ": " + money + (r.end ? " · ~" + r.end : "") + (r.qty ? " · 선착순 " + r.qty + (PR.qtyN(r.o.ext) ? " · 다른 곳 " + PR.qtyN(r.o.ext) : "") + " · 남은 " + n.left : "") + (c2 && c2.k === n.k ? " · 지금" : "");
+    };
+    const lastEnd = (xs) => { const l = xs[xs.length - 1]; return l && l.end && !l.qty ? K.addDays(l.end, 1) : l && l.end ? K.addDays(l.end, 1) + "(선착순이 먼저 차면 더 일찍)" : ""; };
+    lines.push(who + " | " + (vod ? y0.map((y) => y.label + " " + W(y.reg) + "원" + (y.list > y.reg ? "(정가 " + W(y.list) + ")" : "")).join(" · ") : "판매가 " + W(reg0) + "원") +
+      " | " + (src.map(pr).join(" | ") || "단계 없음") +
+      (gone.length ? " | 빠진 단계: " + gone.map((r) => "예전 " + r.name + " " + W(r.price) + (vod ? "(" + oldAt(r.price).map((y) => y.label + " " + W(y.sale)).join(" · ") + ")" : "") + (r.end ? " · ~" + r.end : "") + (r.qty ? " · 선착순 " + r.qty : "") + (PR.qtyN(r.o.ext) ? " · 다른 곳 " + PR.qtyN(r.o.ext) + (r.o.extWhy ? "(" + r.o.extWhy + ")" : "") : "") + (sold[r.k] ? " · 여기서 팔린 " + sold[r.k] : "")).join(" · ") : "") +
+      (unseen.length ? " | 예전에도 안 보이던 단계 값 빠짐: " + unseen.map((k) => k + " " + JSON.stringify(t0[k])).join(" · ") : "") +
+      (lastEnd(src) !== lastEnd(rs) ? " | 정상가 시작 " + (lastEnd(src) || "단계 없음 · 지금부터") + " (예전 " + (lastEnd(rs) || "-") + ")" : ""));
+  });
+  const result = { classes: done.length, list: lines };
+  if (skip.length) result.skip = skip;
+  if (!done.length) return { writes: {}, result: Object.assign({ skipped: skip.length ? "옮길 클래스 없음" : "얼리버드 단계가 있는 클래스 없음 (그대로)" }, result) };
+  const writes = { meta: Object.assign({}, meta, { vod: v }) }, cat = get("vcat");
+  if (isObj(cat) && Array.isArray(cat.products)) {
+    const list = cat.products.slice(), miss = [];
+    done.forEach((p2) => {
+      const j = list.findIndex((x) => isObj(x) && x.id === p2.id); if (j < 0) { miss.push(p2.id); return; }
+      const nr = Object.assign({}, list[j]); TIER2_KEYS.forEach((k) => { if (p2[k] === undefined) delete nr[k]; else nr[k] = clone(p2[k]); }); list[j] = nr;
+    });
+    if (miss.length < done.length) writes.vcat = Object.assign({}, cat, { products: list });
+    result.pay = "가격표 " + (done.length - miss.length) + "줄 맞춤 (가격 칸만 · dg · 숨김 그대로)" + (miss.length ? " · 가격표에 줄 없음: " + miss.join(", ") + " (마스터가 저장하면 만들어져요)" : "");
+  } else result.pay = "가격표 없음 (마스터가 저장하면 만들어져요)";
+  return { writes, result };
+}
+
 const OPS = [
   { id: "2026-10-08-docs-guide-6", note: "문대표 서류 준비 가이드를 6단계로", run: docsGuideSix },
   { id: "2026-10-08-motivation-videos", note: "문대표 동기부여 채널에 유튜브 영상 6개", run: motivationVideos },
@@ -3607,7 +3727,8 @@ const OPS = [
   { id: "2027-01-01-bual-short", note: "부알남 짧은 링크 doogoclass.com/s/bual → 부알남 상세 페이지(/vod/p/v4) (대표님 요청 2027-01-01 ‘링크를 축소해서 줄 수 있게’) · 같은 이름이 이미 있으면 그대로 · 마스터 › 온드미디어 RS › 짧은 링크에서 고치기 · 지우기", run: bualShort },
   { id: "2027-01-01-choi-store-clean", note: "DOOGO CLASS 가상 강사(두잉고 강사 choi 의 스토어 전용 이름 · AI 사진) 정리 (대표님 요청 2027-01-01): 스토어 상품(주문 기록이 있으면 숨김) · 결제 가격표 · 첫 화면 배너 · 홈 진열 · 회원 태그 · 후기 · 다짐 · 좋아요 · 짧은 링크 지움 · 스토어 강사 노출 끔 / 두잉고 강사 계정 · 콘텐츠 · 계약 · 정산 · 주문은 그대로", run: choiStoreClean },
   { id: "2027-01-01-bual-parts", note: "부알남 ‘블로그 수익화 공식’ 커리큘럼 4개 파트 (대표님 요청 2027-01-01 ‘신대표처럼 Part 1 · 1-1 / 1-2’): 같은 21강을 Part 1 블로그 수익화의 기초(1~4강) · Part 2 돈이 되는 키워드(5~8강) · Part 3 상위노출 글쓰기(9~18강) · Part 4 발행 이후와 첫 수익(19~21강)으로 · 강 제목은 처음 자동 제목 그대로일 때만 줄인 제목으로 · 1강 · 2강 영상 칸이 비어 있을 때만 공개 미리보기 영상 · 길이를 모르는 1~10강만 재생목록 길이 · 강마다 영상 · 설명 · 자료 · 미리보기 표시는 그대로 (v4f-01 ~ 21 이 아니면 그대로)", run: bualParts },
-  { id: "2027-01-01-topics-jobs", note: "첫 화면 ‘배우고 싶은 직업과 기술’ 칩 맨 앞에 직업 · 기술 9개(헤어커트 · 네일 · 피부미용 · 카메라 연기 · 보컬 · 요리 · 바리스타 · 목공 · 영상 촬영) — 리브랜딩 2차 점검 지시서 §3 · 이미 있는 칩은 건너뛰고 지금 칩 · 찜 수는 그대로 · 저장된 칩 목록이 없으면 그대로(새 기본 칩)", run: topicsJobs }
+  { id: "2027-01-01-topics-jobs", note: "첫 화면 ‘배우고 싶은 직업과 기술’ 칩 맨 앞에 직업 · 기술 9개(헤어커트 · 네일 · 피부미용 · 카메라 연기 · 보컬 · 요리 · 바리스타 · 목공 · 영상 촬영) — 리브랜딩 2차 점검 지시서 §3 · 이미 있는 칩은 건너뛰고 지금 칩 · 찜 수는 그대로 · 저장된 칩 목록이 없으면 그대로(새 기본 칩)", run: topicsJobs },
+  { id: "2027-01-02-vod-tier2", note: "VOD 얼리버드 2단계 · 수강권 실제 가격 (대표님 요청 2027-01-02 ‘슈퍼얼리버드 / 얼리버드 2가지만’ · ‘진짜 가격이 6개월 짜리 가격이 나오게’): 얼리버드 단계가 있는 클래스를 새 가격 규칙으로 — 클래스 정가 · 판매가 = 6개월 수강권 정가 · 판매가 · 12개월 수강권 칸 = 예전에 보이던 가격 · 단계마다 6개월 · 12개월 가격을 그대로 적기 · 하이퍼 얼리버드가 지금 열려 있으면 한 칸씩 당김(하이퍼 → 슈퍼 얼리버드 · 슈퍼 → 얼리버드 · 예전 얼리버드 단계는 빠짐 · 하이퍼 주문은 새 슈퍼가 같이 세요) · 지금 보이는 금액 · 남은 자리 그대로일 때만 씀 · 결제 가격표 같은 줄(가격 칸만) · 주문은 읽기만", run: vodTier2 }
 ];
 
-module.exports = { OPS, topicsJobs, TOPICS_JOBS, choiStoreClean, bualParts, V_NAME, bualShort, BUAL_SHORT, bualFormula, bualOpen, BUAL_OPEN, VCAT_KEYS, storeCopy2027, VB1_OLD, VB1_NEW, recruit2027Banner, RC27, moon4Notice, moon4NoticeCheck, MOON4_NOTICE, moonGradThu, MOON_GRAD_THU, moonGradCeremony, MOON_GRAD, moon3Close, MOON3_CLOSE, moonFree0127, MOON_FREE0127,moon4Open, MOON4, bualMerge, BUAL, careerOff, SELF_TILE, selfCat, SELF_CAT, thArtOld, moonTprof, MOON_TPROF, ludensVod, ludensTeachPhoto, ludensAi, ludensCopy, planRateAll, PLAN_RATE, lcPlanB, LC_PLAN_B, moonCard, MOON_CARD, vbankBookOnly, vbankFix, livePhotos, LIVE_PH, liveSoon, moonLinks, MOON_LINKS, liveCommerce, farmerEbookOff, heroArt3d, HERO_ART_BY, farmer2eok, FARM_RE, bestShiba, bualBlog, BUAL_KEYS, shibaCopy, SSAM_COPY, shibaSsam, SHIBA_RE, sellerToShiba, SHIBA, moonDesignChannel, MOON_DESIGN_CH, moonPtInqClear, progRestore, progDiag, progDiag2, storePopOn, storeHomeOrder, STORE_PINS, choiHomeOff, choiStoreOff, choiStoreOn,moonSeniorCats, moonSeniorDropBb, SENIOR_CATS, launchOrdersClean, TEST_NOS, moonLibItems, moonLibFiles, LIB_FILES, pgFee75, partnersTabLinks, familyDemo, bookCoupon, moon3W5Online, MOON3_W5, moonBookFinal, BOOK_OLD_TXT, moonW2Title3, demoResetNow, moonW2Benchmark, W2B_DESC, W2B_FILE, moonAciPartners, MOON_ACI_CH, MOON_PARTNERS_1109, menuOrder, menuSeq, moon3CurMain, v2Teaser, V2_TEASER, liveLectures, MOON3_LEC, moonCalV2, moonCohortDates, launchTestClean, demoPartnerClear, demoInqClear, moonCoachesLive, plans612, demoStaffStop, mediaDoogomd, mediaDoogomdChannel, storeChoiAlias, fullProgress, docsGuideSix, motivationVideos, moonDemoAccounts, moonProfile, billingVatIncluded, menuNamesV15, logicToBualnam, foodQuickLinkDesc, farmerToGodFarmer, vodDemoMember, hanaSecondCourse, moonBook, storeBank, STORE_BANK, launchReset, moon4th, moonApplyLink, MOON_APPLY, moonFree1117, MOON_FREE, moonFreeMission, MOON_MISSION };
+module.exports = { OPS, vodTier2, TIER2_OLD, TIER2_KEYS, topicsJobs, TOPICS_JOBS, choiStoreClean, bualParts, V_NAME, bualShort, BUAL_SHORT, bualFormula, bualOpen, BUAL_OPEN, VCAT_KEYS, storeCopy2027, VB1_OLD, VB1_NEW, recruit2027Banner, RC27, moon4Notice, moon4NoticeCheck, MOON4_NOTICE, moonGradThu, MOON_GRAD_THU, moonGradCeremony, MOON_GRAD, moon3Close, MOON3_CLOSE, moonFree0127, MOON_FREE0127,moon4Open, MOON4, bualMerge, BUAL, careerOff, SELF_TILE, selfCat, SELF_CAT, thArtOld, moonTprof, MOON_TPROF, ludensVod, ludensTeachPhoto, ludensAi, ludensCopy, planRateAll, PLAN_RATE, lcPlanB, LC_PLAN_B, moonCard, MOON_CARD, vbankBookOnly, vbankFix, livePhotos, LIVE_PH, liveSoon, moonLinks, MOON_LINKS, liveCommerce, farmerEbookOff, heroArt3d, HERO_ART_BY, farmer2eok, FARM_RE, bestShiba, bualBlog, BUAL_KEYS, shibaCopy, SSAM_COPY, shibaSsam, SHIBA_RE, sellerToShiba, SHIBA, moonDesignChannel, MOON_DESIGN_CH, moonPtInqClear, progRestore, progDiag, progDiag2, storePopOn, storeHomeOrder, STORE_PINS, choiHomeOff, choiStoreOff, choiStoreOn,moonSeniorCats, moonSeniorDropBb, SENIOR_CATS, launchOrdersClean, TEST_NOS, moonLibItems, moonLibFiles, LIB_FILES, pgFee75, partnersTabLinks, familyDemo, bookCoupon, moon3W5Online, MOON3_W5, moonBookFinal, BOOK_OLD_TXT, moonW2Title3, demoResetNow, moonW2Benchmark, W2B_DESC, W2B_FILE, moonAciPartners, MOON_ACI_CH, MOON_PARTNERS_1109, menuOrder, menuSeq, moon3CurMain, v2Teaser, V2_TEASER, liveLectures, MOON3_LEC, moonCalV2, moonCohortDates, launchTestClean, demoPartnerClear, demoInqClear, moonCoachesLive, plans612, demoStaffStop, mediaDoogomd, mediaDoogomdChannel, storeChoiAlias, fullProgress, docsGuideSix, motivationVideos, moonDemoAccounts, moonProfile, billingVatIncluded, menuNamesV15, logicToBualnam, foodQuickLinkDesc, farmerToGodFarmer, vodDemoMember, hanaSecondCourse, moonBook, storeBank, STORE_BANK, launchReset, moon4th, moonApplyLink, MOON_APPLY, moonFree1117, MOON_FREE, moonFreeMission, MOON_MISSION };

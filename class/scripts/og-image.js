@@ -19,25 +19,28 @@ const ASSETS = path.join(ROOT, "assets");
 const WHICH = process.argv[2] === "doinggo" ? "doinggo" : "doogoclass";
 const OUT = path.join(ASSETS, "home", WHICH === "doinggo" ? "og-doinggo.jpg" : "og-doogoclass.jpg");
 const TYPES = { ".css": "text/css", ".svg": "image/svg+xml", ".webp": "image/webp", ".woff2": "font/woff2", ".png": "image/png" };
-const ICONS = ["biz", "commerce", "marketing", "ai", "money", "vod", "ebook", "live", "career"];
+/* 두고클래스 (2027-01-02 리브랜딩 · 대표님 요청 ‘부업 강의보다는 세상의 모든 직업, 배움이 되다’):
+ * 예전 ‘돈 되는 노하우, 두고클래스에서’ → 메인 슬로건 + 푸터 소개 문구(마스터플랜 §5) · 오른쪽 타일은 여러 직업 분야 3D 그림 9개
+ * (미용 · 연기 · 음악 · 요리 · 공예 · 디자인 · IT·AI · 창업 · 마케팅 — assets/vod/cat) · 로고는 공식 DOOGO CLASS 워드마크 그대로 */
+const ICONS = ["beauty", "acting", "music", "food", "craft", "design", "ai", "biz", "marketing"];
 
 const HTML = `<!doctype html><meta charset="utf-8"><link rel="stylesheet" href="/assets/fonts/pretendard.css"><style>
 *{box-sizing:border-box;margin:0;padding:0}
 body{font-family:'Pretendard Variable',Pretendard,sans-serif;-webkit-font-smoothing:antialiased}
 .og{position:relative;width:1200px;height:630px;overflow:hidden;background:#fff}
-.bg{position:absolute;left:740px;top:-125px;width:660px;height:660px;border-radius:50%;background:radial-gradient(circle at 40% 40%,#ff4d6d,#ff0037 60%,#d6002e)}
+.bg{position:absolute;left:760px;top:-125px;width:660px;height:660px;border-radius:50%;background:radial-gradient(circle at 40% 40%,#ff4d6d,#ff0037 60%,#d6002e)}
 .l{position:absolute;left:72px;top:0;bottom:0;width:700px;display:flex;flex-direction:column;justify-content:center}
-.logo{height:52px;align-self:flex-start}
-h1{margin-top:26px;font-size:112px;line-height:1.1;font-weight:900;letter-spacing:-.055em;color:#111;white-space:nowrap}
+.logo{height:50px;align-self:flex-start}
+h1{margin-top:30px;font-size:104px;line-height:1.1;font-weight:900;letter-spacing:-.055em;color:#111;white-space:nowrap}
 h1 span{display:block} h1 em{font-style:normal;color:#ff0037}
-.sub{margin-top:28px;font-size:48px;font-weight:800;letter-spacing:-.04em;color:#3b3b42;white-space:nowrap}
+.sub{margin-top:30px;font-size:42px;font-weight:800;letter-spacing:-.04em;color:#3b3b42;white-space:nowrap}
 .tiles{position:absolute;right:48px;top:131px;display:grid;grid-template-columns:repeat(3,112px);gap:16px}
 .t{width:112px;height:112px;border-radius:30px;background:#fff;display:grid;place-items:center;box-shadow:0 16px 36px rgba(120,0,20,.25)}
-.t img{width:81px;height:81px;object-fit:contain}
+.t img{width:84px;height:84px;object-fit:contain}
 </style><div class="og"><div class="bg"></div>
 <div class="l"><img class="logo" src="/assets/brand/doogo-class-word.svg" alt="">
-<h1><span>돈 되는 노하우,</span><span><em>두고클래스</em>에서</span></h1>
-<p class="sub">VOD · 전자책 · LIVE까지 한곳에서</p></div>
+<h1><span>세상의 모든 직업,</span><span><em>배움</em>이 되다.</span></h1>
+<p class="sub">현직 전문가에게 배우는 온라인 클래스</p></div>
 <div class="tiles">${ICONS.map((k) => `<div class="t"><img src="/assets/vod/cat/${k}.webp" alt=""></div>`).join("")}</div></div>`;
 
 /* 두잉고 (2026-11-22): 카카오톡 미리보기에서 글씨가 작아 안 보이던 것 → 제목 100 · 보조 문구 44 · 알약 34px (예전 약 64 · 26 · 20px)
@@ -84,6 +87,12 @@ srv.listen(0, "127.0.0.1", async () => {
     await p.waitForTimeout(300);
     const loaded = await p.evaluate(() => [...document.fonts].filter((f) => f.status === "loaded" && /Pretendard/.test(f.family)).length);
     if (!loaded) throw new Error("Pretendard 글꼴을 못 불러왔어요 — 기본 글꼴로 찍히지 않게 멈춰요");
+    // 두고클래스 (2027-01-02): 글씨가 오른쪽 타일에 닿거나 분야 그림을 못 불러오면 찍지 않아요
+    if (WHICH === "doogoclass") {
+      const chk = await p.evaluate(() => { const r = (s) => document.querySelector(s).getBoundingClientRect(); const imgs = [...document.images].every((i) => i.complete && i.naturalWidth > 0); return { right: Math.max(...["h1 span", ".sub"].flatMap((s) => [...document.querySelectorAll(s)].map((e) => { const g = document.createRange(); g.selectNodeContents(e); return g.getBoundingClientRect().right; }))), tiles: r(".tiles").left, imgs }; });
+      if (!chk.imgs || chk.right > chk.tiles - 24) throw new Error("글씨가 타일에 닿거나 그림을 못 불러왔어요: " + JSON.stringify(chk));
+      console.log("  글씨 오른쪽 끝 " + Math.round(chk.right) + "px · 타일 왼쪽 " + Math.round(chk.tiles) + "px");
+    }
     // 두잉고: 글씨가 휴대폰 화면(오른쪽)을 넘어가거나 그림이 안 들어오면 찍지 않아요
     if (WHICH === "doinggo") {
       const chk = await p.evaluate(() => { const r = (s) => document.querySelector(s).getBoundingClientRect(); const ph = r(".phone").left, imgs = [...document.images].every((i) => i.complete && i.naturalWidth > 0); return { right: Math.max(...["h1 span", ".sub", ".pills"].map((s) => Math.max(...[...document.querySelectorAll(s)].map((e) => e.getBoundingClientRect().right)))), ph, imgs }; });

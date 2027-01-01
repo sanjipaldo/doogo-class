@@ -43,16 +43,17 @@ function TierCd({ end, name }) {
   useEffect(() => { const i = setInterval(() => tick((x) => x + 1), 1000); return () => clearInterval(i); }, []);
   return <div className="vd-tier-cd" role="timer" aria-label={name + " 마감까지 남은 시간"}>{VOD().tierLeft(end).map((n, k) => <span key={k}><b>{k ? String(n).padStart(2, "0") : n}</b><small>{TIER_UNITS[k]}</small></span>)}</div>;
 }
-/** 얼리버드 단계 (예전 tierBox · 2026-12-29 · 2027-01-01 격차 상세처럼): ‘얼리버드 마감 · 날짜’ + 큰 카운트다운 → 최대 혜택 → ‘○월 ○일부터 혜택이 ○원 줄어요’ → 단계 사다리 */
+/** 얼리버드 단계 (예전 tierBox · 2026-12-29 · 2027-01-01 격차 상세처럼): ‘얼리버드 마감 · 날짜’ + 큰 카운트다운 → ‘○월 ○일부터 가격이 올라요’ → 단계 표 */
 //  선착순 수량 단계 (2027-01-01 · 와디즈식 · 예전 tierSeatHtml): 날짜가 없으면 카운트다운 대신 ‘남은 자리 2 / 20’ 막대 · 날짜 + 수량이면 둘 다
+//  2027-01-02 대표님 요청: 혜택 금액 · 막대 대신 단계마다 수강권별 실제 가격 + 월 금액 (예전 tierView · tierBox 와 같은 모양)
 function TierBox({ tb }) {
   return <div className="vd-tier" id="vd-tier"><div className="vd-tier-h"><b>{tb.name + (tb.end ? " 마감" : " 선착순")}</b><span>{tb.end ? tb.day : tb.qty + "명 한정"}</span></div>
     {tb.end ? <TierCd end={tb.end} name={tb.name} /> : null}
     {tb.qty ? <div className="vd-tier-seat"><p><span>남은 자리</span><b>{tb.left}</b><small>{"/ " + tb.qty}</small></p><i aria-hidden="true"><u style={{ width: VOD().tierSeatPct(tb) + "%" }} /></i></div> : null}
-    <div className="vd-tier-max"><b>{tb.plan ? tb.plan + " 수강권 " : ""}<em>{(tb.plan ? "최대 혜택 " : tb.name + " 혜택 ") + won(tb.off)}</em></b><small>{"정상가 " + won(tb.reg) + " → 지금 " + won(tb.now)}</small></div>
-    {tb.drop ? <p className="vd-tier-drop">{tb.drop.from ? <>{tb.drop.from + "부터 혜택이 "}<b>{won(tb.drop.amt)}</b>{" 줄어요"}{tb.qty ? <small>{"남은 " + tb.left + "자리가 먼저 팔리면 그때 바로 줄어요"}</small> : null}</>
-      : <>{"남은 "}<b>{tb.left + "자리"}</b>{"가 다 팔리면 혜택이 "}<b>{won(tb.drop.amt)}</b>{" 줄어요"}</>}</p> : null}
-    <ol className="vd-tier-l">{tb.rows.map((r) => <li key={r.k} className={r.cls}><span className="vd-tier-n">{r.cls === "past" ? <s>{r.name}</s> : <b>{r.name}</b>}{r.sub ? <small>{r.sub}</small> : null}</span><i aria-hidden="true">{r.w ? <u style={{ width: r.w + "%" }} /> : null}</i><strong>{r.val}</strong></li>)}</ol></div>;
+    {tb.up ? <p className="vd-tier-drop">{tb.up.from ? <><b>{tb.up.from + "부터"}</b>{" 가격이 올라요"}{tb.qty ? <small>{"남은 " + tb.left + "자리가 먼저 팔리면 그때 바로 올라요"}</small> : null}</>
+      : <>{"남은 "}<b>{tb.left + "자리"}</b>{"가 다 팔리면 가격이 올라요"}</>}</p> : null}
+    <ol className="vd-tier-l vd-tier-l2">{tb.rows.map((r) => <li key={r.k} className={r.cls}><div className="vd-tier-n">{r.cls === "past" ? <s>{r.name}</s> : <b>{r.name}</b>}{r.st ? <em>{r.st}</em> : null}{r.sub ? <small>{r.sub}</small> : null}</div>
+      <div className="vd-tier-ps">{r.ps.map((y) => <p key={y.d} className="vd-tier-p">{y.label ? <small>{y.label}</small> : null}<strong>{y.sale}</strong>{y.month ? <span>{y.month}</span> : null}</p>)}</div></li>)}</ol></div>;
 }
 /** 수강신청 · 알림 · 마감 버튼 (예전 ctaHtml) */
 function Cta({ p, c, cls, onLike }) {
@@ -65,8 +66,8 @@ function Cta({ p, c, cls, onLike }) {
 function PlanRow({ y, name, on, onPick }) {
   const off = y.rb ? y.rb : y.list > y.sale ? Math.round((1 - y.sale / y.list) * 100) : 0, was = y.rb ? y.was : y.list > y.sale ? y.list : 0;
   return (
-    <label className={"vd-plan" + (on ? " on" : "")}><input type="radio" name={name} value={y.d} data-plan="" defaultChecked={on} onChange={() => onPick(y.d)} /><span className="vd-plan-t"><b>{y.label} 수강권</b>{y.d === 365 ? <em>추천</em> : null}<small>총 {won(y.sale)} · {y.d + "일 수강"}</small></span>
-      <span className="vd-plan-p">{was ? <s>{won(was)}</s> : null}<span className="vd-plan-mo">{off ? <em>{off}%</em> : null}<strong>{won(y.month)}<small>/월</small></strong></span></span></label>
+    <label className={"vd-plan" + (on ? " on" : "")}><input type="radio" name={name} value={y.d} data-plan="" defaultChecked={on} onChange={() => onPick(y.d)} /><span className="vd-plan-t"><b>{y.label} 수강권</b>{y.d === 365 ? <em>추천</em> : null}<small>월 {won(y.month)} · {y.d + "일 수강"}</small></span>
+      <span className="vd-plan-p">{was ? <s>{won(was)}</s> : null}<span className="vd-plan-mo">{off ? <em>{off}%</em> : null}<strong>{won(y.sale)}</strong></span></span></label>
   );
 }
 function PlanBox({ p, sfx, onPlan }) {
@@ -133,7 +134,9 @@ function PcHead({ p, act }) {
       <ul className="vd-hi">{rows.map((r, i) => <li key={i} className={r[2] ? "dg" : undefined}><Icon n={r[2] ? r[0] : "check"} c="sm" /><span>{r[3].map((x, j) => x[1] ? <b key={j}>{x[0]}</b> : <Fragment key={j}>{x[0]}</Fragment>)}</span></li>)}</ul>
       {/* 제목 아래 줄 (예전 pcHead · 2026-11-08): ♥ 찜 수 | 다짐 · 후기 N — 수강생 · 판매 수 · 찜한 사람 얼굴은 보여 주지 않아요 · 0 인 숫자도 빼요 (둘 다 0 이면 줄 없음) */}
       {lc || nt ? <div className="vd-pdt-rate">{lc ? <span><Icon n="heart" c="xs" />{lc}</span> : null}{nt ? <>{lc ? <i /> : null}<button type="button" data-v="jump" data-to="vd-s-reviews" onClick={() => jump("vd-s-reviews")}><Icon n="message" c="xs" />{(X.isBook(p) ? "다짐 · 독자 후기" : "다짐 · 후기") + " "}<b>{nt}</b><Icon n="chevRight" c="xs" /></button></> : null}</div> : null}</div>
-    {hp ?<div className="vd-hp">{hp.was ? <s className="vd-hp-was">{hp.was}</s> : null}<div className="vd-hp-row">{hp.pct ? <em>{hp.pct}%</em> : null}{hp.lab ? <span className="vd-hp-lab">{hp.lab}</span> : null}<strong className={hp.free ? "free" : undefined}>{hp.main}</strong></div>{hp.note ? <small className="vd-hp-note">{hp.note}</small> : null}</div> : null}
+    {/* 수강권 강의 (2027-01-02 · 예전 hpHtml): 고른 수강권의 ‘% · 월 OO원’ 크게 + ‘12개월 수강권 407,000원을 12개월로 나눈 금액’ → 정가 · 할인 금액 · 실제로 내는 금액 줄 (수강권을 바꾸면 다시 그려요) */}
+    {hp ?<div className={"vd-hp" + (hp.rows ? " vd-hp-ps" : "")} data-hp={p.id}>{hp.was ? <s className="vd-hp-was">{hp.was}</s> : null}<div className="vd-hp-row">{hp.pct ? <em>{hp.pct}%</em> : null}{hp.lab ? <span className="vd-hp-lab">{hp.lab}</span> : null}<strong className={hp.free ? "free" : undefined}>{hp.main}</strong></div>{hp.note ? <small className="vd-hp-note">{hp.note}</small> : null}
+      {hp.rows ? <dl className="vd-hp-dl">{hp.rows.map((r) => <div key={r[2]} className={"is-" + r[2]}><dt>{r[0]}</dt><dd>{r[2] === "was" ? <s>{r[1]}</s> : r[1]}</dd></div>)}</dl> : null}</div> : null}
     {/* 얼리버드 단계가 있으면 단계 상자(큰 카운트다운 포함) · 없으면 예전 한 줄 마감 시계 */}
     {tb ? <TierBox tb={tb} /> : cdOn ? <div className={"vd-cd" + (eb ? " vd-cd-eb" : "")}><Icon n="clock" c="xs" /><span>{eb ? eb + " 마감까지" : "할인 마감까지"}</span><Cd end={end} /><span>남음</span></div> : null}
     {fb ?<RawOne html={fb} onClick={() => jump("vd-s-curri")} /> : null}
@@ -242,7 +245,7 @@ function Plans({ p }) {
     rs.on ? ["refresh", "재수강 " + rs.pct + "% 할인", "기간이 끝나면", "수강 기간이 끝난 뒤 다시 들을 때는 6개월 · 12개월 수강권을 " + rs.pct + "% 할인된 가격으로 결제해요. 진도 · 노트는 그대로 이어져요."] : null].filter(Boolean);
   return (
     <Sec k="plans" cls="vd-pd-plans" ttl={<>수강권 · <span data-accent="">1:1 코칭</span></>}><p className="vd-curri-sum">평생 소장 대신 필요한 기간만 골라서 더 합리적으로 들어요. 오래 볼수록 한 달 가격이 내려가요.</p>
-      <div className="vd-plg">{ps.map((y) => <div key={y.d} className={"vd-plg-c" + (y.d === dp.d ? " rec" : "")}>{y.d === dp.d ? <em>추천</em> : null}<small>{y.label} 수강권{y.rb ? " · 재수강 " + y.rb + "%" : ""}</small><b>월 {won(y.month)}</b><span>총 <strong>{won(y.sale)}</strong>{y.rb ? <> <s>{won(y.was)}</s></> : y.list > y.sale ? <> <s>{won(y.list)}</s></> : null}</span></div>)}</div>
+      <div className="vd-plg">{ps.map((y) => <div key={y.d} className={"vd-plg-c" + (y.d === dp.d ? " rec" : "")}>{y.d === dp.d ? <em>추천</em> : null}<small>{y.label} 수강권{y.rb ? " · 재수강 " + y.rb + "%" : ""}</small><b>{won(y.sale)}</b><span>월 <strong>{won(y.month)}</strong>{y.rb ? <> <s>{won(y.was)}</s></> : y.list > y.sale ? <> <s>{won(y.list)}</s></> : null}</span></div>)}</div>
       {feats.length ? <ul className="vd-plf">{feats.map((f, i) => <li key={i}><span className="vd-plf-ic">{f[0] === "coffee" ? <Icx n="coffee" c="sm" /> : <Icon n={f[0]} c="sm" />}</span><div><b>{f[1]} <em>{f[2]}</em></b><p>{f[3]}</p></div></li>)}</ul> : null}
       <p className="vd-muted vd-plf-n"><Icon n="alert" c="xs" />1:1 코칭권 · TEA TIME은 수강권이 있는 동안 상세 페이지 · 마이페이지에서 따로 살 수 있어요. 쿠폰은 수강권에만 적용돼요.</p></Sec>
   );
@@ -331,7 +334,8 @@ function Fbar({ p, st, setSt, act }) {
       {eb ? <button type="button" className="vd-fbar-eb" data-v="jump" data-to="vd-tier" onClick={() => jump("vd-tier")}><span>{eb.name + (eb.end ? " 마감까지" + (eb.qty ? " · " + eb.left + "자리 남음" : "") : " 남은 자리")}</span>{eb.end ? <Cd end={eb.end} /> : <b>{eb.left + "자리"}</b>}<Icon n="chevRight" c="xs" /></button> : null}
       <div className="vd-wrap vd-fbar-in"><span className="vd-fbar-th"><RawOne html={X.thumbArt(p)} /></span><div className="vd-fbar-t"><b>{p.title}</b><small>{X.TYPE[X.typeOf(p)][0] + " · " + X.accessTxt(p)}</small></div>
         {eb ? <span className="vd-fbar-ebt"><small>{eb.name + " 적용 중"}</small><b>{eb.day ? eb.day + "까지" : "선착순 " + eb.qty + "명"}</b></span> : null}
-        <div className="vd-fbar-p">{p.status === "soon" ? <strong>오픈 예정</strong> : pr === 0 ? <strong className="free">무료</strong> : fy ? <><small className="vd-fbar-from">{(fy.rb ? "재수강 " + fy.rb + "% · " : "") + fy.label + " · 총 " + won(fy.sale)}</small><strong>월 {won(fy.month)}</strong></> : <>{pct ? <em>{pct}%</em> : null}<strong>{won(pr)}</strong></>}{end ? <small><Icon n="clock" c="xs" /><Cd end={end} /> 남음</small> : null}</div>
+        {/* 가격 자리 (2027-01-02 · 예전 fbarPIn): 고른 수강권의 실제 가격 크게 + ‘12개월 수강권 · 월 OO원’ 작게 */}
+        <div className="vd-fbar-p" data-fbp={p.id}>{p.status === "soon" ? <strong>오픈 예정</strong> : pr === 0 ? <strong className="free">무료</strong> : fy ? <><small className="vd-fbar-from">{(fy.rb ? "재수강 " + fy.rb + "% · " : "") + fy.label + " 수강권 · 월 " + won(fy.month)}</small>{!fy.rb && fy.list > fy.sale ? <em>{Math.round((1 - fy.sale / fy.list) * 100)}%</em> : null}<strong>{won(fy.sale)}</strong></> : <>{pct ? <em>{pct}%</em> : null}<strong>{won(pr)}</strong></>}{end ? <small><Icon n="clock" c="xs" /><Cd end={end} /> 남음</small> : null}</div>
         <button type="button" className={"vd-likebtn" + (X.liked(m && m.id, p.id) ? " on" : "")} data-v="like" data-id={p.id} aria-label="찜하기" onClick={() => act.like(p.id)}><Icon n="heart" c="sm" /><small>{X.likeNum(X.likeCount(p))}</small></button>
         {pvs.length && !own ? <button type="button" className="vd-btn vd-btn-o vd-fbar-pv" data-v="pv-open" data-p={p.id} data-l={pvs[0].id} onClick={() => act.pv(pvs[0].id)}><Icon n="play" c="sm" /><span>미리보기</span></button> : null}
         {toCheckout ? <button type="button" className="vd-btn vd-btn-p vd-fbar-cta" data-v="fbar" onClick={tog}>{c.txt}<Icon n="chevDown" c="xs" /></button> : <Cta p={p} c={c} cls="vd-fbar-cta" onLike={act.like} />}</div>

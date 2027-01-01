@@ -18,17 +18,21 @@
   /** 수강권: 6개월(180일) · 12개월(365일 · 판매가 × 1.1) — [일, 이름, 배수, 개월] (예전 3년 수강권은 팔지 않아요) */
   const PLAN_DAYS = [[180, "6개월", 1, 6], [365, "12개월", 1.1, 12]];
   const PLAN_OLD = { 1095: "3년" };
-  /** 얼리버드 단계 (2026-12-29 대표님 요청 · 2027-01-01 다시 · 격차 상세처럼): [키, 이름] — 마감이 빠른 단계부터 하이퍼 얼리버드 → 슈퍼 얼리버드 → 얼리버드 → 정상가(판매가)
-   *  상품 칸 tiers: { hyper: { price, end }, super: { price, end }, early: { price, end } } · end = 마지막 날 "YYYY-MM-DD" (한국 시간 그날 밤 12시까지) · 비우면 그 단계 없음 (한 단계만 써도 돼요) */
-  const TIERS = [["hyper", "하이퍼 얼리버드"], ["super", "슈퍼 얼리버드"], ["early", "얼리버드"]];
+  /** 얼리버드 단계 (2026-12-29 대표님 요청 · 2027-01-02 두 단계만): [키, 이름] — 마감이 빠른 단계부터 슈퍼 얼리버드 → 얼리버드 → 정상가(판매가)
+   *  상품 칸 tiers: { super: { price, pp, end }, early: { price, pp, end } } · end = 마지막 날 "YYYY-MM-DD" (한국 시간 그날 밤 12시까지) · 비우면 그 단계 없음 (한 단계만 써도 돼요)
+   *  price = 판매가 자리 가격(VOD는 6개월 수강권 가격) · pp = 수강권마다 정한 단계 가격 { "365": 12개월 가격 } (2027-01-02 · 비우면 판매가와 같은 비율로 내려요)
+   *  2027-01-02 대표님 요청으로 하이퍼 얼리버드는 뺐어요 — 예전 하이퍼 단계로 팔린 주문(tk "hyper")은 그 자리를 이어받은 단계의 was 로 같이 세요 (아래 TIER_OLD) */
+  const TIERS = [["super", "슈퍼 얼리버드"], ["early", "얼리버드"]];
+  /** 예전 단계 키 (주문 tk · 판매 수 vstat.tier 에만 남아요) — 단계 칸 was 에 적으면 그 키로 팔린 수도 그 단계 판매 수로 세요 */
+  const TIER_OLD = ["hyper"];
   /* 선착순 수량 (2027-01-01 대표님 요청 · 와디즈처럼): 단계마다 qty(선착순 N명) — 마지막 날(end) 대신 · 또는 함께 (둘 다 있으면 먼저 닿는 쪽에서 끝나요)
    *  ext = 다른 곳(와디즈 · 현장 결제 등)에서 그 단계로 실제로 판 수량 — 남은 자리에서 빼요 · extWhy = 어디서 팔았는지 (마스터만 봐요)
    *  팔린 수는 make(ctx) 의 ctx.sold(p, 키) — 화면: 결제 완료 수(vstat.tier) · 서버 결제: 결제 완료 · 입금 대기 · 15분 안의 결제 대기 */
   const QTY_MAX = 100000;
   /** 수량 칸 → 1 ~ 100,000 정수 | 0 (비었거나 이상하면) */
   const qtyN = (v) => { const n = Math.floor(Number(v)); return n >= 1 && n <= QTY_MAX ? n : 0; };
-  /** 주문에 남긴 단계 키 (주문 tk · 2027-01-01) | "" — 수량 단계 판매 수를 셀 때 */
-  const tierKey = (o) => (o && TIERS.some((x) => x[0] === o.tk) ? o.tk : "");
+  /** 주문에 남긴 단계 키 (주문 tk · 2027-01-01) | "" — 수량 단계 판매 수를 셀 때 (예전 하이퍼 단계 주문도 그대로 세요 · TIER_OLD) */
+  const tierKey = (o) => (o && (TIERS.some((x) => x[0] === o.tk) || TIER_OLD.indexOf(o.tk) >= 0) ? o.tk : "");
   /** 이 상품에 선착순 수량을 적은 단계가 있는지 (서버가 결제 금액을 정하기 전에 판매 수를 세야 하는지) */
   const tierQty = (p) => !!(p && p.tiers && typeof p.tiers === "object" && TIERS.some((x) => qtyN((p.tiers[x[0]] || {}).qty)));
   /** 천 원 단위 반올림 */
@@ -81,21 +85,23 @@
     const basePrice = (p) => (p.sale != null && p.sale !== "" && (!p.saleEnd || ctx.today() <= p.saleEnd) ? Number(p.sale) : Number(p.price) || 0);
     /** 이 단계로 팔린 수 (ctx.sold 가 없으면 0) */
     const soldAt = (p, k) => (ctx.sold ? Math.max(0, Math.floor(Number(ctx.sold(p, k)) || 0)) : 0);
-    /** 얼리버드 단계 목록 (위 TIERS · 2026-12-29 · 2027-01-01 하이퍼 얼리버드 · 선착순 수량) — 판매가보다 싼 단계만 · 하이퍼 → 슈퍼 → 얼리버드 순 · 종이책(도서정가제)은 없음
-     *  [{ k, name, price, end, qty, used, left }] — price 는 판매가 자리 가격이에요 (VOD 수강권은 아래 plansOf 가 같은 비율로 내려요)
-     *   · 단계마다 마지막 날(end) · 선착순 수량(qty) 중 하나는 있어야 해요 · used = 팔린 수 + 다른 곳에서 판 수 · left = 남은 자리 (수량이 없으면 null)
+    /** 얼리버드 단계 목록 (위 TIERS · 2026-12-29 · 2027-01-01 선착순 수량 · 2027-01-02 두 단계 · 수강권별 가격) — 판매가보다 싼 단계만 · 슈퍼 → 얼리버드 순 · 종이책(도서정가제)은 없음
+     *  [{ k, name, price, pp, end, qty, used, left }] — price 는 판매가 자리(VOD는 6개월 수강권) 가격 · pp = 수강권마다 정한 단계 가격 { 365: 12개월 } (VOD만 · 없으면 plansAt 이 같은 비율로 내려요)
+     *   · 단계마다 마지막 날(end) · 선착순 수량(qty) 중 하나는 있어야 해요 · used = 팔린 수(예전 키 was 로 팔린 수 포함) + 다른 곳에서 판 수 · left = 남은 자리 (수량이 없으면 null)
      *  단계끼리 순서가 어긋나면(뒤 단계가 더 싸거나 같음 · 마지막 날이 같거나 더 빠름) 앞 단계는 빼요 — 마스터 저장이 먼저 막지만, 서버 · 화면이 이상한 값으로 계산하지 않게 */
     function tiersOf(p) {
       const t = p && p.tiers; if (!t || typeof t !== "object" || isBook(p)) return [];
       const reg = basePrice(p); if (!(reg > 0)) return [];
+      const vod = typeOf(p) === "vod";
       const rs = TIERS.map((x) => {
         const v = t[x[0]] || {}, price = Math.round(Number(v.price)) || 0, end = String(v.end || ""), qty = qtyN(v.qty);
         if (!(price > 0 && price < reg) || (end && !/^\d{4}-\d\d-\d\d$/.test(end)) || (!end && !qty)) return null;
-        const used = qty ? soldAt(p, x[0]) + qtyN(v.ext) : 0;
-        return { k: x[0], name: x[1], price, end, qty, used, left: qty ? Math.max(0, qty - used) : null };
+        const was = TIER_OLD.indexOf(v.was) >= 0 ? v.was : "", used = qty ? soldAt(p, x[0]) + (was ? soldAt(p, was) : 0) + qtyN(v.ext) : 0;
+        const pp = {}; if (vod && v.pp && typeof v.pp === "object") PLAN_DAYS.forEach((y) => { const n = Math.round(Number(v.pp[y[0]])) || 0; if (n > 0) pp[y[0]] = n; });
+        return { k: x[0], name: x[1], price, pp, end, qty, used, left: qty ? Math.max(0, qty - used) : null };
       }).filter(Boolean);
-      //  앞 단계가 뒤 단계보다 늦게 끝날 수 있으면 빼요: 더 비싸거나 · 마지막 날이 같거나 늦거나 · 날짜 없이 수량으로만 끝나는데 뒤 단계엔 마지막 날이 있거나 (마스터 저장 확인과 같은 규칙)
-      return rs.filter((r, i) => !rs.slice(i + 1).some((n) => n.price <= r.price || (!!r.end && !!n.end && n.end <= r.end) || (!r.end && !!n.end)));
+      //  앞 단계가 뒤 단계보다 늦게 끝날 수 있으면 빼요: 더 비싸거나(수강권별 가격도) · 마지막 날이 같거나 늦거나 · 날짜 없이 수량으로만 끝나는데 뒤 단계엔 마지막 날이 있거나 (마스터 저장 확인과 같은 규칙)
+      return rs.filter((r, i) => !rs.slice(i + 1).some((n) => n.price <= r.price || PLAN_DAYS.some((y) => r.pp[y[0]] > 0 && n.pp[y[0]] > 0 && n.pp[y[0]] <= r.pp[y[0]]) || (!!r.end && !!n.end && n.end <= r.end) || (!r.end && !!n.end)));
     }
     /** 이 단계가 지금 열려 있는지 — 마지막 날(한국 날짜)이 지나지 않았고 · 선착순 자리가 남았어요 */
     const tierOpen = (r) => !!r && (!r.end || ctx.today() <= r.end) && (!r.qty || r.used < r.qty);
@@ -104,30 +110,37 @@
     /** 얼리버드 단계까지 반영한 판매가 */
     const tierBase = (p) => { const t = tierOf(p); return t ? t.price : basePrice(p); };
     function ebOf(p) { const fn = funnelTo(p); return fn && fn.phase === "eb" && fn.ebPrice > 0 && fn.ebPrice < tierBase(p) ? Object.assign({ price: fn.ebPrice }, fn) : null; }
+    /** 지금 가격의 근거 { base, t } — 무료 LIVE 얼리버드 가격 → 얼리버드 단계(t) → 판매가 (t 는 수강권별 단계 가격을 쓸 때) */
+    function curOf(p) { const e = ebOf(p); if (e) return { base: e.price, t: null }; const t = tierOf(p); return t ? { base: t.price, t } : { base: basePrice(p), t: null }; }
     /** 지금 파는 가격 (얼리버드 단계 · 무료 LIVE 얼리버드 중이면 그 가격) */
-    const priceOf = (p) => { const e = ebOf(p); return e ? e.price : tierBase(p); };
+    const priceOf = (p) => curOf(p).base;
     /** 수강권 목록을 판매가 자리 가격 base 로 계산 — 클래스마다 정한 가격, 비우면 6개월 = 판매가 · 12개월 = × 1.1 (천 원 단위)
      *  얼리버드면 정한 가격도 같은 비율(base ÷ 판매가)로 내려요 · reg = 얼리버드가 아닐 때 가격 (결제 화면 ‘얼리버드 혜택’ · 상세 단계 표)
-     *  정가(줄긋기) = 수강권마다 정한 정가(plans[d].list · 2027-01-01 부알남 6개월 590,000 → 390,000 · 12개월 790,000 → 490,000), 비우면 클래스 정가 × 배수 */
-    function plansAt(p, base) {
-      const cfg = p.plans || {}, reg0 = basePrice(p), list0 = Number(p.price) || reg0, er = reg0 > 0 ? base / reg0 : 1;
+     *  정가(줄긋기) = 수강권마다 정한 정가(plans[d].list · 2027-01-01 부알남 6개월 590,000 → 390,000 · 12개월 790,000 → 490,000), 비우면 클래스 정가 × 배수
+     *  2027-01-02 (6개월 · 12개월 실제 가격으로 보여 주기): 판매가 자리와 같은 수강권(6개월 · 배수 1 · 따로 정한 가격이 없거나 판매가와 같음)은 반올림 없이
+     *   판매가 · 정가 · 단계 가격 그대로 (마스터가 6개월 수강권 칸에 적은 금액 = 판매가 · 정가) · t = 얼리버드 단계: 수강권별 단계 가격(t.pp)이 그 수강권 정상가보다 낮으면 그 가격 그대로 */
+    function plansAt(p, base, t) {
+      const cfg = p.plans || {}, reg0 = basePrice(p), list0 = Number(p.price) || reg0, er = reg0 > 0 ? base / reg0 : 1, pp = (t && t.pp) || {};
       return PLAN_DAYS.map((x) => {
         const c = cfg[x[0]] || {}; if (c.on === false) return null;
-        const own = c.price != null && c.price !== "", reg = own ? Number(c.price) : r1k(reg0 * x[2]), sale = base === reg0 ? reg : own ? r1k(Number(c.price) * er) : r1k(base * x[2]);
+        const own = c.price != null && c.price !== "", one = x[2] === 1 && (!own || Number(c.price) === reg0), tp = Math.round(Number(pp[x[0]])) || 0;
+        const reg = own ? Number(c.price) : one ? reg0 : r1k(reg0 * x[2]);
+        const sale = base === reg0 ? reg : tp > 0 && tp < reg ? tp : one ? base : own ? r1k(Number(c.price) * er) : r1k(base * x[2]);
         const lc = Number(c.list) > 0 ? Number(c.list) : 0;
-        return { d: x[0], label: x[1], mo: x[3], sale, reg, list: Math.max(reg, lc || r1k(list0 * x[2])), day: Math.round(sale / x[0]), month: perMonth(sale, x[3]) };
+        return { d: x[0], label: x[1], mo: x[3], sale, reg, list: Math.max(reg, lc || (x[2] === 1 ? list0 : r1k(list0 * x[2]))), day: Math.round(sale / x[0]), month: perMonth(sale, x[3]) };
       }).filter(Boolean);
     }
-    /** VOD 유료 강의의 수강권 목록 (지금 가격) */
-    const plansOf = (p) => (!p || typeOf(p) !== "vod" || priceOf(p) === 0 ? [] : plansAt(p, priceOf(p)));
-    /** 상세 얼리버드 표 (2026-12-29 · 2027-01-01 격차 상세처럼 혜택 금액): 단계마다 { k, name, end, qty, left, price, off(혜택), on(지금), past(끝남 · 매진) } + 마지막 정상가 줄 { k: "reg", from(시작 날), off: 0 }
-     *  price = 그 단계에 내는 금액 · off = 정상가보다 싼 만큼 — VOD 수강권은 12개월(없으면 첫) 수강권 기준 · 정상가 시작 날은 마지막 단계가 날짜로만 끝날 때만 (수량이 있으면 언제 끝날지 몰라서 "") */
+    /** VOD 유료 강의의 수강권 목록 (지금 가격 · 얼리버드 단계면 단계의 수강권별 가격) */
+    const plansOf = (p) => { if (!p || typeOf(p) !== "vod") return []; const c = curOf(p); return c.base === 0 ? [] : plansAt(p, c.base, c.t); };
+    /** 상세 얼리버드 표 (2026-12-29 · 2027-01-01 격차 상세처럼 · 2027-01-02 수강권마다 실제 가격): 단계마다 { k, name, end, qty, left, price, off, ps, on(지금), past(끝남 · 매진) } + 마지막 정상가 줄 { k: "reg", from(시작 날), off: 0 }
+     *  ps = 그 단계의 수강권별 가격 [{ d, label, mo, sale, list, month }] (VOD만 · 6개월 · 12개월 실제 가격 + 월 금액) · price = 12개월(없으면 첫) 수강권 가격(VOD 아니면 판매가 자리) · off = 정상가보다 싼 만큼
+     *  정상가 시작 날은 마지막 단계가 날짜로만 끝날 때만 (수량이 있으면 언제 끝날지 몰라서 "") */
     function tierRows(p) {
       const ts = tiersOf(p), cur = ts.find(tierOpen); if (!cur || p.status === "hidden") return []; // 얼리버드가 모두 끝나면 표도 없어요
-      const at = (base) => { if (typeOf(p) !== "vod") return base; const ps = plansAt(p, base), y = ps.find((x) => x.d === 365) || ps[0]; return y ? y.sale : base; };
-      const reg = at(basePrice(p)), last = ts[ts.length - 1];
-      return ts.map((t) => { const pr = at(t.price); return { k: t.k, name: t.name, end: t.end, qty: t.qty, left: t.left, price: pr, off: Math.max(0, reg - pr), on: t === cur, past: !tierOpen(t) }; })
-        .concat([{ k: "reg", name: "정상가", from: last.end && !last.qty ? ctx.addDays(last.end, 1) : "", price: reg, off: 0, on: false, past: false }]);
+      const vod = typeOf(p) === "vod", psAt = (base, t) => (vod ? plansAt(p, base, t) : []), main = (ps, base) => { const y = ps.find((x) => x.d === 365) || ps[0]; return y ? y.sale : base; };
+      const rps = psAt(basePrice(p), null), reg = main(rps, basePrice(p)), last = ts[ts.length - 1];
+      return ts.map((t) => { const ps = psAt(t.price, t), pr = main(ps, t.price); return { k: t.k, name: t.name, end: t.end, qty: t.qty, left: t.left, price: pr, off: Math.max(0, reg - pr), ps, on: t === cur, past: !tierOpen(t) }; })
+        .concat([{ k: "reg", name: "정상가", from: last.end && !last.qty ? ctx.addDays(last.end, 1) : "", price: reg, off: 0, ps: rps, on: false, past: false }]);
     }
     /** 얼리버드 요약 (2027-01-01 · 격차 상세 ‘1년 수강 최대 혜택 · ○월 ○일부터 혜택이 ○원 줄어요’): 지금 단계가 없으면 null
      *  { cur, next, off(지금 혜택), drop(지금 단계가 끝나면 줄어드는 혜택), from(다음 단계 시작 날 · 수량으로만 끝나면 ""), end(지금 단계 마지막 날 | ""), plan(기준 수강권 이름 | "") }
@@ -189,7 +202,7 @@
       const v = Math.min(amount, c.kind === "pct" && c.max ? Math.min(off, c.max) : off);
       return isBook(p) ? Math.min(v, bookCap(p, amount)) : v;
     }
-    return { bizOn, evEnd, funnelOf, funnelTo, basePrice, tiersOf, tierOpen, tierOf, tierBase, tierRows, tierSum, ebOf, priceOf, plansAt, plansOf, defPlan, planOf, y365, coachOf, teaOf, extendPct, extendOf, rebuySet, rebuyPct, shipOf, couponOff, bookCap, payOffSet, payOff };
+    return { bizOn, evEnd, funnelOf, funnelTo, basePrice, tiersOf, tierOpen, tierOf, tierBase, tierRows, tierSum, ebOf, curOf, priceOf, plansAt, plansOf, defPlan, planOf, y365, coachOf, teaOf, extendPct, extendOf, rebuySet, rebuyPct, shipOf, couponOff, bookCap, payOffSet, payOff };
   }
   /* 다짐 쿠폰 (2026-11-08): 클래스 상세 ‘나의 다짐 한마디’를 20자 이상 남기면 그 강의에만 쓰는 5,000원 할인 쿠폰
    *  · 서버가 클래스마다 한 번 회원 쿠폰으로 넣어요 (api/_lib/vodaccess.js after) — { cid: "cp-pledge", pid, value, exp … }
@@ -249,5 +262,5 @@
     if (!x.real) return { err: "‘다른 곳에서 실제로 받은 후기예요’를 확인해 주세요. 지어낸 후기는 올릴 수 없어요.", f: "real" };
     return { v: { pid, mid: "", imp: 1, real: 1, src, name, handle, rating, text, at, by: "master" } };
   }
-  return { make, TYPES, PAY_KEYS, PAY_OFF_DEF, VBANK_ON, BIZ_DEF, PLAN_DAYS, PLAN_OLD, TIERS, QTY_MAX, qtyN, tierKey, tierQty, r1k, perMonth, rbPrice, typeOf, isEvent, isBook, isFreeEv, KST, PLEDGE, BOOK_CP, pledgeLen, pledgeDef, pledgeable, TESTER_TYPES, testerOn, testerCan, IMP_SRC, maskName, maskHandle, impSrcTxt, impReview };
+  return { make, TYPES, PAY_KEYS, PAY_OFF_DEF, VBANK_ON, BIZ_DEF, PLAN_DAYS, PLAN_OLD, TIERS, TIER_OLD, QTY_MAX, qtyN, tierKey, tierQty, r1k, perMonth, rbPrice, typeOf, isEvent, isBook, isFreeEv, KST, PLEDGE, BOOK_CP, pledgeLen, pledgeDef, pledgeable, TESTER_TYPES, testerOn, testerCan, IMP_SRC, maskName, maskHandle, impSrcTxt, impReview };
 });

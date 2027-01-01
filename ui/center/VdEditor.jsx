@@ -1,5 +1,5 @@
 "use client";
-/* 마스터 — DOOGO CLASS 클래스 세팅 #/center/master/vod-classes/<클래스> (새로 만들기 new · 복제)
+/* 마스터 — DOOGO CLASS 클래스 편집 #/center/master/vod-classes/<클래스> (새로 만들기 new · 복제)
  * 예전 admin.js vdEditor (vodPlanFields · vdFunnelFields · vdDimgBlock) 를 React 로 (Next.js 전환 6단계)
  *  · 저장(submit) · 칸 적기(미리보기 · 썸네일 · 이어 팔기 안내) · 사진 · PDF · 상세 이미지 · 챕터 · 강의 · 자료 · 질문 버튼은 예전 admin.js 이벤트가 그대로 받아요
  *  · 적는 동안 예전 코드가 바꾸는 칸(오른쪽 카드 미리보기 · 썸네일 미리보기 · 이어 팔기 안내)은 예전 HTML 조각 그대로(Isl) — React 는 그 안을 건드리지 않아요
@@ -39,16 +39,25 @@ const WHERE = [["offline", "오프라인 (현장)", "장소 · 준비물 안내 
 const NAV = [["1", "기본 정보"], ["2", "가격 · 기간 · 일정"], ["3", "썸네일"], ["4", "상세페이지 · 소개"], ["5", "커리큘럼 · 목차"], ["6", "FAQ"]];
 const MAT_ACCEPT = ".pdf,.xlsx,.xls,.csv,.docx,.doc,.hwp,.hwpx,.pptx,.ppt,.zip,.png,.jpg,.jpeg";
 
-/** 예전 vodPlanFields(d, f) — 유료 VOD: 수강권(6개월 · 12개월) · 1:1 코칭권 · TEA TIME */
+/** 예전 vdPassFields(d) — VOD 수강권 가격 표 (2027-01-02 · 대표님 요청 · 6개월 · 12개월 실제 가격 + 월 금액 · 패스트캠퍼스처럼)
+ *  6개월 줄 = 이 강의의 정가 · 판매가 · 12개월 줄 = 따로 적은 정가 · 판매가(비우면 6개월 × 1.1) · 저장은 예전 admin.js vdSync 가 pl-<일> · pl-<일>-list · pl-<일>-on 으로 읽어요
+ *  월 금액 · 12개월 빈칸 안내는 적는 동안 예전 코드(vdPassLive)가 바꿔요 — 월 금액 칸은 예전 HTML 조각 그대로(Isl) */
+function PassFields({ d }) {
+  const A = ADM(), rb = A.VX().rebuySet(), oe = A.vdOldEnd(d);
+  return <div className="vda-tf vda-tf-vod vda-pass"><b className="vda-tf-h"><Icon n="layers" c="sm" /> 수강권 가격 <small>스토어 · 상세 · 결제 화면에 이 금액 그대로 보여요</small></b>
+    <div className="vda-pg"><div className="vda-pg-h"><span>수강권</span><span>정가 <small>줄긋기 · 선택</small></span><span>판매가</span><span>월 금액</span></div>
+      {A.vdPassVals(d).map((r) => <div key={r.d} className="vda-pg-r"><label className="a-check"><input type="checkbox" name={"pl-" + r.d + "-on"} defaultChecked={r.on} /><span><b>{r.label}</b> 수강권{r.d === 365 ? <> <em>추천</em></> : null}</span></label>
+        <input className="a-input" name={"pl-" + r.d + "-list"} type="number" min="0" step="1000" inputMode="numeric" defaultValue={sv(r.list)} placeholder={r.lph} aria-label={r.label + " 수강권 정가"} />
+        <input className="a-input" name={"pl-" + r.d} type="number" min="0" step="1000" inputMode="numeric" defaultValue={sv(r.sale)} placeholder={r.ph} aria-label={r.label + " 수강권 판매가"} />
+        <Isl html={'<span class="vda-pg-mo" data-pl="' + r.d + '">' + A.esc(r.month) + "</span>"} /></div>)}</div>
+    <small className="a-muted">{A.PASS_HELP + " 기간이 끝난 수강생은 재수강 " + (rb.on ? rb.pct + "% 할인가로" : "할인 없이") + " 다시 결제해요 (전시 · 쿠폰 · 설정 › 재수강 할인)."}</small>
+    {oe ? <p className="vda-pass-old"><Icon n="alert" c="xs" /> {A.VD_OLDEND(oe)}</p> : null}</div>;
+}
+/** 예전 vodPlanFields(d, f) — 유료 VOD 부가 상품: 1:1 코칭권 · TEA TIME (수강권 가격은 위 PassFields) */
 function PlanFields({ d }) {
-  const A = ADM(), X = A.VX(), st = A.VD().settings, pl = d.plans || {}, co = d.coach || {}, te = d.tea || {}, sc = st.coach || {}, stt = st.tea || {}, rb = X.rebuySet();
+  const A = ADM(), st = A.VD().settings, co = d.coach || {}, te = d.tea || {}, sc = st.coach || {}, stt = st.tea || {};
   const Ck = ({ name, on, children }) => <label className="a-check"><input type="checkbox" name={name} defaultChecked={on} /><span>{children}</span></label>;
-  return <div className="vda-tf vda-tf-vod"><b className="vda-tf-h"><Icon n="layers" c="sm" /> 수강권 · 부가 상품 <small>격차 방식 · 유료 VOD</small></b>
-    <div className="vda-plans">{X.PLAN_DAYS.map((x) => { const c = pl[x[0]] || {};
-      return <div key={x[0]} className="vda-plan"><Ck name={"pl-" + x[0] + "-on"} on={c.on !== false}><b>{x[1]}</b> 수강권{x[0] === 365 ? <> <em>추천</em></> : null}</Ck><input className="a-input" name={"pl-" + x[0]} type="number" min="0" step="1000" inputMode="numeric" defaultValue={c.price == null || c.price === "" ? "" : String(c.price)} placeholder={"비우면 판매가 × " + x[2]} aria-label={x[1] + " 수강권 가격"} />
-        {/* 정가(줄긋기 · 선택 · 2027-01-01) — 저장은 예전 admin.js vdSync 가 pl-<일>-list 로 읽어요 */}
-        <label className="vda-plan-list"><small>정가 (줄긋기 · 선택)</small><input className="a-input" name={"pl-" + x[0] + "-list"} type="number" min="0" step="1000" inputMode="numeric" defaultValue={Number(c.list) > 0 ? String(c.list) : ""} placeholder={"비우면 정가 × " + x[2]} aria-label={x[1] + " 수강권 정가"} /></label></div>; })}</div>
-    <small className="a-muted">{"비우면 6개월(180일) = 판매가, 12개월(365일) = × 1.1 (천 원 단위). 상세 페이지에서 12개월이 ‘추천’으로 먼저 골라지고, ‘월 가격’(총액 ÷ 개월 수)을 크게 · 총액을 함께 보여요. 기간이 끝난 수강생은 재수강 " + (rb.on ? rb.pct + "% 할인가로" : "할인 없이") + " 다시 결제해요 (전시 · 쿠폰 · 설정 › 재수강 할인)."}</small>
+  return <div className="vda-tf vda-tf-vod"><b className="vda-tf-h"><Icon n="layers" c="sm" /> 부가 상품 <small>유료 VOD · 수강권과 함께 골라요</small></b>
     <div className="vda-addon-f"><Ck name="co-on" on={co.on !== false}><b>1:1 코칭권</b> 판매</Ck><Row>
       <Fd n="co-n" label="횟수" val={co.n || ""} at={num({ min: 1, max: 50, placeholder: String(sc.n || 5) })} /><Fd n="co-days" label="사용 기간 (일)" val={co.days || ""} at={num({ min: 7, max: 730, placeholder: String(sc.days || 180) })} /><Fd n="co-price" label="가격 (원)" val={co.price == null ? "" : co.price} at={num({ min: 0, step: 1000, placeholder: String(sc.price || 150000) })} /></Row></div>
     <div className="vda-addon-f"><Ck name="tea-on" on={te.on !== false}><b>강사님과 TEA TIME</b> 판매</Ck><Row>
@@ -56,14 +65,18 @@ function PlanFields({ d }) {
       <div className="a-field"><span className="a-label">진행 방식</span><p className="a-fixed"><Icon n="video" c="xs" /> Zoom 온라인 화상으로만 진행해요 · 강사님이 일정을 확정할 때 Zoom 링크를 보내요</p><input type="hidden" name="tea-mode" defaultValue="online" /></div></Row></div>
     <small className="a-muted">빈칸은 ‘전시 · 쿠폰 · 설정 › 수강권 · 부가 상품 기본값’을 따라요. 코칭권 · TEA TIME은 두잉고 VOD 버전이 열린 강의에서만 팔리고, 쿠폰은 수강권에만 적용돼요.</small></div>;
 }
-/** 예전 vdTierFields(d, f) — 얼리버드 단계 (하이퍼 얼리버드 → 슈퍼 얼리버드 → 얼리버드 → 판매가 · 2026-12-29 · 2027-01-01 하이퍼 추가 · 칸 목록은 예전 VD_TIERS 그대로) · 미리보기는 예전 HTML 조각(적는 동안 예전 코드가 바꿔요) */
+/** 예전 vdTierFields(d, f) — 얼리버드 단계 (슈퍼 얼리버드 → 얼리버드 → 판매가 · 2026-12-29 · 2027-01-02 대표님 요청으로 두 단계만 · 칸 목록은 예전 VD_TIERS 그대로)
+ *  VOD 는 단계마다 6개월 수강권 가격(tr-<단계>-price) + 12개월 수강권 가격(tr-<단계>-p365 · VOD 에만 보여요 · 비우면 6개월과 같은 비율) · 미리보기는 예전 HTML 조각(적는 동안 예전 코드가 바꿔요) */
 function TierFields({ d }) {
   const A = ADM(), t = d.tiers || {};
   //  + 선착순 수량 · 다른 곳에서 실제로 판 수량 · 판매처 메모(마스터만) · 이 사이트 결제 완료 수 (2027-01-01 · 와디즈식 · 예전 vdTierFields 와 같은 칸 이름 — 저장은 예전 vdSync)
   return <div className="vda-tiers vda-paid"><b className="vda-tf-h"><Icon n="sparkles" c="sm" /> 얼리버드 단계 <small>선택 · 종이책은 빼고 · 마지막 날이 지나거나 선착순 수량이 다 팔리면 다음 가격으로 저절로 바뀌어요</small></b>
-    {A.VD_TIERS.map((x) => { const v = t[x[0]] || {}, k = "tr-" + x[0];
+    {t.hyper ? <p className="vda-pass-old"><Icon n="alert" c="xs" /> {A.VD_HYPER_OLD}</p> : null}
+    {A.VD_TIERS.map((x) => { const v = t[x[0]] || {}, k = "tr-" + x[0], p365 = Number((v.pp || {})[365]) || 0;
       return <Fragment key={x[0]}>
-        <Row cls="vda-tier-row"><Fd n={k + "-price"} label={x[1] + " 가격 (원)"} val={v.price || ""} at={num({ min: 0, step: 1000, placeholder: "비우면 이 단계 없음" })} /><Fd n={k + "-end"} label={x[1] + " 마지막 날"} val={v.end || ""} at={{ type: "date" }} />
+        <Row cls="vda-tier-row"><Fd n={k + "-price"} label={<>{x[1]}<span className="vda-vod-only"> · 6개월 수강권</span> 가격 (원)</>} val={v.price || ""} at={num({ min: 0, step: 1000, placeholder: "비우면 이 단계 없음" })} />
+          <div className="vda-vod-only"><Fd n={k + "-p365"} label={x[1] + " · 12개월 수강권 가격 (원)"} val={p365 || ""} at={num({ min: 0, step: 1000, placeholder: A.vdTierPh(d, x[0]) })} /></div>
+          <Fd n={k + "-end"} label={x[1] + " 마지막 날"} val={v.end || ""} at={{ type: "date" }} />
           <Fd n={k + "-qty"} label="선착순 수량 (명)" val={v.qty || ""} at={num({ min: 1, max: 100000, step: 1, placeholder: "비우면 날짜로만" })} /></Row>
         <Row cls="vda-tier-row vda-tier-ext"><Fd n={k + "-ext"} label="다른 곳에서 실제로 판 수량" val={v.ext || ""} at={num({ min: 0, step: 1, placeholder: "없으면 비워 두기" })} />
           <Fd n={k + "-why"} label="어디서 팔았나요 (마스터만 봐요)" val={v.extWhy || ""} at={{ maxLength: 80, placeholder: "예: 와디즈 펀딩 12명 · 현장 결제 6명" }} />
@@ -119,11 +132,11 @@ export function VdEditor({ r, n }) {
   const off = X.insOff(), showOff = (d.iid && off.indexOf(d.iid) >= 0) || (!d.iid && d.creator && off.indexOf("ext:" + d.creator) >= 0), tm = d.thumbMeta;
   const sub = isNew ? (d.dupOf ? "‘" + ((A.vdP(d.dupOf) || {}).title || "") + "’의 내용을 그대로 가져왔어요. 아래 노란 칸만 바꾸고 ‘클래스 만들기’를 누르면 새 클래스가 생겨요. (원본은 그대로예요)" : "1번부터 차례로 채우고 저장하면 목록에 생겨요. 처음에는 ‘숨김’으로 저장해 두고, 다 채운 뒤 ‘판매 중’으로 바꾸세요.") : d.title;
   return <Fragment key={n}>
-    <div className="vda-top"><a className="a-link" href="#/center/master/vod-classes"><Icon n="arrowLeft" c="xs" /> VOD 클래스 목록</a></div>
-    <Head title={isNew ? (d.dupOf ? "복사해서 새로 만들기" : "새 클래스 만들기") : "클래스 세팅"} sub={sub}
+    <div className="vda-top"><a className="a-link" href="#/center/master/vod-classes"><Icon n="arrowLeft" c="xs" /> VOD 강의 목록</a></div>
+    <Head title={isNew ? (d.dupOf ? "복사해서 새로 만들기" : "새 클래스 만들기") : "클래스 편집"} sub={sub}
       right={<>{isNew ? null : <><Isl html={A.vdStoreBtn("#/vod/p/" + A.esc(id), "판매 페이지 보기")} /><Btn action="vda-dup" cls="a-btn-ghost" data-id={id}><Icon n="layers" c="sm" />복제</Btn></>}<button className="a-btn a-btn-primary" type="submit" form="vda-form"><Icon n="check" c="sm" />저장</button></>} />
     {isNew && d.dupOf ? <div className="vda-dup-note"><Icon n="layers" c="sm" /><div><b>복사본에서 꼭 바꿀 것</b><span>{(X.isEvent(d) ? "클래스 이름 · 강의 일시(비워 뒀어요) · 유튜브 LIVE / Zoom 링크 · 오픈채팅방 링크 · 썸네일 큰 제목" : "클래스 이름 · 썸네일 · 강의 영상 링크 · 가격") + " · 판매 상태는 ‘숨김’으로 시작해요"}</span></div></div> : null}
-    <nav className="vda-steps" aria-label="세팅 단계">{NAV.map((x) => <a key={x[0]} href={"#vda-s" + x[0]} data-action="vda-jump" data-to={"vda-s" + x[0]}><b>{x[0]}</b>{x[1]}</a>)}</nav>
+    <nav className="vda-steps" aria-label="편집 단계">{NAV.map((x) => <a key={x[0]} href={"#vda-s" + x[0]} data-action="vda-jump" data-to={"vda-s" + x[0]}><b>{x[0]}</b>{x[1]}</a>)}</nav>
     <div className="vda-edit"><form id="vda-form" className="a-form vda-form" data-id={id} data-type={kind} data-where={where} noValidate>
       <Sec no={1} t="기본 정보" sub="스토어 카드와 상세 페이지 맨 위에 보여요.">
         <Fd n="title" label={<>클래스 이름 <small>(필수)</small></>} val={d.title} at={{ maxLength: 60, placeholder: "예) 해외 건기식 브랜드, 재고 없이 0원으로 런칭하는 법" }} />
@@ -145,10 +158,12 @@ export function VdEditor({ r, n }) {
         <div className="a-field"><span className="a-label">배지 <small>(카드 · 상세 가격 아래 · BEST 파랑 · NEW 주황 · 업데이트 레드)</small></span><div className="vda-checks">{BADGES.map((b) => <label key={b[0]} className="a-check"><input type="checkbox" name="badge" value={b[0]} defaultChecked={(d.badges || []).indexOf(b[0]) >= 0} /><span>{b[1]}</span></label>)}</div></div>
         <Fd n="updatedAt" label={<>최근 업데이트일 <small>(30일 동안 ‘업데이트’ 배지가 자동으로 붙어요)</small></>} val={d.updatedAt} at={{ type: "date" }} />
       </Sec>
-      <Sec no={2} t="가격 · 수강 기간 · 정산" sub="할인 마감일이 지나면 자동으로 정가로 팔려요. 0원이면 무료 특강이에요.">
+      {/* 2027-01-02 (대표님 요청 · 수강권 가격 헷갈림 정리): VOD 는 ‘정가 · 할인가 · 할인 마감일’ 칸(vda-nvod)을 숨기고 아래 수강권 표(6개월 · 12개월)에 실제 가격만 적어요 */}
+      <Sec no={2} t="가격 · 수강 기간 · 정산" sub="VOD는 6개월 · 12개월 수강권 가격을, 전자책 · 강의는 정가 · 할인가를 적어요. 0원이면 무료예요.">
         <p className="vda-tf vda-tf-free"><Icon n="video" c="sm" /> LIVE 무료강의는 0원이에요. 가격은 아래 ‘LIVE가 끝나면 → 유료 강의로 이어 팔기’에서 얼리버드로 정해요.</p>
-        <Row cls="vda-paid"><Fd n="price" label="정가 (원)" val={d.price} at={num({ min: 0, step: 1000 })} /><Fd n="sale" label="할인가 (원)" val={d.sale == null ? "" : d.sale} at={num({ min: 0, step: 1000, placeholder: "할인 없으면 비워 두세요" })} /></Row>
-        <Row cls="vda-paid"><Fd n="saleEnd" label="할인 마감일" val={d.saleEnd} at={{ type: "date" }} help="비우면 할인이 계속돼요" /><Fd n="accessDays" label={<>무료 특강 수강 기간 (일) <small>VOD · 0원일 때만</small></>} val={d.accessDays == null ? "" : d.accessDays} at={num({ min: 1, max: 3650, placeholder: "비우면 기간 제한 없음" })} help="유료 VOD는 아래 수강권(180일 · 365일 · 3년)으로 팔고, 이 칸은 무료 특강에만 써요. 예전 주문(수강권 선택 전)도 이 기간으로 계산해요." /></Row>
+        <Row cls="vda-paid vda-nvod"><Fd n="price" label="정가 (원)" val={d.price} at={num({ min: 0, step: 1000 })} /><Fd n="sale" label="할인가 (원)" val={d.sale == null ? "" : d.sale} at={num({ min: 0, step: 1000, placeholder: "할인 없으면 비워 두세요" })} /></Row>
+        <Row cls="vda-paid"><div className="vda-nvod"><Fd n="saleEnd" label="할인 마감일" val={d.saleEnd} at={{ type: "date" }} help="비우면 할인이 계속돼요" /></div><Fd n="accessDays" label={<>무료 특강 수강 기간 (일) <small>VOD · 0원일 때만</small></>} val={d.accessDays == null ? "" : d.accessDays} at={num({ min: 1, max: 3650, placeholder: "비우면 기간 제한 없음" })} help="유료 VOD는 아래 수강권(6개월 · 12개월)으로 팔고, 이 칸은 무료 특강(수강권 가격을 모두 비운 VOD)에만 써요. 예전 주문(수강권 선택 전)도 이 기간으로 계산해요." /></Row>
+        <PassFields d={d} />
         <TierFields d={d} />
         <PlanFields d={d} />
         <div className="vda-tf vda-tf-ebook"><Row><Fd n="pages" label="전자책 분량 (쪽)" val={d.pages} at={num({ min: 1, max: 2000 })} /><Fd n="format" label="파일 형식" val={d.format || "PDF"} at={{ maxLength: 10 }} /></Row>

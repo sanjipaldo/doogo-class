@@ -544,7 +544,7 @@
     ["DOOGO CLASS 운영", [["master/dc", "대시보드", "grid"], ["master/vod", "주문 · 결제", "coins", vdPending() || ""], ["master/vod-ship", "종이책 주문 · 배송", "truck", vdShipTodo() || ""], ["master/vod-refund", "환불 · 취소 관리", "refresh", (vdRefReqs().length + vdRefWait().length) || ""], ["master/vod-inquiries", "고객센터 1:1 문의", "headset", vdIqOpen() || ""], ["master/vod-members", "후기 · 다짐", "star"]]],
     ["매출 · 정산", [["master/vod-sales", "매출 리포트", "activity"], ["master/vod-rank", "판매 순위", "trophy"], ["master/vod-ads", "광고비 · ROAS", "megaphone"], ["master/vod-settle", "강사 정산", "calculator", vdSettleTodo() || ""], ["master/vod-rates", "정산 비율 · 가격", "sliders"]]],
     ["회원 · CRM", [["master/vod-crm", "회원 DB", "users"], ["master/vod-seg", "세그먼트", "target"], ["master/vod-msg", "메시지 · 자동화", "send"], ["master/vod-crm-rp", "회원 분석", "activity"]]],
-    ["클래스 · 전시", [["master/vod-classes", "VOD 클래스 관리", "monitorPlay"], ["master/vod-home", "홈 꾸미기", "home"], ["master/vod-display", "전시 · 쿠폰 · 설정", "layers"]]],
+    ["클래스 · 전시", [["master/vod-classes", "VOD 강의 관리", "monitorPlay"], ["master/vod-home", "홈 꾸미기", "home"], ["master/vod-display", "전시 · 쿠폰 · 설정", "layers"]]],
     ["온드미디어 RS", [["master/vod-media", "온드미디어 계정", "monitorPlay"], ["master/vod-media-rs", "채널 성과 · 홍보 링크", "link"], ["master/vod-media-pay", "RS 정산", "calculator", mdTodo() || ""], ["master/vod-short", "짧은 링크", "share"]]],
     ["강사 · 크리에이터", [["master/vod-ins", "강사 관리", "users"], ["master/vod-teach", "강사 소개", "user"], ["master/vod-recruit", "두고 파트너스 지원", "handshake", vdRecruitNew() || ""]]]
   ];
@@ -581,7 +581,7 @@
     const ins = master || partner || media ? null : INS();
     if (ins && TRK() === "vod" && VPID()) DB.vodEnsure(ins.id, VPID());
     root.innerHTML =
-      '<div class="adm a-app" id="a-app">' +
+      '<div class="adm a-app' + (master ? " a-app-ms" : "") + '" id="a-app">' + // a-app-ms: 마스터 화면은 꽉 차게 (admin.css · 2027-01-02)
         (S.role === "master" && S.actingAs ? '<div class="a-acting">' + icon("shieldCheck", "sm") + "<span>마스터 권한으로 <b>" + esc(ins.name) + "</b> 강사센터를 보고 있어요.</span>" + btn("마스터로 돌아가기", "stop-acting", "a-btn-light a-btn-sm") + "</div>" : "") +
         '<header class="a-top' + (ins && isCoach() && myCoachCourses().length > 1 ? " has-csw" : "") + (coSwOn(ins) ? " has-cosw" : "") + '">' +
           '<button class="a-icon-btn a-menu" type="button" data-action="toggle-nav" aria-label="메뉴">' + icon("menu") + "</button>" +
@@ -3978,7 +3978,7 @@
         '<p class="a-hint">' + icon("monitorPlay", "xs") + "<span>DOOGO CLASS에 VOD를 올릴 강사님의 강사센터 계정을 만들어요. 강사님은 강사센터에 <b>이름 + 전화번호 뒷자리</b>로 로그인해서 <b>DOOGO CLASS 탭</b>(VOD 판매 · 정산 · VOD 수강생 강의실 · 1:1 코칭 · TEA TIME)을 써요. 기수 · 1인 수강료는 없고 VOD 판매 정산으로 정산해요. 두잉고(LIVE) 탭은 잠겨 있고, 강사님이 자물쇠를 눌러 신청하면 ‘강사 입점 문의’로 들어와요.</span></p>" +
         '<div class="a-form-row"><div class="a-field"><label for="vf-name">강사 이름 <small>(강사센터 로그인)</small></label><input class="a-input" id="vf-name" name="name" maxlength="20" value="' + esc(pre.name || "") + '"></div>' +
         '<div class="a-field"><label for="vf-phone4">전화번호 뒷자리 <small>(비밀번호)</small></label><input class="a-input" id="vf-phone4" name="phone4" inputmode="numeric" maxlength="4" value="' + esc(ph4) + '"></div></div>' +
-        '<div class="a-field"><label for="vf-display">DOOGO CLASS에 보이는 이름 <small>(활동명)</small></label><input class="a-input" id="vf-display" name="displayName" maxlength="20" value="' + esc(F.nick || pre.name || "") + '" placeholder="예: 시바쌤"><small class="a-muted">강사센터 · VOD 수강생 강의실에 보여요. 두고클래스 강의의 강사 이름은 VOD 클래스 관리에서 따로 정할 수 있어요.</small></div>' +
+        '<div class="a-field"><label for="vf-display">DOOGO CLASS에 보이는 이름 <small>(활동명)</small></label><input class="a-input" id="vf-display" name="displayName" maxlength="20" value="' + esc(F.nick || pre.name || "") + '" placeholder="예: 시바쌤"><small class="a-muted">강사센터 · VOD 수강생 강의실에 보여요. 두고클래스 강의의 강사 이름은 VOD 강의 관리에서 따로 정할 수 있어요.</small></div>' +
         '<div class="a-field"><label for="vf-course">대표 클래스 이름 <small>(선택)</small></label><input class="a-input" id="vf-course" name="courseTitle" maxlength="60" value="' + esc(String(F.topic || "").slice(0, 60)) + '" placeholder="예: 광고 없이 월 100 버는 중국 구매대행"></div>' +
         // 전자 계약 (2026-12): 강사님과 정한 계약 방식 — 강사님이 처음 로그인하면 이 방식의 계약서 창이 떠요 (4-1)
         '<div class="a-field"><span class="a-label">전자 계약 방식 <small>(강사님과 정한 방식 · 첫 로그인 때 계약서 창이 떠요)</small></span>' + esPlanCards(pre.plan || "") + "</div>" +
@@ -4154,7 +4154,7 @@
   const vdRqTxt = (o) => (o.refundReq && typeof o.refundReq === "object" ? "회원 환불 요청 · " + o.refundReq.why + (o.refundReq.text ? " · " + o.refundReq.text : "") : "강사 취소 · 환불 필요");
   const vdThumb = (p, cls) => '<span class="vda-th ' + (cls || "") + '">' + VX().thumbArt(p) + "</span>";
   /* 썸네일 그림 (2026-12-09 · p.thArt) — 2026-12-10 대표님 요청으로 기본은 예전 모양(바탕색 + 강사 사진) · 강의 내용으로 자동으로 고르던 것은 뺐어요
-   *  3D 테마를 고른 강의만 그 그림 (예전에 저장된 ‘none’ 도 예전 모양) · 클래스 세팅 3번 칸 (React VdEditor 도 TM_DEF · TM_HELP 를 같이 써요) */
+   *  3D 테마를 고른 강의만 그 그림 (예전에 저장된 ‘none’ 도 예전 모양) · 클래스 편집 3번 칸 (React VdEditor 도 TM_DEF · TM_HELP 를 같이 써요) */
   const TM_DEF = "예전 모양 (기본 · 바탕색 + 강사 사진)";
   const TM_HELP = "비우면 예전 모양이에요. 3D 테마를 고르면 사진을 올리지 않은 VOD · LIVE · 온/오프라인 강의의 카드 썸네일과 상세 맨 위에 그 그림을 그려요 (전자책 · 종이책은 표지 모양 그대로). 아래 바탕색 · 포인트 색은 예전 모양과 전자책에 써요.";
   const vdTmSel = (d) => { const T = VX().TM_ART || {}, a = T[d.thArt] ? d.thArt : "";
@@ -4468,7 +4468,7 @@
               '<td class="vda-memo">' + (r.memo ? '<span title="' + esc(r.memo) + '">' + esc(r.memo) + "</span>" : '<span class="a-muted">기본 계약</span>') + (r.next ? '<small class="a-memo vda-next">' + icon("clock", "xs") + " 예정 · " + esc(vdRateNextTxt(r)) + "</small>" : r.at ? '<small class="a-memo">' + esc(fmtFull(DB.date.toStr(new Date(r.from || r.at)))) + "부터 · " + esc(r.by || "마스터") + " 확정</small>" : "") + "</td>" +
               '<td class="right">' + btn("비율 정하기", "vda-rate-edit", "a-btn-ghost a-btn-sm", ' data-k="' + esc(x.id) + '"') + "</td></tr>"; }).join("") +
         "</tbody></table></div>" + numPager("vdRate", pg) +
-        '<p class="a-muted p-small">' + icon("alert", "xs") + " 비율에는 ‘적용 시작일’이 있어요. 그날부터 결제한 주문은 새 비율, 그 전에 결제한 주문은 그때 비율로 정산해요. 강의 하나만 따로 정할 때는 VOD 클래스 관리 › 클래스 수정 › ‘강사 정산 비율’을 쓰면 그 강의가 먼저예요.</p></section>" +
+        '<p class="a-muted p-small">' + icon("alert", "xs") + " 비율에는 ‘적용 시작일’이 있어요. 그날부터 결제한 주문은 새 비율, 그 전에 결제한 주문은 그때 비율로 정산해요. 강의 하나만 따로 정할 때는 VOD 강의 관리 › 클래스 수정 › ‘강사 정산 비율’을 쓰면 그 강의가 먼저예요.</p></section>" +
       vdPriceCard();
   }
   /* ---------- 매출 리포트 · 판매 순위 · 광고비 · ROAS (마스터 › 매출 · 정산) ----------
@@ -4859,16 +4859,26 @@
     toast("정산 명세 CSV를 내려받았어요.");
   }
 
-  /* ---------- 2) VOD 클래스 관리 (목록 + 1~6단계 세팅) ---------- */
-  /** 강사 스토어 노출: 끄면 그 강사의 클래스 · 배너 · 강사진 카드가 스토어에서 빠지고 새로 살 수 없어요 (클래스는 지우지 않아요) */
+  /* ---------- 2) VOD 강의 관리 (목록 + 1~6단계 편집) ---------- */
+  /** 강사 스토어 노출: 끄면 그 강사의 클래스 · 배너 · 강사진 카드가 스토어에서 빠지고 새로 살 수 없어요 (클래스는 지우지 않아요)
+   *  2027-01-02 대표님 요청: 강사 카드(사진 · 이름)를 누르면 아래 표에 그 강사의 클래스만 보여요 (ui.vdInsSel · 한 번 더 누르거나 ‘전체 보기’면 모두) — 스위치는 그대로 노출만 바꿔요 · React MasterStore InsCard 도 같은 값 */
+  const VD_INS_SUB = "강사를 누르면 아래 표에 그 강사의 클래스만 보여요. 스위치를 끄면 그 강사의 클래스 · 배너 · 강사진 카드가 스토어에서 빠지고 새로 살 수 없어요. 클래스는 지우지 않아서 다시 켜면 그대로 돌아와요. 이미 산 회원은 내 강의실에서 계속 들어요.";
+  /** 고른 강사(ui.vdInsSel)의 클래스만 { k, ps, name } — 고른 강사가 없거나 그 강사 클래스가 없으면(지웠거나 바뀜) null = 전체 */
+  function vdInsFilter(all) {
+    const X = VX(), k = ui.vdInsSel; if (!k || !X.tkey) return null;
+    const ps = all.filter((p) => X.tkey(p) === k), p0 = VD().products.find((p) => X.tkey(p) === k);
+    return ps.length && p0 ? { k, ps, name: p0.creator || vdName(p0.iid) } : null;
+  }
+  /** 강사를 고른 뒤 아래 표가 화면 아래쪽 밖이면 표 맨 위로 (예전 화면 · React 둘 다 — 다시 그린 뒤) */
+  const vdInsScroll = () => setTimeout(() => { const el = document.getElementById("vda-list"); if (!el || !ui.vdInsSel) return; if (el.getBoundingClientRect().top > window.innerHeight - 140) el.scrollIntoView({ block: "start", behavior: "smooth" }); }, 80);
   function vdInsCard() {
     const X = VX(); if (!X.tkey) return "";
-    const off = X.insOff(), map = {};
+    const off = X.insOff(), map = {}, sel = ui.vdInsSel || "";
     VD().products.forEach((p) => { const k = X.tkey(p); if (!k) return; const t = (map[k] = map[k] || { k, name: p.creator || vdName(p.iid), n: 0, live: 0, ph: "" }); t.n++; if (p.status === "on" || p.status === "soon") t.live++; if (!t.ph) t.ph = X.teachPh ? X.teachPh(p) : X.phOf(p); });
     const list = Object.keys(map).map((k) => map[k]).sort((a, b) => (off.indexOf(a.k) >= 0) - (off.indexOf(b.k) >= 0) || b.n - a.n);
     if (!list.length) return "";
-    return '<section class="a-card vda-ins"><div class="a-card-head"><h2>강사 스토어 노출</h2><span class="a-muted">끄면 그 강사의 클래스 · 배너 · 강사진 카드가 스토어에서 빠지고 새로 살 수 없어요. 클래스는 지우지 않아서 다시 켜면 그대로 돌아와요. 이미 산 회원은 내 강의실에서 계속 들어요.</span></div><div class="vda-ins-g">' +
-      list.map((t) => { const on = off.indexOf(t.k) < 0; return '<div class="vda-ins-i' + (on ? "" : " off") + '"><span class="vda-ins-ph">' + (t.ph ? '<img src="' + esc(t.ph) + '" alt="">' : "<em>" + esc((t.name || "?").slice(0, 1)) + "</em>") + "</span><div><b>" + esc(t.name) + "</b><small>" + (/^ext:/.test(t.k) ? "두잉고 계정 없는 강사(강사 입점 문의 › VOD 강사 등록에서 계정 연결) · " : "") + "클래스 " + t.n + "개" + (t.live ? " · 판매 · 오픈 예정 " + t.live + "개" : "") + "</small></div>" + (on ? pill("노출", "ok") : pill("미노출", "mute")) + '<button type="button" class="a-switch' + (on ? " on" : "") + '" data-action="vda-insoff" data-k="' + esc(t.k) + '" data-n="' + esc(t.name) + '" role="switch" aria-checked="' + on + '" aria-label="' + esc(t.name) + ' 스토어 노출"><i></i></button></div>'; }).join("") + "</div></section>";
+    return '<section class="a-card vda-ins"><div class="a-card-head"><h2>강사 스토어 노출</h2><span class="a-muted">' + VD_INS_SUB + '</span></div><div class="vda-ins-g">' +
+      list.map((t) => { const on = off.indexOf(t.k) < 0, s = sel === t.k; return '<div class="vda-ins-i' + (on ? "" : " off") + (s ? " is-sel" : "") + '"><button type="button" class="vda-ins-pick" data-action="vda-ins-pick" data-k="' + esc(t.k) + '" aria-pressed="' + s + '" title="' + esc(t.name) + (s ? " · 다시 누르면 전체 보기" : " 강사의 클래스만 아래 표에 보기") + '"><span class="vda-ins-ph">' + (t.ph ? '<img src="' + esc(t.ph) + '" alt="">' : "<em>" + esc((t.name || "?").slice(0, 1)) + "</em>") + "</span><div><b>" + esc(t.name) + "</b><small>" + (/^ext:/.test(t.k) ? "두잉고 계정 없는 강사(강사 입점 문의 › VOD 강사 등록에서 계정 연결) · " : "") + "클래스 " + t.n + "개" + (t.live ? " · 판매 · 오픈 예정 " + t.live + "개" : "") + "</small></div></button>" + (on ? pill("노출", "ok") : pill("미노출", "mute")) + '<button type="button" class="a-switch' + (on ? " on" : "") + '" data-action="vda-insoff" data-k="' + esc(t.k) + '" data-n="' + esc(t.name) + '" role="switch" aria-checked="' + on + '" aria-label="' + esc(t.name) + ' 스토어 노출"><i></i></button></div>'; }).join("") + "</div></section>";
   }
   /* ---------- DOOGO CLASS 강사 관리 (마스터 › 강사 · 크리에이터 · 2026-11-06) ----------
    * DOOGO CLASS에서 파는 강사(두잉고 계정 — DOOGO CLASS 탭이 열렸거나 클래스가 있는 강사)와 계정 없는 크리에이터(ext:이름)를 한곳에서:
@@ -4901,7 +4911,7 @@
       '<div class="vi-nums"><div><span>클래스</span><b>' + r.ps.length + "개</b><small>" + (Object.keys(kinds).map((t) => esc((X.TYPE[t] || [t])[0]) + " " + kinds[t]).join(" · ") || "아직 없어요") + "</small></div>" +
         "<div><span>누적 판매</span><b>" + r.n + "건</b><small>" + won(r.sum) + "</small></div>" +
         "<div><span>이번 달 판매</span><b>" + r.nM + "건</b><small>지급일 " + fmtFull(vdPayDate(todayStr().slice(0, 7))) + "</small></div></div>" +
-      (ps.length ? '<ul class="vi-ps">' + ps.slice(0, 4).map(pLine).join("") + (ps.length > 4 ? '<li class="vi-more"><a href="#/center/master/vod-classes">+ ' + (ps.length - 4) + "개 더 — VOD 클래스 관리</a></li>" : "") + "</ul>" : '<p class="a-muted vi-none">' + icon("monitorPlay", "xs") + " 아직 올린 클래스가 없어요. VOD 클래스 관리 › 새 클래스 만들기에서 강사를 이 분으로 고르면 여기 보여요.</p>") +
+      (ps.length ? '<ul class="vi-ps">' + ps.slice(0, 4).map(pLine).join("") + (ps.length > 4 ? '<li class="vi-more"><a href="#/center/master/vod-classes">+ ' + (ps.length - 4) + "개 더 — VOD 강의 관리</a></li>" : "") + "</ul>" : '<p class="a-muted vi-none">' + icon("monitorPlay", "xs") + " 아직 올린 클래스가 없어요. VOD 강의 관리 › 새 클래스 만들기에서 강사를 이 분으로 고르면 여기 보여요.</p>") +
       '<dl class="vi-set"><div><dt>정산 비율 <small>(강사 몫)</small></dt><dd>' + rks.map((k) => esc((X.RATE_KEYS.find((y) => y[0] === k) || [k, k])[1]) + " <b>" + rt[k] + "%</b>").join(" · ") + " · 광고비 분담 <b>" + rt.ad + "%</b>" + (rt.memo ? '<small class="a-memo">' + esc(rt.memo) + "</small>" : "") + "</dd></div>" +
         (x ? "<div><dt>정산 유형 · 계좌</dt><dd>" + vdProfPill(key) + '<small class="a-memo">' + typeTxt + (pf.typeBy === "master" ? " · 마스터가 정함" : pf.type ? " · 강사가 고름" : " · 기본값") + "</small></dd></div>" +
           "<div><dt>연락처</dt><dd>" + esc(((x.contact || {}).phone) || "-") + (((x.contact || {}).email) ? " · " + esc(x.contact.email) : "") + "</dd></div>" : "") + "</dl>" +
@@ -4923,10 +4933,10 @@
       (rows.length ? '<div class="vi-list" data-pg-card="vdIns">' + pg.items.map(vdInsCardHtml).join("") + "</div>" + numPager("vdIns", pg) : '<section class="a-card">' + emptyBox("users", "아직 DOOGO CLASS 강사가 없어요. ‘VOD 강사 등록’으로 만들어요.") + "</section>") +
       (gone.length ? '<section class="a-card vi-gone"><div class="a-card-head"><h2>삭제한 강사</h2><span class="a-muted">' + gone.length + "명 · 로그인이 막히고 스토어에서 숨겨져 있어요. 주문 · 정산 기록은 남아 있어서 되살리면 그대로 돌아와요.</span></div><ul>" +
         gone.map((x) => "<li><b>" + esc(x.displayName) + '</b><small class="a-memo">' + esc(x.name) + (x.removedAt ? " · " + fmtFull(DB.date.toStr(new Date(x.removedAt))) + " 삭제" : "") + " · 클래스 " + VD().products.filter((p) => p.iid === x.id).length + "개</small>" + btn(icon("refresh", "sm") + "되살리기", "vins-restore", "a-btn-ghost a-btn-sm", ' data-id="' + esc(x.id) + '"') + "</li>").join("") + "</ul></section>" : "") +
-      '<p class="a-muted p-small">' + icon("alert", "xs") + " 정산 비율은 ‘정산 비율 · 가격’, 클래스는 ‘VOD 클래스 관리’, 지급은 ‘강사 정산’에서도 같은 내용을 고쳐요. 두잉고(LIVE) 기수 · 수강생은 두잉고 탭 › 강사 플랫폼 관리에서 관리해요.</p>";
+      '<p class="a-muted p-small">' + icon("alert", "xs") + " 정산 비율은 ‘정산 비율 · 가격’, 클래스는 ‘VOD 강의 관리’, 지급은 ‘강사 정산’에서도 같은 내용을 고쳐요. 두잉고(LIVE) 기수 · 수강생은 두잉고 탭 › 강사 플랫폼 관리에서 관리해요.</p>";
   }
   /* ---------- DOOGO CLASS › 강사 소개 (마스터 · 2026-12-09 · 대표님 요청) ----------
-   *  스토어 강사 페이지(#/vod/teachers/<강사> · 사이클 해커스 강사 페이지처럼)에 나오는 내용을 강사별로 세팅해요
+   *  스토어 강사 페이지(#/vod/teachers/<강사> · 사이클 해커스 강사 페이지처럼)에 나오는 내용을 강사별로 편집해요
    *  위 얼굴 목록에서 강사를 고르면 → 사진 · #분야 태그 · 한 줄 소개 · 강사 소개 · 강사 경력 · 출연 영상 · 수강생 인터뷰를 고쳐요
    *  저장: V().tprof[강사 키] — 공개 데이터(스토어가 읽어요 · vod.js teacherView) · 비운 칸은 지금 정보로 채워요(vod.js tpDef)
    *  수강생 이름은 저장할 때 가운데를 가려요 (홍길동 → 홍*동) · 전화번호 · 이메일 같은 개인정보는 넣지 않아요 */
@@ -4987,10 +4997,10 @@
       return '<button type="button" class="tpe-face' + (on ? " on" : "") + (r.i < 0 ? " is-wait" : "") + '" data-action="tpe-sel" data-k="' + esc(r.k) + '" aria-pressed="' + on + '">' +
         '<span class="tpe-face-ph">' + (ph ? '<img src="' + esc(ph) + '" alt="" loading="lazy">' : "<em>" + esc(String(r.name || "?").slice(0, 1)) + "</em>") + "</span>" +
         "<b>" + esc(r.name) + "</b><small>" + (r.i >= 0 ? "강사 페이지 공개 중" : r.off ? "스토어 숨김" : "판매 중인 강의 없음") + "</small>" +
-        '<span class="tpe-face-n' + (n ? " is-set" : "") + '">' + (n ? "직접 세팅 " + n + "칸" : "기본값") + "</span></button>"; };
-    return head("강사 소개", "스토어 강사 페이지에 나오는 사진 · #분야 태그 · 모토 · 강사 소개 · 강사 경력 · 출연 영상 · 수강생 인터뷰를 강사별로 세팅해요. 강사 얼굴을 눌러 고르고, 비운 칸은 지금 정보(강사진 사진 · 클래스 한 줄 소개 · 강사 소개 글)로 채워져요.",
+        '<span class="tpe-face-n' + (n ? " is-set" : "") + '">' + (n ? "직접 편집 " + n + "칸" : "기본값") + "</span></button>"; };
+    return head("강사 소개", "스토어 강사 페이지에 나오는 사진 · #분야 태그 · 모토 · 강사 소개 · 강사 경력 · 출연 영상 · 수강생 인터뷰를 강사별로 편집해요. 강사 얼굴을 눌러 고르고, 비운 칸은 지금 정보(강사진 사진 · 클래스 한 줄 소개 · 강사 소개 글)로 채워져요.",
       '<a class="a-btn a-btn-outline" href="#/center/master/vod-ins">' + icon("users", "sm") + "강사 관리</a>") +
-      '<div class="a-kpis">' + kpi("강사", list.length + "명", "강사 페이지 공개 " + live + "명", "#/center/master/vod-teach") + kpi("직접 세팅한 강사", setN + "명", "나머지는 기본값으로 보여요", "#/center/master/vod-teach", setN ? "ok" : "") + "</div>" +
+      '<div class="a-kpis">' + kpi("강사", list.length + "명", "강사 페이지 공개 " + live + "명", "#/center/master/vod-teach") + kpi("직접 편집한 강사", setN + "명", "나머지는 기본값으로 보여요", "#/center/master/vod-teach", setN ? "ok" : "") + "</div>" +
       (list.length ? '<section class="a-card tpe-pick"><div class="a-card-head"><h2>강사 고르기</h2><span class="a-muted">얼굴을 누르면 아래에서 바로 고쳐요</span></div><div class="tpe-faces">' + list.map(face).join("") + "</div></section>" + tpeEditor(list.find((r) => r.k === ui.tpeSel))
         : '<section class="a-card">' + emptyBox("users", "아직 DOOGO CLASS 강사가 없어요. 강사 관리에서 먼저 등록해 주세요.") + "</section>");
   }
@@ -5166,17 +5176,17 @@
     const id = r && r.parts[2];
     if (id) return vdEditor(id);
     ui.vdDraft = null;
-    const ps = VD().products.slice().sort((a, b) => (a.status === "hidden") - (b.status === "hidden") || b.createdAt - a.createdAt);
+    const all = VD().products.slice().sort((a, b) => (a.status === "hidden") - (b.status === "hidden") || b.createdAt - a.createdAt), fl = vdInsFilter(all), ps = fl ? fl.ps : all;
     const sold = (p) => VX().paidOrders(p.id);
-    return head("VOD 클래스 관리", "스토어에 올릴 VOD 클래스를 만들고 고쳐요. 기본 정보 → 가격 → 썸네일 → 소개 → 커리큘럼 → FAQ 순서로 채우면 바로 판매 페이지가 돼요.", vdStoreBtn() + btn(icon("plus", "sm") + "새 클래스 만들기", "vda-new", "a-btn-primary")) +
+    return head("VOD 강의 관리", "스토어에 올릴 VOD 클래스를 만들고 고쳐요. 기본 정보 → 가격 → 썸네일 → 소개 → 커리큘럼 → FAQ 순서로 채우면 바로 판매 페이지가 돼요.", vdStoreBtn() + btn(icon("plus", "sm") + "새 클래스 만들기", "vda-new", "a-btn-primary")) +
       '<div class="a-kpis">' +
-        kpi("판매 중", ps.filter((p) => p.status === "on").length + "개", "전체 " + ps.length + "개", "#/center/master/vod-classes", "ok") +
-        kpi("오픈 예정", ps.filter((p) => p.status === "soon").length + "개", "스토어에 ‘오픈 예정’으로 보여요", "#/center/master/vod-classes") +
-        kpi("숨김", ps.filter((p) => p.status === "hidden").length + "개", "스토어에 안 보여요", "#/center/master/vod-classes") +
-        kpi("할인 중", ps.filter((p) => VX().pctOf(p) > 0).length + "개", "마감일이 지나면 정가로 돌아가요", "#/center/master/vod-classes") +
+        kpi("판매 중", all.filter((p) => p.status === "on").length + "개", "전체 " + all.length + "개", "#/center/master/vod-classes", "ok") +
+        kpi("오픈 예정", all.filter((p) => p.status === "soon").length + "개", "스토어에 ‘오픈 예정’으로 보여요", "#/center/master/vod-classes") +
+        kpi("숨김", all.filter((p) => p.status === "hidden").length + "개", "스토어에 안 보여요", "#/center/master/vod-classes") +
+        kpi("할인 중", all.filter((p) => VX().pctOf(p) > 0).length + "개", "마감일이 지나면 정가로 돌아가요", "#/center/master/vod-classes") +
       "</div>" + vdInsCard() +
-      '<section class="a-card">' + (ps.length ? '<div class="a-table-wrap"><table class="a-table vda-table"><thead><tr><th>클래스</th><th>가격</th><th>상태</th><th>강의</th><th>판매</th><th class="right">매출</th><th>후기</th><th class="right">관리</th></tr></thead><tbody>' +
-        ps.map((p) => { const st = VD_ST[p.status] || VD_ST.hidden, pr = VX().priceOf(p), pc = VX().pctOf(p), rt = VX().ratingOf(p.id), so = sold(p); return '<tr><td><div class="vda-cl">' + vdThumb(p) + '<div><b>' + esc(p.title) + '</b><small class="a-memo">' + esc(adTypeName(p)) + " · " + esc(p.creator || "-") + " · " + esc(VX().catOf(p.cat).label) + "</small>" + vdFunMemo(p) + (VX().typeOf(p) === "vod" && !(VX().priceOf(p) === 0 && !VX().lessons(p).length) ? vuChip(p) : "") + (p.status === "soon" ? '<button type="button" class="vda-chip-btn" data-action="vda-alarm" data-id="' + esc(p.id) + '">' + icon("bell", "xs") + " 오픈 알림 " + vdAlarmOf(p.id).length + "명</button>" : "") + (VX().isEvent(p) ? '<button type="button" class="vda-chip-btn" data-action="vda-roster" data-id="' + esc(p.id) + '">' + icon("users", "xs") + " 신청자 명단 " + vdRoster(p.id).length + "명</button>" : "") + "</div></div></td><td>" + (pr === 0 ? "<b>무료</b>" : "<b>" + won(pr) + "</b>" + (pc ? '<small class="a-memo">' + (VX().ebName(p) ? VX().ebName(p) + " · " : "") + pc + "% 할인 · 정가 " + won(p.price) + "</small>" : "")) + "</td><td>" + pill(st[0], st[1]) + (VX().insShown && !VX().insShown(p) ? '<small class="a-memo">' + pill("강사 미노출", "mute") + "</small>" : "") + '</td><td class="num">' + VX().lessons(p).length + '개</td><td class="num">' + so.length + "건" + (p.base ? '<small class="a-memo">표시 수강생 ' + VX().soldOf(p).toLocaleString() + "명</small>" : "") + '</td><td class="right num">' + won(vdSum(so)) + "</td><td>" + (rt.n ? "★ " + rt.avg.toFixed(1) + " (" + rt.n + ")" : '<span class="a-muted">-</span>') + '</td><td class="right"><button type="button" class="a-btn a-btn-ghost a-btn-sm" data-action="store-split" data-href="#/vod/p/' + esc(p.id) + '">보기</button><button type="button" class="a-btn a-btn-ghost a-btn-sm" data-action="vda-dup" data-id="' + esc(p.id) + '" title="이 클래스를 복사해서 새로 만들어요">' + icon("layers", "sm") + '복제</button><a class="a-btn a-btn-primary a-btn-sm" href="#/center/master/vod-classes/' + esc(p.id) + '">세팅</a></td></tr>'; }).join("") +
+      '<section class="a-card" id="vda-list">' + (fl ? '<div class="vda-ins-f">' + icon("users", "sm") + "<span><b>" + esc(fl.name) + "</b> 강사의 클래스 " + fl.ps.length + "개만 보고 있어요</span>" + btn("전체 보기", "vda-ins-pick", "a-btn-ghost a-btn-sm", ' data-k=""') + "</div>" : "") + (ps.length ? '<div class="a-table-wrap"><table class="a-table vda-table"><thead><tr><th>클래스</th><th>가격</th><th>상태</th><th>강의</th><th>판매</th><th class="right">매출</th><th>후기</th><th class="right">관리</th></tr></thead><tbody>' +
+        ps.map((p) => { const st = VD_ST[p.status] || VD_ST.hidden, pr = VX().priceOf(p), pc = VX().pctOf(p), rt = VX().ratingOf(p.id), so = sold(p); return '<tr><td><div class="vda-cl">' + vdThumb(p) + '<div><b>' + esc(p.title) + '</b><small class="a-memo">' + esc(adTypeName(p)) + " · " + esc(p.creator || "-") + " · " + esc(VX().catOf(p.cat).label) + "</small>" + vdFunMemo(p) + (VX().typeOf(p) === "vod" && !(VX().priceOf(p) === 0 && !VX().lessons(p).length) ? vuChip(p) : "") + (p.status === "soon" ? '<button type="button" class="vda-chip-btn" data-action="vda-alarm" data-id="' + esc(p.id) + '">' + icon("bell", "xs") + " 오픈 알림 " + vdAlarmOf(p.id).length + "명</button>" : "") + (VX().isEvent(p) ? '<button type="button" class="vda-chip-btn" data-action="vda-roster" data-id="' + esc(p.id) + '">' + icon("users", "xs") + " 신청자 명단 " + vdRoster(p.id).length + "명</button>" : "") + "</div></div></td><td>" + (pr === 0 ? "<b>무료</b>" : "<b>" + won(pr) + "</b>" + (pc ? '<small class="a-memo">' + (VX().ebName(p) ? VX().ebName(p) + " · " : "") + pc + "% 할인 · 정가 " + won(p.price) + "</small>" : "")) + "</td><td>" + pill(st[0], st[1]) + (VX().insShown && !VX().insShown(p) ? '<small class="a-memo">' + pill("강사 미노출", "mute") + "</small>" : "") + '</td><td class="num">' + VX().lessons(p).length + '개</td><td class="num">' + so.length + "건" + (p.base ? '<small class="a-memo">표시 수강생 ' + VX().soldOf(p).toLocaleString() + "명</small>" : "") + '</td><td class="right num">' + won(vdSum(so)) + "</td><td>" + (rt.n ? "★ " + rt.avg.toFixed(1) + " (" + rt.n + ")" : '<span class="a-muted">-</span>') + '</td><td class="right"><button type="button" class="a-btn a-btn-ghost a-btn-sm" data-action="store-split" data-href="#/vod/p/' + esc(p.id) + '">보기</button><button type="button" class="a-btn a-btn-ghost a-btn-sm" data-action="vda-dup" data-id="' + esc(p.id) + '" title="이 클래스를 복사해서 새로 만들어요">' + icon("layers", "sm") + '복제</button><a class="a-btn a-btn-primary a-btn-sm" href="#/center/master/vod-classes/' + esc(p.id) + '">편집</a></td></tr>'; }).join("") +
         "</tbody></table></div>" : emptyBox("monitorPlay", "아직 클래스가 없어요.", btn(icon("plus", "sm") + "새 클래스 만들기", "vda-new", "a-btn-primary"))) + "</section>";
   }
   /* 관리자 화면에서 부르는 상품 종류 (데이터는 그대로: live · offline)
@@ -5243,10 +5253,10 @@
     const sec = (no, t, sub, body) => '<section class="a-card vda-sec" id="vda-s' + no + '"><div class="vda-sec-h"><span class="vda-no">' + no + "</span><div><h2>" + t + "</h2>" + (sub ? '<p class="a-muted">' + sub + "</p>" : "") + "</div></div>" + body + "</section>";
     const nav = [["1", "기본 정보"], ["2", "가격 · 기간 · 일정"], ["3", "썸네일"], ["4", "상세페이지 · 소개"], ["5", "커리큘럼 · 목차"], ["6", "FAQ"]];
     const ls = (d.curriculum || []).reduce((a, c) => a + (c.lessons || []).length, 0), mins = (d.curriculum || []).reduce((a, c) => a + (c.lessons || []).reduce((b, l) => b + (Number(l.min) || 0), 0), 0);
-    return '<div class="vda-top"><a class="a-link" href="#/center/master/vod-classes">' + icon("arrowLeft", "xs") + " VOD 클래스 목록</a></div>" +
-      head(isNew ? (d.dupOf ? "복사해서 새로 만들기" : "새 클래스 만들기") : "클래스 세팅", isNew ? (d.dupOf ? "‘" + esc((vdP(d.dupOf) || {}).title || "") + "’의 내용을 그대로 가져왔어요. 아래 노란 칸만 바꾸고 ‘클래스 만들기’를 누르면 새 클래스가 생겨요. (원본은 그대로예요)" : "1번부터 차례로 채우고 저장하면 목록에 생겨요. 처음에는 ‘숨김’으로 저장해 두고, 다 채운 뒤 ‘판매 중’으로 바꾸세요.") : esc(d.title), (isNew ? "" : vdStoreBtn("#/vod/p/" + esc(id), "판매 페이지 보기") + btn(icon("layers", "sm") + "복제", "vda-dup", "a-btn-ghost", ' data-id="' + esc(id) + '"')) + '<button class="a-btn a-btn-primary" type="submit" form="vda-form">' + icon("check", "sm") + "저장</button>") +
+    return '<div class="vda-top"><a class="a-link" href="#/center/master/vod-classes">' + icon("arrowLeft", "xs") + " VOD 강의 목록</a></div>" +
+      head(isNew ? (d.dupOf ? "복사해서 새로 만들기" : "새 클래스 만들기") : "클래스 편집", isNew ? (d.dupOf ? "‘" + esc((vdP(d.dupOf) || {}).title || "") + "’의 내용을 그대로 가져왔어요. 아래 노란 칸만 바꾸고 ‘클래스 만들기’를 누르면 새 클래스가 생겨요. (원본은 그대로예요)" : "1번부터 차례로 채우고 저장하면 목록에 생겨요. 처음에는 ‘숨김’으로 저장해 두고, 다 채운 뒤 ‘판매 중’으로 바꾸세요.") : esc(d.title), (isNew ? "" : vdStoreBtn("#/vod/p/" + esc(id), "판매 페이지 보기") + btn(icon("layers", "sm") + "복제", "vda-dup", "a-btn-ghost", ' data-id="' + esc(id) + '"')) + '<button class="a-btn a-btn-primary" type="submit" form="vda-form">' + icon("check", "sm") + "저장</button>") +
       (isNew && d.dupOf ? '<div class="vda-dup-note">' + icon("layers", "sm") + "<div><b>복사본에서 꼭 바꿀 것</b><span>" + (VX().isEvent(d) ? "클래스 이름 · 강의 일시(비워 뒀어요) · 유튜브 LIVE / Zoom 링크 · 오픈채팅방 링크 · 썸네일 큰 제목" : "클래스 이름 · 썸네일 · 강의 영상 링크 · 가격") + " · 판매 상태는 ‘숨김’으로 시작해요</span></div></div>" : "") +
-      '<nav class="vda-steps" aria-label="세팅 단계">' + nav.map((x) => '<a href="#vda-s' + x[0] + '" data-action="vda-jump" data-to="vda-s' + x[0] + '"><b>' + x[0] + "</b>" + x[1] + "</a>").join("") + "</nav>" +
+      '<nav class="vda-steps" aria-label="편집 단계">' + nav.map((x) => '<a href="#vda-s' + x[0] + '" data-action="vda-jump" data-to="vda-s' + x[0] + '"><b>' + x[0] + "</b>" + x[1] + "</a>").join("") + "</nav>" +
       '<div class="vda-edit"><form id="vda-form" class="a-form vda-form" data-id="' + esc(id) + '" data-type="' + adKind(d) + '" data-where="' + adWhere(d) + '" novalidate>' +
         sec(1, "기본 정보", "스토어 카드와 상세 페이지 맨 위에 보여요.",
           f("title", "클래스 이름 <small>(필수)</small>", d.title, ' maxlength="60" placeholder="예) 해외 건기식 브랜드, 재고 없이 0원으로 런칭하는 법"') +
@@ -5265,10 +5275,11 @@
           f("openAt", "오픈일 <small>(‘오픈 예정’이면 썸네일 · 카드에 날짜 · 판매 중이면 이 날부터 14일 동안 ‘오늘 오픈’ · ‘NEW OPEN’ 아이콘)</small>", d.openAt, ' type="date"') +
           '<div class="a-field"><span class="a-label">배지 <small>(카드 · 상세 가격 아래 · BEST 파랑 · NEW 주황 · 업데이트 레드)</small></span><div class="vda-checks">' + [["BEST", "BEST"], ["NEW", "NEW"], ["UPDATE", "업데이트"], ["HOT", "HOT"], ["NICE", "추천"]].map((b) => '<label class="a-check"><input type="checkbox" name="badge" value="' + b[0] + '"' + ((d.badges || []).indexOf(b[0]) >= 0 ? " checked" : "") + "><span>" + b[1] + "</span></label>").join("") + "</div></div>" +
           f("updatedAt", "최근 업데이트일 <small>(30일 동안 ‘업데이트’ 배지가 자동으로 붙어요)</small>", d.updatedAt, ' type="date"')) +
-        sec(2, "가격 · 수강 기간 · 정산", "할인 마감일이 지나면 자동으로 정가로 팔려요. 0원이면 무료 특강이에요.",
+        // 2027-01-02 (대표님 요청 · 수강권 가격 헷갈림 정리): VOD 는 ‘정가 · 할인가 · 할인 마감일’ 칸(vda-nvod)을 숨기고 아래 수강권 표(6개월 · 12개월)에 실제 가격만 적어요
+        sec(2, "가격 · 수강 기간 · 정산", "VOD는 6개월 · 12개월 수강권 가격을, 전자책 · 강의는 정가 · 할인가를 적어요. 0원이면 무료예요.",
           '<p class="vda-tf vda-tf-free">' + icon("video", "sm") + " LIVE 무료강의는 0원이에요. 가격은 아래 ‘LIVE가 끝나면 → 유료 강의로 이어 팔기’에서 얼리버드로 정해요.</p>" +
-          '<div class="a-form-row vda-paid">' + f("price", "정가 (원)", d.price, ' type="number" min="0" step="1000" inputmode="numeric"') + f("sale", "할인가 (원)", d.sale == null ? "" : d.sale, ' type="number" min="0" step="1000" inputmode="numeric" placeholder="할인 없으면 비워 두세요"') + "</div>" +
-          '<div class="a-form-row vda-paid">' + f("saleEnd", "할인 마감일", d.saleEnd, ' type="date"', "비우면 할인이 계속돼요") + f("accessDays", "무료 특강 수강 기간 (일) <small>VOD · 0원일 때만</small>", d.accessDays == null ? "" : d.accessDays, ' type="number" min="1" max="3650" inputmode="numeric" placeholder="비우면 기간 제한 없음"', "유료 VOD는 아래 수강권(180일 · 365일 · 3년)으로 팔고, 이 칸은 무료 특강에만 써요. 예전 주문(수강권 선택 전)도 이 기간으로 계산해요.") + "</div>" + vdTierFields(d, f) + vodPlanFields(d, f) +
+          '<div class="a-form-row vda-paid vda-nvod">' + f("price", "정가 (원)", d.price, ' type="number" min="0" step="1000" inputmode="numeric"') + f("sale", "할인가 (원)", d.sale == null ? "" : d.sale, ' type="number" min="0" step="1000" inputmode="numeric" placeholder="할인 없으면 비워 두세요"') + "</div>" +
+          '<div class="a-form-row vda-paid"><div class="vda-nvod">' + f("saleEnd", "할인 마감일", d.saleEnd, ' type="date"', "비우면 할인이 계속돼요") + "</div>" + f("accessDays", "무료 특강 수강 기간 (일) <small>VOD · 0원일 때만</small>", d.accessDays == null ? "" : d.accessDays, ' type="number" min="1" max="3650" inputmode="numeric" placeholder="비우면 기간 제한 없음"', "유료 VOD는 아래 수강권(6개월 · 12개월)으로 팔고, 이 칸은 무료 특강(수강권 가격을 모두 비운 VOD)에만 써요. 예전 주문(수강권 선택 전)도 이 기간으로 계산해요.") + "</div>" + vdPassFields(d) + vdTierFields(d, f) + vodPlanFields(d, f) +
           '<div class="vda-tf vda-tf-ebook"><div class="a-form-row">' + f("pages", "전자책 분량 (쪽)", d.pages, ' type="number" min="1" max="2000" inputmode="numeric"') + f("format", "파일 형식", d.format || "PDF", ' maxlength="10"') + "</div>" + f("file", "내려받기 파일 주소", d.file, ' maxlength="400" placeholder="https://… (구글 드라이브 · 드롭박스 공유 링크 등)"', "구매한 회원에게만 마이페이지 › 전자책에 보여요. 비우면 ‘준비 중’ 안내가 떠요.") +
             '<div class="vda-pdf">' + (isNew ? '<small class="a-muted">' + icon("alert", "xs") + " PDF 파일은 클래스를 한 번 저장한 뒤에 올릴 수 있어요 (산 회원만 받게 클래스에 묶어 둬요).</small>" : '<label class="a-btn a-btn-ghost a-btn-sm">' + icon("upload", "sm") + 'PDF 파일 올리기<input type="file" class="sr-only" accept="application/pdf,.pdf" data-vda-pdf="' + esc(id) + '"></label><small class="a-muted">' + (DB.remote && DB.remote.on ? "3MB" : "20MB") + " 이하 PDF는 여기서 바로 올려요. 올린 파일은 산 회원만 받을 수 있고, 내려받으면 주문에 ‘내려받음’이 남아 바로 취소가 막혀요. 더 큰 파일은 공유 링크를 위 칸에 넣어 주세요.</small>") + "</div></div>" +
           '<div class="vda-tf vda-tf-book"><p class="vda-tf-h">' + icon("truck", "sm") + "종이책 정보 <small>택배로 보내는 실물 도서 · 스토어 ‘전자책’ 메뉴에 함께 보여요</small></p>" +
@@ -5333,19 +5344,60 @@
   }
   function vdPrevHtml(d) {
     const p = Object.assign({}, d, { creator: d.creator || (d.iid ? vdName(d.iid) : "") }), pr = VX().priceOf(p), pc = VX().pctOf(p), st = VD_ST[d.status] || VD_ST.hidden;
-    return '<p class="vda-prev-h">스토어 카드 미리보기 ' + pill(st[0], st[1]) + '</p><div class="vda-prev-card">' + vdThumb(p, "card") + '<small>' + esc(p.creator || "크리에이터") + "</small><b>" + esc(d.title || "클래스 이름") + '</b><div class="vda-prev-price">' + (pr === 0 ? "<strong>무료</strong>" : (pc ? "<em>" + pc + "%</em>" : "") + "<strong>" + won(pr) + "</strong>" + (pc ? "<s>" + won(d.price) + "</s>" : "")) + "</div></div>" +
+    // 수강권 강의 (2027-01-02 · 스토어 카드 cardInfo 와 같게): 6개월 수강권 실제 가격 + 정가 줄긋기 + ‘6개월 수강권 · 월 OO원’
+    const y = pr === 0 ? null : VX().plansOf(p)[0] || null, yo = y && y.list > y.sale ? Math.round((1 - y.sale / y.list) * 100) : 0;
+    return '<p class="vda-prev-h">스토어 카드 미리보기 ' + pill(st[0], st[1]) + '</p><div class="vda-prev-card">' + vdThumb(p, "card") + '<small>' + esc(p.creator || "크리에이터") + "</small><b>" + esc(d.title || "클래스 이름") + '</b><div class="vda-prev-price">' + (pr === 0 ? "<strong>무료</strong>" : y ? (yo ? "<em>" + yo + "%</em>" : "") + "<strong>" + won(y.sale) + "</strong>" + (yo ? "<s>" + won(y.list) + "</s>" : "") + '<small class="vda-prev-note">' + esc(y.label) + " 수강권 · 월 " + won(y.month) + "</small>" : (pc ? "<em>" + pc + "%</em>" : "") + "<strong>" + won(pr) + "</strong>" + (pc ? "<s>" + won(d.price) + "</s>" : "")) + "</div></div>" +
       '<ul class="vda-prev-chk">' + [[!!d.title, "클래스 이름"], [Number(d.price) >= 0 && d.price !== "", "가격"], [!!(d.thumb || d.thumbText), "썸네일"], [(d.learn || []).length > 0 && !!d.intro, "소개 · 배우는 것"], [(d.curriculum || []).some((c) => (c.lessons || []).length), "커리큘럼"], [(d.curriculum || []).some((c) => (c.lessons || []).some((l) => l.video)), "영상 연결"]].map((x) => '<li class="' + (x[0] ? "on" : "") + '">' + icon(x[0] ? "check" : "minus", "xs") + x[1] + "</li>").join("") + "</ul>";
   }
   const vdLines = (s) => String(s || "").split(/\n/).map((x) => x.trim()).filter(Boolean);
-  /** 유료 VOD 편집: 수강권(6개월 · 12개월) · 1:1 코칭권 · TEA TIME. 빈칸은 자동(판매가 × 배수) · 기본값 */
+  /* VOD 수강권 표 (2027-01-02 · 대표님 요청 ‘6개월 · 12개월 실제 가격 + 월 금액’ · 패스트캠퍼스처럼 · 예전 화면 · React 같은 값)
+   *  6개월 줄 = 이 강의의 정가 · 판매가 (저장하면 price · sale · 할인 마감일 없음 — VOD 는 위 ‘정가 · 할인가’ 칸을 숨겨요)
+   *  12개월 줄 = 따로 적은 정가 · 판매가 (plans[365].list · price — 판매가를 비우면 6개월 × 1.1 · 천 원 단위)
+   *  정가(줄긋기)는 선택 · 월 금액 = 판매가 ÷ 개월 수 (100원 단위 올림 · shared/price.js perMonth) · 적는 대로 바뀌어요 (vdPassLive) */
+  const PASS_HELP = "6개월 줄이 이 강의의 기본 가격이에요 (두 칸 다 비우면 무료 특강). 12개월 판매가를 비우면 6개월 × 1.1 (천 원 단위)로 팔아요. 정가는 줄긋기로만 보이고, 비우면 줄긋기 없이 판매가만 보여요. 스토어 카드는 6개월 수강권 가격을, 상세 페이지는 12개월을 ‘추천’으로 먼저 골라 실제 가격과 월 금액을 함께 보여요.";
+  const r1kA = (n) => Math.round(n / 1000) * 1000; // shared/price.js r1k 와 같아요
+  function vdPassVals(d) {
+    const X = VX(), pl = d.plans || {}, reg0 = Number(X.basePrice(d)) || 0, list0 = Number(d.price) || reg0, all = {};
+    X.PLAN_DAYS.forEach((x) => { all[x[0]] = Object.assign({}, pl[x[0]], { on: true }); });
+    const ys = reg0 > 0 ? X.plansAt(Object.assign({}, d, { plans: all }), reg0, null) : [];
+    return X.PLAN_DAYS.map((x, i) => {
+      const c = pl[x[0]] || {}, y = ys.find((z) => z.d === x[0]) || null, own = c.price != null && c.price !== "", auto = reg0 > 0 ? r1kA(reg0 * x[2]) : 0, autoL = list0 > 0 ? r1kA(list0 * x[2]) : 0;
+      return { d: x[0], label: x[1], k: x[2], on: c.on !== false,
+        sale: i === 0 ? (y ? y.reg : "") : own ? Number(c.price) : "",
+        list: i === 0 ? (y && y.list > y.reg ? y.list : "") : Number(c.list) > 0 ? Number(c.list) : "",
+        ph: i === 0 ? "비우면 무료" : auto ? "비우면 " + won(auto) : "비우면 6개월 × " + x[2],
+        lph: i === 0 ? "할인 없으면 비워 두기" : autoL > (own ? Number(c.price) : auto) ? "비우면 " + won(autoL) : "비우면 줄긋기 없음",
+        month: y ? "월 " + won(y.month) : "—" };
+    });
+  }
+  /** 예전 할인 마감일이 남아 있는 VOD — 저장하면 없어진다고 알려요 (기간 한정 할인은 얼리버드 단계로) */
+  const vdOldEnd = (d) => (d && d.saleEnd && d.sale != null && d.sale !== "" ? d.saleEnd : "");
+  const VD_OLDEND = (e) => "예전 ‘할인 마감일’(" + e + ")은 저장하면 없어지고, 6개월 줄 가격이 계속 이어져요. 기간 한정 할인은 아래 얼리버드 단계로 정해요.";
+  function vdPassFields(d) {
+    const rb = VX().rebuySet(), oe = vdOldEnd(d);
+    return '<div class="vda-tf vda-tf-vod vda-pass"><b class="vda-tf-h">' + icon("layers", "sm") + " 수강권 가격 <small>스토어 · 상세 · 결제 화면에 이 금액 그대로 보여요</small></b>" +
+      '<div class="vda-pg"><div class="vda-pg-h"><span>수강권</span><span>정가 <small>줄긋기 · 선택</small></span><span>판매가</span><span>월 금액</span></div>' +
+      vdPassVals(d).map((r) => '<div class="vda-pg-r"><label class="a-check"><input type="checkbox" name="pl-' + r.d + '-on"' + (r.on ? " checked" : "") + "><span><b>" + r.label + "</b> 수강권" + (r.d === 365 ? " <em>추천</em>" : "") + "</span></label>" +
+        '<input class="a-input" name="pl-' + r.d + '-list" type="number" min="0" step="1000" inputmode="numeric" value="' + esc(r.list) + '" placeholder="' + esc(r.lph) + '" aria-label="' + r.label + ' 수강권 정가">' +
+        '<input class="a-input" name="pl-' + r.d + '" type="number" min="0" step="1000" inputmode="numeric" value="' + esc(r.sale) + '" placeholder="' + esc(r.ph) + '" aria-label="' + r.label + ' 수강권 판매가">' +
+        '<span class="vda-pg-mo" data-pl="' + r.d + '">' + r.month + "</span></div>").join("") + "</div>" +
+      '<small class="a-muted">' + PASS_HELP + " 기간이 끝난 수강생은 재수강 " + (rb.on ? rb.pct + "% 할인가로" : "할인 없이") + " 다시 결제해요 (전시 · 쿠폰 · 설정 › 재수강 할인).</small>" +
+      (oe ? '<p class="vda-pass-old">' + icon("alert", "xs") + " " + esc(VD_OLDEND(oe)) + "</p>" : "") + "</div>";
+  }
+  /** 적는 동안: 월 금액 · 12개월 빈칸 안내(6개월 × 1.1)를 지금 값으로 (예전 화면 · React 같은 폼 — 입력 처리가 vdSync 뒤에 불러요) */
+  function vdPassLive(f, d) {
+    if (!f || !d || !f["pl-180"]) return;
+    vdPassVals(d).forEach((r) => {
+      const mo = f.querySelector('.vda-pg-mo[data-pl="' + r.d + '"]'); if (mo) mo.textContent = r.month;
+      if (r.d !== 180) { const a = f["pl-" + r.d], b = f["pl-" + r.d + "-list"]; if (a) a.placeholder = r.ph; if (b) b.placeholder = r.lph; }
+    });
+    VD_TIERS.forEach((x) => { const el = f["tr-" + x[0] + "-p365"]; if (el) el.placeholder = vdTierPh(d, x[0]); }); // 얼리버드 12개월 빈칸 안내 (6개월과 같은 비율)
+  }
+  /** 유료 VOD 부가 상품: 1:1 코칭권 · TEA TIME (수강권 가격은 위 vdPassFields) */
   function vodPlanFields(d, f) {
-    const X = VX(), st = VD().settings, pl = d.plans || {}, co = d.coach || {}, te = d.tea || {}, sc = st.coach || {}, stt = st.tea || {};
+    const st = VD().settings, co = d.coach || {}, te = d.tea || {}, sc = st.coach || {}, stt = st.tea || {};
     const ck = (name, on, label) => '<label class="a-check"><input type="checkbox" name="' + name + '"' + (on ? " checked" : "") + "><span>" + label + "</span></label>";
-    return '<div class="vda-tf vda-tf-vod"><b class="vda-tf-h">' + icon("layers", "sm") + ' 수강권 · 부가 상품 <small>격차 방식 · 유료 VOD</small></b>' +
-      '<div class="vda-plans">' + X.PLAN_DAYS.map((x) => { const c = pl[x[0]] || {}; return '<div class="vda-plan">' + ck("pl-" + x[0] + "-on", c.on !== false, "<b>" + x[1] + "</b> 수강권" + (x[0] === 365 ? " <em>추천</em>" : "")) + '<input class="a-input" name="pl-' + x[0] + '" type="number" min="0" step="1000" inputmode="numeric" value="' + (c.price == null || c.price === "" ? "" : esc(c.price)) + '" placeholder="비우면 판매가 × ' + x[2] + '" aria-label="' + x[1] + ' 수강권 가격">' +
-        // 정가(줄긋기 · 선택 · 2027-01-01): 비우면 클래스 정가 × 배수 — 판매가보다 낮으면 줄긋기 없이 판매가만 보여요
-        '<label class="vda-plan-list"><small>정가 (줄긋기 · 선택)</small><input class="a-input" name="pl-' + x[0] + '-list" type="number" min="0" step="1000" inputmode="numeric" value="' + (Number(c.list) > 0 ? esc(c.list) : "") + '" placeholder="비우면 정가 × ' + x[2] + '" aria-label="' + x[1] + ' 수강권 정가"></label></div>'; }).join("") + "</div>" +
-      '<small class="a-muted">비우면 6개월(180일) = 판매가, 12개월(365일) = × 1.1 (천 원 단위). 상세 페이지에서 12개월이 ‘추천’으로 먼저 골라지고, ‘월 가격’(총액 ÷ 개월 수)을 크게 · 총액을 함께 보여요. 기간이 끝난 수강생은 재수강 ' + (X.rebuySet().on ? X.rebuySet().pct + "% 할인가로" : "할인 없이") + ' 다시 결제해요 (전시 · 쿠폰 · 설정 › 재수강 할인).</small>' +
+    return '<div class="vda-tf vda-tf-vod"><b class="vda-tf-h">' + icon("layers", "sm") + ' 부가 상품 <small>유료 VOD · 수강권과 함께 골라요</small></b>' +
       '<div class="vda-addon-f">' + ck("co-on", co.on !== false, "<b>1:1 코칭권</b> 판매") + '<div class="a-form-row">' + f("co-n", "횟수", co.n || "", ' type="number" min="1" max="50" inputmode="numeric" placeholder="' + (sc.n || 5) + '"') + f("co-days", "사용 기간 (일)", co.days || "", ' type="number" min="7" max="730" inputmode="numeric" placeholder="' + (sc.days || 180) + '"') + f("co-price", "가격 (원)", co.price == null ? "" : co.price, ' type="number" min="0" step="1000" inputmode="numeric" placeholder="' + (sc.price || 150000) + '"') + "</div></div>" +
       '<div class="vda-addon-f">' + ck("tea-on", te.on !== false, "<b>강사님과 TEA TIME</b> 판매") + '<div class="a-form-row">' + f("tea-min", "시간 (분)", te.min || "", ' type="number" min="15" max="240" step="15" inputmode="numeric" placeholder="' + (stt.min || 60) + '"') + f("tea-price", "가격 (원)", te.price == null ? "" : te.price, ' type="number" min="0" step="1000" inputmode="numeric" placeholder="' + (stt.price || 99000) + '"') +
         '<div class="a-field"><span class="a-label">진행 방식</span><p class="a-fixed">' + icon("video", "xs") + ' Zoom 온라인 화상으로만 진행해요 · 강사님이 일정을 확정할 때 Zoom 링크를 보내요</p><input type="hidden" name="tea-mode" value="online"></div></div></div>' +
@@ -5371,10 +5423,18 @@
       (eb ? (eb < base ? "<b>얼리버드 " + won(eb) + "</b> (지금 판매가 " + won(base) + " · " + Math.round((1 - eb / base) * 100) + "% 할인)" : '<b class="red">얼리버드 가격이 지금 판매가(' + won(base) + ")보다 낮아야 해요</b>") : "할인 없이 연결") +
       " → <b>" + esc(X.ebDayTxt(fn.ebDay)) + " 밤 12시</b>까지" + (eb ? ", 그 뒤엔 원래 가격" : "") + (d.gate ? " · LIVE 전에는 유료 강의를 숨겨요" : "");
   }
-  /* 얼리버드 단계 (2026-12-29 대표님 요청 · 2027-01-01 다시 · 격차 상세처럼 · 상품 tiers): 하이퍼 얼리버드 → 슈퍼 얼리버드 → 얼리버드 → 판매가(정상가)
-   * 단계마다 가격 + 마지막 날 · 그날 밤 12시(KST)가 지나면 다음 단계 · 한 단계만 써도 돼요 · 종이책(도서정가제) · 0원은 없음 — 스토어 · 서버 규칙은 shared/price.js tiersOf */
-  const VD_TIERS = [["hyper", "하이퍼 얼리버드"], ["super", "슈퍼 얼리버드"], ["early", "얼리버드"]];
-  const TIER_HELP = "하이퍼 → 슈퍼 → 얼리버드 순서로 더 싸고 먼저 끝나요. 쓰고 싶은 단계만 적으면 돼요(얼리버드 하나만도 돼요). 단계마다 마지막 날 밤 12시가 지나거나 선착순 수량이 다 팔리면(둘 중 먼저) 다음 단계로, 다 끝나면 위 판매가(정상가)로 팔려요. 와디즈처럼 날짜 없이 ‘선착순 수량’만 정해도 돼요(날짜 없는 단계 뒤에는 수량 단계만). VOD는 6개월 수강권 가격으로 적어요(12개월도 같은 비율로 내려가요). 상세 페이지에 ‘○○ 마감’ 큰 남은 시간(수량 단계는 ‘남은 자리’ 막대) · 단계별 혜택 막대가, 휴대폰 아래 막대에 ‘○○ 마감까지’(수량 단계는 ‘남은 자리’) 줄이, 결제 화면에 ‘얼리버드 혜택’ 줄이 보여요.";
+  /* 얼리버드 단계 (2026-12-29 대표님 요청 · 2027-01-01 격차 상세처럼 · 2027-01-02 대표님 요청으로 두 단계만 · 상품 tiers): 슈퍼 얼리버드 → 얼리버드 → 판매가(정상가)
+   * 단계마다 가격(VOD는 6개월 수강권 가격 price + 12개월 수강권 가격 pp[365] · 비우면 6개월과 같은 비율) + 마지막 날 · 선착순 수량 · 그날 밤 12시(KST)가 지나거나 다 팔리면 다음 단계
+   * 한 단계만 써도 돼요 · 종이책(도서정가제) · 0원은 없음 — 스토어 · 서버 규칙은 shared/price.js tiersOf
+   * 예전 ‘하이퍼 얼리버드’(hyper)는 쓰지 않아요: 저장하면 빠지고 · 예전 하이퍼 주문은 그 자리를 이어받은 단계(was: "hyper")의 판매 수로 세요 */
+  const VD_TIERS = [["super", "슈퍼 얼리버드"], ["early", "얼리버드"]];
+  const VD_HYPER_OLD = "예전 ‘하이퍼 얼리버드’ 단계는 이제 쓰지 않아요 (슈퍼 얼리버드 · 얼리버드 두 단계만). 저장하면 빠지고, 스토어에도 보이지 않아요.";
+  const TIER_HELP = "슈퍼 얼리버드 → 얼리버드 순서로 더 싸고 먼저 끝나요. 쓰고 싶은 단계만 적으면 돼요 (얼리버드 하나만도 돼요). 단계마다 마지막 날 밤 12시가 지나거나 선착순 수량이 다 팔리면 (둘 중 먼저) 다음 단계로, 다 끝나면 위 수강권 판매가 (정상가)로 팔려요. 와디즈처럼 날짜 없이 ‘선착순 수량’만 정해도 돼요 (날짜 없는 단계 뒤에는 수량 단계만). VOD는 단계마다 6개월 · 12개월 수강권 가격을 그대로 적어요 (12개월을 비우면 6개월과 같은 비율로 내려가요). 상세 페이지에는 단계마다 6개월 · 12개월 수강권 실제 가격과 월 금액 · ‘○○ 마감’ 남은 시간 (수량 단계는 남은 자리 막대)이, 휴대폰 아래 막대에는 고른 수강권 가격과 남은 시간이, 결제 화면에는 ‘얼리버드 혜택’ 줄이 보여요.";
+  /** 수강권을 모두 켠 사본 — 꺼 둔 수강권도 편집 화면 안내 가격은 계산해요 */
+  const vdAllOn = (d) => { const pl = (d && d.plans) || {}, all = {}; VX().PLAN_DAYS.forEach((x) => { all[x[0]] = Object.assign({}, pl[x[0]], { on: true }); }); return Object.assign({}, d, { plans: all }); };
+  /** 단계의 12개월 수강권 가격 (적은 값 · 비우면 6개월과 같은 비율) | 0 — pp 를 빼고 부르면 ‘비우면’ 안내 가격 */
+  const vdTier365 = (d, price, pp) => { const X = VX(); if (!(price > 0) || !(X.basePrice(d) > 0)) return 0; const y = X.plansAt(vdAllOn(d), price, pp ? { pp } : null).find((z) => z.d === 365); return y ? y.sale : 0; };
+  const vdTierPh = (d, k) => { const v = ((d && d.tiers) || {})[k] || {}, n = vdTier365(d, Number(v.price) || 0, null); return n ? "비우면 " + won(n) + " (6개월과 같은 비율)" : "비우면 6개월과 같은 비율"; };
   /* 얼리버드 선착순 수량 (2027-01-01 · 대표님 요청 · 와디즈식): 남은 자리 = 수량 − (이 사이트 결제 완료 + 다른 곳에서 실제로 판 수량)
    *  ‘다른 곳 판매 수량’은 실제 판매만 — 안 팔린 수량을 적어 ‘몇 자리 안 남은 것처럼’ 보이게 하면 표시광고법 위반이 될 수 있어서 판매처 메모를 꼭 받아요 (메모는 마스터만 봐요) */
   const TIER_LAW = "‘다른 곳에서 실제로 판 수량’에는 와디즈 펀딩 · 현장 결제처럼 이 사이트 밖에서 실제로 판 수량만 적어 주세요(판매처 메모는 마스터만 봐요). 팔리지 않은 수량을 적어 ‘몇 자리 안 남은 것처럼’ 보이게 하면 표시광고법의 거짓 · 기만 광고(공정위 다크패턴 ‘거짓 낮은 재고 알림’)가 될 수 있어요. 적게 팔고 싶으면 선착순 수량 자체를 작게(예: 5명) 정하면 돼요.";
@@ -5383,7 +5443,10 @@
   function vdTierFields(d, f) {
     const t = d.tiers || {};
     return '<div class="vda-tiers vda-paid"><b class="vda-tf-h">' + icon("sparkles", "sm") + " 얼리버드 단계 <small>선택 · 종이책은 빼고 · 마지막 날이 지나거나 선착순 수량이 다 팔리면 다음 가격으로 저절로 바뀌어요</small></b>" +
-      VD_TIERS.map((x) => { const v = t[x[0]] || {}; return '<div class="a-form-row vda-tier-row">' + f("tr-" + x[0] + "-price", x[1] + " 가격 (원)", v.price || "", ' type="number" min="0" step="1000" inputmode="numeric" placeholder="비우면 이 단계 없음"') + f("tr-" + x[0] + "-end", x[1] + " 마지막 날", v.end || "", ' type="date"') +
+      (t.hyper ? '<p class="vda-pass-old">' + icon("alert", "xs") + " " + VD_HYPER_OLD + "</p>" : "") +
+      // VOD: 6개월 수강권 가격(tr-<단계>-price) + 12개월 수강권 가격(tr-<단계>-p365 · VOD 에만 보여요 vda-vod-only)
+      VD_TIERS.map((x) => { const v = t[x[0]] || {}, p365 = Number((v.pp || {})[365]) || 0; return '<div class="a-form-row vda-tier-row">' + f("tr-" + x[0] + "-price", x[1] + '<span class="vda-vod-only"> · 6개월 수강권</span> 가격 (원)', v.price || "", ' type="number" min="0" step="1000" inputmode="numeric" placeholder="비우면 이 단계 없음"') +
+        '<div class="vda-vod-only">' + f("tr-" + x[0] + "-p365", x[1] + " · 12개월 수강권 가격 (원)", p365 || "", ' type="number" min="0" step="1000" inputmode="numeric" placeholder="' + esc(vdTierPh(d, x[0])) + '"') + "</div>" + f("tr-" + x[0] + "-end", x[1] + " 마지막 날", v.end || "", ' type="date"') +
         f("tr-" + x[0] + "-qty", "선착순 수량 (명)", v.qty || "", ' type="number" min="1" max="100000" step="1" inputmode="numeric" placeholder="비우면 날짜로만"') + "</div>" +
         '<div class="a-form-row vda-tier-row vda-tier-ext">' + f("tr-" + x[0] + "-ext", "다른 곳에서 실제로 판 수량", v.ext || "", ' type="number" min="0" step="1" inputmode="numeric" placeholder="없으면 비워 두기"') +
         f("tr-" + x[0] + "-why", "어디서 팔았나요 (마스터만 봐요)", v.extWhy || "", ' maxlength="80" placeholder="예: 와디즈 펀딩 12명 · 현장 결제 6명"') + vdTierSold(d, x[0]) + "</div>"; }).join("") +
@@ -5404,23 +5467,29 @@
   function vdTierBad(d) {
     const X = VX(), t = (d && d.tiers) || {}, reg = d ? X.basePrice(d) : 0;
     if (!d || d.type === "book" || !(reg > 0)) return null;
-    const rs = VD_TIERS.map((x) => { const v = t[x[0]] || {}; return { k: x[0], name: x[1], price: Number(v.price) || 0, end: String(v.end || ""), qty: v.qty == null ? "" : String(v.qty).trim(), ext: v.ext == null ? "" : String(v.ext).trim(), why: String(v.extWhy || "").trim() }; }).filter((r) => r.price || r.end || r.qty || (r.ext && r.ext !== "0"));
+    // VOD (2027-01-02): 6개월 가격은 6개월 수강권 판매가보다 · 12개월 가격(적은 값 · 비우면 같은 비율)은 12개월 수강권 판매가보다 낮아야 해요
+    const vod = d.type === "vod", y12 = vod ? X.plansAt(vdAllOn(d), reg, null).find((z) => z.d === 365) : null, reg12 = y12 ? y12.reg : 0, six = vod ? "6개월 가격" : "가격";
+    const rs = VD_TIERS.map((x) => { const v = t[x[0]] || {}, p365 = vod ? Number((v.pp || {})[365]) || 0 : 0; return { k: x[0], name: x[1], price: Number(v.price) || 0, p365, end: String(v.end || ""), qty: v.qty == null ? "" : String(v.qty).trim(), ext: v.ext == null ? "" : String(v.ext).trim(), why: String(v.extWhy || "").trim() }; }).filter((r) => r.price || r.p365 || r.end || r.qty || (r.ext && r.ext !== "0"));
+    //  12개월 가격: 적은 값은 그대로 견줘요 (공용 규칙 plansAt 은 정상가보다 낮지 않은 적은 값을 버리고 같은 비율로 내려서 — 적은 값으로 견주지 않으면 ‘정상가와 같은 값’이 저장되고 스토어엔 다른 금액이 보여요) · 비우면 같은 비율 안내 가격
+    rs.forEach((r) => { r.y12 = vod ? r.p365 || vdTier365(d, r.price, null) : 0; });
     for (const r of rs) {
       const q = tierN(r.qty), e = r.ext === "" ? 0 : Number(r.ext);
-      if (!r.price) return ["‘" + r.name + "’ 가격을 적어 주세요. 이 단계를 안 쓰려면 마지막 날 · 수량도 지워 주세요.", "[name=tr-" + r.k + "-price]"];
+      if (!r.price) return ["‘" + r.name + "’ " + six + "을 적어 주세요. 이 단계를 안 쓰려면 " + (vod ? "12개월 가격 · " : "") + "마지막 날 · 수량도 지워 주세요.", "[name=tr-" + r.k + "-price]"];
       if (r.qty && !q) return ["‘" + r.name + "’ 선착순 수량은 1 ~ 100,000 사이 숫자로 적어 주세요.", "[name=tr-" + r.k + "-qty]"];
       if (!q && !/^\d{4}-\d\d-\d\d$/.test(r.end)) return ["‘" + r.name + "’ 마지막 날을 정해 주세요. 날짜 없이 팔려면 선착순 수량을 적어 주세요.", "[name=tr-" + r.k + "-end]"];
       if (r.end && !/^\d{4}-\d\d-\d\d$/.test(r.end)) return ["‘" + r.name + "’ 마지막 날을 다시 골라 주세요.", "[name=tr-" + r.k + "-end]"];
-      if (r.price >= reg) return ["‘" + r.name + "’ 가격은 판매가(" + won(reg) + ")보다 낮아야 해요.", "[name=tr-" + r.k + "-price]"];
+      if (r.price >= reg) return ["‘" + r.name + "’ " + six + "은 " + (vod ? "6개월 수강권 " : "") + "판매가(" + won(reg) + ")보다 낮아야 해요.", "[name=tr-" + r.k + "-price]"];
+      if (vod && reg12 && r.y12 >= reg12) return ["‘" + r.name + "’ 12개월 가격" + (r.p365 ? "" : "(비우면 6개월과 같은 비율 " + won(r.y12) + ")") + "은 12개월 수강권 판매가(" + won(reg12) + ")보다 낮아야 해요.", "[name=tr-" + r.k + "-p365]"];
       if (!(e >= 0) || Math.floor(e) !== e) return ["‘" + r.name + "’ 다른 곳에서 판 수량은 0 이상 숫자로 적어 주세요.", "[name=tr-" + r.k + "-ext]"];
       if (e && !q) return ["‘" + r.name + "’ 다른 곳에서 판 수량은 선착순 수량이 있을 때만 적어요.", "[name=tr-" + r.k + "-ext]"];
       if (e > q) return ["‘" + r.name + "’ 다른 곳에서 판 수량(" + e + ")이 선착순 수량(" + q + ")보다 많아요.", "[name=tr-" + r.k + "-ext]"];
       if (e && !r.why) return ["‘" + r.name + "’ 다른 곳에서 판 수량이 있으면 어디서 팔았는지 꼭 적어 주세요 (예: 와디즈 펀딩 · 현장 결제).", "[name=tr-" + r.k + "-why]"];
     }
-    // 적은 단계끼리 (하이퍼 → 슈퍼 → 얼리버드 순서): 앞 단계가 더 싸고 더 먼저 끝나야 해요 — 바로 다음 단계와만 견줘도 전체 순서가 맞아요
+    // 적은 단계끼리 (슈퍼 → 얼리버드 순서): 앞 단계가 더 싸고 더 먼저 끝나야 해요 — 바로 다음 단계와만 견줘도 전체 순서가 맞아요 (VOD는 12개월 가격도)
     for (let i = 0; i + 1 < rs.length; i++) {
       const a = rs[i], b = rs[i + 1];
-      if (a.price >= b.price) return ["‘" + a.name + "’ 가격은 ‘" + b.name + "’(" + won(b.price) + ")보다 낮아야 해요.", "[name=tr-" + a.k + "-price]"];
+      if (a.price >= b.price) return ["‘" + a.name + "’ " + six + "은 ‘" + b.name + "’ " + six + "(" + won(b.price) + ")보다 낮아야 해요.", "[name=tr-" + a.k + "-price]"];
+      if (vod && a.y12 && b.y12 && a.y12 >= b.y12) return ["‘" + a.name + "’ 12개월 가격(" + won(a.y12) + ")은 ‘" + b.name + "’ 12개월 가격(" + won(b.y12) + ")보다 낮아야 해요.", "[name=tr-" + a.k + "-p365]"];
       if (a.end && b.end && a.end >= b.end) return ["‘" + a.name + "’ 마지막 날은 ‘" + b.name + "’ 마지막 날보다 빨라야 해요.", "[name=tr-" + a.k + "-end]"];
       // 날짜 없이 수량으로만 끝나는 단계가 뒤 날짜 단계보다 늦게 끝나면 안 돼요 (공용 규칙 shared/price.js tiersOf 도 같은 단계는 빼요)
       if (!a.end && b.end) return ["‘" + a.name + "’처럼 날짜 없이 수량으로만 끝나는 단계 뒤에는 마지막 날이 있는 단계를 둘 수 없어요. ‘" + b.name + "’ 마지막 날을 지우거나 ‘" + a.name + "’에도 마지막 날을 넣어 주세요.", "[name=tr-" + b.k + "-end]"];
@@ -5428,21 +5497,20 @@
     return null;
   }
   const dayAfter = (s) => { const t = new Date(s + "T12:00:00Z"); t.setUTCDate(t.getUTCDate() + 1); return t.toISOString().slice(0, 10); };
-  /** 편집 화면 미리보기 (적는 대로 바뀌어요): 단계마다 마지막 날 · 가격 (VOD는 12개월 수강권도) · 지금 단계 */
+  /** 편집 화면 미리보기 (적는 대로 바뀌어요): 단계마다 마지막 날 · 가격 (VOD는 상세 페이지 표처럼 6개월 · 12개월 수강권 실제 가격 · 2027-01-02) · 지금 단계 */
   function vdTierPrev(d) {
     const X = VX(); if (!d || d.type === "book") return "";
     const t = d.tiers || {}, reg = X.basePrice(d);
-    if (!VD_TIERS.some((x) => (t[x[0]] || {}).price || (t[x[0]] || {}).end || (t[x[0]] || {}).qty)) return icon("minus", "xs") + " 얼리버드 단계 없음 · 위 판매가 그대로 팔려요.";
-    if (!(reg > 0)) return icon("alert", "xs") + " 판매가(정가)를 먼저 적어 주세요.";
+    if (!VD_TIERS.some((x) => { const v = t[x[0]] || {}; return v.price || v.end || v.qty || (v.pp || {})[365]; })) return icon("minus", "xs") + " 얼리버드 단계 없음 · 위 판매가 그대로 팔려요.";
+    if (!(reg > 0)) return icon("alert", "xs") + " " + (d.type === "vod" ? "6개월 수강권 판매가" : "판매가(정가)") + "를 먼저 적어 주세요.";
     const bad = vdTierBad(d); if (bad) return icon("alert", "xs") + ' <b class="red">' + esc(bad[0]) + "</b>";
     //  열린 단계 = 마지막 날이 안 지났고 · 선착순 자리가 남았어요 (공용 규칙 tierOpen 과 같아요)
     const ts = X.tiersOf(d), today = X.today(), open = (x) => (!x.end || today <= x.end) && (!x.qty || x.used < x.qty), cur = ts.find(open), vod = X.typeOf(d) === "vod", last = ts[ts.length - 1];
     if (!last) return icon("alert", "xs") + ' <b class="red">단계를 읽지 못했어요. 가격 · 마지막 날 · 수량을 다시 확인해 주세요.</b>';
-    // 혜택 = 정상가 − 단계 가격 (VOD는 상세 페이지처럼 12개월(없으면 첫) 수강권 기준)
-    const at = (b) => { const ps = vod ? X.plansAt(d, b) : [], p = ps.find((x) => x.d === 365) || ps[0]; return p ? { sale: p.sale, label: p.label } : { sale: b, label: "" }; };
-    const r0 = at(reg), y = (b) => { const p = at(b); return p.label ? " (" + p.label + " " + won(p.sale) + ")" : ""; };
-    return icon("sparkles", "xs") + " " + ts.map((x) => { const past = !open(x); return "<b>" + x.name + "</b> " + (past ? "<s>" : "") + (x.end ? "~ " + esc(X.ebDayTxt(x.end)) + " " : "") + (x.qty ? "선착순 " + x.qty + "명(남은 " + x.left + ") " : "") + won(x.price) + y(x.price) + " · 혜택 " + won(Math.max(0, r0.sale - at(x.price).sale)) + (past ? "</s>" : "") + (x === cur ? ' <em class="vda-tier-now">지금</em>' : ""); }).join(" → ") +
-      " → <b>" + (last.end ? esc(X.ebDayTxt(dayAfter(last.end))) + "부터" + (last.qty ? "(수량이 먼저 다 팔리면 그때부터)" : "") : "수량이 다 팔리면") + "</b> 판매가 " + won(reg) + y(reg) + (cur ? "" : " · 단계가 모두 끝나 지금은 판매가로 팔려요");
+    // 가격 = VOD는 수강권마다 ‘6개월 390,000원 · 12개월 490,000원’ (단계의 12개월 가격 pp 를 그대로) · 아니면 판매가 자리 가격
+    const at = (b, tr) => { const ps = vod ? X.plansAt(d, b, tr) : []; return ps.length ? ps.map((p) => p.label + " " + won(p.sale)).join(" · ") : won(b); };
+    return icon("sparkles", "xs") + " " + ts.map((x) => { const past = !open(x); return "<b>" + x.name + "</b> " + (past ? "<s>" : "") + (x.end ? "~ " + esc(X.ebDayTxt(x.end)) + " " : "") + (x.qty ? "선착순 " + x.qty + "명(남은 " + x.left + ") " : "") + at(x.price, x) + (past ? "</s>" : "") + (x === cur ? ' <em class="vda-tier-now">지금</em>' : ""); }).join(" → ") +
+      " → <b>" + (last.end ? esc(X.ebDayTxt(dayAfter(last.end))) + "부터" + (last.qty ? "(수량이 먼저 다 팔리면 그때부터)" : "") : "수량이 다 팔리면") + "</b> 정상가 " + at(reg, null) + (cur ? "" : " · 단계가 모두 끝나 지금은 정상가로 팔려요");
   }
   function vdSync(f) {
     const d = ui.vdDraft; if (!d || !f) return d;
@@ -5460,13 +5528,20 @@
     if (f.next) Object.assign(d, { next: v("next"), ebPrice: num("ebPrice") || "", ebDays: Math.max(1, Math.min(60, num("ebDays") || 3)), gate: !!(f.gate && f.gate.checked) });
     // 얼리버드 단계: 가격이나 날짜를 적은 단계만 담아요 (둘 다 비우면 그 단계 없음 · 모두 비우면 tiers 를 지워요)
     //  + 선착순 수량(qty) · 다른 곳에서 실제로 판 수량(ext) · 판매처 메모(extWhy · 마스터만) — 2027-01-01 · 칸이 없는 화면이면 저장돼 있던 값 그대로
+    //  + VOD 12개월 수강권 가격(pp[365] · 2027-01-02 · 비우면 6개월과 같은 비율) · 예전 하이퍼 주문을 이어받은 표시(was)는 그대로 · 예전 하이퍼 단계(hyper)는 빠져요
     if (VD_TIERS.some((x) => f["tr-" + x[0] + "-price"])) { const tr = {}; VD_TIERS.forEach((x) => { const o = (d.tiers || {})[x[0]], k = "tr-" + x[0]; if (!f[k + "-price"]) { if (o) tr[x[0]] = o; return; }
       const pr = num(k + "-price"), end = v(k + "-end"), q = f[k + "-qty"] ? v(k + "-qty") : String((o && o.qty) || ""), ext = f[k + "-ext"] ? v(k + "-ext") : String((o && o.ext) || ""), why = f[k + "-why"] ? v(k + "-why").slice(0, 80) : String((o && o.extWhy) || "");
-      if (pr || end || q || (ext && ext !== "0")) tr[x[0]] = Object.assign({ price: pr || 0, end }, q ? { qty: tierN(q) || q } : {}, ext && ext !== "0" ? { ext: Number(ext) >= 0 && Math.floor(Number(ext)) === Number(ext) ? Number(ext) : ext, extWhy: why } : {}); });
+      const p365 = d.type !== "vod" ? 0 : f[k + "-p365"] ? num(k + "-p365") || 0 : Number(((o && o.pp) || {})[365]) || 0;
+      if (pr || p365 || end || q || (ext && ext !== "0")) tr[x[0]] = Object.assign({ price: pr || 0, end }, p365 ? { pp: { 365: p365 } } : {}, q ? { qty: tierN(q) || q } : {}, ext && ext !== "0" ? { ext: Number(ext) >= 0 && Math.floor(Number(ext)) === Number(ext) ? Number(ext) : ext, extWhy: why } : {}, o && o.was ? { was: o.was } : {}); });
       d.tiers = Object.keys(tr).length ? tr : undefined; }
-    if (f["pl-180"]) { const pl = {}, pl0 = d.plans || {}; VX().PLAN_DAYS.forEach((x) => { const o = { on: !!f["pl-" + x[0] + "-on"].checked, price: v("pl-" + x[0]) === "" ? null : num("pl-" + x[0]) }, lk = "pl-" + x[0] + "-list";
-      // 정가(줄긋기): 칸이 있으면 그 값(비우면 지움) · 칸이 없는 예전 화면이면 저장돼 있던 값 그대로
-      const lv = f[lk] ? (v(lk) === "" ? 0 : num(lk)) : Number((pl0[x[0]] || {}).list) || 0; if (lv > 0) o.list = lv; pl[x[0]] = o; }); d.plans = pl; }
+    // 수강권 (VOD만 · 2027-01-02): 6개월 줄 = 이 강의의 정가 · 판매가(price · sale · 할인 마감일 없음) · 12개월 줄 = plans[365].price · list (비우면 자동)
+    //  정가(줄긋기)는 판매가보다 클 때만 · 칸이 없는 예전 화면이면 저장돼 있던 정가 그대로 · VOD 가 아니면 수강권은 건드리지 않아요
+    if (f["pl-180"] && d.type === "vod") { const pl = {}, pl0 = d.plans || {};
+      VX().PLAN_DAYS.forEach((x, i) => { const k = "pl-" + x[0], lk = k + "-list", o = { on: !!f[k + "-on"].checked };
+        if (i === 0) { const s = num(k), l = f[lk] ? num(lk) : null; Object.assign(d, !s ? { price: s === 0 ? 0 : l || 0, sale: null } : l > s ? { price: l, sale: s } : { price: s, sale: null }, { saleEnd: "" }); }
+        else { o.price = v(k) === "" ? null : num(k); const lv = f[lk] ? (v(lk) === "" ? 0 : num(lk)) : Number((pl0[x[0]] || {}).list) || 0; if (lv > 0) o.list = lv; }
+        pl[x[0]] = o; });
+      d.plans = pl; }
     if (f["co-n"]) d.coach = { on: !!f["co-on"].checked, n: num("co-n") || null, days: num("co-days") || null, price: v("co-price") === "" ? null : num("co-price") };
     if (f["tea-min"]) d.tea = { on: !!f["tea-on"].checked, min: num("tea-min") || null, price: v("tea-price") === "" ? null : num("tea-price"), mode: "online" };
     (d.curriculum || []).forEach((c, ci) => { if (f["ch-" + ci]) c.title = f["ch-" + ci].value.trim(); (c.lessons || []).forEach((l, li) => { const k = "ls-" + ci + "-" + li; if (!f[k + "-t"]) return; l.title = f[k + "-t"].value.trim(); l.min = Math.max(0, Number(f[k + "-m"].value) || 0); l.video = f[k + "-v"].value.trim(); l.preview = f[k + "-p"].checked; if (f[k + "-d"]) { l.desc = f[k + "-d"].value.trim(); if (f[k + "-f"]) l.files = f[k + "-f"].value.split(",").map((x) => x.trim()).filter(Boolean).map((x) => { const i = x.indexOf("|"); return i > 0 ? { name: x.slice(0, i).trim(), url: x.slice(i + 1).trim() } : { name: x, url: "" }; }); } }); });
@@ -5477,6 +5552,10 @@
     const d = vdSync(f), err = document.getElementById("vda-error"), id = f.dataset.id;
     const fail = (m, sel) => { err.textContent = m; const el = sel && f.querySelector(sel); if (el) { el.focus(); el.scrollIntoView({ block: "center" }); } toast(m, "warn"); };
     if (d.type === "vod" && (Number(d.price) || 0) > 0 && d.plans && !VX().PLAN_DAYS.some((x) => (d.plans[x[0]] || {}).on !== false)) return fail("수강권(6개월 · 12개월)을 하나 이상 켜 주세요.", "[name=pl-365-on]");
+    // 수강권 정가(줄긋기)는 판매가보다 커야 해요 (2027-01-02 · 두 칸을 바꿔 적으면 줄긋기 없이 저장되는 것을 막아요 · 12개월 판매가를 비우면 6개월 × 1.1 과 견줘요)
+    if (d.type === "vod" && f["pl-180"] && VX().basePrice(d) > 0) { const ys = VX().plansAt(vdAllOn(d), VX().basePrice(d), null);
+      for (const x of VX().PLAN_DAYS) { const lk = f["pl-" + x[0] + "-list"], l = lk && lk.value.trim() !== "" ? Number(lk.value) : 0, y = ys.find((z) => z.d === x[0]);
+        if (l > 0 && y && l <= y.reg) return fail(x[1] + " 수강권 정가(줄긋기 " + won(l) + ")는 판매가(" + won(y.reg) + ")보다 커야 해요. 할인이 없으면 정가 칸을 비워 주세요.", "[name=pl-" + x[0] + "-list]"); } }
     if (!d.title) return fail("클래스 이름을 적어 주세요.", "[name=title]");
     if (d.sale != null && d.sale >= d.price) return fail("할인가는 정가보다 낮아야 해요. 할인이 없으면 비워 주세요.", "[name=sale]");
     if (d.tiers && (d.type === "book" || !(VX().basePrice(d) > 0))) d.tiers = undefined; // 종이책(도서정가제) · 0원은 얼리버드 단계 없음
@@ -5886,7 +5965,7 @@
       '<div class="a-field vda-rail-tt"><label>제목 <small>(앞 · <b style="color:#e0103a">빨간 강조</b> · 뒤)</small></label><div class="vda-rail-t3"><input class="a-input" name="' + r.k + '-t0" value="' + esc(r.t[0] || "") + '" maxlength="30" aria-label="제목 앞"><input class="a-input vda-rail-acc" name="' + r.k + '-t1" value="' + esc(r.t[1] || "") + '" maxlength="20" aria-label="빨간 강조"><input class="a-input" name="' + r.k + '-t2" value="' + esc(r.t[2] || "") + '" maxlength="20" aria-label="제목 뒤"></div></div></div>' +
       '<div class="a-form-actions"><button class="a-btn a-btn-primary a-btn-sm" type="submit">이름표 · 제목 저장</button></div></form>';
     let body = "";
-    if (r.k === "why" || r.k === "topics") body = '<p class="a-muted p-small hk-fx">' + icon("lock", "xs") + " 고정 섹션이에요 (" + esc(r.rule) + "). " + (r.k === "topics" ? "칩은 ‘전시 · 쿠폰 · 설정 › 다루는 부업’에서 고쳐요." : "켜기 · 순서 · 제목만 바꿔요.") + "</p>";
+    if (r.k === "why" || r.k === "topics" || r.k === "join") body = '<p class="a-muted p-small hk-fx">' + icon("lock", "xs") + " 고정 섹션이에요 (" + esc(r.rule) + "). " + (r.k === "topics" ? "칩은 ‘전시 · 쿠폰 · 설정 › 다루는 부업’에서 고쳐요." : r.k === "join" ? "켜기 · 순서 · 이름표 · 제목만 바꿔요 (버튼 두 개는 그대로)." : "켜기 · 순서 · 제목만 바꿔요.") + "</p>";
     else if (r.k === "teach") {
       const list = X.teachHome(r), pk = r.picks.filter((k) => list.some((t) => t.iid === k)).length;
       body = '<p class="a-muted p-small hk-note">강사 순서는 첫 화면과 강사진 메뉴에 같이 써요. 빼면 첫 화면에서만 숨겨요 (강사진 메뉴 · 강사 페이지는 그대로).</p>' +
@@ -5900,7 +5979,7 @@
           '<button type="button" class="a-switch' + (t.on ? " on" : "") + '" data-action="hk-cat-on" data-c="' + esc(t.k) + '" role="switch" aria-checked="' + t.on + '" aria-label="' + esc(t.c.label) + ' 탭 보이기"><i></i></button>' +
           '<button type="button" class="a-icon-btn" data-action="hk-cat-mv" data-c="' + esc(t.k) + '" data-dir="-1" aria-label="앞으로"' + (i === 0 ? " disabled" : "") + ">" + icon("arrowUp", "sm") + '</button><button type="button" class="a-icon-btn" data-action="hk-cat-mv" data-c="' + esc(t.k) + '" data-dir="1" aria-label="뒤로"' + (i === tabs.length - 1 ? " disabled" : "") + ">" + icon("arrowDown", "sm") + "</button></li>").join("") + "</ul>" +
         (cur ? '<h3 class="hk-sub">' + esc(cur.c.label) + " 탭 강의 순서</h3>" + hmList(cur.items.map((p) => ({ p })), "cat", cur.k, cur.picks.filter((id) => cur.items.some((p) => p.id === id)).length, X.hcatCut(cur.k), "여기까지 첫 화면 탭에 보여요 (" + X.hcatCut(cur.k) + "개) · 나머지는 ‘전체보기’에서") + hmHidden({ hide: cur.hide }, "cat", cur.k, hmPName) +
-          '<p class="a-muted p-small">' + (cur.k === X.CAT_ALL.key ? HM_ALL_NOTE : "다른 분야 강의를 넣으려면 VOD 클래스 관리 › 클래스 수정에서 분야를 바꿔요.") + "</p>" : '<p class="hk-empty">켜진 분야가 없어요.</p>');
+          '<p class="a-muted p-small">' + (cur.k === X.CAT_ALL.key ? HM_ALL_NOTE : "다른 분야 강의를 넣으려면 VOD 강의 관리 › 클래스 수정에서 분야를 바꿔요.") + "</p>" : '<p class="hk-empty">켜진 분야가 없어요.</p>');
     } else {
       const items = X.railItems(r), vis = items.map((it) => it.p.id), pinN = r.mode === "auto" ? 0 : r.mode === "only" ? items.length : r.picks.filter((id) => vis.indexOf(id) >= 0).length;
       // 넣을 수 있는 강의: 스토어에 실제로 보일 수 있는 것만 (숨김 · 지난 LIVE · 꺼진 판매 영역은 빼요)
@@ -5910,7 +5989,7 @@
         '<p class="a-muted p-small hk-note">규칙: ' + esc(r.rule) + ". " + (r.mode === "only" ? "고른 강의만 이 순서대로 보여요." : "‘맨 앞’ · ↑ ↓로 옮기면 그 자리까지 고정되고, 새로 올라오는 강의는 규칙대로 뒤에 붙어요.") + "</p>" +
         hmList(items, r.k, "", pinN) + hmHidden(r, r.k, "", hmPName);
     }
-    const resettable = r.k !== "why" && r.k !== "topics";
+    const resettable = r.k !== "why" && r.k !== "topics" && r.k !== "join";
     return '<div class="a-card-head"><h2>' + esc(hmName(r)) + ' <small class="a-muted">섹션 편집</small></h2>' + (resettable ? btn("이 섹션 처음 규칙으로", "hk-reset", "a-btn-ghost a-btn-sm vda-ml", ' data-k="' + r.k + '"') : "") + "</div>" +
       (off ? '<p class="hk-warn">' + icon("alert", "xs") + " 판매 영역이 꺼져 있어서 첫 화면에 안 보여요. " + btn("판매 영역 켜기", "vda-biz", "a-btn-ghost a-btn-sm", ' data-k="' + r.biz + '"') + "</p>" : !r.on ? '<p class="hk-warn">' + icon("eyeOff", "xs") + " 꺼 둔 섹션이에요. 왼쪽(휴대폰은 위) 스위치를 켜면 보여요.</p>" : "") + title + body;
   }
@@ -5918,7 +5997,7 @@
     const X = VX(), rs = X.homeRails(), sel = rs.find((r) => r.k === ui.hmSel) || rs[0];
     ui.hmSel = sel.k;
     const shown = (r) => r.on && (!r.biz || X.bizOn(r.biz));
-    const cnt = (r) => (r.k === "cat" ? X.catTabs(r).filter((t) => t.k !== X.CAT_ALL.key && t.on && t.items.length).length + "개 분야" : r.k === "teach" ? Math.min(HM_CUT.teach, X.teachHome(r).length) + "명" : r.k === "why" || r.k === "topics" ? "고정" : X.railItems(r).length + "개");
+    const cnt = (r) => (r.k === "cat" ? X.catTabs(r).filter((t) => t.k !== X.CAT_ALL.key && t.on && t.items.length).length + "개 분야" : r.k === "teach" ? Math.min(HM_CUT.teach, X.teachHome(r).length) + "명" : r.k === "why" || r.k === "topics" || r.k === "join" ? "고정" : X.railItems(r).length + "개");
     return head("홈 꾸미기", "스토어 첫 화면(PC · 휴대폰 같은 순서)에 보이는 섹션 순서와, 섹션마다 들어갈 강의 · 순서를 정해요. 누르는 즉시 저장되고 스토어 홈에 바로 보여요.", vdStoreBtn("#/vod", "스토어 홈 미리보기")) +
       '<div class="hk-grid"><section class="a-card hk-secs"><div class="a-card-head"><h2>섹션 순서</h2><span class="a-muted">배너 · 카테고리 아이콘 아래에 위에서부터 이 순서대로 보여요. 끄면 숨겨요.</span>' + btn("전체 처음 상태로", "vda-rail-reset", "a-btn-ghost a-btn-sm vda-ml") + "</div>" +
         '<ol class="hk-list">' + rs.map((r, i) => '<li class="' + (r.k === sel.k ? "on" : "") + (shown(r) ? "" : " off") + '"><button type="button" class="hk-pick" data-action="hk-sel" data-k="' + r.k + '"><span class="hk-no">' + (i + 1) + "</span><span class=\"hk-tx\"><b>" + esc(hmName(r)) + "</b><small>" + (r.biz && !X.bizOn(r.biz) ? "판매 영역 꺼짐" : !r.on ? "꺼짐" : cnt(r)) + (r.mode && r.mode !== "auto" && !r.fixed ? " · " + (r.mode === "only" ? "고른 강의만" : "순서 고정") : "") + "</small></span></button>" +
@@ -6006,7 +6085,9 @@
       '<div class="vda-pop-sls">' +
         // 새해 인사 배너 (2027-01-01): 한국 날짜 1월 한 달 첫 화면 배너 맨 앞 · popup.ny === false 면 꺼짐
         row("첫 화면 배너 · 새해 인사", s.ny === false ? pill("꺼짐", "mute") : X.nyBanner && X.nyBanner() ? pill("맨 앞에 보여요", "ok") : pill("1월에만 보여요", "mute"), "해 뜨는 하늘 그림에 ‘HAPPY NEW YEAR · 새해 복 많이 받으세요’ 인사가 1월 한 달(한국 날짜) 첫 화면 배너 맨 앞에 보여요. 2월이 되면 저절로 빠지고, 내년 1월에는 그 해 숫자로 다시 보여요.", sw("vda-pop-ny", s.ny !== false, "새해 인사 배너 보이기")) +
-        row("첫 화면 배너 · 정식 오픈", s.cd === false ? pill("꺼짐", "mute") : X.cdBanner && X.cdBanner() ? pill(Date.now() >= X.cdBanner().at ? "‘정식 오픈했어요’로 보여요" : "카운트다운으로 보여요", "ok") : pill("오픈 " + ((X.CD_KEEP || 14)) + "일이 지나 안 보여요", "mute"), "런칭 날짜 전에는 ‘정식 오픈까지 남은 일 · 시간 · 분 · 초’가 1초마다 줄어요. 아래 ‘런칭 날짜’ 0시(한국 시간)에 ‘○년 ○월 ○일, 두고클래스가 정식 오픈했어요’ 배너로 저절로 바뀌고, 오픈 " + (X.CD_KEEP || 14) + "일 뒤엔 저절로 빠져요.", sw("vda-pop-cd", s.cd !== false, "정식 오픈 배너 보이기")) + "</div>" +
+        row("첫 화면 배너 · 정식 오픈", s.cd === false ? pill("꺼짐", "mute") : X.cdBanner && X.cdBanner() ? pill(Date.now() >= X.cdBanner().at ? "‘정식 오픈했어요’로 보여요" : "카운트다운으로 보여요", "ok") : pill("오픈 " + ((X.CD_KEEP || 14)) + "일이 지나 안 보여요", "mute"), "런칭 날짜 전에는 ‘정식 오픈까지 남은 일 · 시간 · 분 · 초’가 1초마다 줄어요. 아래 ‘런칭 날짜’ 0시(한국 시간)에 ‘○년 ○월 ○일, 두고클래스가 정식 오픈했어요’ 배너로 저절로 바뀌고, 오픈 " + (X.CD_KEEP || 14) + "일 뒤엔 저절로 빠져요.", sw("vda-pop-cd", s.cd !== false, "정식 오픈 배너 보이기")) +
+        // 브랜드 배너 (2027-01-02): ‘세상의 모든 직업, 배움이 되다.’ · 새해 인사 · 정식 오픈 다음 자리 · 늘 보여요 · popup.brand === false 면 꺼짐
+        row("첫 화면 배너 · 브랜드", s.brand === false ? pill("꺼짐", "mute") : pill("보여요", "ok"), "어두운 배경에 ‘세상의 모든 직업, 배움이 되다.’ · ‘현직 전문가에게 배우는 온라인 클래스’ 글과 여러 직업 3D 아이콘이 보여요. 새해 인사 · 정식 오픈 배너 바로 뒤(그 둘이 빠지면 맨 앞)에 늘 보이고, 누르면 전체 클래스로 가요.", sw("vda-pop-brand", s.brand !== false, "브랜드 배너 보이기")) + "</div>" +
       '<form id="vda-pop-form" class="a-form" novalidate><div class="a-grid-2">' +
         fld("vp-rcto", "1장 · 강사 공개 모집 마지막 날 <small>(비우면 끌 때까지)</small>", '<input class="a-input" type="date" id="vp-rcto" name="rcTo" value="' + esc(s.rcTo || "") + '">') +
         fld("vp-eyebrow", "작은 머리말", '<input class="a-input" id="vp-eyebrow" name="eyebrow" maxlength="30" value="' + esc(s.eyebrow || "") + '" placeholder="' + esc(X.POP_DEF.eyebrow) + '">') +
@@ -6651,7 +6732,7 @@
       (others.length ? '<p class="a-hint">' + icon("alert", "xs") + " 전자책 · LIVE · 오프라인 강의(" + others.map((p) => esc(p.title)).join(", ") + ")는 VOD 버전에 연결되지 않아요. LIVE · 오프라인 수강생은 LIVE 버전의 기수로 운영해요.</p>" : "");
   }
   /* ---------- DOOGO CLASS 판매: VOD 판매 내역 · LIVE · 오프라인 판매 · 판매 정산 (읽기 전용) ---------- */
-  const SALES_SUB = "클래스 내용 · 가격 · 할인은 마스터가 세팅해요. 바꾸고 싶은 내용은 마스터에게 요청해 주세요.";
+  const SALES_SUB = "클래스 내용 · 가격 · 할인은 마스터가 편집해요. 바꾸고 싶은 내용은 마스터에게 요청해 주세요.";
   const ordRow = (o, X, extra) => { const mb = vdMember(o.mid) || {}, st = VD_OST[o.status] || VD_OST.paid; return "<tr" + (o.status === "refunded" ? ' class="a-dim"' : "") + '><td class="num">' + esc(DB.date.toStr(new Date(o.paidAt || o.at))) + '</td><td class="num"><small>' + esc(o.no) + "</small></td><td><b>" + esc(vdMask(mb.name)) + "</b></td><td>" + esc(o.title) + (VX().optTxt(o) ? '<small class="a-memo">' + esc(VX().optTxt(o)) + "</small>" : "") + vdRsTag(o) + vdRbTag(o) + "</td><td>" + esc(VD_PAY[o.method] || o.method || "-") + '</td><td class="right num">' + won(o.amount) + '</td><td class="right num"><b>' + (o.status === "paid" ? won(vdInsAmt(o)) : "-") + "</b></td><td>" + pill(st[0], st[1]) + "</td>" + (extra ? extra(o) : "") + "</tr>"; };
   /* ---------- 강사센터: 환불 · 취소 내역 (#/center/vod-refunds) ---------- */
   function pageInsVodRefunds() {
@@ -6957,12 +7038,12 @@
   });
 
   /* ---------- VOD 강의 · 수업 자료 (강사가 직접: 영상 링크(유튜브 일부 공개 · 비메오) · 강의 노트 · PDF 등) ----------
-   * 마스터는 VOD 클래스 관리 › 5. 커리큘럼에서 같은 내용을 함께 고쳐요. 올린 파일은 VOD.matPut (시안: 이 브라우저 · 정식: 서버 파일 저장소) */
+   * 마스터는 VOD 강의 관리 › 5. 커리큘럼에서 같은 내용을 함께 고쳐요. 올린 파일은 VOD.matPut (시안: 이 브라우저 · 정식: 서버 파일 저장소) */
   const vidKind = (u) => { const t = String(u || ""); return /vimeo\.com\/(?:video\/|channels\/[\w-]+\/|manage\/videos\/)?\d+/i.test(t) ? ["비메오 연결", "ok"] : /youtu\.?be/i.test(t) ? ["유튜브 연결", "ok"] : /\.(mp4|webm)(\?|$)/i.test(t) ? ["mp4 연결", "ok"] : t ? ["주소 확인", "warn"] : ["영상 없음", "mute"]; };
   const matSize = (k) => (!k ? "" : k >= 1024 ? (k / 1024).toFixed(1) + "MB" : k + "KB");
   const matChip = (f, attrs) => '<li class="a-vl-f"><span class="a-att-ext">' + esc((String(f.name || "").split(".").pop() || "FILE").toUpperCase().slice(0, 4)) + '</span><span class="a-vl-fn"><b>' + esc(f.name || "수업 자료") + "</b><small>" + (/^idb:/.test(f.url || "") ? "올린 파일" : /^assets\//.test(f.url || "") ? "두고 서버 파일" : f.url ? "링크" : "주소 없음") + (f.size ? " · " + matSize(f.size) : "") + '</small></span><button type="button" class="a-icon-btn"' + attrs + ' aria-label="자료 지우기" title="지우기">' + icon("x", "sm") + "</button></li>";
   const vlLesson = (d) => { const p = vdP(d.p), c = p && (p.curriculum || [])[Number(d.ci)]; return c ? (c.lessons || [])[Number(d.li)] || null : null; };
-  /* ---------- 최신성 업데이트 (2026-11) — 강사센터 › VOD 강의 · 수업 자료 · 마스터 › VOD 클래스 관리에서 같은 창 ----------
+  /* ---------- 최신성 업데이트 (2026-11) — 강사센터 › VOD 강의 · 수업 자료 · 마스터 › VOD 강의 관리에서 같은 창 ----------
    * 다시 찍은 강의는 UPDATE(새 영상 링크로 바로 바꿀 수 있어요) · 새 강의는 NEW(파트 끝에 더해요) → 클래스 p.upds 맨 앞에 기록 + p.updatedAt
    * 저장하면 상세 페이지 위쪽 띠 · 커리큘럼 · 강의실 목록에 바로 보여요. ‘산 수강생에게 알림’을 켜 두면 저장이 서버에 올라간 뒤
    * /api/vod-pay updNotify 가 수강 중 · 수강 끝남으로 나눠 알림톡을 보내요 (알림톡 연결 전이면 대상 수만 남기고, 기록의 ‘알림 보내기’로 다시) */
@@ -7055,7 +7136,7 @@
   });
   /* ---------- 강의 영상 올리는 법 · 영상 링크 한꺼번에 넣기 (2026-12-26 대표님 요청 — 비메오가 유료라 VOD 강의 영상을 유튜브 일부 공개로 쉽게) ----------
    * 유튜브 일부 공개(무료) · 비메오(유료 요금제 · 퍼가기 도메인 잠금) 두 칸 안내 + 링크를 한 줄에 하나씩 붙여 넣으면 강의 순서대로 채워요 (DB.vidBulk).
-   * 강사센터 VOD 강의 · 수업 자료(t=ins)는 그 클래스에 바로 저장 · 마스터 VOD 클래스 세팅 5번(t=draft)은 고치는 중인 내용에 넣고 ‘저장’을 눌러야 반영 */
+   * 강사센터 VOD 강의 · 수업 자료(t=ins)는 그 클래스에 바로 저장 · 마스터 VOD 클래스 편집 5번(t=draft)은 고치는 중인 내용에 넣고 ‘저장’을 눌러야 반영 */
   function vlHowto(p) {
     return '<section class="a-card a-vl-howto"><div class="a-vl-howto-h"><b>' + icon("circlePlay", "sm") + " 강의 영상 올리는 법</b>" + (p ? btn(icon("link", "sm") + "영상 링크 한꺼번에 넣기", "vl-bulk", "a-btn-primary a-btn-sm", ' data-id="' + esc(p.id) + '"') : "") + "</div>" +
       '<div class="a-vl-howto-g"><div class="a-vl-howto-c"><b class="a-vl-howto-t">유튜브 · 일부 공개 <small>무료</small></b><ol>' +
@@ -7094,7 +7175,7 @@
         : "<b>넣을 강의가 없어요.</b>" + (pl.mode === "empty" && pl.items.some((x) => x.v) ? " 영상이 빈 강의가 없어요. 바꾸려면 ‘첫 강의부터 차례로 모두 바꾸기’를 골라 주세요." : "")) + "</p>";
       if (rows.length) h += '<ol class="vlb-list">' + rows.map((r) => '<li class="vlb-r' + (r.isNew ? " is-new" : r.old ? " is-chg" : "") + '"><span class="vlb-no">' + (r.ci + 1) + "-" + (r.li + 1) + "</span>" + thumb(r) +
         '<span class="vlb-t"><b>' + (esc(name(r)) || "<i>이름 없음 · 저장 전에 적어 주세요</i>") + "</b><small>" + VLB_KIND[r.k] + " · " + esc(r.v.replace(/^https:\/\//, "")) + (r.old ? " · 지금 영상을 바꿔요" : "") + (r.isNew ? " · 새 강의로 더해요" : "") + "</small></span></li>").join("") + "</ol>";
-      if (pl.left) h += '<p class="vlb-warn">' + icon("alert", "xs") + "<span>강의가 모자라 링크 " + pl.left + "개는 넣지 않아요. 강의 추가는 마스터가 VOD 클래스 관리 › 5. 커리큘럼에서 해요.</span></p>";
+      if (pl.left) h += '<p class="vlb-warn">' + icon("alert", "xs") + "<span>강의가 모자라 링크 " + pl.left + "개는 넣지 않아요. 강의 추가는 마스터가 VOD 강의 관리 › 5. 커리큘럼에서 해요.</span></p>";
       if (bad.length) h += '<details class="vlb-bad"' + (rows.length ? "" : " open") + "><summary>넣지 않는 줄 " + bad.length + "개</summary><ul>" + bad.map((x) => "<li><b>" + x.n + "번째 줄</b> " + esc(x.bad) + " <small>" + esc(x.raw) + "</small></li>").join("") + "</ul></details>";
     }
     box.innerHTML = h;
@@ -7235,7 +7316,7 @@
               '<div class="a-vl-add"><label class="a-btn a-btn-outline a-btn-sm">' + icon("paperclip", "sm") + '파일 올리기<input type="file" class="sr-only" multiple data-vl-up' + at + ' accept=".pdf,.xlsx,.xls,.csv,.docx,.doc,.hwp,.hwpx,.pptx,.ppt,.zip,.png,.jpg,.jpeg"></label><span class="a-muted">PDF · 엑셀 · 한글 · PPT · ZIP · 20MB까지 (더 크면 링크로)</span></div>' +
               '<details class="a-vl-link"><summary>' + icon("link", "xs") + " 구글 드라이브 등 링크로 추가</summary><div><input class=\"a-input a-sm\" name=\"lname\" maxlength=\"80\" placeholder=\"자료 이름 (예: 1주차 교안.pdf)\"><input class=\"a-input a-sm\" name=\"lurl\" type=\"url\" maxlength=\"400\" placeholder=\"https://drive.google.com/…\">" + btn("추가", "vl-flink", "a-btn-ghost a-btn-sm", at) + "</div></details></div>" +
             '<div class="a-vl-ft"><label class="a-check"><input type="checkbox" name="preview"' + (l.preview ? " checked" : "") + '><span>미리보기 강의 <small>구매 전에도 볼 수 있어요</small></span></label><button class="a-btn a-btn-primary a-btn-sm" type="submit">' + icon("check", "sm") + "저장</button></div></form>"; }).join("") + "</section>").join("") +
-      '<p class="a-hint">' + icon("shieldCheck", "xs") + " 시안에서는 올린 파일이 이 브라우저에 저장돼요. 정식 서비스에서는 두고 서버 파일 저장소에 올라가서 모든 수강생이 내려받을 수 있어요. 파트 · 강의 추가 · 순서 · 가격은 마스터가 VOD 클래스 관리에서 함께 고쳐요.</p>";
+      '<p class="a-hint">' + icon("shieldCheck", "xs") + " 시안에서는 올린 파일이 이 브라우저에 저장돼요. 정식 서비스에서는 두고 서버 파일 저장소에 올라가서 모든 수강생이 내려받을 수 있어요. 파트 · 강의 추가 · 순서 · 가격은 마스터가 VOD 강의 관리에서 함께 고쳐요.</p>";
   }
   // 저장 안 한 다른 강의 칸의 내용 (다시 그려도 잃지 않게)
   const vlId = (fm) => fm.dataset.p + ":" + fm.dataset.ci + ":" + fm.dataset.li;
@@ -7437,6 +7518,7 @@
         confirmModal("입금 연결", esc(e.name || "") + " · " + won(e.amount || 0) + " 입금을<br><b>" + esc(o ? vdDep(o) + " · " + o.title : no) + "</b> 주문에 연결할까요? 연결하면 바로 수강이 열려요." + (o && vdGrpAmt(o) !== e.amount ? '<br><small class="a-memo-red">금액이 달라요 (주문 ' + won(vdGrpAmt(o)) + ")</small>" : ""), "연결 · 입금 확인", false, () => {
           VX().payApi("bankLink", { id: d.id, no }).then((r) => DB.remote.refresh().then(() => { ui.vdBankLog = undefined; closeModal(); render(); if (r && r.ok) { actLog(no + " 입금을 연결했어요."); toast("입금을 연결했어요."); } else toast((r && r.message) || "연결하지 못했어요.", "warn"); }));
         }); break; }
+      case "vda-ins-pick": ui.vdInsSel = d.k && ui.vdInsSel !== d.k ? d.k : ""; render(); vdInsScroll(); break;
       case "vda-insoff": { const v = VD(), k = d.k, nm = d.n || k; v.insOff = Array.isArray(v.insOff) ? v.insOff : []; const i = v.insOff.indexOf(k);
         if (i >= 0) { v.insOff.splice(i, 1); commit(nm + " 강사를 스토어에 다시 보여요."); break; }
         confirmModal("스토어에서 숨기기", "<b>" + esc(nm) + "</b> 강사의 클래스 · 배너 · 강사진 카드를 스토어에서 숨길까요?<br>클래스는 지우지 않아요. 새로 살 수만 없고, 이미 산 회원은 계속 들을 수 있어요. 언제든 다시 켤 수 있어요.", "숨기기", true, () => { v.insOff.push(k); commit(nm + " 강사를 스토어에서 숨겼어요."); }); break; }
@@ -7491,6 +7573,7 @@
       case "vda-pop-on": { const v = VD(); v.popup = Object.assign({}, v.popup || {}); v.popup.on = !v.popup.on; commit(v.popup.on ? "스토어 팝업 런칭 티켓 장을 켰어요." : "스토어 팝업 런칭 티켓 장을 껐어요."); break; }
       case "vda-pop-cd": { const v = VD(); v.popup = Object.assign({}, v.popup || {}); v.popup.cd = v.popup.cd === false; commit(v.popup.cd ? "첫 화면에 정식 오픈 배너를 켰어요." : "첫 화면 정식 오픈 배너를 껐어요."); break; }
       case "vda-pop-ny": { const v = VD(); v.popup = Object.assign({}, v.popup || {}); v.popup.ny = v.popup.ny === false; commit(v.popup.ny ? "첫 화면에 새해 인사 배너를 켰어요." : "첫 화면 새해 인사 배너를 껐어요."); break; }
+      case "vda-pop-brand": { const v = VD(); v.popup = Object.assign({}, v.popup || {}); v.popup.brand = v.popup.brand === false; commit(v.popup.brand ? "첫 화면에 브랜드 배너를 켰어요." : "첫 화면 브랜드 배너를 껐어요."); break; }
       case "vda-pop-rc": { const v = VD(); v.popup = Object.assign({}, v.popup || {}); v.popup.rc = v.popup.rc === false; commit(v.popup.rc ? "스토어 팝업에 ‘2027 강사 공개 모집’ 장을 넣었어요." : "스토어 팝업에서 ‘2027 강사 공개 모집’ 장을 뺐어요."); break; }
       case "vda-biz": { const v = VD(); v.biz = Object.assign({}, VX().BIZ_DEF, v.biz || {}); v.biz[d.k] = !v.biz[d.k]; commit(BIZ_NAME[d.k] + (v.biz[d.k] ? " 판매 영역을 켰어요." : " 판매 영역을 껐어요.")); break; }
       case "vda-rail-on": { const rs = railSync(), r = rs.find((x) => x.k === d.k); if (!r) break; r.on = !r.on; commit(r.on ? "‘" + hmName(r) + "’ 섹션을 보이게 했어요." : "‘" + hmName(r) + "’ 섹션을 숨겼어요."); break; }
@@ -7552,7 +7635,13 @@
     const f = t.closest && t.closest("#vda-form");
     if (f && t.name === "type") f.dataset.type = t.value;
     if (f && t.name === "where") f.dataset.where = t.value;
-    if (f && ui.vdDraft) { clearTimeout(vdT); vdT = setTimeout(() => { vdSync(f); const pv = document.getElementById("vda-prev"), th = document.getElementById("vda-thumb-prev"); if (pv) { pv.innerHTML = vdPrevHtml(ui.vdDraft); VX().hydrate(pv); } if (th) { th.innerHTML = vdThumb(Object.assign({}, ui.vdDraft, { creator: ui.vdDraft.creator || (ui.vdDraft.iid ? insName(ui.vdDraft.iid) : "") }), "lg"); VX().hydrate(th); } const fp = document.getElementById("vda-fun-prev"); if (fp) fp.innerHTML = vdFunPrev(ui.vdDraft); const tp = document.getElementById("vda-tier-prev"); if (tp) tp.innerHTML = vdTierPrev(ui.vdDraft); document.querySelectorAll(".vda-tier-sold[data-tk]").forEach((el) => { el.innerHTML = vdTierSoldIn(ui.vdDraft, el.dataset.tk); }); }, 200); }
+    // 종류를 바꿀 때 가격 칸 옮기기 (2027-01-02): VOD 는 수강권 표 6개월 줄 · 다른 종류는 정가 · 할인가 칸을 써요 — 바꾼 쪽 칸이 비어 있으면 지금 가격을 옮겨 적어요
+    if (f && t.name === "type" && f["pl-180"] && f.price) {
+      if (t.value === "vod" && f["pl-180"].value === "" && f["pl-180-list"].value === "") { const s = f.sale.value.trim(), p = f.price.value.trim(); f["pl-180"].value = s !== "" ? s : p; f["pl-180-list"].value = s !== "" ? p : ""; }
+      else if (t.value !== "vod" && ui.vdDraft && ui.vdDraft.type === "vod") { const s = f["pl-180"].value.trim(), l = f["pl-180-list"].value.trim(), big = s !== "" && l !== "" && Number(l) > Number(s);
+        f.price.value = s === "" ? l : big ? l : s; f.sale.value = big ? s : ""; if (f.saleEnd) f.saleEnd.value = ""; }
+    }
+    if (f && ui.vdDraft) { clearTimeout(vdT); vdT = setTimeout(() => { vdSync(f); vdPassLive(f, ui.vdDraft); const pv = document.getElementById("vda-prev"), th = document.getElementById("vda-thumb-prev"); if (pv) { pv.innerHTML = vdPrevHtml(ui.vdDraft); VX().hydrate(pv); } if (th) { th.innerHTML = vdThumb(Object.assign({}, ui.vdDraft, { creator: ui.vdDraft.creator || (ui.vdDraft.iid ? insName(ui.vdDraft.iid) : "") }), "lg"); VX().hydrate(th); } const fp = document.getElementById("vda-fun-prev"); if (fp) fp.innerHTML = vdFunPrev(ui.vdDraft); const tp = document.getElementById("vda-tier-prev"); if (tp) tp.innerHTML = vdTierPrev(ui.vdDraft); document.querySelectorAll(".vda-tier-sold[data-tk]").forEach((el) => { el.innerHTML = vdTierSoldIn(ui.vdDraft, el.dataset.tk); }); }, 200); }
   });
 
   /* ---------- 두잉고 운영팀 공지 · 계약 · 서류 (강사센터) ---------- */
@@ -11108,7 +11197,7 @@
     vodProds, VD_ST, vdMember, VD_OST, vdMask, vdRsTag, vdRbTag, VD_PAY, vdOnline, vdLive, vdYM, vdYMtxt, vdPayDate, vuChip, vdP, SALES_SUB, adTypeName,
     vdKey, vdKeep, vdStmt, vdStState, vdRefundsOf, vdRfAmt, vdRfKind, vdRfSettle, vdRfSum, vdRfCases, vdYMadd, vcMan, vsPayLine, vsPaySchedule, vdProf, vsMarkSeen, vsThisMonth, vsPayCard, vsRateCard, vdChTags, vdAdCell, vdNextTxt, teaItem, annSeenKey,
     // 마스터: 대시보드 · 강사 플랫폼 · 전체 수강생 (운영자 계정이면 맡지 않은 버튼 · 링크를 빼요 — staffStrip)
-    sumMoney, dgSplitBtn, insName, billKpis, masterLevels, staffStrip, SITE_FIELDS, tagCard, serverBackups, snapshot, insOk, insTheme, cohortStudents, dLeft, SLA, slaRows, hoursTxt, ageH, allRequests, reqWhere, ES_PLAN, esignPending, esignState, esignGate, inqDocsHtml, ctEsBtn, ctEsMemo, esInsCardHtml, ctInsDocTail, ctPeriod, myPwCan, myPwCardHtml, insPwCell, insPwDd, vdRecruitNew, vdAlarmOf, vdShipAll, boClaimOn, vdRefReqs, adTypeShort, HM_CUT, HM_ALL_NOTE, RAIL_MODE, BAN_PC, BAN_M, vdCpStat, vdSrv, rkRange, rkAgg, RK_PER, FIN_KIND, vdKeyName, vdRateIns, vdRoas, roasTxt, vdAdLocked, AD_CH, adChName, vdName, vdStmtKeys, vdKindsOf, vdKindChips, vdTaxCell, vdProfPill, vdRuleTxt, vdRateKeys, vdRateNextTxt, pageSlice, finMemoRun, vdFin, vdNetBetween, ymStart, finShort, vdSold, vdPayKey, vdKeep, vdFee, vdFeeRate, VD_PAY_KEYS, vdKindKey, vdLive, vdRefAmt, vdYM, vdRefWait, VD_BANK_MODES, vdBankMode, vdCash, vdCashTodo, vdCashMemo, vdAcctTxt, RF_KIND, rfKindOf, rfPg, BO_ST, BO_TABS, boIn, boTab, boPickable, boWhen, boPayTxt, boCash, boEsc, vdDue, vdDep, vdGrpAmt, vdBankLoad, vdWhen, vdCare, vdExpired, vdPending, vdRqTxt, adTypeName, vdFunMemo, vuChip, vdRoster, crmF, crmAll, crmList, crmSelIds, crmIn, CRM_CHIPS, crmStage, crmChs, crmAv, crmE, crmVia, crmDate, CRM_SRC, crmSrcK, crmAgo, CH3n, CRM, KK_IC, crmStamp, crmTest, CRM_FIELDS, crmFld, crmOpts, crmRuleTxt, CRM_AUTO, crmReach, CRM_CH, crmCfg, crmSendCfg, crmLive, CRM_LINK, VU_TPL, crmConv, crmChipName, CRM_ORDER, mdSeed, mdList, mdStmt, mdOrders, manTxt, mdYtLink, mdSubsTxt, mdRateWhy, mdSum, mdRs, mdPeriod, mdInPeriod, mdBase, mdOf, mdLinkProducts, MD_PERIODS, mdCreator, mdLinkRow, mdAccRow, mdRange, mdRangeOrders, MD_RANGES, mdRangeOf, mdOrderTable, mdStState, billTodo, CAL_TYPES, billEvents, paidIn, BILL_KIND, dayOf, BILL_TABS, planEvs, certData, certNoOf, certNoLegacy, CONTRACTS, DOCS, contractState, docMissing, STAFF, masterNavRaw, masterDcNavRaw, affList, affSum, affMonths, inqAff, affNet, affRate, monthKo, TAX, affTaxKey, AFFN, affNoticeList, inqStatus, vidKind, matChip, vlHowto, vuHist, esc, crmProf, crmPh, crmSrc, customPages, inqIsVod, INQ_TODO, msgUnreadM, inqIsPt, markInqSeen, inqLink, inqFormRows, inqIsRc, inqKind, inqSub, inqRcRows, inqFormOf, inqDeckTx, inqRcMailTx, inqLogHtml, INQ_STATUS, INQ_TABS, TRACK_TAB, refUrl, affInsCell, AFF_ST, affRows, affInqs, inqUpdated, findInq, inqTrack, inqRegHtml, inqAcc, inqTodo, inqThread, maskPhone, maskMail, drawAffQr, affKitT, AFF_FAQ, mdPaidOut, mdOst, mdMonths, lpDraft, FREE_TABS, LP_HINT, vdDraft, vdPrevHtml, vdFunPrev, VD_TIERS, TIER_HELP, vdTierPrev, vdTierBad, vdDimgs, TIER_LAW, vdTierSold, vdRvWho, vdRvImpBar, DM_OPTS, IMG_SPEC, adKind, adWhere, pageTrack, VOD_ONLY_PAGES, trackLockCard,
+    sumMoney, dgSplitBtn, insName, billKpis, masterLevels, staffStrip, SITE_FIELDS, tagCard, serverBackups, snapshot, insOk, insTheme, cohortStudents, dLeft, SLA, slaRows, hoursTxt, ageH, allRequests, reqWhere, ES_PLAN, esignPending, esignState, esignGate, inqDocsHtml, ctEsBtn, ctEsMemo, esInsCardHtml, ctInsDocTail, ctPeriod, myPwCan, myPwCardHtml, insPwCell, insPwDd, vdRecruitNew, vdAlarmOf, vdShipAll, boClaimOn, vdRefReqs, adTypeShort, HM_CUT, HM_ALL_NOTE, RAIL_MODE, BAN_PC, BAN_M, vdCpStat, vdSrv, rkRange, rkAgg, RK_PER, FIN_KIND, vdKeyName, vdRateIns, vdRoas, roasTxt, vdAdLocked, AD_CH, adChName, vdName, vdStmtKeys, vdKindsOf, vdKindChips, vdTaxCell, vdProfPill, vdRuleTxt, vdRateKeys, vdRateNextTxt, pageSlice, finMemoRun, vdFin, vdNetBetween, ymStart, finShort, vdSold, vdPayKey, vdKeep, vdFee, vdFeeRate, VD_PAY_KEYS, vdKindKey, vdLive, vdRefAmt, vdYM, vdRefWait, VD_BANK_MODES, vdBankMode, vdCash, vdCashTodo, vdCashMemo, vdAcctTxt, RF_KIND, rfKindOf, rfPg, BO_ST, BO_TABS, boIn, boTab, boPickable, boWhen, boPayTxt, boCash, boEsc, vdDue, vdDep, vdGrpAmt, vdBankLoad, vdWhen, vdCare, vdExpired, vdPending, vdRqTxt, adTypeName, vdFunMemo, vuChip, vdRoster, crmF, crmAll, crmList, crmSelIds, crmIn, CRM_CHIPS, crmStage, crmChs, crmAv, crmE, crmVia, crmDate, CRM_SRC, crmSrcK, crmAgo, CH3n, CRM, KK_IC, crmStamp, crmTest, CRM_FIELDS, crmFld, crmOpts, crmRuleTxt, CRM_AUTO, crmReach, CRM_CH, crmCfg, crmSendCfg, crmLive, CRM_LINK, VU_TPL, crmConv, crmChipName, CRM_ORDER, mdSeed, mdList, mdStmt, mdOrders, manTxt, mdYtLink, mdSubsTxt, mdRateWhy, mdSum, mdRs, mdPeriod, mdInPeriod, mdBase, mdOf, mdLinkProducts, MD_PERIODS, mdCreator, mdLinkRow, mdAccRow, mdRange, mdRangeOrders, MD_RANGES, mdRangeOf, mdOrderTable, mdStState, billTodo, CAL_TYPES, billEvents, paidIn, BILL_KIND, dayOf, BILL_TABS, planEvs, certData, certNoOf, certNoLegacy, CONTRACTS, DOCS, contractState, docMissing, STAFF, masterNavRaw, masterDcNavRaw, affList, affSum, affMonths, inqAff, affNet, affRate, monthKo, TAX, affTaxKey, AFFN, affNoticeList, inqStatus, vidKind, matChip, vlHowto, vuHist, esc, crmProf, crmPh, crmSrc, customPages, inqIsVod, INQ_TODO, msgUnreadM, inqIsPt, markInqSeen, inqLink, inqFormRows, inqIsRc, inqKind, inqSub, inqRcRows, inqFormOf, inqDeckTx, inqRcMailTx, inqLogHtml, INQ_STATUS, INQ_TABS, TRACK_TAB, refUrl, affInsCell, AFF_ST, affRows, affInqs, inqUpdated, findInq, inqTrack, inqRegHtml, inqAcc, inqTodo, inqThread, maskPhone, maskMail, drawAffQr, affKitT, AFF_FAQ, mdPaidOut, mdOst, mdMonths, lpDraft, FREE_TABS, LP_HINT, vdDraft, vdPrevHtml, vdFunPrev, VD_TIERS, TIER_HELP, vdTierPrev, vdTierBad, vdDimgs, TIER_LAW, vdTierSold, vdPassVals, PASS_HELP, vdOldEnd, VD_OLDEND, vdTierPh, VD_HYPER_OLD, VD_INS_SUB, vdInsFilter, vdRvWho, vdRvImpBar, DM_OPTS, IMG_SPEC, adKind, adWhere, pageTrack, VOD_ONLY_PAGES, trackLockCard,
     /** 아직 React 로 옮기지 않은 화면 · 다른 영역 안내 화면의 본문 (예전 HTML — React 틀 안에 그대로) */
     legacyPage: (p) => { const r = p.r; if (p.area === "partner") return (PPAGES[r.parts[1] || ""] || pagePartnerHome)(r); if (p.area === "media") return (MDPAGES[r.parts[1] || ""] || pageMediaHome)(r);
       const fn = p.master ? (MPAGES[r.parts[1] || ""] || pageMasterHome) : p.offTrack ? trackOffPage : (PAGES[p.k0] || pageDashboard);

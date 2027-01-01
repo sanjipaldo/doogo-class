@@ -160,6 +160,8 @@ textarea.a-input { min-height: 0; resize: vertical; line-height: 1.6; }
 .a-scrim { display: none; }
 .a-main { min-width: 0; padding: 32px 32px 80px; }
 .a-page { max-width: 1120px; margin: 0 auto; display: grid; gap: 16px; }
+/* 마스터(관리자) 화면은 꽉 차게 — 넓은 모니터에서 좌우가 비지 않게 (2027-01-02 대표님 요청 · 강사센터 · 파트너 · 온드미디어는 그대로 1120px) */
+.a-app-ms .a-page { max-width: none; }
 .a-head { display: flex; align-items: flex-end; justify-content: space-between; gap: 16px; flex-wrap: wrap; margin-bottom: 4px; }
 .a-head h1 { margin: 0; font-size: 28px; font-weight: 700; letter-spacing: 0; line-height: 1.25; }
 .a-head p { margin: 6px 0 0; max-width: 680px; font-size: 15px; color: var(--m-slate); line-height: 1.5; }
@@ -1689,7 +1691,10 @@ body[data-master="1"] .a-side-foot { padding-top: 10px; gap: 8px; }
 .vda-cl { display: flex; align-items: center; gap: 12px; min-width: 220px; }
 .vda-cl > div { min-width: 0; }
 .vda-cl b { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; line-height: 1.4; }
+/* 긴 제목은 두 줄로 (‘.a-table td b { nowrap }’ 때문에 제목 한 줄이 표를 밀어 오른쪽 관리 버튼이 잘렸어요 · 2027-01-02) — 한글 단어 중간은 안 끊어요 */
+.a-table .vda-cl b { white-space: normal; word-break: keep-all; overflow-wrap: break-word; }
 .vda-table td .a-btn + .a-btn { margin-left: 6px; }
+.vda-table td .a-btn { vertical-align: middle; } /* 아이콘 있는 ‘복제’ 버튼만 위로 뜨던 것 — 보기 · 복제 · 편집 한 줄로 (2027-01-02) */
 .vda-rv { max-width: 360px; white-space: normal; line-height: 1.5; }
 /* 세팅 화면 */
 .vda-top { margin-bottom: 8px; }
@@ -1945,6 +1950,20 @@ body:not([data-mode="admin"]) .a-split { display: none; }
 .vda-plan-list { display: grid; gap: 3px; }
 .vda-plan-list small { font-size: 11px; font-weight: 700; color: var(--m-muted, #6b7280); }
 .vda-addon-f { display: grid; gap: 8px; padding: 12px; border-radius: 10px; background: #fff; border: 1px solid var(--m-hairline-soft, #e5e7eb); }
+/* 수강권 가격 표 (2027-01-02 · 6개월 · 12개월 실제 가격 + 월 금액) — VOD 는 위 ‘정가 · 할인가 · 할인 마감일’(vda-nvod)을 숨기고 이 표만 써요 */
+.vda-form[data-type="vod"] .vda-nvod { display: none; }
+.vda-form:not([data-type="vod"]) .vda-vod-only { display: none; }
+.vda-pg { display: grid; gap: 6px; }
+.vda-pg-h, .vda-pg-r { display: grid; grid-template-columns: minmax(120px, 1.1fr) minmax(0, 1fr) minmax(0, 1fr) 110px; gap: 8px; align-items: center; }
+.vda-pg-h { padding: 0 12px; font-size: 12px; font-weight: 700; color: var(--m-muted, #6b7280); }
+.vda-pg-h small { font-weight: 600; font-size: 11px; }
+.vda-pg-r { padding: 10px 12px; border-radius: 10px; background: #fff; border: 1px solid var(--m-hairline-soft, #e5e7eb); }
+.vda-pg-r .a-check span { font-size: 14px; }
+.vda-pg-r em { font-style: normal; font-size: 11px; font-weight: 800; color: #fff; background: #e0103a; padding: 1px 6px; border-radius: 999px; margin-left: 4px; }
+.vda-pg-mo { font-size: 14px; font-weight: 800; color: #171b1f; text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.vda-pass-old { margin: 0; padding: 10px 12px; border-radius: 10px; background: #fff4e5; color: #7a4a00; font-size: 12.5px; line-height: 1.65; word-break: keep-all; }
+.vda-pass-old svg { vertical-align: -2px; color: #d97706; }
+.vda-prev-note { flex-basis: 100%; font-size: 12px; font-weight: 600; color: var(--m-stone, #6b7280); }
 /* 얼리버드 단계 (2026-12-29 · 상품 tiers) — 종이책(도서정가제)에는 없어요 · 무료 LIVE 는 .vda-paid 로 숨겨요 */
 .vda-tiers { display: grid; gap: 12px; padding: 16px; border-radius: 12px; background: #fff7f8; border: 1px dashed #f4b5c2; }
 .vda-form[data-type="book"] .vda-tiers { display: none; }
@@ -1991,6 +2010,10 @@ body:not([data-mode="admin"]) .a-split { display: none; }
 @media (max-width: 900px) { .a-dc-mix { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
 @media (max-width: 720px) {
   .vda-plans { grid-template-columns: minmax(0, 1fr); }
+  .vda-pg-h { display: none; }
+  .vda-pg-r { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+  .vda-pg-r .a-check, .vda-pg-mo { grid-column: 1 / -1; }
+  .vda-pg-mo { text-align: left; }
   .a-dc-mix { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .a-tea-form { grid-template-columns: minmax(0, 1fr); }
 }
@@ -2314,10 +2337,10 @@ a.a-noperm, a.a-noperm * { color: var(--m-stone, #9a9aa3) !important; cursor: no
 /* v15: 정산 비율 · 광고비 (마스터) */
 .vda-rates td .a-memo { display: block; }
 .vda-rates td.right .a-memo { white-space: nowrap; }
-.vda-rates td.vda-memo { min-width: 200px; max-width: 280px; }
+.vda-rates td.vda-memo { min-width: 150px; max-width: 280px; } /* 150px: 11칸 표가 1280px 노트북에서도 잘리지 않게 (2027-01-02 · 전에는 200px) */
 .vda-rates td:first-child { min-width: 92px; }
 .vda-rates td.vda-rc, .vda-rates thead th.right { padding-left: 8px; padding-right: 8px; }
-.vda-rates thead th { white-space: nowrap; }
+.vda-rates thead th { white-space: normal; word-break: keep-all; } /* 칸 제목(‘LIVE · 오프라인’ · ‘광고비 분담’ 등)은 좁으면 두 줄로 — 1280px 노트북에서도 표가 잘리지 않게 (2027-01-02 · 전에는 nowrap) */
 .vda-rates td.vda-memo > span { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; font-size: 13px; line-height: 1.45; }
 .vda-rates .vda-next { color: #b86e00; font-weight: 700; }
 .vda-ex { display: inline-flex; margin: 0 4px 4px 0; padding: 2px 8px; border-radius: 999px; background: #fff4f6; color: #e0103a; font-size: 12px; font-weight: 700; }
@@ -2388,6 +2411,7 @@ a.a-noperm, a.a-noperm * { color: var(--m-stone, #9a9aa3) !important; cursor: no
 @media (max-width: 900px) { .vda-flow { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 @media (max-width: 520px) { .vda-flow { grid-template-columns: minmax(0, 1fr); } }
 .vda-fun-t .a-pill { white-space: nowrap; }
+.vda-fun-t td b { white-space: normal; word-break: keep-all; overflow-wrap: break-word; } /* 무료 LIVE · 이어지는 강의 제목도 줄바꿈 (표가 잘리지 않게 · 2027-01-02) */
 @media (max-width: 760px) {
   .vda-fun-t td b { display: block; white-space: normal; word-break: keep-all; }
   .vda-fun-t .a-pill { white-space: normal; height: auto; padding-top: 3px; padding-bottom: 3px; }
@@ -2492,6 +2516,7 @@ a.a-noperm, a.a-noperm * { color: var(--m-stone, #9a9aa3) !important; cursor: no
 .crm-bulk .a-btn-text { color: #fff; }
 .crm-bulk .a-btn-text:hover { background: rgba(255, 255, 255, .12); }
 .crm-table td { vertical-align: top; }
+.crm-table .a-bar { width: 80px; } /* 진도 막대 120 → 80px: 1280px 노트북에서도 표가 잘리지 않게 (2027-01-02) */
 .crm-table tr.crm-on td { background: #fff9f8; }
 .crm-who { display: flex; gap: 10px; align-items: flex-start; min-width: 170px; }
 .crm-who b { display: block; font-size: 14px; }
@@ -2695,7 +2720,7 @@ a.a-noperm, a.a-noperm * { color: var(--m-stone, #9a9aa3) !important; cursor: no
 .vda-bank-h small { display: block; margin-top: 2px; font-size: 12px; font-weight: 400; color: var(--a-muted, #6b7280); }
 .vda-bank select.a-input { min-width: 220px; max-width: 320px; display: inline-block; vertical-align: middle; }
 
-/* 강사 스토어 노출 (VOD 클래스 관리) · 강사 사진 칸 */
+/* 강사 스토어 노출 (VOD 강의 관리) · 강사 사진 칸 */
 .vda-ins .a-card-head { flex-wrap: wrap; gap: 6px; }
 .vda-ins .a-card-head .a-muted { flex-basis: 100%; }
 .vda-ins-g { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 10px; }
@@ -2708,6 +2733,16 @@ a.a-noperm, a.a-noperm * { color: var(--m-stone, #9a9aa3) !important; cursor: no
 .vda-ins-ph { width: 44px; height: 44px; flex: none; border-radius: 50%; overflow: hidden; display: grid; place-items: center; background: #f1f1f3; }
 .vda-ins-ph img { width: 100%; height: 100%; object-fit: cover; object-position: 50% 15%; }
 .vda-ins-ph em { font-style: normal; font-weight: 700; color: #6b7280; }
+/* 강사 카드(사진 · 이름)를 누르면 아래 표에 그 강사의 클래스만 (2027-01-02) — 스위치는 그대로 노출만 */
+.vda-ins-pick { flex: 1; min-width: 0; display: flex; align-items: center; gap: 12px; margin: 0; padding: 0; border: 0; background: none; font: inherit; color: inherit; text-align: left; cursor: pointer; border-radius: 8px; }
+.vda-ins-pick > div { flex: 1; min-width: 0; display: grid; gap: 2px; }
+.vda-ins-pick:focus-visible { outline: 2px solid var(--m-primary, #f94239); outline-offset: 4px; }
+.vda-ins-i { transition: box-shadow .15s, background-color .15s; }
+.vda-ins-i:hover { box-shadow: inset 0 0 0 1px #c4c8ce; }
+.vda-ins-i.is-sel { box-shadow: inset 0 0 0 2px var(--m-primary, #f94239); background: #fff6f5; }
+.vda-ins-f { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin: 0 0 12px; padding: 10px 14px; border-radius: 10px; background: #fff6f5; font-size: 14px; }
+.vda-ins-f .icon, .vda-ins-f svg { color: var(--m-primary, #f94239); }
+.vda-ins-f span { flex: 1; min-width: 0; }
 .vda-cph-row { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
 .vda-cph-prev { width: 64px; height: 64px; border-radius: 12px; overflow: hidden; display: grid; place-items: center; background: #f1f1f3; flex: none; }
 .vda-cph-prev img { width: 100%; height: 100%; object-fit: cover; object-position: 50% 15%; }

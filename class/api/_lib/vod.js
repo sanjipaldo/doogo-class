@@ -171,7 +171,7 @@ async function soldCount(pid) {
  *  mid(지금 결제하는 회원)의 결제 대기 주문은 빼요 — 결제창을 닫고 다시 누른 회원이 자기 주문 때문에 막히지 않게 */
 const tierHeld = (o, pid, mid, keep) => !!o && o.pid === pid && !!PR.tierKey(o) && (o.kind || "course") === "course" &&
   (o.status === "paid" || o.status === "pending" || (o.status === "ready" && Date.now() - o.createdAt < 15 * 6e4 && (!mid || o.mid !== mid || o.no === keep)));
-/** 단계마다 잡힌 주문 수 { hyper: n, super: n, early: n } */
+/** 단계마다 잡힌 주문 수 { super: n, early: n } — 예전 하이퍼 얼리버드 주문은 키 그대로 { hyper: n } (그 자리를 이어받은 단계가 was 로 같이 세요 · 2027-01-02) */
 async function tierSold(pid, mid) {
   const rows = await store.listDocs({ prefixes: ["vo:%"] }), out = {};
   rows.forEach((r) => { if (tierHeld(r.v, pid, mid)) out[r.v.tk] = (out[r.v.tk] || 0) + 1; });

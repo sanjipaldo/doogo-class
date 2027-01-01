@@ -61,7 +61,7 @@ export function InsVodLessons() {
             <div className="a-vl-add"><label className="a-btn a-btn-outline a-btn-sm"><Icon n="paperclip" c="sm" />파일 올리기<input type="file" className="sr-only" multiple data-vl-up="" {...at} accept=".pdf,.xlsx,.xls,.csv,.docx,.doc,.hwp,.hwpx,.pptx,.ppt,.zip,.png,.jpg,.jpeg" /></label><span className="a-muted">PDF · 엑셀 · 한글 · PPT · ZIP · 20MB까지 (더 크면 링크로)</span></div>
             <details className="a-vl-link"><summary><Icon n="link" c="xs" /> 구글 드라이브 등 링크로 추가</summary><div><input className="a-input a-sm" name="lname" maxLength={80} placeholder="자료 이름 (예: 1주차 교안.pdf)" /><input className="a-input a-sm" name="lurl" type="url" maxLength={400} placeholder="https://drive.google.com/…" /><Btn action="vl-flink" cls="a-btn-ghost a-btn-sm" {...at}>추가</Btn></div></details></div>
           <div className="a-vl-ft"><label className="a-check"><input type="checkbox" name="preview" defaultChecked={!!l.preview} /><span>미리보기 강의 <small>구매 전에도 볼 수 있어요</small></span></label><button className="a-btn a-btn-primary a-btn-sm" type="submit"><Icon n="check" c="sm" />저장</button></div></form>; })}</section>)}
-    <p className="a-hint"><Icon n="shieldCheck" c="xs" /> 시안에서는 올린 파일이 이 브라우저에 저장돼요. 정식 서비스에서는 두고 서버 파일 저장소에 올라가서 모든 수강생이 내려받을 수 있어요. 파트 · 강의 추가 · 순서 · 가격은 마스터가 VOD 클래스 관리에서 함께 고쳐요.</p>
+    <p className="a-hint"><Icon n="shieldCheck" c="xs" /> 시안에서는 올린 파일이 이 브라우저에 저장돼요. 정식 서비스에서는 두고 서버 파일 저장소에 올라가서 모든 수강생이 내려받을 수 있어요. 파트 · 강의 추가 · 순서 · 가격은 마스터가 VOD 강의 관리에서 함께 고쳐요.</p>
   </>;
 }
 

@@ -62,7 +62,7 @@ export default function Center({ n, h }) {
   if (p.login) return <CenterLogin />;
   // 패밀리센터 · 온드미디어 센터: 모르는 메뉴는 예전처럼 홈으로
   const r = p.r, k0 = p.k0 || "", Page = p.area === "partner" ? PPAGES[r.parts[1] || ""] || PPAGES[""] : p.area === "media" ? MDPAGES[r.parts[1] || ""] || MDPAGES[""]
-    : p.area !== "center" ? null : p.master ? (p.offTrack ? null : r.parts[2] ? (r.parts[1] === "vod-crm" ? CrmMember : r.parts[1] === "vod-classes" ? VdEditor : null) : MPAGES[r.parts[1] || ""]) // 주소 셋째 칸: 회원 상세 · 클래스 세팅
+    : p.area !== "center" ? null : p.master ? (p.offTrack ? null : r.parts[2] ? (r.parts[1] === "vod-crm" ? CrmMember : r.parts[1] === "vod-classes" ? VdEditor : null) : MPAGES[r.parts[1] || ""]) // 주소 셋째 칸: 회원 상세 · 클래스 편집
     : p.offTrack ? TrackOff : PAGES[k0]; // 지금 탭에 없는 메뉴 주소 → 다른 탭 메뉴 안내
   const strip = p.area === "center" && !p.master && !p.offTrack && A.TRK() === "vod" && A.VP_PAGES.indexOf(k0) >= 0;
   // 강사센터 · 마스터 · 패밀리센터 · 온드미디어 센터 화면은 모두 React — 남은 경우(마스터가 다른 탭 메뉴 주소로 온 때)만 예전 본문 HTML 그대로 (React 틀 안에)

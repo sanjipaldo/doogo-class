@@ -4801,6 +4801,15 @@ a.vd-fln:not(.is-after):hover { border-color: #e2c050; }
 .vd-hp-row strong { font-size: 26px; font-weight: 800; letter-spacing: -0.04em; color: #0a0a0a; }
 .vd-hp-row strong.free { color: var(--vd-pri, #fc1c49); }
 .vd-hp-note { font-size: 14px; color: #6b6b6b; font-weight: 500; letter-spacing: -0.02em; }
+/*  수강권 강의 (2027-01-02 대표님 요청 · 패스트캠퍼스 상세처럼): ‘48% 월 34,000원’ 크게 → 회색 안내 → 얇은 선 아래 정가(줄긋기) · 할인 금액(빨강) · 실제로 내는 금액(굵게) */
+.vd-hp-dl { display: grid; gap: 7px; margin: 12px 0 2px; padding: 14px 0 0; border-top: 1px solid #ececec; }
+.vd-hp-dl > div { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; }
+.vd-hp-dl dt { font-size: 15px; line-height: 1.4; font-weight: 500; color: #6b6b6b; letter-spacing: -0.02em; }
+.vd-hp-dl dd { margin: 0; font-size: 15px; line-height: 1.4; font-weight: 600; color: #1f1f1f; font-variant-numeric: tabular-nums; letter-spacing: -0.02em; white-space: nowrap; }
+.vd-hp-dl .is-was dd s { color: #a3a3a3; font-weight: 500; }
+.vd-hp-dl .is-off dd { color: var(--vd-pri, #fc1c49); }
+.vd-hp-dl .is-now dt { font-weight: 700; color: #0a0a0a; }
+.vd-hp-dl .is-now dd { font-size: 18px; font-weight: 800; color: #0a0a0a; }
 .vd-pd8 .vd-pc .vd-cd { height: 36px; border-radius: 10px; }
 /*  ✓ 줄: 얇은 검정 체크 + 16px 보통 굵기 · ‘7강 · 1시간 50분 · 12개월’ 같은 숫자 + 단위만 빨간 굵은 글씨 (두잉고 줄 · 날짜 · 장소 · 배송 줄은 그대로) */
 .vd-hi { display: grid; gap: 5px; margin: 4px 0 0; padding: 0; list-style: none; }
@@ -4841,6 +4850,30 @@ a.vd-fln:not(.is-after):hover { border-color: #e2c050; }
 .vd-tier-l li.next i u { background: #c4c4c9; }
 .vd-tier-l li.reg .vd-tier-n b { color: #6b6b6b; }
 .vd-tier-l li.reg strong { font-weight: 700; color: #3a3a3a; }
+/*  단계 표 (2027-01-02 대표님 요청 · ‘혜택 83,000원’ 같은 금액이 헷갈려서 막대 · 혜택 금액 대신): 단계마다 한 칸
+ *  위 줄 이름 · [지금 신청 중] · ‘~ 1월 28일 · 선착순 50명’ → 아래 수강권별 실제 가격(굵게) + 월 금액(작게) 나란히
+ *  지금 단계는 검정 테두리 · 빨간 가격 / 끝난 단계는 회색 줄긋기 · [마감] / 정상가는 연한 회색 칸 */
+.vd-tier-l.vd-tier-l2 { grid-template-columns: minmax(0, 1fr); gap: 8px; margin-top: 14px; }
+.vd-tier-l.vd-tier-l2 li { grid-column: auto; grid-template-columns: minmax(0, 1fr); align-items: start; gap: 10px; min-height: 0; padding: 14px 14px 13px; border: 1px solid #ececec; border-radius: 12px; background: #fff; }
+.vd-tier-l.vd-tier-l2 li.on { padding: 13px 13px 12px; border: 2px solid #0a0a0a; }
+.vd-tier-l.vd-tier-l2 li.past { background: #fafafa; }
+.vd-tier-l.vd-tier-l2 li.reg { border-color: #f0f0f1; background: #f7f7f8; }
+.vd-tier-l2 .vd-tier-n { display: flex; flex-wrap: wrap; align-items: center; gap: 3px 8px; }
+.vd-tier-l2 .vd-tier-n b { font-weight: 700; color: #0a0a0a; }
+.vd-tier-l2 .vd-tier-n em { font-style: normal; padding: 2px 8px; border-radius: 999px; background: var(--vd-pri, #fc1c49); color: #fff; font-size: 12.5px; line-height: 1.5; font-weight: 700; }
+.vd-tier-l2 li.past .vd-tier-n em { background: #e6e6e8; color: #8b8f99; }
+.vd-tier-l2 .vd-tier-n small { flex-basis: 100%; }
+.vd-tier-l2 li.on .vd-tier-n small { color: #1f1f1f; font-weight: 600; }
+.vd-tier-ps { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 10px; }
+.vd-tier-p { display: grid; gap: 1px; min-width: 0; margin: 0; }
+.vd-tier-p small { font-size: 13px; line-height: 1.35; font-weight: 600; color: #8b8f99; }
+.vd-tier-l2 .vd-tier-p strong { font-size: 18px; line-height: 1.3; font-weight: 800; color: #0a0a0a; text-align: left; letter-spacing: -0.03em; }
+.vd-tier-p span { font-size: 13.5px; line-height: 1.35; font-weight: 600; color: #6b6b6b; }
+.vd-tier-l2 li.on .vd-tier-p strong { font-size: 20px; color: var(--vd-pri, #fc1c49); }
+.vd-tier-l2 li.on .vd-tier-p span { color: #1f1f1f; }
+.vd-tier-l2 li.past .vd-tier-p strong { font-weight: 600; color: #a9a9ad; text-decoration: line-through; }
+.vd-tier-l2 li.past .vd-tier-p span, .vd-tier-l2 li.past .vd-tier-p small { color: #b5b5b9; }
+.vd-tier-l2 li.reg .vd-tier-p strong { font-weight: 700; color: #3a3a3a; }
 /* 선착순 수량 단계 (2027-01-01 · 와디즈식): ‘남은 자리 2 / 20’ + 팔린 만큼 찬 막대 — 날짜가 없으면 카운트다운 자리(검정 상자) · 날짜도 있으면 카운트다운 아래 연한 상자 */
 .vd-tier-seat { display: grid; gap: 12px; padding: 18px 16px; border-radius: 14px; background: #0a0a0a; color: #fff; }
 .vd-tier-seat p { display: flex; align-items: baseline; justify-content: center; gap: 6px; margin: 0; }
@@ -5727,6 +5760,61 @@ body:has(.vd-fbar.on) .xm-snowbtn { bottom: 100px; }
   .vd-brand-t h1 { font-size: 24px; }
   .vd-brand-t p { font-size: 13px; }
   .vd-brand-cta .vd-btn { flex: 1; height: 42px; padding: 0 10px; font-size: 13.5px; }
+}
+
+/* ===== 브랜드 배너 (2027-01-02 · 대표님 요청 ‘랜딩페이지도 기업 방향성으로’ · vod.js brandSlide · React BrandSlide) — 새해 인사 · 정식 오픈 다음 자리
+ *  어두운 무대(#101114) + 빨간 빛 · 왼쪽 HTML 글자 · 오른쪽 빨간 원 위 직업 3D 아이콘 9개(3 × 3) · 크기는 배너 폭 기준(container) — PC 836px · 휴대폰 ~350px */
+.vd-slide.vd-bdsl { container-type: inline-size; color: #fff !important; background: radial-gradient(44% 88% at 79% 50%, rgba(255, 0, 55, .38), transparent 70%), radial-gradient(36% 60% at 0% 100%, rgba(255, 0, 55, .12), transparent 72%), linear-gradient(115deg, #0b0c10, #101114 56%, #1c0a10); }
+.vd-slide.vd-bdsl::before { content: ""; position: absolute; inset: 0; z-index: 0; pointer-events: none; background-image: radial-gradient(rgba(255, 255, 255, .5) 1px, transparent 1.5px); background-size: 24px 24px; -webkit-mask-image: linear-gradient(90deg, transparent 34%, #000 74%, transparent); mask-image: linear-gradient(90deg, transparent 34%, #000 74%, transparent); opacity: .14; }
+.vd-slide.vd-bdsl .vd-slide-t { max-width: 54%; }
+.vd-slide.vd-bdsl .vd-slide-t small { background: #ff0037; color: #fff; letter-spacing: .08em; }
+.vd-slide.vd-bdsl .vd-slide-t b { font-size: clamp(21px, 5cqw, 42px); line-height: 1.24; font-weight: 800; letter-spacing: -.045em; color: #fff; }
+.vd-slide.vd-bdsl .vd-slide-t b em { font-style: normal; color: #ff2d58; }
+.vd-slide.vd-bdsl .vd-slide-t p { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; font-size: clamp(12px, 1.9cqw, 16px); font-weight: 600; color: rgba(255, 255, 255, .8); opacity: 1; }
+.vd-bd-more { display: inline-flex; align-items: center; gap: 6px; padding: .5em .9em .5em 1.05em; border-radius: 999px; background: #ff0037; color: #fff; font-weight: 700; white-space: nowrap; box-shadow: 0 8px 22px rgba(255, 0, 55, .35); }
+.vd-bd-art { position: absolute; z-index: 1; right: 5.5%; top: 50%; translate: 0 -50%; width: min(36cqw, 330px); aspect-ratio: 1; pointer-events: none; }
+.vd-bd-glow { position: absolute; inset: 9%; border-radius: 50%; background: radial-gradient(circle at 34% 28%, #ff5f80, #ff0037 56%, #a8002a); box-shadow: 0 0 0 clamp(6px, 1.4cqw, 14px) rgba(255, 0, 55, .16), 0 26px 60px rgba(255, 0, 55, .38); }
+.vd-bd-g { position: absolute; inset: 0; display: grid; grid-template-columns: repeat(3, 1fr); grid-template-rows: repeat(3, 1fr); place-items: center; }
+.vd-bd-g img { width: 82%; height: auto; user-select: none; -webkit-user-drag: none; filter: drop-shadow(0 8px 14px rgba(0, 0, 0, .35)); }
+.vd-slide.vd-bdsl.on .vd-bd-g img { animation: vd-bd-in .6s cubic-bezier(.3, 1.4, .5, 1) both; animation-delay: calc(.1s + var(--n, 0) * .05s); }
+@keyframes vd-bd-in { from { opacity: 0; transform: translateY(14px) scale(.6); } }
+@media (max-width: 639px) {
+  .vd-slide.vd-bdsl .vd-slide-t { max-width: 62%; }
+  .vd-slide.vd-bdsl .vd-slide-t b { font-size: 20px; }
+  .vd-slide.vd-bdsl .vd-slide-t p { font-size: 11.5px; gap: 6px; }
+  .vd-bd-art { top: 12px; right: 12px; translate: none; width: 34cqw; }
+}
+@media (prefers-reduced-motion: reduce) { .vd-slide.vd-bdsl.on .vd-bd-g img { animation: none; } }
+.dc-xmas .vd-slide.vd-bdsl::after { content: none; }
+
+/* ===== 강사 참여 칸 (2027-01-02 · 홈 섹션 k: "join" · 강사진 바로 뒤 · vod.js joinBand · React Join) — 방향성 문서 §5.3 ‘당신의 경험이 누군가의 새로운 시작이 됩니다.’
+ *  어두운 둥근 카드 · 빨간 빛 · 오른쪽 3D 마이크 · 카메라(강사 모집 배너 그림) · 버튼 둘: 강사 지원하기(빨강) · 두고 파트너스 알아보기(흰 테두리) */
+.vd-join { padding-bottom: 8px; }
+.vd-join-in { position: relative; overflow: hidden; display: flex; align-items: center; min-height: 260px; padding: 44px 48px; border-radius: 24px; color: #fff; background: radial-gradient(46% 110% at 84% 50%, rgba(255, 0, 55, .34), transparent 70%), linear-gradient(115deg, #0b0c10, #101114 60%, #1c0a10); }
+.vd-join-t { position: relative; z-index: 2; display: grid; gap: 12px; max-width: 58%; }
+.vd-join-k { justify-self: start; padding: 4px 10px; border-radius: 4px; background: #ff0037; font-size: 12px; font-weight: 800; letter-spacing: .04em; }
+.vd-join-t h2 { margin: 0; font-size: clamp(24px, 2.8vw, 34px); line-height: 1.28; font-weight: 800; letter-spacing: -.045em; color: #fff; }
+.vd-join-t h2 [data-accent] { color: #ff2d58; }
+.vd-join-t p { margin: 0; font-size: 15px; line-height: 1.65; color: rgba(255, 255, 255, .76); letter-spacing: -.02em; }
+.vd-join-cta { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 6px; }
+.vd-join-cta .vd-btn { height: 46px; padding: 0 20px; border-radius: 999px; font-size: 14.5px; font-weight: 700; }
+.vd-join-cta .vd-btn-p { background: #ff0037; }
+.vd .vd-join-cta .vd-btn-o, .vd-join-cta .vd-btn-o { background: transparent; color: #fff !important; box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .42); }
+.vd .vd-join-cta .vd-btn-o:hover, .vd-join-cta .vd-btn-o:hover { background: rgba(255, 255, 255, .1); }
+.vd-join-art { position: absolute; z-index: 1; right: 4%; top: 0; bottom: 0; width: 36%; pointer-events: none; }
+.vd-join-mic { position: absolute; right: 36%; bottom: -6%; height: 96%; width: auto; rotate: -8deg; filter: drop-shadow(0 18px 30px rgba(0, 0, 0, .45)); }
+.vd-join-cam { position: absolute; right: -2%; top: 14%; height: 66%; width: auto; rotate: 6deg; filter: drop-shadow(0 18px 30px rgba(0, 0, 0, .45)); }
+@media (max-width: 860px) { .vd-join-t { max-width: 66%; } .vd-join-art { width: 32%; opacity: .9; } }
+@media (max-width: 639px) {
+  .vd-join-in { flex-direction: column; align-items: stretch; min-height: 0; padding: 26px 20px 22px; border-radius: 18px; }
+  .vd-join-t { max-width: none; gap: 10px; }
+  .vd-join-k { font-size: 11px; }
+  .vd-join-t h2 { font-size: 22px; padding-right: 76px; }
+  .vd-join-t p { font-size: 13px; }
+  .vd-join-cta .vd-btn { flex: 1; height: 42px; padding: 0 10px; font-size: 13px; }
+  .vd-join-art { top: 14px; right: 10px; bottom: auto; width: 84px; height: 96px; }
+  .vd-join-mic { right: 30px; bottom: 0; height: 96px; }
+  .vd-join-cam { right: 0; top: 30px; height: 56px; }
 }
 
 /* 3D 강사 모집 배너 · 제목 첫 줄이 연도면 크게 (2027 강사 공개 모집) — 아래 ‘지금 바로 지원하기’는 빨간 버튼 모양 */

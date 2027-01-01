@@ -4020,7 +4020,7 @@ const hookDeposit = (oid, secret) => hook({ createdAt: new Date().toISOString(),
     const vj69 = fs.readFileSync(path.join(ROOT, "vod.js"), "utf8"), a69 = vj69.indexOf("  const KTAG = "), b69 = vj69.indexOf("  /** 썸네일 위 찜 수 글자");
     const won69 = (n) => Number(n).toLocaleString("ko-KR") + "원", esc69 = (s) => String(s == null ? "" : s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
     const sb69 = {
-      typeOf: (p) => p.type || "vod", priceOf: (p) => (p.sale != null ? p.sale : p.price), y365: (p) => p.y || null, seatsLeft: (p) => (p.left == null ? null : p.left), lessons: (p) => p.lz || [], totalMin: (p) => p.min || 0,
+      typeOf: (p) => p.type || "vod", priceOf: (p) => (p.sale != null ? p.sale : p.price), plansOf: (p) => p.ys || [], seatsLeft: (p) => (p.left == null ? null : p.left), lessons: (p) => p.lz || [], totalMin: (p) => p.min || 0,
       aboutTxt: (m) => "약 " + m + "분", fmtOpen: (s) => s + " 오픈", fmtLive: (s) => "LIVE " + s, placeShort: (s) => s || "", shipFeeTxt: () => "배송비 3,500원", stockLeft: (p) => (p.stock == null ? null : p.stock), viaOf: () => "줌",
       isUpd: (p) => !!p.upd, BADGE: { BEST: ["BEST", "best"], NEW: ["NEW", "new"], UPDATE: ["업데이트", "upd"], HOT: ["HOT", "hot"], NICE: ["추천", "nice"] }, pctOf: (p) => p.pct || 0, accessTxt: () => "12개월 시청",
       plgView: (p) => ({ give: !!p.plg, amt: 5000 }), dgOpen: (p) => !!p.dg, catOf: (c) => ({ label: c === "shop" ? "쇼핑몰 · 커머스" : "" }), won: won69, esc: esc69, icon: (n) => '<svg data-i="' + n + '"></svg>'
@@ -4028,11 +4028,11 @@ const hookDeposit = (oid, secret) => hook({ createdAt: new Date().toISOString(),
     sb69.catLb = (p) => String((p && p.catLabel) || "").trim() || sb69.catOf(p && p.cat).label; // vod.js catLb 와 같은 뜻 (2026-12-10 · 클래스에만 쓰는 카테고리 이름)
     require("vm").createContext(sb69); require("vm").runInContext(vj69.slice(a69, b69) + "\n;this.out = { cardInfo, ctagsHtml, cpriceHtml, perksHtml, KTAG };", sb69);
     const T69 = sb69.out, J = (o) => JSON.stringify(o);
-    const vodY = T69.cardInfo({ type: "vod", price: 273000, sale: 197000, y: { label: "12개월", sale: 197000, list: 273000, month: 16500 }, badges: ["HOT"], level: "입문 · 실전", lz: [1, 2, 3, 4, 5, 6, 7], min: 120, plg: 1, dg: 1, cat: "shop" });
+    const vodY = T69.cardInfo({ type: "vod", price: 590000, sale: 390000, ys: [{ label: "6개월", sale: 390000, list: 590000, month: 65000 }, { label: "12개월", sale: 490000, list: 790000, month: 40900 }], badges: ["HOT"], level: "입문 · 실전", lz: [1, 2, 3, 4, 5, 6, 7], min: 120, plg: 1, dg: 1, cat: "shop" });
     ok(a69 > 0 && b69 > a69 && J(vodY.kind) === J({ t: "VOD", k: "vod", ic: "play" }) && J(vodY.badge) === J({ t: "HOT", k: "hot" }) && vodY.subs.join("|") === "입문|총 7강|약 120분" && vodY.cat === "쇼핑몰 · 커머스" &&
-      vodY.price.pct === 28 && vodY.price.main === "월 16,500원" && vodY.price.note === "12개월 수강권 · 총 197,000원" && !vodY.price.was &&
+      vodY.price.pct === 34 && vodY.price.main === "390,000원" && vodY.price.was === "590,000원" && vodY.price.note === "6개월 수강권 · 월 65,000원" && !vodY.price.k &&
       vodY.perks.map((x) => x.k + ":" + x.ic + ":" + x.t).join("|") === "cp:gift:다짐 쿠폰 5,000원|dg:sparkles:두잉고 강의실 포함",
-      "VOD 수강권: [▶ VOD] [HOT] [입문] [총 7강] [약 2시간] · 강사 | 분야 · ‘28% 월 16,500원’(상세와 같은 12개월 기준) + ‘12개월 수강권 · 총 197,000원’ · 혜택 칩(다짐 쿠폰 · 두잉고 강의실 — 해당될 때만)", vodY);
+      "VOD 수강권 (2027-01-02 대표님 요청 · 패스트캠퍼스 목록처럼 실제 가격): [▶ VOD] [HOT] [입문] [총 7강] [약 2시간] · 강사 | 분야 · ‘34% 390,000원 ~~590,000원~~’(첫 수강권 = 6개월 실제 가격 · 정가 줄긋기) + ‘6개월 수강권 · 월 65,000원’ · 혜택 칩(다짐 쿠폰 · 두잉고 강의실 — 해당될 때만)", vodY);
     const soon = T69.cardInfo({ status: "soon", price: 149000, openAt: "11월 20일(금)", badges: ["NEW"] }), freeV = T69.cardInfo({ price: 0 }), freeL = T69.cardInfo({ type: "live", price: 0, eventAt: "12/1", left: null });
     const vodN = T69.cardInfo({ type: "vod", price: 99000, sale: 69000, pct: 30, accessDays: 365, lz: [], min: 0, upd: 1 });
     ok(J(soon.kind) === J({ t: "오픈 예정", k: "soon", ic: "" }) && soon.subs.join("|") === "11월 20일(금) 오픈" && soon.price.main === "오픈 예정" && soon.price.was === "149,000원" && soon.price.note === "알림 받으면 오픈 할인" && soon.price.k === "soon" &&
@@ -4491,7 +4491,8 @@ const hookDeposit = (oid, secret) => hook({ createdAt: new Date().toISOString(),
     const meta80 = { flags: { x: 1 }, vod: { products: P80, banners: B80, insOff: ["moon"], coupons: [{ id: "c" }] } };
     const a80 = op80 && op80.run(g80({ meta: meta80 })), w80 = a80 && a80.writes.meta, v80 = w80 && w80.vod, rl80 = (v, k) => ((v && v.homeRails) || []).find((r) => r.k === k) || {};
     // vod.js 의 섹션 기본 순서(RAIL_DEF)와 같아야 섹션 자리가 그대로예요
-    const rk80 = (fs.readFileSync(path.join(ROOT, "vod.js"), "utf8").match(/const RAIL_DEF = \[([\s\S]*?)\n  \];/) || ["", ""])[1].match(/\{ k: "([a-z]+)"/g).map((s) => s.slice(6, -1));
+    const rk80 = (fs.readFileSync(path.join(ROOT, "vod.js"), "utf8").match(/const RAIL_DEF = \[([\s\S]*?)\n  \];/) || ["", ""])[1].match(/\{ k: "([a-z]+)"/g).map((s) => s.slice(6, -1))
+      .filter((k) => k !== "join"); // 2027-01-02 ‘강사 참여’(join)처럼 이 일회성 작업 뒤에 생긴 섹션은 저장 목록에 없어 화면이 맨 뒤에 붙여요(homeRails) — 비교에서 빼요
     ok(!!op80 && op80.run === OO80.storeHomeOrder && ids80.filter((x) => x === op80.id).length === 1 && ids80.indexOf(op80.id) === ids80.indexOf("2026-11-23-choi-store-on") + 1 &&
       !!v80 && v80.banners.map((b) => b.id + ":" + (b.on !== false)).join() === "vb1:true,vb-img1:true,vb-v3:true,vb-seller:false,vb3:true" &&
       v80.banners[2].pid === "v3" && v80.banners[2].eyebrow === "BEST · 농부" && v80.banners[2].title === "귤 하나로 월매출 2억,\n농산물 온라인 판매 실전" && !!v80.banners[2].sub && v80.banners[2].color.length === 2 &&
@@ -5306,7 +5307,7 @@ const hookDeposit = (oid, secret) => hook({ createdAt: new Date().toISOString(),
         "상세 미리보기: og:image · twitter:image · 상품 정보 그림 = /og/vod/v4?v=판 (png 1200×630) · 마스터가 올린 배너 그림(JPG)이 있으면 그 그림");
       const rt = fs.readFileSync(path.join(ROOT, "../nextlib/og-vod.js"), "utf8"), nc = fs.readFileSync(path.join(ROOT, "../next.config.js"), "utf8");
       ok(fs.existsSync(path.join(ROOT, "../app/og/vod/[id]/route.js")) && ["Black", "ExtraBold", "SemiBold"].every((w) => fs.statSync(path.join(ROOT, "../nextlib/og-fonts/Pretendard-" + w + ".woff")).size > 900000) && fs.existsSync(path.join(ROOT, "../nextlib/og-fonts/OFL.txt")) &&
-        /Response\.redirect\(new URL\(OG_DEFAULT, url\), 302\)/.test(rt) && /og-doogoclass\.jpg\?v=20261102/.test(rt) && /og-doogoclass\.jpg\?v=20261102/.test(fs.readFileSync(path.join(ROOT, "index.html"), "utf8")) && /"\/og\/": \["\.\/nextlib\/og-fonts\/\*\.woff"/.test(nc) && /PM2|vodOg/.test(rt) === true,
+        /Response\.redirect\(new URL\(OG_DEFAULT, url\), 302\)/.test(rt) && /og-doogoclass\.jpg\?v=20270102/.test(rt) && /og-doogoclass\.jpg\?v=20270102/.test(fs.readFileSync(path.join(ROOT, "index.html"), "utf8")) && /"\/og\/": \["\.\/nextlib\/og-fonts\/\*\.woff"/.test(nc) && /PM2|vodOg/.test(rt) === true,
         "공유 그림 주소 · Pretendard 원본 글꼴 3개 + OFL · 못 그리면 기본 공유 사진으로 · 빌드에 글꼴 · 사진 같이 올림");
     }
     // 7) 클래스 상세 공유하기 · 오늘 하루 전체 애니메이션 끄기 (2026-12-01)
@@ -6157,7 +6158,7 @@ const hookDeposit = (oid, secret) => hook({ createdAt: new Date().toISOString(),
       /<select class="a-input" id="vda-thArt" name="thArt"><option value=""' \+ \(a \? "" : " selected"\) \+ ">" \+ esc\(TM_DEF\) \+ "<\/option>"/.test(ad) && /">3D 테마 · " \+ esc\(T\[k\]\.label\) \+ "<\/option>"\)\.join\(""\) \+ "<\/select>/.test(ad) &&
       !/vdTmAuto|그림 없이 색만|#vda-thArt option\[value=""\]/.test(ad) && /\n\s*vdTmSel\(d\) \+\n\s*'<div class="a-form-row">' \+ f\("c1", "바탕색"/.test(ad) &&
       /thumbText: f\.thumbText \? f\.thumbText\.value\.replace\(\/\\r\/g, ""\)\.trim\(\) : d\.thumbText, thArt: f\.thArt \? v\("thArt"\) : d\.thArt \|\| "", who:/.test(ad) &&
-      /vdSync\(f\); const pv = document\.getElementById\("vda-prev"\)/.test(ad) && / vdThumb, TM_DEF, TM_HELP, vbName,/.test(ad) &&
+      /vdSync\(f\); vdPassLive\(f, ui\.vdDraft\); const pv = document\.getElementById\("vda-prev"\)/.test(ad) && / vdThumb, TM_DEF, TM_HELP, vbName,/.test(ad) &&
       /function ThArt\(\{ d \}\)/.test(ve) && /<select className="a-input" id="vda-thArt" name="thArt" defaultValue=\{T\[d\.thArt\] \? d\.thArt : ""\}><option value="">\{A\.TM_DEF\}<\/option>/.test(ve) && /\{"3D 테마 · " \+ T\[k\]\.label\}<\/option>\)\}<\/select>/.test(ve) && !/vdTmAuto|그림 없이 색만|value="none"/.test(ve) &&
       /\/>\n\s*<ThArt d=\{d\} \/>\n\s*<Row><Fd n="c1"/.test(ve) && (ad.match(/사이클 해커스처럼\)\. 스토어 카드 · 상세 맨 위 · 내 강의실에 모두 16:9로 보여요\./g) || []).length === 1 && /사이클 해커스처럼\)\. 스토어 카드 · 상세 맨 위 · 내 강의실에 모두 16:9로 보여요\."/.test(ve),
       "마스터 클래스 세팅 3. 썸네일: ‘썸네일 그림’ 칸(첫 칸 = 예전 모양 기본 · 3D 테마 8가지 · 예전 ‘none’ 은 첫 칸으로) → 고르면 썸네일 미리보기가 바로 바뀌고 저장 (예전 화면 = React)");
@@ -7457,18 +7458,18 @@ const hookDeposit = (oid, secret) => hook({ createdAt: new Date().toISOString(),
     const cdA = cdMk({ on: true }, "2026-12-29T03:00:00Z"), cA = cdA.cdBanner(), hA = cdA.heroBanners();
     const cdB0 = cdMk({ on: true }, "2026-12-31T14:59:59Z"), cdB = cdMk({ on: true }, "2026-12-31T15:00:00Z"), cdC = cdMk({ on: true }, "2027-01-14T14:59:59Z"), cdD = cdMk({ on: true }, "2027-01-14T15:00:00Z");
     const cdE = cdMk({ on: true, cd: false }, "2026-12-29T03:00:00Z"), cdF = cdMk({ launch: "2027-01-04" }, "2027-01-03T14:00:00Z");
-    ok(LN === "2027-01-01" && cA && cA.id === "vb-cd" && cA.kind === "cd" && cA.day === "2027-01-01" && cA.at === Date.parse("2026-12-31T15:00:00Z") && cA.href === "#/vod/c/all" && hA.length === 3 && hA[0].id === "vb-cd" && hA[1].id === "vb1" &&
+    ok(LN === "2027-01-01" && cA && cA.id === "vb-cd" && cA.kind === "cd" && cA.day === "2027-01-01" && cA.at === Date.parse("2026-12-31T15:00:00Z") && cA.href === "#/vod/c/all" && hA.length === 4 && hA[0].id === "vb-cd" && hA[1].id === "vb-brand" && hA[2].id === "vb1" &&
       cdA.cdLeft(cA.at).join() === "2,12,0,0" && cdA.cdDayLabel("2027-01-01") === "1월 1일 (금)" && cdA.cdOpenDay("2027-01-01") === "2027년 1월 1일" && cdA.CD_KEEP === 14 &&
-      cdB0.cdLeft(cdB0.cdBanner().at).join() === "0,0,0,1" && ids(cdB0) === "vb-cd,vb1,vb3" &&
-      cdB.cdBanner() && cdB.cdLeft(cdB.cdBanner().at).join() === "0,0,0,0" && ids(cdB) === "vb-ny,vb-cd,vb1,vb3" && cdC.cdBanner() && cdD.cdBanner() === null && ids(cdD) === "vb-ny,vb1,vb3" &&
-      cdE.cdBanner() === null && cdE.heroBanners().length === 2 && cdF.cdBanner().at === Date.parse("2027-01-03T15:00:00Z") && cdF.cdLeft(cdF.cdBanner().at).join() === "0,1,0,0",
-      "정식 오픈 배너: 기본 오픈 날 = 2027-01-01 (금) 0시(한국) · 12/29 12시(한국) → 2일 12시간 남음 · 12/31 23:59:59 → 1초 · 1/1 0시 = 0초(‘정식 오픈했어요’ · 새해 인사 배너가 그 앞) · 오픈 14일째(1/14) 23:59 까지 보이고 그다음 빠짐 · 마스터가 끄면(popup.cd=false) 없음 · 런칭 날짜를 바꾸면 그 0시로", { ln: LN, a: cA && cdA.cdLeft(cA.at), b: ids(cdB), f: cdF.cdBanner() });
+      cdB0.cdLeft(cdB0.cdBanner().at).join() === "0,0,0,1" && ids(cdB0) === "vb-cd,vb-brand,vb1,vb3" &&
+      cdB.cdBanner() && cdB.cdLeft(cdB.cdBanner().at).join() === "0,0,0,0" && ids(cdB) === "vb-ny,vb-cd,vb-brand,vb1,vb3" && cdC.cdBanner() && cdD.cdBanner() === null && ids(cdD) === "vb-ny,vb-brand,vb1,vb3" &&
+      cdE.cdBanner() === null && cdE.heroBanners().length === 3 && cdMk({ on: true, cd: false, brand: false }, "2026-12-29T03:00:00Z").heroBanners().length === 2 && cdF.cdBanner().at === Date.parse("2027-01-03T15:00:00Z") && cdF.cdLeft(cdF.cdBanner().at).join() === "0,1,0,0",
+      "정식 오픈 배너: 기본 오픈 날 = 2027-01-01 (금) 0시(한국) · 12/29 12시(한국) → 2일 12시간 남음 · 12/31 23:59:59 → 1초 · 1/1 0시 = 0초(‘정식 오픈했어요’ · 새해 인사 배너가 그 앞) · 오픈 14일째(1/14) 23:59 까지 보이고 그다음 빠짐 · 마스터가 끄면(popup.cd=false) 없음 · 런칭 날짜를 바꾸면 그 0시로 · 2027-01-02 브랜드 배너(vb-brand)가 정식 오픈 다음 · 마스터 배너 앞", { ln: LN, a: cA && cdA.cdLeft(cA.at), b: ids(cdB), f: cdF.cdBanner() });
     {
       const nyA = cdMk({ on: true }, "2026-12-31T15:00:00Z").nyBanner(), nyZ = cdMk({ on: true }, "2027-01-31T14:59:59Z").nyBanner(), nyF = cdMk({ on: true }, "2027-01-31T15:00:00Z").nyBanner();
       const nyOff = cdMk({ on: true, ny: false }, "2027-01-01T03:00:00Z"), ny28 = cdMk({ on: true }, "2028-01-10T03:00:00Z"), nyN = cdMk({ on: true }, "2027-01-01T03:00:00Z");
       const h27 = nyN.nyInner(nyA || {}), hX = nyN.nyInner({ year: "<b>" });
       ok(nyA && nyA.id === "vb-ny" && nyA.kind === "ny" && nyA.year === "2027" && nyA.href === "#/vod/c/all" && !!nyZ && nyF === null && cdA.nyBanner() === null &&
-        nyOff.nyBanner() === null && ids(nyOff) === "vb-cd,vb1,vb3" && ny28.nyBanner().year === "2028" && ny28.cdBanner() === null && ids(ny28) === "vb-ny,vb1,vb3" &&
+        nyOff.nyBanner() === null && ids(nyOff) === "vb-cd,vb-brand,vb1,vb3" && ny28.nyBanner().year === "2028" && ny28.cdBanner() === null && ids(ny28) === "vb-ny,vb-brand,vb1,vb3" &&
         /^<svg class="vd-ny-art" viewBox="0 0 1200 420"[^>]* aria-hidden="true"/.test(h27) && /<small>HAPPY NEW YEAR<\/small><b>2027<\/b><strong>새해 복 많이 받으세요<\/strong>/.test(h27) &&
         /2027년에도 누군가의 경험이 당신의 새로운 시작이 되도록/.test(h27) && /<em>두고클래스 구성원 일동 드림<\/em>/.test(h27) && !NO_CLAIM.test(h27) && !/<img|https?:\/\//.test(h27) &&
         h27 === nyN.nyInner(nyA || {}) && /<b>&lt;b&gt;<\/b>/.test(hX) && /&lt;b&gt;년에도/.test(hX),
@@ -7481,8 +7482,8 @@ const hookDeposit = (oid, secret) => hook({ createdAt: new Date().toISOString(),
       // 2027-01-01: 오픈 뒤 = ‘GRAND OPEN · 2027.01.01 / 2027년 1월 1일, 두고클래스가 정식 오픈했어요 / 세상의 모든 직업, 배움이 되다.’ + OPEN 도장 · 색종이
       /'<span class="vd-cd-conf" aria-hidden="true">' \+ CD_CONF_HTML \+ '<\/span><div class="vd-slide-t"><small>GRAND OPEN · ' \+ esc\(day\.replace\(\/-\/g, "\."\)\) \+ "<\/small><b>" \+ esc\(cdOpenDay\(day\)\) \+ ",<br>두고클래스가 <em>정식 오픈<\/em>했어요<\/b><p>세상의 모든 직업, 배움이 되다\. <span class=\\"vd-cd-more\\">지금 둘러보세요 " \+ icon\("arrowRight", "xs"\) \+ "<\/span><\/p><\/div>"/.test(vjR) &&
       /'<span class="vd-cd-open" aria-hidden="true"><b>OPEN<\/b><small>' \+ esc\(cdDayLabel\(day\)\)/.test(vjR) && /<small>OPEN COUNTDOWN<\/small><b>두고클래스<br>정식 오픈까지<\/b>/.test(vjR) &&
-      /if \(b\.kind === "ny"\) return nySlide\(b, i, clone\);\s*if \(b\.kind === "cd"\) return cdSlide\(b, i, clone\);/.test(vjR) && /const heroBanners = \(\) => \[nyBanner\(\), cdBanner\(\)\]\.filter\(Boolean\)\.concat\(liveBanners\(\)\);/.test(vjR) &&
-      /window\.VOD = \{ popCheck, popCfg, POP_DEF, POP_RC, popSlides, cdBanner, heroBanners, cdLeft, cdDayLabel, cdOpenDay, CD_CONF_HTML, CD_UNITS, CD_KEEP, nyBanner, nyInner, heroYear,/.test(vjR) &&
+      /if \(b\.kind === "ny"\) return nySlide\(b, i, clone\);\s*if \(b\.kind === "cd"\) return cdSlide\(b, i, clone\);/.test(vjR) && /const heroBanners = \(\) => \[nyBanner\(\), cdBanner\(\), brandBanner\(\)\]\.filter\(Boolean\)\.concat\(liveBanners\(\)\);/.test(vjR) &&
+      /window\.VOD = \{ popCheck, popCfg, POP_DEF, POP_RC, popSlides, cdBanner, heroBanners, cdLeft, cdDayLabel, cdOpenDay, CD_CONF_HTML, CD_UNITS, CD_KEEP, nyBanner, nyInner, brandBanner, brandInner, BRAND_ICONS, heroYear,/.test(vjR) &&
       /function CdSlide\(\{ b, on, i, clone \}\)/.test(hpR) && /const bs = X\.heroBanners \? X\.heroBanners\(\) : X\.liveBanners\(\);/.test(hpR) && /if \(b\.kind === "cd"\) return <CdSlide/.test(hpR) && /X\.cdLeft\(b\.at\)/.test(hpR) && /data-i=\{clone \? "" : i\} data-cdat=\{b\.at\} data-cdday=\{b\.day\}/.test(hpR) &&
       /<b>\{X\.cdOpenDay\(b\.day\)\},<br \/>두고클래스가 <em>정식 오픈<\/em>했어요<\/b><p>세상의 모든 직업, 배움이 되다\. <span className="vd-cd-more">지금 둘러보세요 <Icon n="arrowRight" c="xs" \/><\/span><\/p>/.test(hpR) && /X\.CD_CONF_HTML/.test(hpR) &&
       /\.vd-slide\.vd-cdsl\.open \.vd-slide-t p \.vd-cd-more \{ display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; \}/.test(csR) &&
@@ -7676,7 +7677,7 @@ const hookDeposit = (oid, secret) => hook({ createdAt: new Date().toISOString(),
     const ordG = (s, ks) => ks.every((k, i) => s.indexOf(k) >= 0 && (i === 0 || s.indexOf(ks[i - 1]) < s.indexOf(k)));
     ok(ordG(bcG, ["pcHead(p)", "price + pcPerksHtml(p)", "plNudge(p)", '<div class="vd-pc-btns">', "cpDlBtn(p, m) + askRow(p)", "vd-pc-sub", "vd-buy-note"]) &&
       ordG(rbG, ["<PcHead p={p} act={act} />", "{price}<Perks p={p} />", "X.plgView(p).give", '<div className="vd-pc-btns">', "<CpBtn p={p} m={m} onOpen={act.cpOpen} />", "<Ask p={p} own={own} />", "vd-pc-sub", "vd-buy-note"]) &&
-      ordG(phG, ['<div class="vd-pc-hd"><h1 class="vd-pdt-h1">', '<p class="vd-pc-lead">', '<ul class="vd-hi">', "vd-pdt-rate", '"vd-hp"']) && ordG(rhG, ['<div className="vd-pc-hd"><h1 className="vd-pdt-h1">', '<p className="vd-pc-lead">', '<ul className="vd-hi">', "vd-pdt-rate", '"vd-hp"']) &&
+      ordG(phG, ['<div class="vd-pc-hd"><h1 class="vd-pdt-h1">', '<p class="vd-pc-lead">', '<ul class="vd-hi">', "vd-pdt-rate", "hpHtml(p, hp)"]) && ordG(rhG, ['<div className="vd-pc-hd"><h1 className="vd-pdt-h1">', '<p className="vd-pc-lead">', '<ul className="vd-hi">', "vd-pdt-rate", '"vd-hp"']) &&
       /icon\(r\[2\] \? r\[0\] : "check", "sm"\)/.test(phG) && /<Icon n=\{r\[2\] \? r\[0\] : "check"\} c="sm" \/>/.test(rhG) && /x\[1\] \? "<b>" \+ esc\(x\[0\]\) \+ "<\/b>"/.test(phG) && /x\[1\] \? <b key=\{j\}>\{x\[0\]\}<\/b>/.test(rhG) &&
       (phG.match(/class="vd-hi"/g) || []).length === 1 && (rhG.match(/className="vd-hi"/g) || []).length === 1 && /VOD\(\)\.pcPerks\(p\)/.test(ppG) && !/vd-buy-cp"><span class="vd-tag vd-tag-red">쿠폰<\/span>가입하면/.test(vjG) &&
       /, hiParts, pcPerks, askRow,/.test(vjG),
@@ -7922,6 +7923,31 @@ const hookDeposit = (oid, secret) => hook({ createdAt: new Date().toISOString(),
       !/부업을 배워 볼까요/.test(vjB) && /placeholder="어떤 직업이나 기술이 궁금하세요\?"/.test(shB) && /const TITLE = "두고클래스 DOOGO CLASS \| 세상의 모든 직업, 배움이 되다";/.test(hpB) &&
       !/돈 되는|돈되는/.test(homeB + brandB) && !/돈 되는 클래스|돈되는 클래스/.test(vjB),
       "검색 제목 · 탭 제목 ‘두고클래스 DOOGO CLASS | 세상의 모든 직업, 배움이 되다’ (index.html = 예전 화면 = React = 공용 규칙 HOME · 상세는 ‘클래스 | 강사 | 두고클래스’) · 검색창 ‘어떤 직업이나 기술이 궁금하세요?’(머리 · 휴대폰 전체 메뉴 둘 다) · 첫 화면에 ‘돈 되는’ 문구 없음");
+    // 7-2) 랜딩페이지를 기업 방향성으로 (2027-01-02 대표님 ‘부업의 강의보다는 세상의 모든 직업, 배움이 되다’) — 첫 화면 브랜드 배너 + 강사 참여 칸 · 예전 화면 = React
+    {
+      const bnB = cutB(vjB, "  function brandBanner() {", "  const heroBanners = "), jnB = cutB(vjB, "  const JOIN = ", "  function pageHome() {"), cssB = fs.readFileSync(path.join(ROOT, "vod.css"), "utf8");
+      const adB = fs.readFileSync(path.join(ROOT, "admin.js"), "utf8"), msB = fs.readFileSync(path.join(ROOT, "../ui/center/MasterStore.jsx"), "utf8");
+      const bbMk = (popup) => { const sb = { V: () => ({ popup }) }; vmB.createContext(sb); vmB.runInContext(cutB(vjB, "  function brandBanner() {", "  const BRAND_ICONS") + "\n;this.f = brandBanner;", sb); return sb.f(); };
+      ok(/const heroBanners = \(\) => \[nyBanner\(\), cdBanner\(\), brandBanner\(\)\]\.filter\(Boolean\)\.concat\(liveBanners\(\)\);/.test(vjB) &&
+        JSON.stringify(bbMk(undefined)) === '{"id":"vb-brand","kind":"brand","href":"#/vod/c/all"}' && !!bbMk({ brand: true }) && bbMk({ brand: false }) === null && !!bbMk("x") &&
+        /if \(b\.kind === "brand"\) return brandSlide\(b, i, clone\);/.test(homeB) && /BRAND\.h\[0\]\.trim\(\)/.test(bnB) && /현직 전문가에게 배우는 온라인 클래스/.test(bnB) &&
+        ((m) => !!m && JSON.parse(m[1]).join() === "beauty,acting,music,food,craft,design,ai,biz,marketing")(bnB.match(/const BRAND_ICONS = (\[[^\]]*\]);/)) &&
+        ["beauty", "acting", "music", "food", "craft", "design", "ai", "biz", "marketing"].every((k) => fs.existsSync(path.join(ROOT, "assets/vod/cat/" + k + ".webp"))) &&
+        /brandBanner, brandInner, BRAND_ICONS/.test(vjB) && /function BrandSlide\(/.test(hpB) && /VOD\(\)\.brandInner\(\)/.test(hpB) && /b\.kind === "brand"/.test(hpB) &&
+        /\.vd-slide\.vd-bdsl \{ container-type: inline-size;/.test(cssB) && /\.dc-xmas \.vd-slide\.vd-bdsl::after \{ content: none; \}/.test(cssB) && /prefers-reduced-motion: reduce\) \{ \.vd-slide\.vd-bdsl\.on \.vd-bd-g img \{ animation: none; \}/.test(cssB) &&
+        /row\("첫 화면 배너 · 브랜드", s\.brand === false/.test(adB) && /sw\("vda-pop-brand", s\.brand !== false/.test(adB) && /case "vda-pop-brand": \{ const v = VD\(\); v\.popup = Object\.assign\(\{\}, v\.popup \|\| \{\}\); v\.popup\.brand = v\.popup\.brand === false;/.test(adB) &&
+        !/부업|돈 되는|수익/.test(bnB),
+        "첫 화면 브랜드 배너: ‘세상의 모든 직업, 배움이 되다.’ · 현직 전문가에게 배우는 온라인 클래스 · 직업 3D 아이콘 9개(파일 있음) · 누르면 전체 클래스 · 새해 인사 · 정식 오픈 다음(그 둘이 끝나면 맨 앞) · 마스터 › 스토어 팝업 ‘브랜드’ 스위치(popup.brand, 처음엔 켜짐) · 예전 화면 = React · 트리 장식 없음 · 움직임 줄이기 존중 · 부업 · 돈 문구 없음");
+      ok(/\{ k: "join", tag: "강사 참여", color: "red", t: \["당신의 경험이 ", "누군가의 새로운 시작", "이 됩니다\."\], more: "#\/vod\/recruit",/.test(railB) &&
+        railB.indexOf('{ k: "join"') > railB.indexOf('{ k: "teach"') && /r\.k === "join" \? joinBand\(r\)/.test(homeB) && /r\.k === "join" \? <Join key=\{r\.k\} r=\{r\} \/>/.test(hpB) &&
+        /a: \["강사 지원하기", "#\/vod\/recruit"\], b: \["두고 파트너스 알아보기", "#\/vod\/partners"\]/.test(jnB) && /강의 경험이 없는 현직자도 지원할 수 있어요\./.test(jnB) && /SITE_NAME, BRAND, JOIN, headView/.test(vjB) &&
+        /function Join\(\{ r \}\)/.test(hpB) && /VOD\(\)\.JOIN/.test(hpB) && /assets\/vod\/hero3d\/mic\.webp/.test(jnB) && /assets\/vod\/hero3d\/cam\.webp/.test(jnB) &&
+        fs.existsSync(path.join(ROOT, "assets/vod/hero3d/mic.webp")) && fs.existsSync(path.join(ROOT, "assets/vod/hero3d/cam.webp")) && /\.vd-join-in \{ position: relative;/.test(cssB) &&
+        /r\.k === "why" \|\| r\.k === "topics" \|\| r\.k === "join"\) body/.test(adB) && /r\.k === "why" \|\| r\.k === "topics" \|\| r\.k === "join"\) body/.test(msB) &&
+        /const resettable = r\.k !== "why" && r\.k !== "topics" && r\.k !== "join";/.test(adB) && /const resettable = r\.k !== "why" && r\.k !== "topics" && r\.k !== "join";/.test(msB) &&
+        !/수입|수익|돈 되는|보장/.test(jnB),
+        "강사 참여 칸(k: join): 강사진 바로 뒤 · ‘당신의 경험이 누군가의 새로운 시작이 됩니다.’ · 강의 경험 없는 현직자도 지원 · 버튼 ‘강사 지원하기’(2027 공개 모집 지원서) · ‘두고 파트너스 알아보기’ · 3D 마이크 · 카메라 · 마스터 홈 편집은 고정 섹션(켜기 · 순서 · 이름표 · 제목만) · 운영 저장 목록에 없으면 맨 뒤에 붙음 · 수입 약속 문구 없음");
+    }
     // 8) 부알남 ‘블로그 수익화 공식’ 오늘 정식 오픈 (2027-01-01 대표님 ‘오늘 정식 오픈했다고 아이콘 하나 · 결제할 수 있게 · 메인 배너’)
     {
       // 8-1) 오픈 아이콘 규칙 (vod.js openTag — 한국 날짜 today() · 오픈일 openAt · 판매 중만)
@@ -8133,14 +8159,14 @@ const hookDeposit = (oid, secret) => hook({ createdAt: new Date().toISOString(),
   }
 
   {
-    console.log("얼리버드 단계 (2026-12-29 · 2027-01-01 다시 · 격차 상세처럼 하이퍼 · 슈퍼 · 얼리버드) — 가격 규칙 · 서버 금액 · 주문 기록 · 마스터 편집 · 상세 큰 카운트다운 · 혜택 막대 · 휴대폰 막대 줄 · 결제 금액 내역");
+    console.log("얼리버드 단계 (2026-12-29 · 2027-01-01 다시 · 2027-01-02 슈퍼 얼리버드 · 얼리버드 두 단계 · 수강권마다 실제 가격) — 가격 규칙 · 서버 금액 · 주문 기록 · 마스터 편집 · 상세 큰 카운트다운 · 혜택 막대 · 휴대폰 막대 줄 · 결제 금액 내역");
     const PRt = require(path.join(ROOT, "shared/price.js")), VPt = require(path.join(TMP, "class/api/_lib/vodprice.js"));
     const KT = 9 * 3600e3, kdT = (ms) => new Date(ms + KT).toISOString().slice(0, 10);
     const tp = { id: "t1", title: "얼리버드 시험 VOD", type: "vod", status: "on", price: 199000, sale: 179000, plans: { 180: {}, 365: {} }, tiers: { early: { price: 159000, end: "2027-01-20" }, super: { price: 129000, end: "2027-01-10" } } };
     const catT = { products: [tp, Object.assign({}, tp, { id: "t2", type: "book", price: 20000, sale: 18000, tiers: { super: { price: 15000, end: "2027-01-10" } } }), Object.assign({}, tp, { id: "t3", type: "ebook", plans: undefined })], settings: {}, biz: {} };
     const at = (day) => { const ms = Date.parse(day + "T12:00:00+09:00"); return PRt.make({ products: () => catT.products, settings: () => catT.settings, biz: () => catT.biz, now: () => ms, today: () => kdT(ms), time: (s) => Date.parse(String(s).length <= 16 ? s + ":00+09:00" : s) || 0, dayOf: kdT, addDays: (d, n) => kdT(Date.parse(d + "T00:00:00+09:00") + n * 864e5), endOfDay: (d) => Date.parse(d + "T23:59:59+09:00"), dgOpen: () => false }); };
     const a5 = at("2027-01-05"), a10 = at("2027-01-10"), a11 = at("2027-01-11"), a21 = at("2027-01-21"), y365 = (C) => (C.plansOf(tp).find((x) => x.d === 365) || {}).sale;
-    ok(PRt.TIERS.map((x) => x.join(":")).join() === "hyper:하이퍼 얼리버드,super:슈퍼 얼리버드,early:얼리버드" && a5.tiersOf(tp).map((x) => x.k).join() === "super,early" && a5.tierOf(tp).name === "슈퍼 얼리버드" && a5.priceOf(tp) === 129000 && a5.basePrice(tp) === 179000 && y365(a5) === 142000 &&
+    ok(PRt.TIERS.map((x) => x.join(":")).join() === "super:슈퍼 얼리버드,early:얼리버드" && a5.tiersOf(tp).map((x) => x.k).join() === "super,early" && a5.tierOf(tp).name === "슈퍼 얼리버드" && a5.priceOf(tp) === 129000 && a5.basePrice(tp) === 179000 && y365(a5) === 142000 &&
       a10.priceOf(tp) === 129000 && a11.tierOf(tp).name === "얼리버드" && a11.priceOf(tp) === 159000 && y365(a11) === 175000 && a21.tierOf(tp) === null && a21.priceOf(tp) === 179000 && y365(a21) === 197000,
       "단계 규칙: 마감 빠른 순(슈퍼 얼리버드 → 얼리버드) · 마지막 날 밤 12시까지 그 가격 · 12개월 수강권도 같은 비율(129,000 → 142,000 · 159,000 → 175,000) · 다 끝나면 판매가", [a5.priceOf(tp), y365(a5), a11.priceOf(tp), y365(a11), a21.priceOf(tp), y365(a21)]);
     const rowsT = a5.tierRows(tp).map((r) => [r.k, r.price, r.off, r.on, r.past, r.end || r.from].join(":")).join("|");
@@ -8157,76 +8183,88 @@ const hookDeposit = (oid, secret) => hook({ createdAt: new Date().toISOString(),
     // (가격표는 서버 모듈이 쓰는 저장소 그대로 고쳐요 — 앞 시험들이 저장소를 바꿔 끼웠을 수 있어서 vod.js update 로)
     const VQt = require(path.join(TMP, "class/api/_lib/vod.js")), dT = (n) => PRt.KST.addDays(PRt.KST.day(Date.now()), n);
     const tq = { id: "tq1", title: "얼리버드 서버 시험", type: "vod", status: "on", price: 199000, sale: 179000, plans: { 180: {}, 365: {} }, tiers: { super: { price: 129000, end: dT(3) }, early: { price: 159000, end: dT(10) } } };
-    const noTq = (c) => (c || { settings: {} }).products ? (c.products || []).filter((p) => p.id !== "tq1") : [];
-    await VQt.update("vcat", (c) => Object.assign({ settings: {} }, c || {}, { products: noTq(c).concat([tq]) }));
+    const noTq = (c) => (c || { settings: {} }).products ? (c.products || []).filter((p) => p.id !== "tq1" && p.id !== "tq2") : [];
+    await VQt.update("vcat", (c) => Object.assign({ settings: {} }, c || {}, { products: noTq(c).concat([tq, Object.assign({}, tq, { id: "tq2", tiers: { super: { price: 129000, pp: { 365: 139000 }, end: dT(3) }, early: { price: 159000, end: dT(10) } } })]) }));
     const mT = { id: "m-tier", coupons: [], points: 0 }, qt = await VQt.quote(mT, { pid: "tq1", kind: "course", plan: 365 }, []), qt6 = await VQt.quote(mT, { pid: "tq1", kind: "course", plan: 180 }, []), qtx = await VQt.quote(mT, { pid: "tq1", kind: "course", plan: 365, expect: 197000 }, []);
     ok(qt.ok && qt.total === 142000 && qt.items[0].sale === 142000 && qt.items[0].list === 219000 && qt.items[0].tier === "슈퍼 얼리버드" && qt.items[0].reg === 197000 && qt6.ok && qt6.total === 129000 && qt6.items[0].reg === 179000 && !qtx.ok && qtx.total === 142000,
       "서버 결제 금액: 단계 가격으로 받아요(12개월 142,000 · 6개월 129,000) · 주문에 단계 이름 · 얼리버드가 아닐 때 가격(reg) · 화면이 옛 가격을 보내면 ‘가격이 바뀌었어요’", qt.items && qt.items[0]);
+    const qp = await VQt.quote(mT, { pid: "tq2", kind: "course", plan: 365 }, []), qp6 = await VQt.quote(mT, { pid: "tq2", kind: "course", plan: 180 }, []);
+    ok(qp.ok && qp.total === 139000 && qp.items[0].sale === 139000 && qp.items[0].reg === 197000 && qp.items[0].list === 219000 && qp.items[0].tier === "슈퍼 얼리버드" && qp6.ok && qp6.total === 129000 && qp6.items[0].reg === 179000,
+      "서버 결제 금액(2027-01-02 수강권마다 단계 가격): 12개월은 마스터가 적은 12개월 단계 가격(139,000) 그대로 · 6개월은 단계 가격(129,000) · 정상가(reg) 197,000 / 179,000 — 상세에 보인 금액 = 결제 금액", qp.items && qp.items[0]);
     await VQt.update("vcat", (c) => (c ? Object.assign({}, c, { products: noTq(c) }) : undefined));
     // 화면 · 서버 공개 가격표 칸 · 상세 · 결제 · 마스터 편집 (예전 화면 · React 같은 모양)
     const vjT = fs.readFileSync(path.join(ROOT, "vod.js"), "utf8"), csT = fs.readFileSync(path.join(ROOT, "vod.css"), "utf8"), adT = fs.readFileSync(path.join(ROOT, "admin.js"), "utf8"), acT = fs.readFileSync(path.join(ROOT, "admin.css"), "utf8");
     const ppT = fs.readFileSync(path.join(ROOT, "../ui/store/ProductPage.jsx"), "utf8"), coT = fs.readFileSync(path.join(ROOT, "../ui/store/CheckoutPage.jsx"), "utf8"), veT = fs.readFileSync(path.join(ROOT, "../ui/center/VdEditor.jsx"), "utf8"), cdT = fs.readFileSync(path.join(ROOT, "../ui/store/Card.jsx"), "utf8");
-    ok(/"plans", "tiers"/.test(fs.readFileSync(path.join(ROOT, "api/vod-pay.js"), "utf8")) && (fs.readFileSync(path.join(ROOT, "api/_lib/oneoff.js"), "utf8").match(/"plans", "tiers"/g) || []).length === 4 && /"plans", "tiers"/.test(vjT),
-      "단계(tiers)는 공개 가격표 칸에 들어가요 — 서버(vod-pay · 일회성 작업 4곳: 가격표 맞추기 3곳 + 부알남 VCAT_KEYS) · 화면 저장(CAT_P)");
+    ok(/"plans", "tiers"/.test(fs.readFileSync(path.join(ROOT, "api/vod-pay.js"), "utf8")) && (fs.readFileSync(path.join(ROOT, "api/_lib/oneoff.js"), "utf8").match(/"plans", "tiers"/g) || []).length === 5 && /"plans", "tiers"/.test(vjT),
+      "단계(tiers)는 공개 가격표 칸에 들어가요 — 서버(vod-pay · 일회성 작업 5곳: 가격표 맞추기 3곳 + 부알남 VCAT_KEYS + 얼리버드 2단계 TIER2_KEYS) · 화면 저장(CAT_P)");
     ok(/function tierBox\(tb\) \{/.test(vjT) && /\(tb \? tierBox\(tb\) : cdOn \? /.test(vjT) && /function TierBox\(\{ tb \}\)/.test(ppT) && /\{tb \? <TierBox tb=\{tb\} \/> : cdOn \? /.test(ppT) &&
       /const ebName = \(p\) => \(ebOf\(p\) \? "얼리버드" : \(tierOf\(p\) \|\| \{\}\)\.name \|\| ""\);/.test(vjT) && /eb = X\.ebName\(p\)/.test(cdT) && /\.vd-tier-l li\.on strong/.test(csT) && /\.vd-tier-l li\.past strong/.test(csT),
-      "상세: 얼리버드 상자(마감 날 · 큰 남은 시간 · 최대 혜택 · 줄어드는 혜택 · 단계 막대) — 단계가 있으면 한 줄 마감 시계 대신 · 예전 화면 · React 같은 모양 · 카드 · 뱃지 · 수강권 상자 이름도 ‘하이퍼 · 슈퍼 얼리버드’ · ‘얼리버드’");
+      "상세: 얼리버드 상자(마감 날 · 큰 남은 시간 · 최대 혜택 · 줄어드는 혜택 · 단계 막대) — 단계가 있으면 한 줄 마감 시계 대신 · 예전 화면 · React 같은 모양 · 카드 · 뱃지 · 수강권 상자 이름도 ‘슈퍼 얼리버드’ · ‘얼리버드’");
     const ceI = vjT.indexOf("function coEbOff(p, plan, qty)"), coEb = new Function("ebName", "basePrice", "priceOf", vjT.slice(ceI, vjT.indexOf("\n  }\n", ceI) + 4) + "\nreturn coEbOff;")((p) => (a5.tierOf(p) || {}).name || "", a5.basePrice, a5.priceOf);
     const pl365 = a5.plansOf(tp).find((x) => x.d === 365);
     ok(ceI > 0 && coEb(tp, pl365, 1) === 55000 && pl365.list - pl365.sale - coEb(tp, pl365, 1) === 22000 && coEb(ebT, null, 1) === 50000 && coEb(Object.assign({}, tp, { tiers: {} }), a5.plansOf(Object.assign({}, tp, { tiers: {} })).find((x) => x.d === 365), 1) === 0 &&
       /data-co-eb-row/.test(vjT) && /data-co-eb-row=""/.test(coT) && /카드 12개월 할부 시 /.test(vjT) && /카드 12개월 할부 시 /.test(coT) && /무이자 여부는 카드사마다 달라요/.test(vjT + coT) && /const coMo = \(p, tot\) => \(tot >= 50000 && payOpts\(p\)\.some/.test(vjT),
       "결제 금액 내역(12개월 · 1/5): 정가 219,000 · 할인 -22,000 · 슈퍼 얼리버드 혜택 -55,000 · 최종 142,000 · ‘카드 12개월 할부 시 월 …’(5만 원 이상 · 카드 결제가 열려 있을 때 · 무이자라고 하지 않음) — 예전 화면 · React 같은 글");
     // 마스터 편집 저장 확인 · 미리보기: admin.js 의 단계 함수만 떼어 공용 규칙(1/5 기준)으로 돌려 봐요
-    const aI = adT.indexOf("  const VD_TIERS = "), aJ = adT.indexOf("  function vdSync(f) {"), XA = { basePrice: a5.basePrice, tiersOf: a5.tiersOf, today: () => "2027-01-05", typeOf: PRt.typeOf, plansAt: a5.plansAt, ebDayTxt: (s) => s };
+    const aI = adT.indexOf("  const VD_TIERS = "), aJ = adT.indexOf("  function vdSync(f) {"), XA = { basePrice: a5.basePrice, tiersOf: a5.tiersOf, today: () => "2027-01-05", typeOf: PRt.typeOf, plansAt: a5.plansAt, ebDayTxt: (s) => s, PLAN_DAYS: PRt.PLAN_DAYS };
     const AT = new Function("VX", "won", "esc", "icon", adT.slice(aI, aJ) + "\nreturn { VD_TIERS, vdTierBad, vdTierPrev, vdTierFields };")(() => XA, (n) => n + "원", (s) => String(s), () => "");
     const badT = (t, x) => (AT.vdTierBad(Object.assign({ type: "vod", price: 199000, sale: 179000, tiers: t }, x || {})) || [""])[0];
     ok(aI > 0 && aJ > aI && badT(undefined) === "" && badT({ super: { price: 129000, end: "2027-01-10" }, early: { price: 159000, end: "2027-01-20" } }) === "" &&
-      /‘슈퍼 얼리버드’ 가격을 적어 주세요/.test(badT({ super: { price: 0, end: "2027-01-10" } })) && /‘얼리버드’ 마지막 날을 정해 주세요/.test(badT({ early: { price: 159000, end: "" } })) && /판매가\(179000원\)보다 낮아야/.test(badT({ early: { price: 179000, end: "2027-01-20" } })) &&
-      /‘슈퍼 얼리버드’ 가격은 ‘얼리버드’\(159000원\)보다 낮아야/.test(badT({ super: { price: 159000, end: "2027-01-10" }, early: { price: 159000, end: "2027-01-20" } })) && /‘슈퍼 얼리버드’ 마지막 날은 ‘얼리버드’ 마지막 날보다 빨라야/.test(badT({ super: { price: 129000, end: "2027-01-20" }, early: { price: 159000, end: "2027-01-20" } })) &&
+      /‘슈퍼 얼리버드’ 6개월 가격을 적어 주세요/.test(badT({ super: { price: 0, end: "2027-01-10" } })) && /‘얼리버드’ 마지막 날을 정해 주세요/.test(badT({ early: { price: 159000, end: "" } })) && /판매가\(179000원\)보다 낮아야/.test(badT({ early: { price: 179000, end: "2027-01-20" } })) &&
+      /‘슈퍼 얼리버드’ 6개월 가격은 ‘얼리버드’ 6개월 가격\(159000원\)보다 낮아야/.test(badT({ super: { price: 159000, end: "2027-01-10" }, early: { price: 159000, end: "2027-01-20" } })) && /‘슈퍼 얼리버드’ 마지막 날은 ‘얼리버드’ 마지막 날보다 빨라야/.test(badT({ super: { price: 129000, end: "2027-01-20" }, early: { price: 159000, end: "2027-01-20" } })) &&
       badT({ super: { price: 99000, end: "" } }, { type: "book" }) === "" && badT({ super: { price: 99000, end: "" } }, { price: 0, sale: null }) === "",
       "마스터 저장 확인: 가격만 · 날짜만 적은 단계 · 판매가보다 비싸거나 같은 단계 · 슈퍼 얼리버드가 더 비싸거나 늦게 끝나면 막아요 (종이책 · 0원은 확인 없이 저장할 때 비워요)");
     const pvT = AT.vdTierPrev(Object.assign({}, tp, { type: "vod" })), fT = AT.vdTierFields(tp, (n, label, val, attrs) => "[" + n + "=" + val + "]");
-    ok(/<b>슈퍼 얼리버드<\/b> ~ 2027-01-10 129000원 \(12개월 142000원\) · 혜택 55000원 <em class="vda-tier-now">지금<\/em> → <b>얼리버드<\/b> ~ 2027-01-20 159000원 \(12개월 175000원\) · 혜택 22000원 → <b>2027-01-21부터<\/b> 판매가 179000원 \(12개월 197000원\)$/.test(pvT) &&
-      /^ 얼리버드 단계 없음/.test(AT.vdTierPrev({ type: "vod", price: 199000 })) && AT.vdTierPrev({ type: "book", price: 20000, tiers: tp.tiers }) === "" && fT.indexOf("[tr-super-price=129000][tr-super-end=2027-01-10]") > 0 && fT.indexOf("[tr-early-price=159000][tr-early-end=2027-01-20]") > 0,
-      "마스터 편집 칸 · 미리보기: 하이퍼 · 슈퍼 얼리버드 · 얼리버드(가격 · 마지막 날) · 단계마다 마지막 날 · 가격 · 12개월 수강권 · 혜택 · 지금 단계 · 정상가 시작일", pvT);
-    ok(/vdTierFields\(d, f\) \+ vodPlanFields\(d, f\)/.test(adT) && /<TierFields d=\{d\} \/>\s*<PlanFields d=\{d\} \/>/.test(veT) && /k = "tr-" \+ x\[0\];[\s\S]{0,160}<Fd n=\{k \+ "-price"\}/.test(veT) && /\.vda-form\[data-type="book"\] \.vda-tiers \{ display: none; \}/.test(acT) &&
+    ok(pvT === ' <b>슈퍼 얼리버드</b> ~ 2027-01-10 6개월 129000원 · 12개월 142000원 <em class="vda-tier-now">지금</em> → <b>얼리버드</b> ~ 2027-01-20 6개월 159000원 · 12개월 175000원 → <b>2027-01-21부터</b> 정상가 6개월 179000원 · 12개월 197000원' &&
+      /^ 얼리버드 단계 없음/.test(AT.vdTierPrev({ type: "vod", price: 199000 })) && AT.vdTierPrev({ type: "book", price: 20000, tiers: tp.tiers }) === "" && fT.indexOf('[tr-super-price=129000]<div class="vda-vod-only">[tr-super-p365=]</div>[tr-super-end=2027-01-10]') > 0 && fT.indexOf('[tr-early-price=159000]<div class="vda-vod-only">[tr-early-p365=]</div>[tr-early-end=2027-01-20]') > 0,
+      "마스터 편집 칸 · 미리보기 (2027-01-02): 슈퍼 얼리버드 · 얼리버드(6개월 가격 · VOD는 12개월 가격 · 마지막 날) · 단계마다 마지막 날 · 6개월 · 12개월 수강권 실제 가격 · 지금 단계 · 정상가 시작일 (혜택 금액 대신)", pvT);
+    ok(/vdTierFields\(d, f\) \+ vodPlanFields\(d, f\)/.test(adT) && /<TierFields d=\{d\} \/>\s*<PlanFields d=\{d\} \/>/.test(veT) && /k = "tr-" \+ x\[0\], p365 = [\s\S]{0,200}<Fd n=\{k \+ "-price"\}[\s\S]{0,300}<div className="vda-vod-only"><Fd n=\{k \+ "-p365"\}/.test(veT) && /\.vda-form\[data-type="book"\] \.vda-tiers \{ display: none; \}/.test(acT) &&
       /if \(tp\) tp\.innerHTML = vdTierPrev\(ui\.vdDraft\);/.test(adT) && /const tb = vdTierBad\(d\); if \(tb\) return fail\(tb\[0\], tb\[1\]\);/.test(adT) && /d\.tiers = Object\.keys\(tr\)\.length \? tr : undefined;/.test(adT),
-      "마스터 › 클래스 세팅 2번(가격): ‘얼리버드 단계’ 칸 · 적는 대로 미리보기 · 저장할 때 확인 · 비우면 단계 지움 — 예전 화면 · React 같은 칸 · 종이책은 숨김");
-    // ── 2027-01-01 다시 (대표님 ‘격차랑 똑같이 슈퍼 얼리버드 · 얼리버드’): 하이퍼 얼리버드 · 혜택 요약 · 큰 카운트다운 상자 · 단계 막대 · 휴대폰 막대 줄
+      "마스터 › 클래스 편집 2번(가격): ‘얼리버드 단계’ 칸(VOD는 단계마다 6개월 · 12개월 수강권 가격) · 적는 대로 미리보기 · 저장할 때 확인 · 비우면 단계 지움 — 예전 화면 · React 같은 칸 · 종이책은 숨김");
+    // ── 2027-01-02 두 단계 · 수강권마다 실제 가격 (대표님 ‘슈퍼얼리버드 / 얼리버드 2가지만’ · ‘6개월 얼마 / 12개월 얼마’): 예전 하이퍼 칸은 단계로 읽지 않아요 · 단계마다 12개월 가격(pp)
     const tp3 = Object.assign({}, tp, { id: "t4", tiers: { hyper: { price: 109000, end: "2027-01-07" }, super: { price: 129000, end: "2027-01-10" }, early: { price: 159000, end: "2027-01-20" } } });
-    const a8 = at("2027-01-08"), s5 = a5.tierSum(tp3), s8 = a8.tierSum(tp3), s11 = a11.tierSum(tp3), JT = (o) => JSON.stringify(o);
-    ok(a5.tiersOf(tp3).map((x) => x.k).join() === "hyper,super,early" && a5.priceOf(tp3) === 109000 && y365(a5) === 142000 && (a5.plansOf(tp3).find((x) => x.d === 365) || {}).sale === 120000 && a8.priceOf(tp3) === 129000 &&
-      s5.cur.k === "hyper" && s5.off === 77000 && s5.next.k === "super" && s5.drop === 22000 && s5.from === "2027-01-08" && s5.end === "2027-01-07" && s5.plan === "12개월" &&
-      s8.cur.k === "super" && s8.off === 55000 && s8.drop === 33000 && s8.from === "2027-01-11" && s11.cur.k === "early" && s11.next.k === "reg" && s11.drop === 22000 && s11.from === "2027-01-21" && a21.tierSum(tp3) === null &&
+    const tpp = Object.assign({}, tp, { id: "t5", tiers: { super: { price: 129000, pp: { 365: 139000 }, end: "2027-01-10" }, early: { price: 159000, pp: { 365: 169000 }, end: "2027-01-20" } } });
+    const a8 = at("2027-01-08"), s5 = a5.tierSum(tpp), s11 = a11.tierSum(tpp), JT = (o) => JSON.stringify(o), plT = (C, p) => C.plansOf(p).map((x) => x.d + ":" + x.sale + ":" + x.reg + ":" + x.month).join("|");
+    ok(PRt.TIER_OLD.join() === "hyper" && a5.tiersOf(tp3).map((x) => x.k).join() === "super,early" && a5.priceOf(tp3) === 129000 && a8.priceOf(tp3) === 129000 &&
+      plT(a5, tpp) === "180:129000:179000:21500|365:139000:197000:11600" && plT(a11, tpp) === "180:159000:179000:26500|365:169000:197000:14100" && plT(a21, tpp) === "180:179000:179000:29900|365:197000:197000:16500" &&
+      JT(a5.tiersOf(tpp)[0].pp) === JT({ 365: 139000 }) && JT(a5.tiersOf(tp)[0].pp) === "{}" && JT(a5.tiersOf(Object.assign({}, ebT, { tiers: tpp.tiers }))[0].pp) === "{}" &&
+      plT(a5, Object.assign({}, tpp, { tiers: { super: { price: 129000, pp: { 365: 197000 }, end: "2027-01-10" } } })) === "180:129000:179000:21500|365:142000:197000:11900",
+      "2단계(2027-01-02): 예전 하이퍼 칸은 단계로 읽지 않아요(주문 기록 키로만 · TIER_OLD) · 단계마다 6개월 = 단계 가격 · 12개월 = 적은 12개월 가격(pp) 그대로 · 월 금액 · 다 끝나면 정상가 · pp 는 VOD만 · 정상가보다 낮지 않은 12개월 가격은 버리고 같은 비율", [plT(a5, tpp), plT(a11, tpp)]);
+    ok(JT(a5.tierRows(tpp).map((r) => [r.k, r.price, r.on, r.past, r.end || r.from, r.ps.map((y) => y.d + ":" + y.sale).join("/")])) === JT([["super", 139000, true, false, "2027-01-10", "180:129000/365:139000"], ["early", 169000, false, false, "2027-01-20", "180:159000/365:169000"], ["reg", 197000, false, false, "2027-01-21", "180:179000/365:197000"]]) &&
+      s5.cur.k === "super" && s5.off === 58000 && s5.next.k === "early" && s5.drop === 30000 && s5.from === "2027-01-11" && s5.end === "2027-01-10" && s5.plan === "12개월" &&
+      s11.cur.k === "early" && s11.next.k === "reg" && s11.drop === 28000 && s11.from === "2027-01-21" && a21.tierSum(tpp) === null &&
       JT(a5.tierSum(ebT)) === JT({ cur: a5.tierRows(ebT)[0], next: a5.tierRows(ebT)[1], off: 50000, drop: 30000, from: "2027-01-11", end: "2027-01-10", plan: "" }),
-      "하이퍼 얼리버드(3단계): 마감 빠른 순 하이퍼 → 슈퍼 → 얼리버드 · 요약 = 지금 혜택(12개월 77,000) · 다음 날부터 줄어드는 혜택(22,000 · 33,000 · 22,000) · 다음 단계 시작 날 · 기준 수강권 — 전자책은 판매가 기준 · 단계가 끝나면 없음", [s5.off, s5.drop, s8.off, s8.drop, s11.off, s11.drop]);
+      "단계 표 값: 단계마다 수강권별 실제 가격(6개월 129,000 / 12개월 139,000 → 159,000 / 169,000 → 정상가 179,000 / 197,000) · 지금 단계 · 정상가 시작 날 · 요약(다음 단계 시작 날 · 기준 수강권) — 전자책은 판매가 기준 · 단계가 끝나면 없음", [s5.off, s5.drop, s11.off, s11.drop]);
     const tk = (t) => a5.tiersOf(Object.assign({}, tp, { tiers: t })).map((x) => x.k).join();
-    ok(tk({ hyper: { price: 139000, end: "2027-01-07" }, super: { price: 129000, end: "2027-01-10" } }) === "super" && tk({ hyper: { price: 109000, end: "2027-01-10" }, super: { price: 129000, end: "2027-01-10" } }) === "super" &&
-      tk({ hyper: { price: 109000, end: "2027-01-07" }, early: { price: 159000, end: "2027-01-20" } }) === "hyper,early" && tk({ early: { price: 159000, end: "2027-01-20" } }) === "early",
-      "단계 순서가 어긋나면(먼저 끝나는 단계가 더 비싸거나 마지막 날이 같으면) 그 단계는 빼요 — 서버 · 화면이 이상한 값으로 돈을 더 받지 않게 · 건너뛴 단계(슈퍼 없이 하이퍼 → 얼리버드) · 한 단계만도 돼요");
-    const XT3 = VPt.pricer({ products: [tp3], settings: {}, biz: {} }, Date.parse("2027-01-05T12:00:00+09:00")), XT3b = VPt.pricer({ products: [tp3], settings: {}, biz: {} }, Date.parse("2027-01-08T00:00:01+09:00"));
-    ok(XT3.priceOf(XT3.product("t4")) === 109000 && XT3.tierOf(XT3.product("t4")).name === "하이퍼 얼리버드" && XT3.plansOf(XT3.product("t4")).find((x) => x.d === 365).sale === 120000 && XT3b.priceOf(XT3b.product("t4")) === 129000,
-      "서버 가격표(vodprice): 하이퍼 얼리버드 109,000(12개월 120,000) · 1/8 0시가 지나면 슈퍼 얼리버드 129,000");
+    ok(tk({ super: { price: 169000, end: "2027-01-10" }, early: { price: 159000, end: "2027-01-20" } }) === "early" && tk({ super: { price: 129000, end: "2027-01-20" }, early: { price: 159000, end: "2027-01-20" } }) === "early" &&
+      tk({ super: { price: 129000, pp: { 365: 175000 }, end: "2027-01-10" }, early: { price: 159000, pp: { 365: 169000 }, end: "2027-01-20" } }) === "early" && tk({ super: { price: 129000, pp: { 365: 139000 }, end: "2027-01-10" }, early: { price: 159000, end: "2027-01-20" } }) === "super,early" &&
+      tk({ hyper: { price: 109000, end: "2027-01-07" }, early: { price: 159000, end: "2027-01-20" } }) === "early" && tk({ super: { price: 129000, qty: 20 }, early: { price: 159000, end: "2027-01-20" } }) === "early" && tk({ early: { price: 159000, end: "2027-01-20" } }) === "early",
+      "단계 순서가 어긋나면(슈퍼 얼리버드가 더 비싸거나 · 12개월 가격이 더 비싸거나 · 마지막 날이 같거나 늦거나 · 날짜 없이 수량으로만 끝나는데 뒤 단계엔 날짜) 그 단계는 빼요 — 서버 · 화면이 이상한 값으로 돈을 더 받지 않게 · 예전 하이퍼 칸은 무시 · 한 단계만도 돼요");
+    const XT3 = VPt.pricer({ products: [tpp], settings: {}, biz: {} }, Date.parse("2027-01-05T12:00:00+09:00")), XT3b = VPt.pricer({ products: [tpp], settings: {}, biz: {} }, Date.parse("2027-01-11T00:00:01+09:00"));
+    ok(XT3.priceOf(XT3.product("t5")) === 129000 && XT3.tierOf(XT3.product("t5")).name === "슈퍼 얼리버드" && XT3.plansOf(XT3.product("t5")).map((x) => x.sale).join() === "129000,139000" &&
+      XT3b.priceOf(XT3b.product("t5")) === 159000 && XT3b.plansOf(XT3b.product("t5")).map((x) => x.sale).join() === "159000,169000" &&
+      VPt.pricer({ products: [tp3], settings: {}, biz: {} }, Date.parse("2027-01-05T12:00:00+09:00")).tiersOf(tp3).map((x) => x.k).join() === "super,early",
+      "서버 가격표(vodprice)도 같은 규칙: 슈퍼 얼리버드 6개월 129,000 · 12개월 139,000(적은 값 그대로) · 1/11 0시가 지나면 얼리버드 159,000 · 169,000 · 예전 하이퍼 칸은 무시");
     // 상세 얼리버드 상자 (예전 tierView · tierBox): vod.js 에서 그 부분만 떼어 1/5 · 1/11 기준 공용 규칙으로 돌려 봐요 (남은 시간은 ‘27일 6시간 47분 48초’로 고정)
     const vmT = require("vm"), tvI = vjT.indexOf("  const tierLive = "), tvJ = vjT.indexOf("\n  }\n", vjT.indexOf("  function tierBox(tb) {")) + 4;
     const escT = (s) => String(s == null ? "" : s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;"), wonT = (n) => Number(n).toLocaleString("ko-KR") + "원";
     const edT = (s) => { const d = new Date(s + "T12:00:00+09:00"); return (d.getUTCMonth() + 1) + "월 " + d.getUTCDate() + "일(" + "일월화수목금토"[d.getUTCDay()] + ")"; };
     const tvBox = (C) => { const sb = { tierSum: C.tierSum, tierOf: C.tierOf, priceOf: C.priceOf, ebOf: () => null, ebDayTxt: edT, tierEnd: (d) => d + "T23:59:59+09:00", cdLeft: () => [27, 6, 47, 48], won: wonT, esc: escT };
       vmT.createContext(sb); vmT.runInContext(vjT.slice(tvI, tvJ) + "\n;this.out = { tierLive, tierView, tierBox, tierCdHtml };", sb); return sb.out; };
-    const T5 = tvBox(a5), T11 = tvBox(a11), tv5 = tvI > 0 && tvJ > tvI ? T5.tierView(tp3, a5.tierRows(tp3)) : null, tv11 = tvI > 0 ? T11.tierView(tp3, a11.tierRows(tp3)) : null;
-    ok(!!tv5 && tv5.name === "하이퍼 얼리버드" && tv5.day === "1월 7일 (목)" && tv5.end === "2027-01-07T23:59:59+09:00" && tv5.off === 77000 && tv5.plan === "12개월" && tv5.reg === 197000 && tv5.now === 120000 && JT(tv5.drop) === JT({ from: "1월 8일", amt: 22000 }) &&
-      JT(tv5.rows.map((r) => [r.cls, r.w, r.sub, r.val])) === JT([["on", 100, "지금 신청 중", "77,000원"], ["next", 71, "~ 1월 10일", "55,000원"], ["next", 29, "~ 1월 20일", "22,000원"], ["reg", 0, "", "혜택 종료"]]) &&
-      !!tv11 && JT(tv11.rows.map((r) => [r.cls, r.val])) === JT([["past", "마감"], ["past", "마감"], ["on", "22,000원"], ["reg", "혜택 종료"]]) && tv11.name === "얼리버드" && JT(tv11.drop) === JT({ from: "1월 21일", amt: 22000 }) &&
-      T5.tierLive(tp3, null, false, 0) === true && T5.tierLive(tp3, null, true, 0) === false && T5.tierLive(tp3, null, false, 30) === false && T5.tierLive(Object.assign({}, tp3, { status: "soon" }), null, false, 0) === false,
-      "얼리버드 상자 값: ‘하이퍼 얼리버드 마감 · 1월 7일 (목)’ · 12개월 수강권 최대 혜택 77,000 · 정상가 197,000 → 지금 120,000 · ‘1월 8일부터 혜택이 22,000원 줄어요’ · 막대 길이 = 혜택 비율(100 · 71 · 29) · 지난 단계 ‘마감’ · 정상가 ‘혜택 종료’ — 이미 산 강의 · 재수강 할인 · 오픈 예정엔 상자 없음", tv5 && tv5.rows);
+    const T5 = tvBox(a5), T11 = tvBox(a11), tv5 = tvI > 0 && tvJ > tvI ? T5.tierView(tpp, a5.tierRows(tpp)) : null, tv11 = tvI > 0 ? T11.tierView(tpp, a11.tierRows(tpp)) : null;
+    const rwT = (tv) => tv.rows.map((r) => [r.cls, r.name, r.st, r.sub, r.ps.map((y) => y.label + " " + y.sale + " " + y.month).join(" / ")]);
+    ok(!!tv5 && tv5.name === "슈퍼 얼리버드" && tv5.day === "1월 10일 (일)" && tv5.end === "2027-01-10T23:59:59+09:00" && tv5.qty === 0 && tv5.left === null && JT(tv5.up) === JT({ from: "1월 11일" }) &&
+      JT(rwT(tv5)) === JT([["on", "슈퍼 얼리버드", "지금 신청 중", "~ 1월 10일", "6개월 수강권 129,000원 월 21,500원 / 12개월 수강권 139,000원 월 11,600원"], ["next", "얼리버드", "", "~ 1월 20일", "6개월 수강권 159,000원 월 26,500원 / 12개월 수강권 169,000원 월 14,100원"], ["reg", "정상가", "", "1월 21일부터", "6개월 수강권 179,000원 월 29,900원 / 12개월 수강권 197,000원 월 16,500원"]]) &&
+      !!tv11 && JT(rwT(tv11).map((r) => [r[0], r[2]])) === JT([["past", "마감"], ["on", "지금 신청 중"], ["reg", ""]]) && tv11.name === "얼리버드" && tv11.day === "1월 20일 (수)" && JT(tv11.up) === JT({ from: "1월 21일" }) &&
+      T5.tierLive(tpp, null, false, 0) === true && T5.tierLive(tpp, null, true, 0) === false && T5.tierLive(tpp, null, false, 30) === false && T5.tierLive(Object.assign({}, tpp, { status: "soon" }), null, false, 0) === false,
+      "얼리버드 상자 값(2027-01-02): ‘슈퍼 얼리버드 마감 · 1월 10일 (일)’ · ‘1월 11일부터 가격이 올라요’ · 단계마다 6개월 · 12개월 수강권 실제 가격 + 월 금액(혜택 금액 대신) · 지난 단계 ‘마감’ · 정상가 ‘1월 21일부터’ — 이미 산 강의 · 재수강 할인 · 오픈 예정엔 상자 없음", tv5 && rwT(tv5));
     const bx5 = tv5 ? T5.tierBox(tv5) : "", bx11 = tv11 ? T11.tierBox(tv11) : "";
-    ok(bx5.indexOf('<div class="vd-tier" id="vd-tier"><div class="vd-tier-h"><b>하이퍼 얼리버드 마감</b><span>1월 7일 (목)</span></div>') === 0 &&
-      bx5.indexOf('<div class="vd-tier-cd" data-cdbox="2027-01-07T23:59:59+09:00" role="timer" aria-label="하이퍼 얼리버드 마감까지 남은 시간"><span><b>27</b><small>일</small></span><span><b>06</b><small>시간</small></span><span><b>47</b><small>분</small></span><span><b>48</b><small>초</small></span></div>') > 0 &&
-      bx5.indexOf('<div class="vd-tier-max"><b>12개월 수강권 <em>최대 혜택 77,000원</em></b><small>정상가 197,000원 → 지금 120,000원</small></div><p class="vd-tier-drop">1월 8일부터 혜택이 <b>22,000원</b> 줄어요</p>') > 0 &&
-      bx5.indexOf('<li class="on"><span class="vd-tier-n"><b>하이퍼 얼리버드</b><small>지금 신청 중</small></span><i aria-hidden="true"><u style="width:100%"></u></i><strong>77,000원</strong></li>') > 0 &&
-      bx5.indexOf('<li class="reg"><span class="vd-tier-n"><b>정상가</b></span><i aria-hidden="true"></i><strong>혜택 종료</strong></li></ol></div>') > 0 &&
-      bx11.indexOf('<li class="past"><span class="vd-tier-n"><s>하이퍼 얼리버드</s></span><i aria-hidden="true"><u style="width:100%"></u></i><strong>마감</strong></li>') > 0 && !/무이자|할부/.test(bx5 + bx11),
-      "얼리버드 상자 HTML(격차식): 마감 줄 → 검정 카운트다운(일 · 시간 · 분 · 초) → 최대 혜택 · 정상가 → 지금 → 줄어드는 혜택 → 단계 막대(지난 단계는 줄긋기) — ‘무이자 · 할부’ 말은 없음", bx5.slice(0, 120));
+    ok(bx5.indexOf('<div class="vd-tier" id="vd-tier"><div class="vd-tier-h"><b>슈퍼 얼리버드 마감</b><span>1월 10일 (일)</span></div>') === 0 &&
+      bx5.indexOf('<div class="vd-tier-cd" data-cdbox="2027-01-10T23:59:59+09:00" role="timer" aria-label="슈퍼 얼리버드 마감까지 남은 시간"><span><b>27</b><small>일</small></span><span><b>06</b><small>시간</small></span><span><b>47</b><small>분</small></span><span><b>48</b><small>초</small></span></div><p class="vd-tier-drop"><b>1월 11일부터</b> 가격이 올라요</p><ol class="vd-tier-l vd-tier-l2">') > 0 &&
+      bx5.indexOf('<li class="on"><div class="vd-tier-n"><b>슈퍼 얼리버드</b><em>지금 신청 중</em><small>~ 1월 10일</small></div><div class="vd-tier-ps"><p class="vd-tier-p"><small>6개월 수강권</small><strong>129,000원</strong><span>월 21,500원</span></p><p class="vd-tier-p"><small>12개월 수강권</small><strong>139,000원</strong><span>월 11,600원</span></p></div></li>') > 0 &&
+      bx5.indexOf('<li class="reg"><div class="vd-tier-n"><b>정상가</b><small>1월 21일부터</small></div><div class="vd-tier-ps"><p class="vd-tier-p"><small>6개월 수강권</small><strong>179,000원</strong><span>월 29,900원</span></p><p class="vd-tier-p"><small>12개월 수강권</small><strong>197,000원</strong><span>월 16,500원</span></p></div></li></ol></div>') > 0 &&
+      bx11.indexOf('<li class="past"><div class="vd-tier-n"><s>슈퍼 얼리버드</s><em>마감</em><small>~ 1월 10일</small></div>') > 0 && !/무이자|할부|혜택|최대/.test(bx5 + bx11),
+      "얼리버드 상자 HTML(2027-01-02): 마감 줄 → 검정 카운트다운(일 · 시간 · 분 · 초) → ‘○월 ○일부터 가격이 올라요’ → 단계 표(단계마다 6개월 · 12개월 수강권 가격 + 월 금액 · 지난 단계는 줄긋기) — ‘혜택 · 최대 · 무이자 · 할부’ 말은 없음", bx5.slice(0, 120));
     const rvT = fs.readFileSync(path.join(ROOT, "../ui/store/ProductPage.jsx"), "utf8");
     ok(/const trs = tierLive\(p, m, own, rb\) \? tierRows\(p\) : \[\], tb = trs\.length \? tierView\(p, trs\) : null, cdOn = !!end && !own && p\.status !== "soon" && pr > 0 && !rb && !tb;/.test(vjT) &&
       /saleEndOf[\s\S]{0,400}tierEnd\(t\.end\)/.test(vjT) && /const tierEnd = \(day\) => day \+ "T23:59:59\+09:00";/.test(vjT) &&
@@ -8243,17 +8281,107 @@ const hookDeposit = (oid, secret) => hook({ createdAt: new Date().toISOString(),
       rvT.indexOf(`<span className="vd-fbar-ebt"><small>{eb.name + " 적용 중"}</small><b>{eb.day ? eb.day + "까지" : "선착순 " + eb.qty + "명"}</b></span>`) > 0 &&
       /\.vd-fbar-eb, \.vd-fbar-ebt \{ display: none; \}/.test(csT) && /\.vd-fbar\.has-eb \.vd-fbar-p \{ display: none; \}/.test(csT) && /\.vd-fbar\.open \.vd-fbar-eb \{ display: none; \}/.test(csT),
       "휴대폰 아래 막대(격차식): 위에 ‘얼리버드 마감까지 · 빨간 남은 시간 ›’(누르면 얼리버드 상자로) · 가격 자리에 ‘얼리버드 적용 중 / 1월 28일까지’ · 선착순 수량 단계는 ‘N자리 남음’ · 날짜 없는 단계는 ‘남은 자리 N자리’ / ‘선착순 N명’ · 옵션 창이 열리면 위 줄 숨김 · PC 는 그대로 — 예전 화면 · React 같은 모양");
-    // 마스터: 3단계 저장 확인 · 미리보기 · 칸
+    // 마스터 (2027-01-02): 두 단계 칸 · VOD는 단계마다 6개월 가격 + 12개월 가격 · 저장 확인 · 미리보기 · 예전 하이퍼 값은 안내만
     const bad3 = (t) => (AT.vdTierBad(Object.assign({ type: "vod", price: 199000, sale: 179000, tiers: t })) || [""])[0];
-    const pv3 = AT.vdTierPrev(tp3), f3 = AT.vdTierFields(tp3, (n, label, val) => "[" + n + "=" + val + "]");
-    ok(AT.VD_TIERS.map((x) => x[0]).join() === "hyper,super,early" && bad3(tp3.tiers) === "" && bad3({ hyper: { price: 109000, end: "2027-01-07" }, early: { price: 159000, end: "2027-01-20" } }) === "" &&
-      /‘하이퍼 얼리버드’ 가격은 ‘슈퍼 얼리버드’\(129000원\)보다 낮아야/.test(bad3({ hyper: { price: 139000, end: "2027-01-07" }, super: { price: 129000, end: "2027-01-10" } })) &&
-      /‘하이퍼 얼리버드’ 마지막 날은 ‘슈퍼 얼리버드’ 마지막 날보다 빨라야/.test(bad3({ hyper: { price: 109000, end: "2027-01-12" }, super: { price: 129000, end: "2027-01-10" } })) &&
-      /‘하이퍼 얼리버드’ 가격은 ‘얼리버드’\(159000원\)보다 낮아야/.test(bad3({ hyper: { price: 169000, end: "2027-01-07" }, early: { price: 159000, end: "2027-01-20" } })) &&
-      /^ <b>하이퍼 얼리버드<\/b> ~ 2027-01-07 109000원 \(12개월 120000원\) · 혜택 77000원 <em class="vda-tier-now">지금<\/em> → <b>슈퍼 얼리버드<\/b> ~ 2027-01-10 129000원/.test(pv3) &&
-      f3.indexOf("[tr-hyper-price=109000][tr-hyper-end=2027-01-07]") > 0 && f3.indexOf("[tr-super-price=129000]") > f3.indexOf("[tr-hyper-price") &&
+    const pv3 = AT.vdTierPrev(tpp), f3 = AT.vdTierFields(Object.assign({}, tpp, { tiers: Object.assign({ hyper: { price: 109000, end: "2027-01-07" } }, tpp.tiers) }), (n, label, val) => "[" + n + "=" + val + "]");
+    ok(AT.VD_TIERS.map((x) => x[0]).join() === "super,early" && bad3(tpp.tiers) === "" && bad3({ super: { price: 129000, pp: { 365: 139000 }, end: "2027-01-10" } }) === "" &&
+      /‘슈퍼 얼리버드’ 12개월 가격은 12개월 수강권 판매가\(197000원\)보다 낮아야/.test(bad3({ super: { price: 129000, pp: { 365: 197000 }, end: "2027-01-10" } })) &&
+      /‘슈퍼 얼리버드’ 12개월 가격\(비우면 6개월과 같은 비율 197000원\)은 12개월 수강권 판매가\(197000원\)보다 낮아야/.test(bad3({ super: { price: 178700, end: "2027-01-10" } })) &&
+      /‘슈퍼 얼리버드’ 12개월 가격\(175000원\)은 ‘얼리버드’ 12개월 가격\(169000원\)보다 낮아야/.test(bad3({ super: { price: 129000, pp: { 365: 175000 }, end: "2027-01-10" }, early: { price: 159000, pp: { 365: 169000 }, end: "2027-01-20" } })) &&
+      /‘슈퍼 얼리버드’ 6개월 가격을 적어 주세요\. 이 단계를 안 쓰려면 12개월 가격 · 마지막 날 · 수량도 지워 주세요\./.test(bad3({ super: { pp: { 365: 139000 }, end: "2027-01-10" } })) &&
+      (AT.vdTierBad({ type: "ebook", price: 199000, sale: 179000, tiers: { super: { price: 129000, pp: { 365: 999000 }, end: "2027-01-10" } } }) || [""])[0] === "" &&
+      pv3 === ' <b>슈퍼 얼리버드</b> ~ 2027-01-10 6개월 129000원 · 12개월 139000원 <em class="vda-tier-now">지금</em> → <b>얼리버드</b> ~ 2027-01-20 6개월 159000원 · 12개월 169000원 → <b>2027-01-21부터</b> 정상가 6개월 179000원 · 12개월 197000원' &&
+      f3.indexOf('[tr-super-price=129000]<div class="vda-vod-only">[tr-super-p365=139000]</div>[tr-super-end=2027-01-10]') > 0 && f3.indexOf("[tr-early-price=159000]") > f3.indexOf("[tr-super-price") && f3.indexOf("tr-hyper") < 0 && f3.indexOf("예전 ‘하이퍼 얼리버드’ 단계는 이제 쓰지 않아요") > 0 &&
       /if \(VD_TIERS\.some\(\(x\) => f\["tr-" \+ x\[0\] \+ "-price"\]\)\)/.test(adT) && /vdFunPrev, VD_TIERS, TIER_HELP, vdTierPrev, vdTierBad, vdDimgs,/.test(adT) && /\{A\.VD_TIERS\.map\(/.test(veT),
-      "마스터 3단계: 하이퍼 → 슈퍼 → 얼리버드 칸(예전 · React 같은 목록) · 앞 단계가 더 싸고 먼저 끝나야 저장 · 건너뛴 단계도 돼요 · 미리보기에 혜택", pv3);
+      "마스터 2단계(2027-01-02): 슈퍼 얼리버드 → 얼리버드 칸(예전 · React 같은 목록) · VOD는 단계마다 6개월 가격 + 12개월 가격(비우면 같은 비율 안내) · 12개월 가격도 정상가보다 낮고 앞 단계가 더 싸야 저장(적은 값 그대로 견줘요) · 미리보기 = 상세처럼 수강권별 실제 가격(혜택 금액 없음) · 예전 하이퍼 값은 칸 없이 안내만", pv3);
+    // ── 2027-01-02 수강권 가격 칸 (대표님 ‘6개월 얼마 / 12개월 얼마 · 월 금액’): admin.js 의 칸 함수만 떼어 1/5 기준 공용 규칙으로 돌려 봐요
+    const pgI = adT.indexOf("  const PASS_HELP = "), pgJ = adT.indexOf("  /** 유료 VOD 부가 상품", pgI);
+    let rbP = { on: true, pct: 40 };
+    const XP = { basePrice: a5.basePrice, plansAt: a5.plansAt, PLAN_DAYS: PRt.PLAN_DAYS, rebuySet: () => rbP };
+    const PG = new Function("VX", "won", "esc", "icon", "VD_TIERS", "vdTierPh", adT.slice(pgI, pgJ) + "\nreturn { vdPassVals, vdPassFields, vdPassLive, vdOldEnd, VD_OLDEND, PASS_HELP };")(() => XP, wonT, escT, () => "", [["super"], ["early"]], (d, k) => "ph-" + k);
+    const pv4 = { id: "tp4", type: "vod", status: "on", price: 590000, sale: 390000, saleEnd: "", plans: { 180: { on: true }, 365: { on: true, price: 490000, list: 790000 } } };
+    const pv4e = Object.assign({}, pv4, { plans: { 180: { on: true }, 365: { on: true } } }), pv4n = Object.assign({}, pv4, { plans: { 180: { on: true }, 365: { on: false } } });
+    const pgRow = (d) => PG.vdPassVals(d).map((r) => [r.d, r.label, r.on, r.sale, r.list, r.ph, r.lph, r.month].join("~")).join("|");
+    ok(pgI > 0 && pgJ > pgI &&
+      pgRow(pv4) === "180~6개월~true~390000~590000~비우면 무료~할인 없으면 비워 두기~월 65,000원|365~12개월~true~490000~790000~비우면 429,000원~비우면 649,000원~월 40,900원" &&
+      pgRow(pv4e) === "180~6개월~true~390000~590000~비우면 무료~할인 없으면 비워 두기~월 65,000원|365~12개월~true~~~비우면 429,000원~비우면 649,000원~월 35,800원" &&
+      pgRow(pv4n).split("|")[1] === "365~12개월~false~~~비우면 429,000원~비우면 649,000원~월 35,800원" &&
+      pgRow({ type: "vod", price: 390000, sale: null, saleEnd: "", plans: { 180: { on: true }, 365: { on: true, price: 490000 } } }) === "180~6개월~true~390000~~비우면 무료~할인 없으면 비워 두기~월 65,000원|365~12개월~true~490000~~비우면 429,000원~비우면 줄긋기 없음~월 40,900원" &&
+      pgRow({ type: "vod", price: 0, sale: null, saleEnd: "", plans: { 180: { on: true }, 365: { on: true } } }) === "180~6개월~true~~~비우면 무료~할인 없으면 비워 두기~—|365~12개월~true~~~비우면 6개월 × 1.1~비우면 줄긋기 없음~—" &&
+      PG.vdOldEnd({ saleEnd: "2026-12-31", sale: 390000 }) === "2026-12-31" && PG.vdOldEnd({ saleEnd: "2026-12-31", sale: null }) === "" && PG.vdOldEnd({ saleEnd: "", sale: 390000 }) === "" && PG.vdOldEnd(null) === "",
+      "수강권 가격 칸 값(2027-01-02): 6개월 줄 = 이 강의 정가 590,000(줄긋기) · 판매가 390,000 · 월 65,000원 / 12개월 줄 = 적은 정가 790,000 · 판매가 490,000 · 월 40,900원 · 12개월 판매가를 비우면 ‘비우면 429,000원’(6개월 × 1.1 · 천 원 단위) · 끈 수강권도 값은 그대로 · 0원이면 ‘비우면 무료’ · 월 금액 없음(—) · 예전 할인 마감일 알림", pgRow(pv4));
+    const pgF = PG.vdPassFields(pv4), pgFn = PG.vdPassFields(pv4n), pgFo = PG.vdPassFields(Object.assign({}, pv4, { saleEnd: "2027-01-31" }));
+    rbP = { on: false, pct: 40 }; const pgFr = PG.vdPassFields(pv4); rbP = { on: true, pct: 40 };
+    ok(pgF.indexOf('<div class="vda-tf vda-tf-vod vda-pass"><b class="vda-tf-h"> 수강권 가격 <small>스토어 · 상세 · 결제 화면에 이 금액 그대로 보여요</small></b>') === 0 &&
+      pgF.indexOf('<div class="vda-pg-h"><span>수강권</span><span>정가 <small>줄긋기 · 선택</small></span><span>판매가</span><span>월 금액</span></div>') > 0 &&
+      pgF.indexOf('<input type="checkbox" name="pl-180-on" checked><span><b>6개월</b> 수강권</span></label><input class="a-input" name="pl-180-list" type="number" min="0" step="1000" inputmode="numeric" value="590000" placeholder="할인 없으면 비워 두기" aria-label="6개월 수강권 정가"><input class="a-input" name="pl-180" type="number" min="0" step="1000" inputmode="numeric" value="390000" placeholder="비우면 무료" aria-label="6개월 수강권 판매가"><span class="vda-pg-mo" data-pl="180">월 65,000원</span>') > 0 &&
+      pgF.indexOf('<input type="checkbox" name="pl-365-on" checked><span><b>12개월</b> 수강권 <em>추천</em></span></label><input class="a-input" name="pl-365-list" type="number" min="0" step="1000" inputmode="numeric" value="790000" placeholder="비우면 649,000원" aria-label="12개월 수강권 정가"><input class="a-input" name="pl-365" type="number" min="0" step="1000" inputmode="numeric" value="490000" placeholder="비우면 429,000원" aria-label="12개월 수강권 판매가"><span class="vda-pg-mo" data-pl="365">월 40,900원</span>') > pgF.indexOf('name="pl-180"') &&
+      pgF.indexOf(PG.PASS_HELP + " 기간이 끝난 수강생은 재수강 40% 할인가로 다시 결제해요 (전시 · 쿠폰 · 설정 › 재수강 할인).</small>") > 0 && pgF.indexOf("vda-pass-old") < 0 &&
+      pgFr.indexOf("재수강 할인 없이 다시 결제해요") > 0 && pgFn.indexOf('name="pl-365-on"><span>') > 0 &&
+      pgFo.indexOf('<p class="vda-pass-old"> 예전 ‘할인 마감일’(2027-01-31)은 저장하면 없어지고, 6개월 줄 가격이 계속 이어져요. 기간 한정 할인은 아래 얼리버드 단계로 정해요.</p></div>') > 0 &&
+      /6개월 줄이 이 강의의 기본 가격이에요 \(두 칸 다 비우면 무료 특강\)\. 12개월 판매가를 비우면 6개월 × 1\.1 \(천 원 단위\)로 팔아요\./.test(PG.PASS_HELP) && /12개월을 ‘추천’으로 먼저 골라 실제 가격과 월 금액을 함께 보여요/.test(PG.PASS_HELP),
+      "마스터 › 클래스 편집 2번 ‘수강권 가격’ 칸 HTML: 수강권 · 정가(줄긋기 · 선택) · 판매가 · 월 금액 줄 · 12개월 ‘추천’ · 빈칸 안내(6개월 × 1.1) · 재수강 할인 안내 · 예전 할인 마감일이 남았으면 저장하면 없어진다고 알림");
+    const moP = { 180: { textContent: "" }, 365: { textContent: "" } }, selP = [];
+    const fP = { "pl-180": { placeholder: "비우면 무료" }, "pl-365": { placeholder: "" }, "pl-365-list": { placeholder: "" }, "tr-super-p365": { placeholder: "" }, querySelector: (s) => { selP.push(s); const m = /^\.vda-pg-mo\[data-pl="(\d+)"\]$/.exec(s); return m ? moP[m[1]] : null; } };
+    PG.vdPassLive(fP, pv4e);
+    ok(moP[180].textContent === "월 65,000원" && moP[365].textContent === "월 35,800원" && fP["pl-365"].placeholder === "비우면 429,000원" && fP["pl-365-list"].placeholder === "비우면 649,000원" && fP["pl-180"].placeholder === "비우면 무료" &&
+      fP["tr-super-p365"].placeholder === "ph-super" && selP.join() === '.vda-pg-mo[data-pl="180"],.vda-pg-mo[data-pl="365"]' && PG.vdPassLive({}, pv4e) === undefined && PG.vdPassLive(fP, null) === undefined &&
+      /vdSync\(f\); vdPassLive\(f, ui\.vdDraft\);/.test(adT),
+      "수강권 칸은 적는 대로: 월 금액 · 12개월 빈칸 안내(6개월 × 1.1) · 얼리버드 12개월 빈칸 안내를 지금 값으로 (6개월 판매가 칸 안내는 그대로 · 칸이 없는 화면은 건너뜀)", selP);
+    // 저장 (가격표 B안): vdSync 의 수강권 부분만 떼어 가짜 폼으로 돌려 봐요
+    const syI = adT.indexOf('    if (f["pl-180"] && d.type === "vod") {'), syE = "      d.plans = pl; }", syJ = adT.indexOf(syE, syI) + syE.length;
+    const vnI = adT.indexOf('    const v = (k) => (f[k] ? f[k].value.trim() : "")', adT.indexOf("  function vdSync(f) {")), vnJ = adT.indexOf("\n", vnI);
+    const syP = new Function("d", "f", "VX", adT.slice(vnI, vnJ) + "\n" + adT.slice(syI, syJ) + "\nreturn d;");
+    const fmP = (o) => { const f = {}; Object.keys(o).forEach((k) => { f[k] = typeof o[k] === "boolean" ? { checked: o[k] } : { value: String(o[k]) }; }); return f; };
+    const svP = (o, d0) => { const d = syP(Object.assign({ type: "vod", price: 1, sale: 1, saleEnd: "2026-12-31" }, d0 || {}), fmP(o), () => ({ PLAN_DAYS: PRt.PLAN_DAYS })); return JT({ price: d.price, sale: d.sale, saleEnd: d.saleEnd, plans: d.plans }); };
+    const onP = { "pl-180-on": true, "pl-365-on": true }, p365n = { 180: { on: true }, 365: { on: true, price: null } };
+    ok(syI > 0 && syJ > syI && vnI > 0 && vnJ > vnI &&
+      svP(Object.assign({}, onP, { "pl-180-list": 590000, "pl-180": 390000, "pl-365-list": 790000, "pl-365": 490000 })) === JT({ price: 590000, sale: 390000, saleEnd: "", plans: { 180: { on: true }, 365: { on: true, price: 490000, list: 790000 } } }) &&
+      svP({ "pl-180-on": true, "pl-180-list": "", "pl-180": 390000, "pl-365-on": false, "pl-365-list": "", "pl-365": "" }) === JT({ price: 390000, sale: null, saleEnd: "", plans: { 180: { on: true }, 365: { on: false, price: null } } }) &&
+      svP(Object.assign({}, onP, { "pl-180-list": "", "pl-180": "", "pl-365-list": "", "pl-365": "" })) === JT({ price: 0, sale: null, saleEnd: "", plans: p365n }) &&
+      svP(Object.assign({}, onP, { "pl-180-list": 390000, "pl-180": 590000, "pl-365-list": "", "pl-365": "" })) === JT({ price: 590000, sale: null, saleEnd: "", plans: p365n }) &&
+      svP(Object.assign({}, onP, { "pl-180-list": 590000, "pl-180": "", "pl-365-list": "", "pl-365": "" })) === JT({ price: 590000, sale: null, saleEnd: "", plans: p365n }) &&
+      svP(Object.assign({}, onP, { "pl-180-list": 590000, "pl-180": 0, "pl-365-list": "", "pl-365": "" })) === JT({ price: 0, sale: null, saleEnd: "", plans: p365n }) &&
+      svP(Object.assign({}, onP, { "pl-180": 390000, "pl-365": 490000 }), { plans: { 365: { on: true, price: 1, list: 790000 } } }) === JT({ price: 390000, sale: null, saleEnd: "", plans: { 180: { on: true }, 365: { on: true, price: 490000, list: 790000 } } }) &&
+      svP(Object.assign({}, onP, { "pl-180": 390000, "pl-365": 490000 }), { type: "ebook" }) === JT({ price: 1, sale: 1, saleEnd: "2026-12-31" }) && svP({ title: "x" }) === JT({ price: 1, sale: 1, saleEnd: "2026-12-31" }) &&
+      adT.indexOf('if (l > 0 && y && l <= y.reg) return fail(x[1] + " 수강권 정가(줄긋기 " + won(l) + ")는 판매가(" + won(y.reg) + ")보다 커야 해요. 할인이 없으면 정가 칸을 비워 주세요.", "[name=pl-" + x[0] + "-list]"); } }') > 0 &&
+      adT.indexOf('return fail("수강권(6개월 · 12개월)을 하나 이상 켜 주세요.", "[name=pl-365-on]");') > 0,
+      "수강권 칸 저장(2027-01-02 가격표 B안): 6개월 줄 → 이 강의 정가(price) · 판매가(sale) · 할인 마감일 지움 · 정가가 판매가보다 작거나 없으면 줄긋기 없이 · 둘 다 비우거나 0원이면 무료 / 12개월 줄 → plans[365] 판매가 · 정가 · 켜고 끄기 · 정가 칸이 없는 화면은 저장돼 있던 정가 그대로 · VOD 아니면 그대로 · 정가를 판매가보다 작게 적거나 수강권을 모두 끄면 저장 막음");
+    ok(/function PassFields\(\{ d \}\) \{\s*const A = ADM\(\), rb = A\.VX\(\)\.rebuySet\(\), oe = A\.vdOldEnd\(d\);/.test(veT) && /\{A\.vdPassVals\(d\)\.map\(\(r\) => <div key=\{r\.d\} className="vda-pg-r">/.test(veT) &&
+      /name=\{"pl-" \+ r\.d \+ "-on"\} defaultChecked=\{r\.on\}/.test(veT) && /name=\{"pl-" \+ r\.d \+ "-list"\}[^>]*defaultValue=\{sv\(r\.list\)\} placeholder=\{r\.lph\}/.test(veT) && /name=\{"pl-" \+ r\.d\}[^>]*defaultValue=\{sv\(r\.sale\)\} placeholder=\{r\.ph\}/.test(veT) &&
+      veT.indexOf(`<Isl html={'<span class="vda-pg-mo" data-pl="' + r.d + '">' + A.esc(r.month) + "</span>"} />`) > 0 && /\{r\.d === 365 \? <> <em>추천<\/em><\/> : null\}/.test(veT) &&
+      /\{A\.PASS_HELP \+ " 기간이 끝난 수강생은 재수강 " \+ \(rb\.on \? rb\.pct \+ "% 할인가로" : "할인 없이"\)/.test(veT) && /\{oe \? <p className="vda-pass-old">/.test(veT) &&
+      /\{t\.hyper \? <p className="vda-pass-old"><Icon n="alert" c="xs" \/> \{A\.VD_HYPER_OLD\}<\/p> : null\}/.test(veT) && /\(t\.hyper \? '<p class="vda-pass-old">' \+ icon\("alert", "xs"\) \+ " " \+ VD_HYPER_OLD \+ "<\/p>" : ""\)/.test(adT) &&
+      /<PassFields d=\{d\} \/>\s*<TierFields d=\{d\} \/>/.test(veT) && /"<\/div>" \+ vdPassFields\(d\) \+ vdTierFields\(d, f\) \+ vodPlanFields\(d, f\)/.test(adT) &&
+      /vdTierSold, vdPassVals, PASS_HELP, vdOldEnd, VD_OLDEND, vdTierPh, VD_HYPER_OLD, VD_INS_SUB, vdInsFilter,/.test(adT) && /\.vda-pg-h, \.vda-pg-r \{ display: grid;/.test(acT) && /\.vda-pg-mo \{/.test(acT) && /\.vda-pass-old \{/.test(acT),
+      "수강권 가격 칸은 예전 화면 · React 같은 모양(같은 값 함수 vdPassVals · 같은 칸 이름 pl-180 · pl-365 · 월 금액 칸 · 추천 · 도움말 · 예전 할인 마감일 · 예전 하이퍼 알림) · 순서 = 수강권 가격 → 얼리버드 단계 → 코칭권 · TEA TIME");
+    // ── 2027-01-02 강사 카드를 누르면 그 강사의 클래스만 (대표님 ‘강사를 클릭하면 그 강사의 컨텐츠가 아래에’) · 마스터 화면 꽉 차게 · ‘세팅’ → ‘편집’ · 메뉴 ‘VOD 강의 관리’
+    const ifI = adT.indexOf("  function vdInsFilter(all) {"), ifJ = adT.indexOf("\n  }\n", ifI) + 4, uiF = { vdInsSel: "" };
+    const psF = [{ id: "a", iid: "i1", creator: "시험강사" }, { id: "b", iid: "i1", creator: "" }, { id: "c", iid: "i2" }, { id: "d", iid: "" }];
+    let tkF = (p) => p.iid || "";
+    const IFn = new Function("VX", "ui", "VD", "vdName", adT.slice(ifI, ifJ) + "\nreturn vdInsFilter;")(() => ({ tkey: tkF }), uiF, () => ({ products: psF }), (iid) => "이름 " + iid);
+    const fF = (sel, all) => { uiF.vdInsSel = sel; const r = IFn(all || psF); return r ? [r.k, r.ps.map((p) => p.id).join(""), r.name].join(":") : "전체"; };
+    const fF1 = [fF(""), fF("i1"), fF("i2"), fF("i9"), fF("i1", [psF[2], psF[3]]), fF("i1", [psF[1]])];
+    tkF = undefined; const fF2 = fF("i1"); uiF.vdInsSel = "";
+    ok(ifI > 0 && JT(fF1) === JT(["전체", "i1:ab:시험강사", "i2:c:이름 i2", "전체", "전체", "i1:b:시험강사"]) && fF2 === "전체",
+      "강사 카드 거르기 값: 고른 강사의 클래스만(이름 = 그 강사 첫 클래스의 크리에이터 이름 · 없으면 강사 계정 이름) · 고른 강사가 없거나 · 그 강사 클래스가 없거나(지웠거나 바뀜) · 강사 구분이 없는 화면이면 전체", fF1);
+    const msF = fs.readFileSync(path.join(ROOT, "../ui/center/MasterStore.jsx"), "utf8"), shF = fs.readFileSync(path.join(ROOT, "../ui/center/Shell.jsx"), "utf8");
+    ok(adT.indexOf('case "vda-ins-pick": ui.vdInsSel = d.k && ui.vdInsSel !== d.k ? d.k : ""; render(); vdInsScroll(); break;') > 0 &&
+      adT.indexOf(`'<div class="vda-ins-i' + (on ? "" : " off") + (s ? " is-sel" : "") + '"><button type="button" class="vda-ins-pick" data-action="vda-ins-pick" data-k="' + esc(t.k) + '" aria-pressed="' + s + '"`) > 0 &&
+      /const VD_INS_SUB = "강사를 누르면 아래 표에 그 강사의 클래스만 보여요\. 스위치를 끄면/.test(adT) && /<h2>강사 스토어 노출<\/h2><span class="a-muted">' \+ VD_INS_SUB \+ '<\/span>/.test(adT) &&
+      /fl = vdInsFilter\(all\), ps = fl \? fl\.ps : all;/.test(adT) && adT.indexOf(`'<section class="a-card" id="vda-list">' + (fl ? '<div class="vda-ins-f">' + icon("users", "sm") + "<span><b>" + esc(fl.name) + "</b> 강사의 클래스 " + fl.ps.length + "개만 보고 있어요</span>" + btn("전체 보기", "vda-ins-pick", "a-btn-ghost a-btn-sm", ' data-k=""')`) > 0 &&
+      /if \(el\.getBoundingClientRect\(\)\.top > window\.innerHeight - 140\) el\.scrollIntoView\(\{ block: "start", behavior: "smooth" \}\)/.test(adT) &&
+      /const off = X\.insOff\(\), map = \{\}, sel = A\.ui\.vdInsSel \|\| "";/.test(msF) && /<span className="a-muted">\{A\.VD_INS_SUB\}<\/span>/.test(msF) &&
+      msF.indexOf(`className={"vda-ins-i" + (on ? "" : " off") + (s ? " is-sel" : "")}><button type="button" className="vda-ins-pick" data-action="vda-ins-pick" data-k={t.k} aria-pressed={String(s)}`) > 0 &&
+      /const fl = A\.vdInsFilter\(all\), ps = fl \? fl\.ps : all;/.test(msF) && msF.indexOf(`<section className="a-card" id="vda-list">{fl ? <div className="vda-ins-f"><Icon n="users" c="sm" /><span><b>{fl.name}</b>{" 강사의 클래스 " + fl.ps.length + "개만 보고 있어요"}</span><Btn action="vda-ins-pick" cls="a-btn-ghost a-btn-sm" data-k="">전체 보기</Btn></div> : null}`) > 0 &&
+      /\.vda-ins-i\.is-sel \{[^}]*inset 0 0 0 2px/.test(acT) && /\.vda-ins-f \{/.test(acT) && /\.vda-ins-pick:focus-visible \{/.test(acT),
+      "마스터 › VOD 강의 관리: 강사 카드(사진 · 이름)를 누르면 아래 표에 그 강사의 클래스만 · 고른 카드 빨간 테두리(is-sel · aria-pressed) · ‘○○ 강사의 클래스 N개만 보고 있어요 · 전체 보기’ · 한 번 더 누르면 전체 · 표가 화면 밖이면 표로 스크롤 · 스위치는 노출만 — 예전 화면 · React 같은 값");
+    ok(adT.indexOf(`'<div class="adm a-app' + (master ? " a-app-ms" : "") + '" id="a-app">'`) > 0 && shF.indexOf(`<div className={"adm a-app" + (master ? " a-app-ms" : "")} id="a-app">`) > 0 &&
+      /\n\.a-page \{ max-width: 1120px; margin: 0 auto;/.test(acT) && /\n\.a-app-ms \.a-page \{ max-width: none; \}/.test(acT) &&
+      adT.indexOf('["master/vod-classes", "VOD 강의 관리", "monitorPlay"]') > 0 && /head\("VOD 강의 관리", "스토어에 올릴 VOD 클래스를 만들고 고쳐요\./.test(adT) && /<Head title="VOD 강의 관리" sub="스토어에 올릴 VOD 클래스를 만들고 고쳐요\./.test(msF) &&
+      /: "클래스 편집", isNew \?/.test(adT) && /: "클래스 편집"\} sub=\{sub\}/.test(veT) && adT.indexOf(`href="#/center/master/vod-classes/' + esc(p.id) + '">편집</a></td>`) > 0 && msF.indexOf(`href={"#/center/master/vod-classes/" + p.id}>편집</a></td>`) > 0 &&
+      ![adT, msF, shF, veT].some((s) => /VOD 클래스 관리|>세팅<|클래스 세팅/.test(s)),
+      "마스터 화면 꽉 차게(마스터만 a-app-ms · 강사센터는 예전 폭 1120px) · 메뉴 ‘VOD 강의 관리’ · 행 버튼 ‘보기 · 복제 · 편집’ · 편집 화면 제목 ‘클래스 편집’ · ‘세팅’ 낱말 없음 — 예전 화면 · React 같은 이름");
   }
 
   {
@@ -8315,7 +8443,7 @@ const hookDeposit = (oid, secret) => hook({ createdAt: new Date().toISOString(),
       "공개 판매 수: 결제 완료 +1 · 환불 −1 (단계 키 없는 주문은 그대로) · 스토어에 가는 데이터에는 ‘어디서 팔았는지’ 메모가 빠져요(수량은 남은 자리 계산에 그대로) · 운영자는 그대로", { n0, n1, n2, n3, pt });
     // 4) 마스터 편집 (예전 admin.js 단계 함수만 떼어 공용 규칙으로 돌려 봐요) — 수량 · 다른 곳 판매 수 · 판매처 메모 확인 · 미리보기 · 판매 수 줄
     const adQ = fs.readFileSync(path.join(ROOT, "admin.js"), "utf8"), aqI = adQ.indexOf("  const VD_TIERS = "), aqJ = adQ.indexOf("  function vdSync(f) {");
-    const XQa = { basePrice: q0.basePrice, tiersOf: q0.tiersOf, today: () => "2027-01-05", typeOf: PRq.typeOf, plansAt: q0.plansAt, ebDayTxt: (s) => s, tierSold: (d, k) => (k === "super" ? 1 : 0) };
+    const XQa = { basePrice: q0.basePrice, tiersOf: q0.tiersOf, today: () => "2027-01-05", typeOf: PRq.typeOf, plansAt: q0.plansAt, ebDayTxt: (s) => s, PLAN_DAYS: PRq.PLAN_DAYS, tierSold: (d, k) => (k === "super" ? 1 : 0) };
     const AQ = new Function("VX", "won", "esc", "icon", adQ.slice(aqI, aqJ) + "\nreturn { vdTierBad, vdTierPrev, vdTierSold, TIER_LAW, TIER_HELP };")(() => XQa, (n) => n + "원", (s) => String(s), () => "");
     const badQ = (t) => (AQ.vdTierBad({ type: "vod", price: 199000, sale: 179000, tiers: t }) || [""])[0];
     ok(aqI > 0 && aqJ > aqI && badQ(qp.tiers) === "" && badQ({ early: { price: 159000, qty: 30 } }) === "" && badQ({ super: { price: 129000, end: "2027-01-10", qty: 5 }, early: { price: 159000, end: "2027-01-20" } }) === "" &&
@@ -8326,7 +8454,7 @@ const hookDeposit = (oid, secret) => hook({ createdAt: new Date().toISOString(),
       /0 이상 숫자로/.test(badQ({ super: { price: 129000, qty: 20, ext: 1.5, extWhy: "현장" } })) && /날짜 없이 수량으로만 끝나는 단계 뒤에는 마지막 날이 있는 단계를 둘 수 없어요/.test(badQ({ super: { price: 129000, qty: 5 }, early: { price: 159000, end: "2027-01-20" } })),
       "마스터 저장 확인: 수량만 · 날짜 + 수량 단계 OK · 이상한 수량 · 날짜도 수량도 없음 · 다른 곳 판매 수가 수량보다 많음 · 판매처 메모 없음 · 수량 없이 다른 곳 판매 수 · 소수 · 수량 단계 뒤 날짜 단계는 막아요");
     const pvQ = AQ.vdTierPrev(qp), soldS = AQ.vdTierSold(qp, "super"), soldE = AQ.vdTierSold(qp, "early"), soldD = AQ.vdTierSold(qd, "early");
-    ok(/<b>슈퍼 얼리버드<\/b> 선착순 20명\(남은 2\) 129000원 \(12개월 142000원\) · 혜택 55000원 <em class="vda-tier-now">지금<\/em>/.test(pvQ) && /<b>얼리버드<\/b> 선착순 50명\(남은 50\) 159000원/.test(pvQ) && /→ <b>수량이 다 팔리면<\/b> 판매가 179000원/.test(pvQ) &&
+    ok(/<b>슈퍼 얼리버드<\/b> 선착순 20명\(남은 2\) 6개월 129000원 · 12개월 142000원 <em class="vda-tier-now">지금<\/em>/.test(pvQ) && /<b>얼리버드<\/b> 선착순 50명\(남은 50\) 6개월 159000원 · 12개월 175000원/.test(pvQ) && /→ <b>수량이 다 팔리면<\/b> 정상가 6개월 179000원 · 12개월 197000원$/.test(pvQ) && !/혜택/.test(pvQ) &&
       /이 사이트 결제 완료 <b>1명<\/b> · 다른 곳 18명 · 남은 자리 <b>1<\/b> \/ 20/.test(soldS) && /이 사이트 결제 완료 <b>0명<\/b> · 다른 곳 0명 · 남은 자리 <b>50<\/b> \/ 50/.test(soldE) && /결제 완료 <b>0명<\/b><\/p>$/.test(soldD) &&
       /^<p class="vda-tier-sold" data-tk="super">/.test(soldS) && /\.vda-tier-sold\[data-tk\]"\)\.forEach\(\(el\) => \{ el\.innerHTML = vdTierSoldIn\(ui\.vdDraft, el\.dataset\.tk\); \}\)/.test(adQ) &&
       /표시광고법/.test(AQ.TIER_LAW) && /거짓 낮은 재고/.test(AQ.TIER_LAW) && /실제로 판 수량만/.test(AQ.TIER_LAW) && /선착순 수량/.test(AQ.TIER_HELP),
@@ -8654,9 +8782,50 @@ const hookDeposit = (oid, secret) => hook({ createdAt: new Date().toISOString(),
       JSON.stringify(t3Z.writes.meta.vod.topics) === JSON.stringify(["헤어커트", "네일", "피부미용", "카메라 연기", "바리스타", "목공", "영상 촬영", "보컬", "쿠팡 로켓그로스", "요리"]) &&
       Object.keys(t4Z.writes).length === 0 && /저장된 칩 목록 없음/.test(t4Z.result.topics) && Object.keys(t5Z.writes).length === 0 && /90개 한도/.test(t5Z.result.topics) && Object.keys(t6Z.writes).length === 0,
       "일회성 작업 topics-jobs: 저장된 칩 맨 앞에 없는 것만 9개까지 · 기존 칩 순서 · 찜 수 · 다른 칸 그대로 · 두 번째는 그대로 · 칩 목록 없음 / 90개 넘음 / 데이터 없음은 건드리지 않아요", [t1Z.result.topics, t3Z.result.topics]);
-    const opsZ = OOz.OPS.map((o) => o.id), lastZ = OOz.OPS[OOz.OPS.length - 1];
-    ok(lastZ.id === "2027-01-01-topics-jobs" && lastZ.run === OOz.topicsJobs && !!lastZ.note && new Set(opsZ).size === opsZ.length,
-      "일회성 작업 목록 맨 끝에 2027-01-01-topics-jobs (이름 겹침 없음 · 배포 때 한 번만 · 실행 전 배포 백업)");
+    const opsZ = OOz.OPS.map((o) => o.id), lastZ = OOz.OPS[OOz.OPS.length - 1], iZ = opsZ.indexOf("2027-01-01-topics-jobs");
+    ok(iZ > 0 && OOz.OPS[iZ].run === OOz.topicsJobs && !!OOz.OPS[iZ].note && opsZ[iZ + 1] === "2027-01-02-vod-tier2" && lastZ.id === "2027-01-02-vod-tier2" && lastZ.run === OOz.vodTier2 && !!lastZ.note && new Set(opsZ).size === opsZ.length,
+      "일회성 작업 목록: 2027-01-01-topics-jobs 다음 맨 끝에 2027-01-02-vod-tier2 (이름 겹침 없음 · 배포 때 한 번만 · 실행 전 배포 백업)");
+    // 일회성 작업 2027-01-02-vod-tier2 (대표님 ‘슈퍼얼리버드 / 얼리버드 2가지만’ · ‘진짜 가격이 6개월 짜리 가격이 나오게’): 얼리버드 단계가 있는 클래스를 새 가격 규칙으로 — 지금 보이는 금액 · 남은 자리 그대로
+    const nowV2 = Date.parse("2027-01-02T12:00:00+09:00");
+    const pV2 = () => ({ id: "v4", type: "vod", status: "on", iid: "tB", creator: "시험강사", title: "시험 클래스", price: 990000, sale: 590000, saleEnd: "", accessDays: 365,
+      plans: { 180: { on: true, price: 390000, list: 590000 }, 365: { on: true, price: 490000, list: 790000 } },
+      tiers: { hyper: { price: 490000, end: "2027-01-28", qty: 50, ext: 38, extWhy: "와디즈" }, super: { price: 530000, end: "2027-02-28", qty: 50, ext: 32, extWhy: "와디즈" }, early: { price: 550000, end: "2027-03-28", qty: 50, ext: 20, extWhy: "현장" } } });
+    const runV2 = (nHyper, prod, cat) => {
+      const P = prod || pV2(), d = { meta: { vod: { products: [{ id: "v1", type: "vod", status: "on", price: 100000 }, P], settings: {} }, other: 1 },
+        vcat: cat !== undefined ? cat : { products: [{ id: "v1", price: 100000, dg: true }, Object.assign({ dg: true, hidden: true }, JSON.parse(JSON.stringify(P)), { status: "on" })], settings: {}, at: 1 } };
+      if (d.vcat === null) delete d.vcat;
+      for (let i = 0; i < nHyper; i++) d["vo:" + i] = { pid: P.id, tk: "hyper", status: "paid", kind: "course", createdAt: nowV2 - 1e6 };
+      const get = (k) => (d[k] == null ? d[k] : JSON.parse(JSON.stringify(d[k]))), keys = (pre) => Object.keys(d).filter((k) => k.indexOf(pre) === 0).sort();
+      return { r: OOz.vodTier2(get, keys, null, nowV2), d };
+    };
+    const pV2of = (r, id) => r.writes.meta && r.writes.meta.vod.products.find((x) => x.id === id), cV2of = (r, id) => r.writes.vcat && r.writes.vcat.products.find((x) => x.id === id);
+    const JV = (o) => JSON.stringify(o), PKv = (p) => JV([p.price, p.sale, p.saleEnd, p.plans, p.tiers]);
+    const a2 = runV2(5), a2p = pV2of(a2.r, "v4"), a2c = cV2of(a2.r, "v4");
+    ok(JV(Object.keys(a2.r.writes).sort()) === JV(["meta", "vcat"]) && a2.r.result.classes === 1 && a2p.price === 590000 && a2p.sale === 390000 && a2p.saleEnd === "" &&
+      JV(a2p.plans) === JV({ 180: { on: true }, 365: { on: true, price: 490000, list: 790000 } }) &&
+      JV(a2p.tiers) === JV({ super: { price: 324000, end: "2027-01-28", qty: 50, ext: 38, extWhy: "와디즈", pp: { 365: 407000 }, was: "hyper" }, early: { price: 350000, end: "2027-02-28", qty: 50, ext: 32, extWhy: "와디즈", pp: { 365: 440000 } } }) &&
+      a2c.dg === true && a2c.hidden === true && a2c.status === "on" && PKv(a2c) === PKv(a2p) && JV(a2.r.writes.vcat.products[0]) === JV({ id: "v1", price: 100000, dg: true }) && a2.r.writes.meta.other === 1 && JV(pV2of(a2.r, "v1")) === JV({ id: "v1", type: "vod", status: "on", price: 100000 }) &&
+      a2.r.result.list[0].indexOf("슈퍼 얼리버드 ← 예전 하이퍼 얼리버드: 6개월 324,000 / 12개월 407,000 · ~2027-01-28 · 선착순 50 · 다른 곳 38 · 남은 7 · 지금") > 0 &&
+      a2.r.result.list[0].indexOf("빠진 단계: 예전 얼리버드 550,000(6개월 364,000 · 12개월 457,000) · ~2027-03-28 · 선착순 50 · 다른 곳 20(현장)") > 0 && a2.r.result.list[0].indexOf("정상가 시작 2027-03-01") > 0 &&
+      a2.r.result.pay === "가격표 1줄 맞춤 (가격 칸만 · dg · 숨김 그대로)",
+      "일회성 vod-tier2 (하이퍼가 지금 열림 · 하이퍼 주문 5): 클래스 정가 · 판매가 = 6개월 수강권 590,000 · 390,000 · 12개월 칸 490,000(정가 790,000) · 하이퍼 → 슈퍼 얼리버드(324,000 / 407,000 · 남은 7 · 주문 키 was) · 슈퍼 → 얼리버드(350,000 / 440,000) · 예전 얼리버드는 결과에 적고 빠짐 · 가격표 같은 줄 가격 칸만(dg · 숨김 그대로) · 다른 클래스 · 주문은 그대로", a2.r.result);
+    const PRv2 = require(path.join(ROOT, "shared/price.js")), XV2 = PRv2.make({ products: () => [a2p], settings: () => ({}), biz: () => ({}), now: () => nowV2, today: () => "2027-01-02", time: PRv2.KST.time, dayOf: PRv2.KST.day, addDays: PRv2.KST.addDays, endOfDay: PRv2.KST.endOfDay, dgOpen: (x) => !!x.dg, sold: (x, k) => (k === "hyper" ? 5 : 0) });
+    ok(XV2.tiersOf(a2p).map((t) => t.k + ":" + t.price + ":" + t.left).join() === "super:324000:7,early:350000:18" && (XV2.tierOf(a2p) || {}).k === "super" &&
+      XV2.plansOf(a2p).map((y) => [y.d, y.sale, y.reg, y.list, y.month].join(":")).join("|") === "180:324000:390000:590000:54000|365:407000:490000:790000:34000",
+      "옮긴 값을 새 규칙으로 보면 운영에서 지금 보이는 금액 그대로: 6개월 324,000(월 54,000) · 12개월 407,000(월 34,000) · 정상가 390,000 / 490,000 · 정가 590,000 / 790,000 · 슈퍼 얼리버드 남은 7자리(하이퍼 주문 5 + 다른 곳 38)");
+    const b2 = runV2(12), b2p = pV2of(b2.r, "v4"), d2 = Object.assign({}, a2.d, a2.r.writes);
+    const i2 = OOz.vodTier2((k) => (d2[k] == null ? d2[k] : JSON.parse(JSON.stringify(d2[k]))), (pre) => Object.keys(d2).filter((k) => k.indexOf(pre) === 0).sort(), null, nowV2);
+    ok(!!b2p && JV(b2p.tiers) === JV({ super: { price: 350000, end: "2027-02-28", qty: 50, ext: 32, extWhy: "와디즈", pp: { 365: 440000 } }, early: { price: 364000, end: "2027-03-28", qty: 50, ext: 20, extWhy: "현장", pp: { 365: 457000 } } }) &&
+      b2.r.result.list[0].indexOf("빠진 단계: 예전 하이퍼 얼리버드 490,000(6개월 324,000 · 12개월 407,000) · ~2027-01-28 · 선착순 50 · 다른 곳 38(와디즈) · 여기서 팔린 12") > 0 && b2.r.result.list[0].indexOf("정상가 시작") < 0 &&
+      Object.keys(i2.writes).length === 0 && JV(i2.result.skip) === JV(["v4(시험강사) 이미 새 모양 (그대로)"]),
+      "하이퍼가 이미 끝났으면(선착순 매진) 하이퍼만 빼고 슈퍼 · 얼리버드 그대로(새 규칙 가격으로) · 두 번째 배포 때는 ‘이미 새 모양’으로 그대로", b2.r.result);
+    const ebV2 = { id: "e1", type: "ebook", status: "on", creator: "시험강사", title: "시험 전자책", price: 30000, sale: 25000, tiers: { hyper: { price: 15000, end: "2027-01-10" }, super: { price: 19000, end: "2027-01-20" }, early: { price: 22000, end: "2027-01-30" } } };
+    const e2 = runV2(0, ebV2), e2p = pV2of(e2.r, "e1"), f2 = runV2(5, null, { products: [{ id: "v1", price: 100000, dg: true }], settings: {} }), g2 = runV2(5, null, null);
+    const n2 = runV2(0, Object.assign(pV2(), { tiers: undefined })), z2 = runV2(0, Object.assign(pV2(), { price: 0, sale: null, plans: {} }));
+    ok(JV(e2p.tiers) === JV({ super: { price: 15000, end: "2027-01-10", was: "hyper" }, early: { price: 19000, end: "2027-01-20" } }) && e2p.price === 30000 && e2p.sale === 25000 && !("plans" in e2p) &&
+      JV(Object.keys(f2.r.writes)) === JV(["meta"]) && /가격표에 줄 없음: v4 \(마스터가 저장하면 만들어져요\)/.test(f2.r.result.pay) && JV(Object.keys(g2.r.writes)) === JV(["meta"]) && g2.r.result.pay === "가격표 없음 (마스터가 저장하면 만들어져요)" &&
+      Object.keys(n2.r.writes).length === 0 && n2.r.result.skipped === "얼리버드 단계가 있는 클래스 없음 (그대로)" && Object.keys(z2.r.writes).length === 0 && /판매가 0원/.test((z2.r.result.skip || [])[0]),
+      "전자책은 단계 가격 그대로 한 칸씩 당김(수강권 칸 없음) · 가격표에 줄이 없거나 가격표가 없으면 클래스만 고치고 결과에 적어요 · 단계 없는 클래스 · 0원 클래스는 그대로", [e2.r.result, f2.r.result.pay]);
     // 검색 로봇용 강사 목록(/vod/teachers 본문 · 사이트맵) 순서 = 화면 teacherList 순서 — React 화면은 이 목록을 숨긴 채 화면 앞에 두어요
     const nowT = Date.parse("2027-01-02T12:00:00+09:00");
     const pT = (id, iid, nm, base) => ({ id, type: "vod", status: "on", title: "시험 클래스 " + id, creator: nm, iid, cat: "ai", price: 100000, base });

@@ -38,7 +38,7 @@ function HmEditor({ r }) {
       <div className="a-field vda-rail-tt"><label>제목 <small>(앞 · <b style={{ color: "#e0103a" }}>빨간 강조</b> · 뒤)</small></label><div className="vda-rail-t3"><input className="a-input" name={r.k + "-t0"} defaultValue={r.t[0] || ""} maxLength={30} aria-label="제목 앞" /><input className="a-input vda-rail-acc" name={r.k + "-t1"} defaultValue={r.t[1] || ""} maxLength={20} aria-label="빨간 강조" /><input className="a-input" name={r.k + "-t2"} defaultValue={r.t[2] || ""} maxLength={20} aria-label="제목 뒤" /></div></div></div>
     <div className="a-form-actions"><button className="a-btn a-btn-primary a-btn-sm" type="submit">이름표 · 제목 저장</button></div></form>;
   let body = null;
-  if (r.k === "why" || r.k === "topics") body = <p className="a-muted p-small hk-fx"><Icon n="lock" c="xs" /> 고정 섹션이에요 ({r.rule}). {r.k === "topics" ? "칩은 ‘전시 · 쿠폰 · 설정 › 다루는 부업’에서 고쳐요." : "켜기 · 순서 · 제목만 바꿔요."}</p>;
+  if (r.k === "why" || r.k === "topics" || r.k === "join") body = <p className="a-muted p-small hk-fx"><Icon n="lock" c="xs" /> 고정 섹션이에요 ({r.rule}). {r.k === "topics" ? "칩은 ‘전시 · 쿠폰 · 설정 › 다루는 부업’에서 고쳐요." : r.k === "join" ? "켜기 · 순서 · 이름표 · 제목만 바꿔요 (버튼 두 개는 그대로)." : "켜기 · 순서 · 제목만 바꿔요."}</p>;
   else if (r.k === "teach") {
     const list = X.teachHome(r), pk = r.picks.filter((k) => list.some((t) => t.iid === k)).length;
     body = <><p className="a-muted p-small hk-note">강사 순서는 첫 화면과 강사진 메뉴에 같이 써요. 빼면 첫 화면에서만 숨겨요 (강사진 메뉴 · 강사 페이지는 그대로).</p>
@@ -53,7 +53,7 @@ function HmEditor({ r }) {
         <button type="button" className={"a-switch" + (t.on ? " on" : "")} data-action="hk-cat-on" data-c={t.k} role="switch" aria-checked={String(!!t.on)} aria-label={t.c.label + " 탭 보이기"}><i /></button>
         <button type="button" className="a-icon-btn" data-action="hk-cat-mv" data-c={t.k} data-dir="-1" aria-label="앞으로" disabled={i === 0 || undefined}><Icon n="arrowUp" c="sm" /></button><button type="button" className="a-icon-btn" data-action="hk-cat-mv" data-c={t.k} data-dir="1" aria-label="뒤로" disabled={i === tabs.length - 1 || undefined}><Icon n="arrowDown" c="sm" /></button></li>)}</ul>
       {cur ? <><h3 className="hk-sub">{cur.c.label} 탭 강의 순서</h3><HmList items={cur.items.map((p) => ({ p }))} k="cat" c={cur.k} pinN={cur.picks.filter((id) => cur.items.some((p) => p.id === id)).length} cut={X.hcatCut(cur.k)} cutTxt={"여기까지 첫 화면 탭에 보여요 (" + X.hcatCut(cur.k) + "개) · 나머지는 ‘전체보기’에서"} /><HmHidden o={{ hide: cur.hide }} k="cat" c={cur.k} nameOf={hmPName} />
-        <p className="a-muted p-small">{cur.k === X.CAT_ALL.key ? A.HM_ALL_NOTE : "다른 분야 강의를 넣으려면 VOD 클래스 관리 › 클래스 수정에서 분야를 바꿔요."}</p></> : <p className="hk-empty">켜진 분야가 없어요.</p>}</>;
+        <p className="a-muted p-small">{cur.k === X.CAT_ALL.key ? A.HM_ALL_NOTE : "다른 분야 강의를 넣으려면 VOD 강의 관리 › 클래스 수정에서 분야를 바꿔요."}</p></> : <p className="hk-empty">켜진 분야가 없어요.</p>}</>;
   } else {
     const items = X.railItems(r), vis = items.map((it) => it.p.id), pinN = r.mode === "auto" ? 0 : r.mode === "only" ? items.length : r.picks.filter((id) => vis.indexOf(id) >= 0).length;
     // 넣을 수 있는 강의: 스토어에 실제로 보일 수 있는 것만 (숨김 · 지난 LIVE · 꺼진 판매 영역은 빼요)
@@ -63,7 +63,7 @@ function HmEditor({ r }) {
       <p className="a-muted p-small hk-note">규칙: {r.rule}. {r.mode === "only" ? "고른 강의만 이 순서대로 보여요." : "‘맨 앞’ · ↑ ↓로 옮기면 그 자리까지 고정되고, 새로 올라오는 강의는 규칙대로 뒤에 붙어요."}</p>
       <HmList items={items} k={r.k} c="" pinN={pinN} /><HmHidden o={r} k={r.k} c="" nameOf={hmPName} /></>;
   }
-  const resettable = r.k !== "why" && r.k !== "topics";
+  const resettable = r.k !== "why" && r.k !== "topics" && r.k !== "join";
   return <><div className="a-card-head"><h2>{hmName(r)} <small className="a-muted">섹션 편집</small></h2>{resettable ? <Btn action="hk-reset" cls="a-btn-ghost a-btn-sm vda-ml" data-k={r.k}>이 섹션 처음 규칙으로</Btn> : null}</div>
     {off ? <p className="hk-warn"><Icon n="alert" c="xs" /> 판매 영역이 꺼져 있어서 첫 화면에 안 보여요. <Btn action="vda-biz" cls="a-btn-ghost a-btn-sm" data-k={r.biz}>판매 영역 켜기</Btn></p> : !r.on ? <p className="hk-warn"><Icon n="eyeOff" c="xs" /> 꺼 둔 섹션이에요. 왼쪽(휴대폰은 위) 스위치를 켜면 보여요.</p> : null}
     {title ? <HmForm key={r.k + ":" + (r.tag || "") + ":" + r.t.join("|")}>{title}</HmForm> : null}{body}</>;
@@ -75,7 +75,7 @@ export function MasterVodHome() {
   const A = ADM(), X = A.VX(), ui = A.ui, rs = X.homeRails(), sel = rs.find((r) => r.k === ui.hmSel) || rs[0], CUT = A.HM_CUT;
   ui.hmSel = sel.k;
   const shown = (r) => r.on && (!r.biz || X.bizOn(r.biz));
-  const cnt = (r) => (r.k === "cat" ? X.catTabs(r).filter((t) => t.k !== X.CAT_ALL.key && t.on && t.items.length).length + "개 분야" : r.k === "teach" ? Math.min(CUT.teach, X.teachHome(r).length) + "명" : r.k === "why" || r.k === "topics" ? "고정" : X.railItems(r).length + "개");
+  const cnt = (r) => (r.k === "cat" ? X.catTabs(r).filter((t) => t.k !== X.CAT_ALL.key && t.on && t.items.length).length + "개 분야" : r.k === "teach" ? Math.min(CUT.teach, X.teachHome(r).length) + "명" : r.k === "why" || r.k === "topics" || r.k === "join" ? "고정" : X.railItems(r).length + "개");
   return <>
     <Head title="홈 꾸미기" sub="스토어 첫 화면(PC · 휴대폰 같은 순서)에 보이는 섹션 순서와, 섹션마다 들어갈 강의 · 순서를 정해요. 누르는 즉시 저장되고 스토어 홈에 바로 보여요." right={<Store href="#/vod" label="스토어 홈 미리보기" />} />
     <div className="hk-grid"><section className="a-card hk-secs"><div className="a-card-head"><h2>섹션 순서</h2><span className="a-muted">배너 · 카테고리 아이콘 아래에 위에서부터 이 순서대로 보여요. 끄면 숨겨요.</span><Btn action="vda-rail-reset" cls="a-btn-ghost a-btn-sm vda-ml">전체 처음 상태로</Btn></div>
@@ -207,39 +207,41 @@ export function MasterVodDisplay({ n }) {
   </>;
 }
 
-/* ---------------- VOD 클래스 관리 목록 #/center/master/vod-classes (예전 pageMasterVodClasses 목록 · vdInsCard) ----------------
- *  · 클래스 세팅(#/center/master/vod-classes/<클래스>)은 아직 예전 화면이에요 */
+/* ---------------- VOD 강의 관리 목록 #/center/master/vod-classes (예전 pageMasterVodClasses 목록 · vdInsCard) ----------------
+ *  · 클래스 편집(#/center/master/vod-classes/<클래스>)은 VdEditor 예요
+ *  · 2027-01-02 대표님 요청: 강사 카드(사진 · 이름)를 누르면 아래 표에 그 강사의 클래스만 (예전 admin.js ‘vda-ins-pick’ 이 ui.vdInsSel 을 바꾸고 다시 그려요 · 스위치는 노출만) */
 function InsCard() {
   const A = ADM(), X = A.VX(); if (!X.tkey) return null;
-  const off = X.insOff(), map = {};
+  const off = X.insOff(), map = {}, sel = A.ui.vdInsSel || "";
   A.VD().products.forEach((p) => { const k = X.tkey(p); if (!k) return; const t = (map[k] = map[k] || { k, name: p.creator || A.vdName(p.iid), n: 0, live: 0, ph: "" }); t.n++; if (p.status === "on" || p.status === "soon") t.live++; if (!t.ph) t.ph = X.teachPh ? X.teachPh(p) : X.phOf(p); });
   const list = Object.keys(map).map((k) => map[k]).sort((a, b) => (off.indexOf(a.k) >= 0) - (off.indexOf(b.k) >= 0) || b.n - a.n);
   if (!list.length) return null;
-  return <section className="a-card vda-ins"><div className="a-card-head"><h2>강사 스토어 노출</h2><span className="a-muted">끄면 그 강사의 클래스 · 배너 · 강사진 카드가 스토어에서 빠지고 새로 살 수 없어요. 클래스는 지우지 않아서 다시 켜면 그대로 돌아와요. 이미 산 회원은 내 강의실에서 계속 들어요.</span></div><div className="vda-ins-g">
-    {list.map((t) => { const on = off.indexOf(t.k) < 0; return <div key={t.k} className={"vda-ins-i" + (on ? "" : " off")}><span className="vda-ins-ph">{t.ph ? <img src={t.ph} alt="" /> : <em>{(t.name || "?").slice(0, 1)}</em>}</span><div><b>{t.name}</b><small>{(/^ext:/.test(t.k) ? "두잉고 계정 없는 강사(강사 입점 문의 › VOD 강사 등록에서 계정 연결) · " : "") + "클래스 " + t.n + "개" + (t.live ? " · 판매 · 오픈 예정 " + t.live + "개" : "")}</small></div>{on ? <Pill cls="ok">노출</Pill> : <Pill cls="mute">미노출</Pill>}
+  return <section className="a-card vda-ins"><div className="a-card-head"><h2>강사 스토어 노출</h2><span className="a-muted">{A.VD_INS_SUB}</span></div><div className="vda-ins-g">
+    {list.map((t) => { const on = off.indexOf(t.k) < 0, s = sel === t.k; return <div key={t.k} className={"vda-ins-i" + (on ? "" : " off") + (s ? " is-sel" : "")}><button type="button" className="vda-ins-pick" data-action="vda-ins-pick" data-k={t.k} aria-pressed={String(s)} title={t.name + (s ? " · 다시 누르면 전체 보기" : " 강사의 클래스만 아래 표에 보기")}><span className="vda-ins-ph">{t.ph ? <img src={t.ph} alt="" /> : <em>{(t.name || "?").slice(0, 1)}</em>}</span><div><b>{t.name}</b><small>{(/^ext:/.test(t.k) ? "두잉고 계정 없는 강사(강사 입점 문의 › VOD 강사 등록에서 계정 연결) · " : "") + "클래스 " + t.n + "개" + (t.live ? " · 판매 · 오픈 예정 " + t.live + "개" : "")}</small></div></button>{on ? <Pill cls="ok">노출</Pill> : <Pill cls="mute">미노출</Pill>}
       <button type="button" className={"a-switch" + (on ? " on" : "")} data-action="vda-insoff" data-k={t.k} data-n={t.name} role="switch" aria-checked={String(on)} aria-label={t.name + " 스토어 노출"}><i /></button></div>; })}</div></section>;
 }
 export function MasterVodClasses() {
-  const A = ADM(), X = A.VX(), won = A.won, ps = A.VD().products.slice().sort((a, b) => (a.status === "hidden") - (b.status === "hidden") || b.createdAt - a.createdAt), H = "#/center/master/vod-classes";
+  const A = ADM(), X = A.VX(), won = A.won, all = A.VD().products.slice().sort((a, b) => (a.status === "hidden") - (b.status === "hidden") || b.createdAt - a.createdAt), H = "#/center/master/vod-classes";
+  const fl = A.vdInsFilter(all), ps = fl ? fl.ps : all; // 강사 카드를 누르면 그 강사의 클래스만 (숫자 칸은 전체 그대로)
   A.ui.vdDraft = null;
   const NewBtn = () => <Btn action="vda-new" cls="a-btn-primary"><Icon n="plus" c="sm" />새 클래스 만들기</Btn>;
   return <>
-    <Head title="VOD 클래스 관리" sub="스토어에 올릴 VOD 클래스를 만들고 고쳐요. 기본 정보 → 가격 → 썸네일 → 소개 → 커리큘럼 → FAQ 순서로 채우면 바로 판매 페이지가 돼요." right={<><Store /><NewBtn /></>} />
+    <Head title="VOD 강의 관리" sub="스토어에 올릴 VOD 클래스를 만들고 고쳐요. 기본 정보 → 가격 → 썸네일 → 소개 → 커리큘럼 → FAQ 순서로 채우면 바로 판매 페이지가 돼요." right={<><Store /><NewBtn /></>} />
     <div className="a-kpis">
-      <Kpi label="판매 중" value={ps.filter((p) => p.status === "on").length + "개"} sub={"전체 " + ps.length + "개"} href={H} tone="ok" />
-      <Kpi label="오픈 예정" value={ps.filter((p) => p.status === "soon").length + "개"} sub="스토어에 ‘오픈 예정’으로 보여요" href={H} />
-      <Kpi label="숨김" value={ps.filter((p) => p.status === "hidden").length + "개"} sub="스토어에 안 보여요" href={H} />
-      <Kpi label="할인 중" value={ps.filter((p) => X.pctOf(p) > 0).length + "개"} sub="마감일이 지나면 정가로 돌아가요" href={H} />
+      <Kpi label="판매 중" value={all.filter((p) => p.status === "on").length + "개"} sub={"전체 " + all.length + "개"} href={H} tone="ok" />
+      <Kpi label="오픈 예정" value={all.filter((p) => p.status === "soon").length + "개"} sub="스토어에 ‘오픈 예정’으로 보여요" href={H} />
+      <Kpi label="숨김" value={all.filter((p) => p.status === "hidden").length + "개"} sub="스토어에 안 보여요" href={H} />
+      <Kpi label="할인 중" value={all.filter((p) => X.pctOf(p) > 0).length + "개"} sub="마감일이 지나면 정가로 돌아가요" href={H} />
     </div>
     <InsCard />
-    <section className="a-card">{ps.length ? <div className="a-table-wrap"><table className="a-table vda-table"><thead><tr><th>클래스</th><th>가격</th><th>상태</th><th>강의</th><th>판매</th><th className="right">매출</th><th>후기</th><th className="right">관리</th></tr></thead><tbody>{ps.map((p) => {
+    <section className="a-card" id="vda-list">{fl ? <div className="vda-ins-f"><Icon n="users" c="sm" /><span><b>{fl.name}</b>{" 강사의 클래스 " + fl.ps.length + "개만 보고 있어요"}</span><Btn action="vda-ins-pick" cls="a-btn-ghost a-btn-sm" data-k="">전체 보기</Btn></div> : null}{ps.length ? <div className="a-table-wrap"><table className="a-table vda-table"><thead><tr><th>클래스</th><th>가격</th><th>상태</th><th>강의</th><th>판매</th><th className="right">매출</th><th>후기</th><th className="right">관리</th></tr></thead><tbody>{ps.map((p) => {
       const st = A.VD_ST[p.status] || A.VD_ST.hidden, pr = X.priceOf(p), pc = X.pctOf(p), rt = X.ratingOf(p.id), so = X.paidOrders(p.id);
       return <tr key={p.id}><td><div className="vda-cl"><Isl html={A.vdThumb(p)} /><div><b>{p.title}</b><small className="a-memo">{A.adTypeName(p) + " · " + (p.creator || "-") + " · " + X.catOf(p.cat).label}</small><Isl html={A.vdFunMemo(p)} />{X.typeOf(p) === "vod" && !(pr === 0 && !X.lessons(p).length) ? <Isl html={A.vuChip(p)} /> : null}
           {p.status === "soon" ? <button type="button" className="vda-chip-btn" data-action="vda-alarm" data-id={p.id}><Icon n="bell" c="xs" /> 오픈 알림 {A.vdAlarmOf(p.id).length}명</button> : null}{X.isEvent(p) ? <button type="button" className="vda-chip-btn" data-action="vda-roster" data-id={p.id}><Icon n="users" c="xs" /> 신청자 명단 {A.vdRoster(p.id).length}명</button> : null}</div></div></td>
         <td>{pr === 0 ? <b>무료</b> : <><b>{won(pr)}</b>{pc ? <small className="a-memo">{(X.ebName(p) ? X.ebName(p) + " · " : "") + pc + "% 할인 · 정가 " + won(p.price)}</small> : null}</>}</td>
         <td><Pill cls={st[1]}>{st[0]}</Pill>{X.insShown && !X.insShown(p) ? <small className="a-memo"><Pill cls="mute">강사 미노출</Pill></small> : null}</td><td className="num">{X.lessons(p).length}개</td><td className="num">{so.length}건{p.base ? <small className="a-memo">표시 수강생 {X.soldOf(p).toLocaleString()}명</small> : null}</td><td className="right num">{won(A.vdSum(so))}</td>
         <td>{rt.n ? "★ " + rt.avg.toFixed(1) + " (" + rt.n + ")" : <span className="a-muted">-</span>}</td>
-        <td className="right"><button type="button" className="a-btn a-btn-ghost a-btn-sm" data-action="store-split" data-href={"#/vod/p/" + p.id}>보기</button><button type="button" className="a-btn a-btn-ghost a-btn-sm" data-action="vda-dup" data-id={p.id} title="이 클래스를 복사해서 새로 만들어요"><Icon n="layers" c="sm" />복제</button><a className="a-btn a-btn-primary a-btn-sm" href={"#/center/master/vod-classes/" + p.id}>세팅</a></td></tr>; })}</tbody></table></div>
+        <td className="right"><button type="button" className="a-btn a-btn-ghost a-btn-sm" data-action="store-split" data-href={"#/vod/p/" + p.id}>보기</button><button type="button" className="a-btn a-btn-ghost a-btn-sm" data-action="vda-dup" data-id={p.id} title="이 클래스를 복사해서 새로 만들어요"><Icon n="layers" c="sm" />복제</button><a className="a-btn a-btn-primary a-btn-sm" href={"#/center/master/vod-classes/" + p.id}>편집</a></td></tr>; })}</tbody></table></div>
       : <Empty ic="monitorPlay" extra={<NewBtn />}>아직 클래스가 없어요.</Empty>}</section>
   </>;
 }

@@ -1,6 +1,7 @@
 <!doctype html>
 <!-- Google Play 그래픽 이미지(1024 × 500) 원본 — make.js 가 이 화면을 찍어 feature-1024x500.png 로 만들어요.
-     글 · 그림은 사이트에 있는 것만(사이트 제목 ‘배움이 기회가 되는 곳’ · 3D 아이콘 class/assets/vod/cat) · 순위 · 평점 · ‘최고’ 같은 말은 넣지 않아요. -->
+     글 · 그림은 사이트에 있는 것만(메인 슬로건 ‘세상의 모든 직업, 배움이 되다.’ · 푸터 소개 문구 · 3D 아이콘 class/assets/vod/cat) · 순위 · 평점 · ‘최고’ 같은 말은 넣지 않아요.
+     2027-01-02 리브랜딩: 예전 ‘배움이 기회가 되는 곳’ · 돈(코인) 그림 → 슬로건 + 여러 직업 그림(미용 · 음악 · 연기 · 요리 · VOD) -->
 <html lang="ko">
 <head>
 <meta charset="utf-8">
@@ -26,15 +27,14 @@
   h1 { margin: 26px 0 0; font-size: 62px; line-height: 1.16; font-weight: 800; letter-spacing: -.035em; }
   h1 em { font-style: normal; position: relative; z-index: 0; }
   h1 em::after { content: ""; position: absolute; left: -3px; right: -3px; bottom: 6px; height: 16px; border-radius: 6px; background: rgba(255, 255, 255, .26); z-index: -1; }
-  .pills { display: flex; gap: 10px; margin-top: 28px; }
-  .pills span { font-size: 19px; font-weight: 700; letter-spacing: -.01em; padding: 9px 17px; border-radius: 999px; background: rgba(255, 255, 255, .16); border: 1.5px solid rgba(255, 255, 255, .42); }
+  .sub { margin-top: 26px; font-size: 25px; font-weight: 700; letter-spacing: -.025em; opacity: .94; }
 
   .ic { position: absolute; display: block; filter: drop-shadow(0 16px 22px rgba(110, 0, 25, .38)); }
-  .i-vod { width: 266px; left: 634px; top: 110px; }
-  .i-ebook { width: 166px; left: 842px; top: 36px; transform: rotate(8deg); }
-  .i-live { width: 150px; left: 858px; top: 300px; transform: rotate(-6deg); }
-  .i-money { width: 156px; left: 560px; top: 302px; transform: rotate(-4deg); }
-  .i-ai { width: 124px; left: 580px; top: 52px; transform: rotate(-8deg); }
+  .i-vod { width: 250px; left: 650px; top: 122px; }
+  .i-beauty { width: 124px; left: 586px; top: 44px; transform: rotate(-8deg); }
+  .i-music { width: 132px; left: 866px; top: 34px; transform: rotate(8deg); }
+  .i-acting { width: 150px; left: 858px; top: 302px; transform: rotate(-6deg); }
+  .i-food { width: 128px; left: 586px; top: 318px; transform: rotate(-4deg); }
 </style>
 </head>
 <body>
@@ -46,15 +46,15 @@
 
     <div class="copy">
       <img class="word" src="../../../class/assets/brand/doogo-class-word.svg" alt="DOOGO CLASS">
-      <h1>배움이<br><em>기회</em>가 되는 곳</h1>
-      <div class="pills"><span>VOD 강의</span><span>전자책</span><span>LIVE 클래스</span></div>
+      <h1>세상의 모든 직업,<br><em>배움</em>이 되다.</h1>
+      <p class="sub">현직 전문가에게 배우는 온라인 클래스</p>
     </div>
 
-    <img class="ic i-ai" src="../../../class/assets/vod/cat/ai.webp" alt="">
-    <img class="ic i-ebook" src="../../../class/assets/vod/cat/ebook.webp" alt="">
+    <img class="ic i-beauty" src="../../../class/assets/vod/cat/beauty.webp" alt="">
+    <img class="ic i-music" src="../../../class/assets/vod/cat/music.webp" alt="">
     <img class="ic i-vod" src="../../../class/assets/vod/cat/vod.webp" alt="">
-    <img class="ic i-money" src="../../../class/assets/vod/cat/money.webp" alt="">
-    <img class="ic i-live" src="../../../class/assets/vod/cat/live.webp" alt="">
+    <img class="ic i-food" src="../../../class/assets/vod/cat/food.webp" alt="">
+    <img class="ic i-acting" src="../../../class/assets/vod/cat/acting.webp" alt="">
   </div>
 </body>
 </html>
