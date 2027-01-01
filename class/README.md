@@ -907,6 +907,7 @@ CLASS_SQLITE=/tmp/class.db MASTER_PASSWORD=test node scripts/dev-server.js 4400 
 - **마스터 판매 수 줄은 적는 대로** (`admin.js vdTierSoldIn` · 줄의 `data-tk` · `admin.css .vda-tier-sold`): 단계 아래 ‘이 사이트 결제 완료 N명 · 다른 곳 N명 · 남은 자리 N / 수량’ 줄을 칸을 고치는 동안(0.2초 뒤 · 미리보기와 같은 때) 적은 값으로 다시 그려요 — 저장 전에도 남은 자리가 바로 보여요(예전 화면 · React 같은 줄). 줄은 단계 칸 폭 전체를 써서 ‘남은 자리’가 중간에 끊기지 않아요.
 - **시험**: 단위 시험 `vod-test` 1352/0 · 빌드 통과 · e2e 189/0 (react 47 · reactct 14 · store 29 · pay 16 · routes 51 · short 15 · report 17) · 판매 수 줄을 고친 뒤 reactct 14/14 다시 · 로컬 화면 확인 49/49 (사진 11장: 상세 남은 자리 PC 예전 · 휴대폰 React · 휴대폰 아래 줄 · 마스터 수량 칸 예전 · 잘못 적었을 때 · React · 후기 옮겨 오기 창 · 후기 표 예전 · React · 상세 후기 PC · 휴대폰).
 - **운영에 미치는 것**: 코드만 (일회성 작업 없음 · 결제수단 그대로). 단계에 선착순 수량을 넣은 상품이 없고 옮겨 온 후기도 없어서, 마스터가 넣기 전까지 운영 화면 · 결제 금액은 지금과 같아요.
+- **운영 배포** (2027-01-01 · main `9650046` · 격차식 얼리버드 `83f7cb3` 도 같이 · Vercel 빌드 READY(약 87초) · 대표님 ‘작업 완료되면 배포까지’): 빌드 기록 ‘새로 할 일회성 작업 없음’ · ‘빠진 기본값 채우기: 바뀐 것 없음’ · 운영 화면 파일이 로컬과 같음(`vod.css` `vd-tier-seat` 13 · `vd-rv-src` · `vd-rv-impn` · `vd-rv-id` · `vd-best-src` / `admin.js` `vdTierSoldIn` 4 · `vda-rv-imp` 23 · `extWhy` 5 · `TIER_LAW` 3 · `impReview` 2 / `admin.css` `.vda-tier-sold` 칸 폭 전체 · `vda-rv-imp` 11 / 스토어 스크립트 `impSrcTxt` 5 · `vd-tier-seat` · `vd-rv-impn` — 모두 로컬 개수와 같음) · 결제수단 그대로(transfer · toss · card · vbank) · 배포 뒤 서버 오류 0.
 
 ## 상세 오른쪽 구매 칸 — 격차처럼 깔끔하게 (2026-12-29 · 얼리버드 없이)
 
