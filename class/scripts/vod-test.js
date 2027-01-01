@@ -814,6 +814,9 @@ const hookDeposit = (oid, secret) => hook({ createdAt: new Date().toISOString(),
   ok(r.status === 409 && /계좌/.test(r.json.message), "받을 계좌가 없으면 무통장 주문 막기", r.json);
 
   console.log("14) 체험 계정 vod@gmail.com (일회성 작업)");
+  // 가상 강사 정리(2027-01-01-choi-store-clean: 강사 choi 의 스토어 상품을 지우거나 숨겨요)는 이 시험 DB 에서는 맨 끝에 실제로 돌려요 —
+  //   아래 결제 · 환불 시험이 강사 choi 의 v5 를 계속 써요 (작업 자체는 일회성 작업 시험 · 맨 끝 ‘가상 강사 정리’ 시험에서 봐요)
+  await require(path.join(TMP, "class/api/_lib/store.js")).opMark("2027-01-01-choi-store-clean", "시험: 맨 끝에서 실제로 돌려요", {});
   const ran = await require(path.join(TMP, "class/api/_lib/init.js")).runPendingOps();
   ok(ran.some((x) => x.id === "2026-10-29-vod-demo-member" && x.ok), "배포 때 체험 계정 작업이 한 번 돌아요", ran.map((x) => x.id + ":" + x.ok));
   useJar({});
@@ -918,8 +921,9 @@ const hookDeposit = (oid, secret) => hook({ createdAt: new Date().toISOString(),
     const st14 = require(path.join(TMP, "class/api/_lib/store.js")), rc14 = await st14.getDoc("ins:choi");
     ok(ran.some((x) => x.id === "2026-11-23-choi-home-off" && x.ok) && !!rc14 && rc14.v.homeOff === true && rc14.v.status === "active", "배포 때 강사 choi 두잉고 소개 목록 OFF 작업이 돌아요 (homeOff · 운영 중 그대로)", rc14 && { homeOff: rc14.v.homeOff, status: rc14.v.status });
   }
-  // 2026-11-23-choi-store-off → 2026-11-23-choi-store-on: 강사 choi 스토어를 숨겼다가 같은 날 다시 보이게(유나 ON) — 두 작업이 차례로 돌아
+  // 2026-11-23-choi-store-off → 2026-11-23-choi-store-on: 강사 choi 스토어를 숨겼다가 같은 날 다시 보이게(가상 강사 ON) — 두 작업이 차례로 돌아
   //   결과는 보이는 상태 (숨김 목록에 choi 없음 · 결제 가격표의 choi 상품은 원래 판매 상태) — 아래 결제 시험(choi 상품 v5)도 그대로
+  //   (2027-01-01 가상 강사 정리는 이 시험 맨 끝에서 돌려요)
   {
     const st14b = require(path.join(TMP, "class/api/_lib/store.js")), rm14 = await st14b.getDoc("meta"), rv14 = await st14b.getDoc("vcat");
     const cp14 = ((rv14 && rv14.v && rv14.v.products) || []).filter((p) => p && p.iid === "choi"), ix14 = ran.map((x) => x.id);
@@ -1731,28 +1735,51 @@ const hookDeposit = (oid, secret) => hook({ createdAt: new Date().toISOString(),
     ok(F2.bonus.items.length === 1 && F2.bonus.items[0].title === "내가 쓴 자료" && !F2.off.intro, "강사가 넣은 증정 항목은 그대로 · 꺼져 있던 대표 영상은 다시 켬", F2);
     ok(OO.OPS.findIndex((x) => x.id === "2026-11-01-moon-free-mission") > OO.OPS.findIndex((x) => x.id === "2026-11-01-moon-free-1117"), "2차 작업은 1차 뒤에 실행", null);
   }
-  { // DOOGO CLASS 초이 → 유나 (스토어만 · 두잉고 강사 초이는 그대로)
-    const db = {
-      meta: { other: 1, vod: { products: [
-        { id: "v2", iid: "choi", creator: "초이", tagline: "긱스쿨 AI 굿즈 강사", intro: "긱스쿨에서 강의 중인 초이의 굿즈 클래스를 VOD로 만나 보세요.", pitch: "초이가 알려 드려요", creatorPhoto: "assets/home/choi-profile.webp" },
-        { id: "fl-choi", iid: "choi", creator: "초이", title: "초이 무료 LIVE: AI로 첫 굿즈 캐릭터 만들기" },
-        { id: "v1", iid: "moon", creator: "문대표", title: "베스트 초이스 강의" }],
-        banners: [{ id: "vb4", eyebrow: "NEW · 초이", pid: "v2" }], crm: { tags: ["초이 팬", "AI 관심", "유나 팬"] } } },
-      vcat: { products: [{ id: "fl-choi", iid: "choi", title: "초이 무료 LIVE: AI로 첫 굿즈 캐릭터 만들기" }, { id: "v1", iid: "moon", title: "베스트 초이스 강의" }] },
-      "vo:1": { pid: "fl-choi", title: "초이 무료 LIVE: AI로 첫 굿즈 캐릭터 만들기", items: [{ pid: "fl-choi", title: "초이 무료 LIVE: AI로 첫 굿즈 캐릭터 만들기" }] },
-      "vo:2": { pid: "v1", title: "베스트 초이스 강의" },
-      "vm:a": { tags: ["초이 팬", "유나 팬"] }, "vm:b": { tags: ["문대표 팬"] },
-      "ins:choi": { displayName: "초이" }, "content:choi": { brand: { instructor: "초이", photo: "assets/home/choi-profile.webp" } }
-    };
-    const w = OO.storeChoiToYuna((k) => (db[k] ? JSON.parse(JSON.stringify(db[k])) : null), (pre) => Object.keys(db).filter((k) => k.indexOf(pre) === 0));
-    const v = w.writes.meta.vod, P = (id) => v.products.find((p) => p.id === id);
-    ok(P("v2").creator === "유나" && P("v2").tagline === "AI 굿즈 크리에이터" && !/긱스쿨|초이/.test(P("v2").intro) && P("v2").pitch === "유나가 알려 드려요" && P("v2").creatorPhoto === "", "스토어 상품: 이름 · 분야 · 소개 · 사진(초이 사진 빼기)", P("v2"));
-    ok(P("fl-choi").title === "유나 무료 LIVE: AI로 첫 굿즈 캐릭터 만들기" && v.banners[0].eyebrow === "NEW · 유나" && v.crm.tags.join() === "유나 팬,AI 관심" && v.v22 === 1 && w.writes.meta.other === 1, "무료 LIVE 이름 · 배너 · 회원 태그 · v22 표시 (다른 칸은 그대로)", v);
-    ok(P("v1").title === "베스트 초이스 강의" && !w.writes["vo:2"] && w.writes.vcat.products[1].title === "베스트 초이스 강의", "‘초이스’ 같은 다른 낱말은 그대로", null);
-    ok(w.writes.vcat.products[0].title.indexOf("유나") === 0 && w.writes["vo:1"].title.indexOf("유나") === 0 && w.writes["vo:1"].items[0].title.indexOf("유나") === 0, "결제 가격표 · 주문 상품 이름", w.writes["vo:1"]);
-    ok(w.writes["vm:a"].tags.join() === "유나 팬" && !w.writes["vm:b"], "회원 태그 ‘초이 팬’ → ‘유나 팬’", null);
-    ok(!w.writes["ins:choi"] && !w.writes["content:choi"], "두잉고 강사 계정 · 콘텐츠(초이)는 그대로", Object.keys(w.writes));
-    ok(OO.OPS.some((x) => x.id === "2026-11-01-store-choi-to-yuna" && x.run === OO.storeChoiToYuna), "초이 → 유나 작업 목록 등록", null);
+  { // 2027-01-01 가상 강사 정리 (대표님 요청): 두잉고 강사 choi 의 스토어 전용 이름(가상 강사) 데이터를 DOOGO CLASS 에서 모두 지우기
+    const NM = OO.V_NAME, G = (db) => (k) => (db[k] ? JSON.parse(JSON.stringify(db[k])) : null), KS = (db) => (pre) => Object.keys(db).filter((k) => k.indexOf(pre) === 0).sort();
+    const mk = () => ({
+      meta: { other: 1, contracts: { choi: { plan: "A" } }, vod: {
+        products: [
+          { id: "v2", iid: "choi", status: "on", creator: NM, intro: NM + "가 알려 드려요", creatorPhoto: "assets/vod/yuna-profile-v4.webp", curriculum: [{ title: NM + "의 1강" }] },
+          { id: "v9", iid: "choi", status: "soon", creator: NM },
+          { id: "fl-choi", iid: "choi", type: "live", status: "on", creator: NM, next: "v2" },
+          { id: "v3", iid: "farmer", status: "on", creator: "갓농부", next: "v9" },
+          { id: "v1", iid: "moon", status: "on", creator: "문대표", title: "베스트 초이스 강의", next: "v2" }],
+        banners: [{ id: "vb4", eyebrow: "NEW · " + NM, pid: "v2" }, { id: "vbx", title: NM + " 특강" }, { id: "vb1", title: "문대표 클래스", pid: "v1" }],
+        homeRails: [{ id: "r1", picks: ["v2", "v1", "v9"], hide: ["fl-choi"] }, { id: "teach", picks: ["moon", "choi", "farmer"] }, { id: "r3", picks: ["yuna", "v3"] }],
+        crm: { tags: [NM + " 팬", "AI 관심"] }, tprof: { choi: { motto: "a" }, moon: { motto: "b" } }, insOff: ["moon"],
+        dgOrder: ["moon", "choi", "farmer"], insRates: { choi: 30 } } },
+      vcat: { products: [{ id: "v2", iid: "choi", status: "on", title: NM + "의 AI 굿즈" }, { id: "v9", iid: "choi", status: "soon" }, { id: "fl-choi", iid: "choi", status: "on" }, { id: "v1", iid: "moon", status: "on" }] },
+      vstat: { likes: { v2: 3, v9: 2, v1: 5 }, sold: { v1: 4 } },
+      "vo:1": { pid: "v2", status: "paid", amount: 0, title: NM + "의 AI 굿즈", items: [{ pid: "v2", title: NM + "의 AI 굿즈" }] },
+      "vo:2": { pid: "fl-choi", status: "refunded", paidAt: 1, title: "무료 LIVE" }, "vo:3": { pid: "v9", status: "failed" }, "vo:4": { pid: "v1", status: "paid" },
+      "vo:6": { pid: "v9", status: "paid", amount: 0, demo: true, method: "free" },
+      "vr:1": { pid: "v9" }, "vr:2": { pid: "v2" }, "vr:3": { pid: "v1" }, "vpl:1": { pid: "fl-choi" }, "vpl:2": { pid: "v2" },
+      "vm:a": { tags: [NM + " 팬", "AI 관심"] }, "vm:b": { tags: ["문대표 팬"] },
+      "sl:a": { to: "/vod/p/v9" }, "sl:b": { to: "/vod/teachers/yuna" }, "sl:c": { to: "/vod/c/teacher?t=choi" }, "sl:d": { to: "/vod/p/v1" }, "sl:e": { to: "/vod/p/v2?x=1" }, "sl:f": { to: "/vod/teachers/choice" },
+      "ins:choi": { displayName: "초이" }, "content:choi": { brand: { instructor: "초이" } }
+    });
+    const db = mk(), w = OO.choiStoreClean(G(db), KS(db)), v = w.writes.meta.vod, P = (id) => v.products.find((p) => p.id === id), R = w.result;
+    ok(v.products.map((p) => p.id).join() === "v2,v3,v1" && P("v2").status === "hidden" && R.products === "v9 · fl-choi 지움 (5 → 3개)", "수강생 없는 가상 강사 상품(v9 · 무료 LIVE — 환불 · 실패 주문 · 체험 계정 0원 주문만)은 지우고, 결제 완료 주문(0원 쿠폰 포함)이 있는 v2 는 숨김", R);
+    ok(P("v2").creator === "초이" && P("v2").intro === "초이가 알려 드려요" && P("v2").curriculum[0].title === "초이의 1강" && P("v2").creatorPhoto === "" && /4곳 고침/.test(R.kept) && JSON.stringify(v).indexOf(NM) < 0, "숨긴 상품에 남은 이름 → 초이 · AI 사진 칸 비움", P("v2"));
+    ok(!("next" in P("v3")) && P("v1").next === "v2", "지운 상품을 가리키던 다음 회차(next)만 뺌", v.products);
+    ok(v.banners.map((b) => b.id).join() === "vb1" && R.banners === 2 && v.homeRails[0].picks.join() === "v1" && !v.homeRails[0].hide.length && v.homeRails[1].picks.join() === "moon,farmer" && v.homeRails[2].picks.join() === "v3" && R.rails === 5, "배너(상품 · 이름) · 홈 진열 · 강사진 카드에서 뺌", { b: v.banners, r: v.homeRails });
+    ok(v.crm.tags.join() === "AI 관심" && !v.tprof.choi && v.tprof.moon && v.insOff.join() === "moon,choi" && v.dgOrder.join() === "moon,choi,farmer" && v.insRates.choi === 30 && w.writes.meta.other === 1 && w.writes.meta.contracts.choi.plan === "A", "회원 태그 목록 · 강사 소개 꾸미기 · 스토어 노출 끔 (두잉고 카드 순서 · 정산 비율 · 계약은 그대로)", v);
+    ok(w.writes.vcat.products.map((p) => p.id + ":" + p.status).join() === "v2:hidden,v1:on" && w.writes.vcat.products[0].title === "초이의 AI 굿즈" && R.vcat === "2줄 지움 · 1줄 결제 막음", "결제 가격표: 지운 상품 줄 빼고 숨긴 상품은 결제 막음", w.writes.vcat);
+    ok(JSON.stringify(w.writes.vstat) === JSON.stringify({ likes: { v2: 3, v1: 5 }, sold: { v1: 4 } }) && w.writes["vr:1"] === null && !("vr:2" in w.writes) && w.writes["vpl:1"] === null && !("vpl:2" in w.writes) && R.reviews === 1 && R.pledges === 1, "좋아요 · 후기 · 다짐은 지운 상품 것만 지움 (산 회원의 기록은 그대로)", R);
+    ok(w.writes["vm:a"].tags.join() === "AI 관심" && !("vm:b" in w.writes) && ["sl:a", "sl:b", "sl:c", "sl:e"].every((k) => w.writes[k] === null) && !("sl:d" in w.writes) && !("sl:f" in w.writes) && R.links === 4, "회원 태그 · 짧은 링크(그 상품 · 가상 강사 페이지만)", R);
+    ok(!Object.keys(w.writes).some((k) => /^vo:|^ins:|^content:/.test(k)) && /주문 1건/.test(R.orders), "주문(거래 기록) · 두잉고 강사 계정 · 콘텐츠는 건드리지 않음 (이름 남은 주문은 건수만)", Object.keys(w.writes));
+    Object.keys(w.writes).forEach((k) => { if (w.writes[k] === null) delete db[k]; else db[k] = w.writes[k]; });
+    const w2 = OO.choiStoreClean(G(db), KS(db));
+    ok(!Object.keys(w2.writes).length && w2.result.skipped && w2.result.insOff === "이미 꺼짐", "두 번째 실행은 바꿀 것 없음", w2.result);
+    const d3 = mk(); d3["vo:5"] = { pid: "v9", status: "pending" };
+    const w3 = OO.choiStoreClean(G(d3), KS(d3));
+    ok(w3.writes.meta.vod.products.some((p) => p.id === "v9" && p.status === "hidden") && !w3.writes.meta.vod.products.some((p) => p.id === "fl-choi"), "입금 대기 주문이 있으면 지우지 않고 숨김", w3.result);
+    ok(OO.choiStoreClean(() => null, () => []).result.skipped, "데이터 없으면 그대로", null);
+    const old = OO.OPS.find((x) => x.id === "2026-11-01-store-choi-to-yuna");
+    ok(old && old.run === OO.storeChoiAlias && !Object.keys(old.run(G(mk()), KS(mk())).writes).length, "예전 이름 바꾸기 작업(2026-11)은 이제 아무것도 안 바꿈", null);
+    const ix = (id) => OO.OPS.findIndex((x) => x.id === id);
+    ok(OO.OPS[OO.OPS.length - 1].id === "2027-01-01-choi-store-clean" && OO.OPS[OO.OPS.length - 1].run === OO.choiStoreClean && ix("2027-01-01-choi-store-clean") > ix("2026-11-23-choi-store-on"), "정리 작업 목록 등록 (스토어 ON 작업 뒤)", null);
   }
   delete jar.dc_v;
 
@@ -2437,7 +2464,7 @@ const hookDeposit = (oid, secret) => hook({ createdAt: new Date().toISOString(),
     const html = require(path.join(ROOT, "scripts/index-abs.js"))(fs.readFileSync(path.join(ROOT, "index.html"), "utf8"));
     const now28 = Date.parse("2026-11-04T12:00:00+09:00");
     const vod = { insOff: ["moon"], settings: {}, biz: {}, products: [
-      { id: "a1", type: "vod", status: "on", title: "AI 굿즈 <만들기> & \"판매\"", sub: "그림 실력 없이 AI로", hook: "0원 시작", creator: "유나", iid: "choi", price: 150000, sale: 139000, thumb: "assets/vod/a1.jpg", learn: ["캐릭터 만들기", "<b>인쇄</b>"], who: ["부업 준비생"], pitch: "길게 쓴 소개" },
+      { id: "a1", type: "vod", status: "on", title: "AI 굿즈 <만들기> & \"판매\"", sub: "그림 실력 없이 AI로", hook: "0원 시작", creator: "초이", iid: "choi", price: 150000, sale: 139000, thumb: "assets/vod/a1.jpg", learn: ["캐릭터 만들기", "<b>인쇄</b>"], who: ["부업 준비생"], pitch: "길게 쓴 소개" },
       { id: "m1", type: "vod", status: "on", title: "숨긴 강사 강의", iid: "moon", price: 99000 },
       { id: "m2", type: "book", status: "on", title: "숨긴 강사 책 (보여요)", iid: "moon", showOff: true, price: 15900, cover: "assets/vod/book/c.webp" },
       { id: "x1", type: "vod", status: "off", title: "판매 끝", iid: "choi", price: 1000 },
@@ -2447,7 +2474,7 @@ const hookDeposit = (oid, secret) => hook({ createdAt: new Date().toISOString(),
     // 2027-01-01 방향성 문서: 제목 뒤 ‘| 두고클래스 DOOGO CLASS’ (예전 ‘| DOOGO CLASS — 돈 되는 클래스’)
     ok(h1 && /<title>AI 굿즈 &lt;만들기&gt; &amp; &quot;판매&quot; \| 두고클래스 DOOGO CLASS<\/title>/.test(h1) && !/돈 되는 클래스/.test(h1) &&/<meta property="og:url" content="https:\/\/www\.doogoclass\.com\/vod\/p\/a1" \/>/.test(h1) && /<link rel="canonical" href="https:\/\/www\.doogoclass\.com\/vod\/p\/a1" \/>/.test(h1) && /<meta property="og:image" content="https:\/\/www\.doogoclass\.com\/assets\/vod\/a1\.jpg" \/>/.test(h1) && !/og:image:width/.test(h1),
       "보이는 클래스: 제목(글자 이스케이프) · 주소 · 클래스 사진(전체 주소 · 기본 사진 크기 칸은 빼요)");
-    ok(/<meta name="description" content="그림 실력 없이 AI로 · 0원 시작 — 유나" \/>/.test(h1) && /"@type":"AggregateOffer","lowPrice":139000,"highPrice":153000,"priceCurrency":"KRW"/.test(h1) && /<h1>AI 굿즈 &lt;만들기&gt;/.test(h1) && /<li>&lt;b&gt;인쇄&lt;\/b&gt;<\/li>/.test(h1) && !/<\/script><script>/.test(h1) && (h1.match(/application\/ld\+json/g) || []).length === 2,
+    ok(/<meta name="description" content="그림 실력 없이 AI로 · 0원 시작 — 초이" \/>/.test(h1) && /"@type":"AggregateOffer","lowPrice":139000,"highPrice":153000,"priceCurrency":"KRW"/.test(h1) && /<h1>AI 굿즈 &lt;만들기&gt;/.test(h1) && /<li>&lt;b&gt;인쇄&lt;\/b&gt;<\/li>/.test(h1) && !/<\/script><script>/.test(h1) && (h1.match(/application\/ld\+json/g) || []).length === 2,
       "설명 · 가격(결제와 같은 규칙: 6개월 139,000 ~ 12개월 153,000) · 로봇용 안내 글(이스케이프) · 구조화 데이터 추가");
     const app1 = h1.slice(h1.indexOf("<body>")), app0 = html.slice(html.indexOf("<body>"));
     ok(app1.replace(/<div class="seo-static">[\s\S]*?<\/main>/, "") === app0.replace(/<div class="seo-static">[\s\S]*?<\/main>/, "") && (h1.match(/<script src=/g) || []).length === (html.match(/<script src=/g) || []).length,
@@ -2499,7 +2526,7 @@ const hookDeposit = (oid, secret) => hook({ createdAt: new Date().toISOString(),
     const html = require(path.join(ROOT, "scripts/index-abs.js"))(fs.readFileSync(path.join(ROOT, "index.html"), "utf8"));
     const T0 = html.match(/<title>([^<]*)<\/title>/)[1], noMain = (h) => h.slice(h.indexOf("<body>")).replace(/<div class="seo-static">[\s\S]*?<\/main>/, ""), app0 = noMain(html);
     const vod = { insOff: ["moon"], products: [
-      { id: "a1", type: "vod", status: "on", title: "AI 굿즈 <만들기>", creator: "유나", iid: "choi" },
+      { id: "a1", type: "vod", status: "on", title: "AI 굿즈 <만들기>", creator: "초이", iid: "choi" },
       { id: "m1", type: "vod", status: "on", title: "숨긴 강사 강의", iid: "moon" },
       { id: "m2", type: "book", status: "on", title: "숨긴 강사 책 (보여요)", iid: "moon", showOff: true },
       { id: "s1", type: "zz", status: "soon", title: "오픈 예정", iid: "choi" },
@@ -2508,7 +2535,7 @@ const hookDeposit = (oid, secret) => hook({ createdAt: new Date().toISOString(),
     // 스토어 홈: 제목 · 설명 · 대표 주소 · 사진은 그대로, 로봇용 글 끝에 보이는 클래스 목록
     const hh = PM.storeHome(html, vod);
     const links29 = (hh.match(/<li><a href="https:\/\/www\.doogoclass\.com\/vod\/p\/([^"]+)">/g) || []).map((x) => x.replace(/.*\/vod\/p\/|">$/g, ""));
-    ok(hh && hh.slice(0, hh.indexOf("<body>")) === html.slice(0, html.indexOf("<body>")) && links29.join() === "a1,m2,s1" && hh.indexOf("AI 굿즈 &lt;만들기&gt;</a> · VOD 클래스 · 유나") >= 0 && hh.indexOf("오픈 예정</a> · VOD 클래스 · 오픈 예정") >= 0 && hh.indexOf(html.slice(html.indexOf('<div class="seo-static">'), html.indexOf("</main>")).trim().slice(0, 400)) >= 0,
+    ok(hh && hh.slice(0, hh.indexOf("<body>")) === html.slice(0, html.indexOf("<body>")) && links29.join() === "a1,m2,s1" && hh.indexOf("AI 굿즈 &lt;만들기&gt;</a> · VOD 클래스 · 초이") >= 0 && hh.indexOf("오픈 예정</a> · VOD 클래스 · 오픈 예정") >= 0 && hh.indexOf(html.slice(html.indexOf('<div class="seo-static">'), html.indexOf("</main>")).trim().slice(0, 400)) >= 0,
       "스토어 홈 /: <head>(제목 · 설명 · 사진) 그대로 · 예전 안내 글 뒤에 보이는 클래스만(숨긴 강사 · 판매 끝 빼고 · 따로 보이게 한 책 · 오픈 예정) 링크 · 글자 이스케이프");
     ok(noMain(hh) === app0 && PM.storeHome(html, { products: [vod.products[4]] }) === null && PM.storeHome(html, null) === null,
       "화면 쪽은 예전과 똑같아요 · 보일 클래스가 없으면 예전 index.html 그대로");
@@ -4381,7 +4408,7 @@ const hookDeposit = (oid, secret) => hook({ createdAt: new Date().toISOString(),
       /if \(!insShown\(p\)\) \{ ROUTE\.redirect\("#\/vod"\); toast\("지금은 판매하지 않는 클래스예요\.", "warn"\); return ""; \}/.test(vd76) &&
       /insShown\(p\) \? \{\} : \{ status: "hidden" \}/.test(vd76),
       "화면: 숨긴 강사의 클래스 · 배너 · 강사진 카드는 스토어에서 빠지고 상세 ‘판매 중인 클래스가 아니에요’ · 결제 화면은 홈으로 · 마스터가 올리는 가격표도 hidden (다시 보이면 그대로 돌아옴 · 화면 확인은 e2e store 7)");
-    // 같은 날 되돌림 (대표님: 유나(스토어)는 ON) — 2026-11-23-choi-store-on: 숨김 목록에서 choi 빼기 · 가격표는 스토어 데이터의 판매 상태로
+    // 같은 날 되돌림 (대표님: 가상 강사(스토어)는 ON) — 2026-11-23-choi-store-on: 숨김 목록에서 choi 빼기 · 가격표는 스토어 데이터의 판매 상태로
     const opOn76 = OO76.OPS.find((o) => o.id === "2026-11-23-choi-store-on");
     const meta76h = Object.assign({}, meta76, { vod: Object.assign({}, meta76.vod, { insOff: ["moon", "choi"], products: P76.concat([{ id: "v7", iid: "choi", status: "hidden" }]) }) });
     const cat76h = { products: [{ id: "v2", iid: "choi", status: "hidden" }, { id: "v9", iid: "choi", status: "hidden" }, { id: "bk", iid: "choi", status: "on" }, { id: "v3", iid: "logic", status: "on" }, { id: "v7", iid: "choi", status: "hidden" }], coupons: [{ id: "c" }] };
@@ -4391,7 +4418,7 @@ const hookDeposit = (oid, secret) => hook({ createdAt: new Date().toISOString(),
       !!f76 && f76.writes.meta.vod.insOff.join() === "moon" && JSON.stringify(f76.writes.meta.vod.products) === JSON.stringify(meta76h.vod.products) &&
       st76(f76.writes.vcat) === "v2:on,v9:soon,bk:on,v3:on,v7:hidden" && f76.writes.vcat.coupons.length === 1 &&
       !Object.keys(g76b.writes).length && /그대로/.test(g76b.result.skipped) && !Object.keys(h76.writes).length && !Object.keys(i76.writes).length,
-      "다시 보이기(유나 ON): 숨김 목록에서 choi 만 빼고(문대표 숨김 그대로) · 가격표는 원래 판매 상태(on · 오픈 예정) · 마스터가 숨긴 상품은 hidden 그대로 · 다른 강사 · 쿠폰 그대로 · 두 번째 · 이미 보이면 그대로",
+      "다시 보이기(가상 강사 ON): 숨김 목록에서 choi 만 빼고(문대표 숨김 그대로) · 가격표는 원래 판매 상태(on · 오픈 예정) · 마스터가 숨긴 상품은 hidden 그대로 · 다른 강사 · 쿠폰 그대로 · 두 번째 · 이미 보이면 그대로",
       { f: f76 && f76.result, vcat: f76 && st76(f76.writes.vcat), g: g76b.result, h: h76.result });
     // 숨김 확인은 e2e store 7(마스터 ‘스토어에서 숨기기 → 스토어에 다시 보이기’)
     const es76 = fs.readFileSync(path.join(ROOT, "scripts/e2e/specs/store.js"), "utf8");
@@ -5111,10 +5138,10 @@ const hookDeposit = (oid, secret) => hook({ createdAt: new Date().toISOString(),
       /creator: "시바쌤", creatorPhoto: "assets\/home\/shiba-profile\.webp"/.test(src) && /eyebrow: "NEW · 돈벌어 시바!"/.test(src),
       "새 사진(assets/home/shiba-profile.webp · 예전 자리 sellerhoon-profile.webp 도 같은 사진) · 이름 → 사진 표(시바쌤 · 시바 · 셀러훈) · 처음 데이터(v14 시바쌤 · 배너 구호 그대로)");
 
-    console.log("95) 시바 → 시바쌤 · 강사진 순서 (2026-11-30) — 스토어 문대표 → 유나 → 갓농부 → 시바쌤 → 부알남 · 두잉고 소개 문대표 → 초이 → 시바쌤 → 갓농부 → 부알남");
+    console.log("95) 시바 → 시바쌤 · 강사진 순서 (2026-11-30) — 스토어 문대표 → choi → 갓농부 → 시바쌤 → 부알남 · 두잉고 소개 문대표 → 초이 → 시바쌤 → 갓농부 → 부알남");
     // 운영과 같은 모양: 94번 작업(셀러훈 → 시바)이 끝난 DB + 다른 강사들 · 홈 강사진 순서 저장 없음
     Object.assign(DBM, { "ins:moon": { id: "moon", displayName: "문대표" }, "ins:choi": { id: "choi", displayName: "초이" }, "ins:logic": { id: "logic", name: "로직메이커", displayName: "부알남" } });
-    DBM.meta.vod.products.push({ id: "v1", status: "on", creator: "문대표", iid: "moon" }, { id: "v2", status: "on", creator: "유나", iid: "choi" }, { id: "v4", status: "on", creator: "부알남", iid: "logic", intro: "부알남과 시바쌤" });
+    DBM.meta.vod.products.push({ id: "v1", status: "on", creator: "문대표", iid: "moon" }, { id: "v2", status: "on", creator: "초이", iid: "choi" }, { id: "v4", status: "on", creator: "부알남", iid: "logic", intro: "부알남과 시바쌤" });
     DBM.meta.vod.homeRails = [{ k: "best", on: true }, { k: "teach", on: true }];
     DBM.meta.vod.banners[1].title = "늦긴 뭐가 늦어, 시바!\n중국 구매대행 월매출 1억";
     const s1 = O.shibaSsam(get, keys); Object.assign(DBM, s1.writes);
@@ -5129,7 +5156,7 @@ const hookDeposit = (oid, secret) => hook({ createdAt: new Date().toISOString(),
       "이름 시바 → 시바쌤(조사 시바쌤은 · 시바쌤이 · 시바쌤과 · AI 조교 · 로그인 문구 · 회원 태그) · 구호 ‘돈벌어 시바!’ · ‘늦긴 뭐가 늦어, 시바!’ 그대로 · 로그인 아이디 그대로 · 이미 ‘시바쌤’은 두 번 안 바꿈 · 두 번째는 할 일 없음",
       { s1: s1.result, s2: s2.result });
     ok(JSON.stringify(tch.picks) === JSON.stringify(["moon", "choi", "farmer", "ins9", "logic"]) && JSON.stringify(w.dgOrder) === JSON.stringify(["moon", "choi", "ins9", "farmer", "logic"]),
-      "순서: 스토어 강사진(홈 꾸미기와 같은 저장) 문대표 → 유나 → 갓농부 → 시바쌤 → 부알남 · 두잉고 소개 카드 문대표 → 초이 → 시바쌤 → 갓농부 → 부알남", { picks: tch.picks, dg: w.dgOrder });
+      "순서: 스토어 강사진(홈 꾸미기와 같은 저장) 문대표 → choi → 갓농부 → 시바쌤 → 부알남 · 두잉고 소개 카드 문대표 → 초이 → 시바쌤 → 갓농부 → 부알남", { picks: tch.picks, dg: w.dgOrder });
     // 마스터가 이미 강사진 순서를 정해 둔 경우: 시바쌤만 부알남 바로 앞으로 (나머지 순서는 그대로)
     const D3 = JSON.parse(JSON.stringify(DBM)); D3.meta.vod.homeRails.find((r) => r.k === "teach").picks = ["logic", "farmer", "ins9", "moon"]; delete D3.meta.vod.dgOrder;
     const s3 = O.shibaSsam((k) => (D3[k] === undefined ? null : JSON.parse(JSON.stringify(D3[k]))), (pf) => Object.keys(D3).filter((k) => k.indexOf(pf) === 0));
@@ -5227,12 +5254,12 @@ const hookDeposit = (oid, secret) => hook({ createdAt: new Date().toISOString(),
     const D3b = { meta: { vod: { products: [{ id: "v4", iid: "other", creator: "다른 강사", title: "다른 강의" }] } } };
     ok(!Object.keys(O.bualBlog(...mk(D3b)).writes).length, "v4 가 부알남 클래스가 아니면 그대로");
     // 4) 첫 화면 배너 3D 꾸밈
-    const D4 = { meta: { vod: { products: [{ id: "v3", creator: "갓농부", iid: "farmer" }, { id: "v14", creator: "시바쌤", iid: "ins9" }, { id: "v2", creator: "유나", iid: "choi" }, { id: "v1", creator: "문대표", iid: "moon" }],
+    const D4 = { meta: { vod: { products: [{ id: "v3", creator: "갓농부", iid: "farmer" }, { id: "v14", creator: "시바쌤", iid: "ins9" }, { id: "v2", creator: "초이", iid: "choi" }, { id: "v1", creator: "문대표", iid: "moon" }],
       banners: [{ id: "vb3", href: "#/vod/partners?tab=partners", sticker: "강사\n모집 중" }, { id: "vb-v3", pid: "v3" }, { id: "vb-seller", pid: "v14" }, { id: "vb4", pid: "v2" }, { id: "vb2", pid: "v1" }, { id: "vb-img1", kind: "img", pid: "v3" }, { id: "vbx", pid: "v3", art: "goods" }] } } };
     const r4 = O.heroArt3d(...mk(D4)); Object.assign(D4, r4.writes);
     const art = (id) => (D4.meta.vod.banners.find((b) => b.id === id) || {}).art;
     ok(art("vb3") === "recruit" && art("vb-v3") === "farm" && art("vb-seller") === "parcel" && art("vb4") === "goods" && !art("vb2") && !art("vb-img1") && art("vbx") === "goods" && !Object.keys(O.heroArt3d(...mk(D4)).writes).length,
-      "일회성 작업 hero-art-3d: 강사 모집 → recruit · 갓농부 farm · 시바쌤 parcel · 유나 goods · 이미지 배너 · 마스터가 정한 꾸밈은 그대로", r4.result);
+      "일회성 작업 hero-art-3d: 강사 모집 → recruit · 갓농부 farm · 시바쌤 parcel · choi goods · 이미지 배너 · 마스터가 정한 꾸밈은 그대로", r4.result);
     const vs = rd("vod.js"), hp = fs.readFileSync(path.join(ROOT, "../ui/store/HomePage.jsx"), "utf8"), pp = fs.readFileSync(path.join(ROOT, "../ui/store/ProductPage.jsx"), "utf8"), css = rd("vod.css");
     const files = ["recruit-3d", "mic", "cam", "tangerine", "tangerine-box", "tangerine-peel", "parcel", "coins", "cart", "keyring", "stickers", "brush"].every((f) => fs.existsSync(path.join(ROOT, "assets/vod/hero3d/" + f + ".webp")));
     ok(files && /const HERO_ART = \{/.test(vs) && ["recruit", "farm", "parcel", "goods"].every((k) => new RegExp("\\b" + k + ": \\{ label:").test(vs)) && /HERO_ART, heroArtOf/.test(vs) && /X\.heroArtOf/.test(hp) && /assets\/vod\/hero3d\//.test(hp) &&
@@ -8249,6 +8276,27 @@ const hookDeposit = (oid, secret) => hook({ createdAt: new Date().toISOString(),
       /\{r\.imp \? <em className="vd-rv-src">\{X\.impSrcTxt\(r\)\}<\/em> : null\}<p>/.test(ppQ) && /\{x\.src \? <small className="vd-best-src">\{x\.src\}<\/small> : null\}/.test(ppQ) &&
       /\.vd-rv-src \{/.test(csQ) && /\.vd-rv-h \.vd-rv-id \{/.test(csQ) && /\.vd-rv-big \.vd-rv-impn \{/.test(csQ) && /\.vd-best-src \{/.test(csQ),
       "상세 페이지: 옮겨 온 후기는 가린 아이디 · ‘○○에서 받은 후기’ 표시 · 요약에 ‘다른 곳에서 받은 후기 N개 포함’ · 베스트 후기 카드에도 받은 곳 — 예전 화면 · React 같은 모양 (별점 평균은 실제 후기 그대로 함께)");
+  }
+  // 가상 강사 정리 (2027-01-01-choi-store-clean) — 결제 시험이 다 끝난 시험 DB 에 진짜 실행기로 돌려요 (14번 앞에서 미뤄 둔 작업)
+  {
+    console.log("\n가상 강사 정리 (2027-01-01) — 시험 DB 에 실제로 돌려 보기");
+    const stZ = require(path.join(TMP, "class/api/_lib/store.js")), ITZ = require(path.join(TMP, "class/api/_lib/init.js")), idZ = "2027-01-01-choi-store-clean", js = JSON.stringify;
+    const snap = async () => { const d = {}; (await stZ.allDocRows()).forEach((r) => { d[r.k] = r.v == null ? null : JSON.parse(r.v); }); return d; };
+    const vos = (d) => Object.keys(d).filter((k) => /^vo:/.test(k) && d[k]).sort();
+    const lists = (d) => [((d.meta || {}).vod || {}).products || [], (d.vcat || {}).products || []];
+    const d0 = await snap(), cp0 = Array.from(new Set([].concat(...lists(d0)).filter((p) => p && p.iid === "choi").map((p) => p.id)));
+    const own = (id) => vos(d0).some((k) => { const o = d0[k]; return !o.demo && (o.status === "paid" || o.status === "pending") && (o.pid === id || (Array.isArray(o.items) && o.items.some((x) => x && x.pid === id))); });
+    await stZ.exec("DELETE FROM oplog WHERE id = ?", [idZ]);
+    const ranZ = await ITZ.runPendingOps(), d1 = await snap(), ranZ2 = await ITZ.runPendingOps();
+    const stOf = (d, i, id) => { const p = lists(d)[i].find((x) => x && x.id === id); return p ? p.status : "없음"; };
+    const okP = cp0.every((id) => [0, 1].every((i) => { const a = stOf(d0, i, id), b = stOf(d1, i, id); return a === "없음" ? b === "없음" : own(id) ? b === "hidden" : b === "없음"; }));
+    const v0 = (d0.meta || {}).vod || {}, v1 = (d1.meta || {}).vod || {};
+    ok(ranZ.length === 1 && ranZ[0].id === idZ && ranZ[0].ok && !ranZ2.length && cp0.length > 0 && okP && (v1.insOff || []).indexOf("choi") >= 0,
+      "결제 시험이 끝난 시험 DB: 강사 choi 스토어 상품은 산 회원(결제 완료 · 입금 대기 · 체험 계정 빼고)이 있으면 숨김 · 없으면 지움 · 스토어 노출 끔 · 다음 배포 때 다시 안 돎",
+      { ran: ranZ.map((x) => x.id + ":" + x.ok), again: ranZ2.length, cp: cp0.map((id) => id + ":" + (own(id) ? "산 회원 있음" : "없음") + ":" + stOf(d1, 0, id) + "/" + stOf(d1, 1, id)), insOff: v1.insOff });
+    ok(js(vos(d1)) === js(vos(d0)) && vos(d0).every((k) => js(d1[k]) === js(d0[k])) && js(d1["ins:choi"]) === js(d0["ins:choi"]) && js(d1["content:choi"]) === js(d0["content:choi"]) &&
+      js((d1.meta || {}).contracts) === js((d0.meta || {}).contracts) && js((v1.insRates || {}).choi) === js((v0.insRates || {}).choi) && js(v1.dgOrder) === js(v0.dgOrder),
+      "주문(거래 기록) · 두잉고 강사 계정 · 콘텐츠 · 계약 · 정산 비율 · 두잉고 카드 순서는 그대로", null);
   }
   console.log("\n결과: " + pass + "개 통과 · " + failN + "개 실패");
   fs.rmSync(TMP, { recursive: true, force: true });

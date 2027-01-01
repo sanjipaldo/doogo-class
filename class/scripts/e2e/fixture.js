@@ -11,7 +11,8 @@ const L = require("./lib");
 const OPS_CODE = `(async () => {
   const init = require("./api/_lib/init.js"), store = require("./api/_lib/store.js");
   const ran = await init.runPendingOps();
-  // (2026-11-23) 강사 choi 스토어는 숨김(choi-store-off) 뒤 같은 날 다시 보이기(choi-store-on) — 두 작업이 차례로 돌아 시험 DB 도 보이는 상태예요
+  // (2026-11-23) 강사 choi 스토어 숨김(choi-store-off) · 다시 보이기(choi-store-on) 뒤, (2027-01-01) 가상 강사 정리(choi-store-clean)도 차례로 돌아요 —
+  //   시험 DB 도 운영처럼 choi 스토어 클래스는 지워지고(산 회원이 있으면 숨김) · 스토어 강사 노출 끔(insOff) · 주문 · 두잉고 쪽은 그대로예요
   const m = await init.migrate();
   const g = async (k) => { const r = await store.getDoc(k); return r && r.v != null ? r.v : null; };
   const moon = await g("ins:moon"), s1 = await g("stu:moon:s1"), vcat = await g("vcat"), meta = await g("meta");

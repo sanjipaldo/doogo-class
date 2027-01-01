@@ -128,12 +128,12 @@ module.exports = {
           // 고치기: 가는 곳을 바꿔도 짧은 링크 · 누른 수는 그대로
           await page.click('[data-action="sl-edit"][data-code="' + ALIAS + '"]');
           await page.waitForSelector("#sl-form-e", { timeout: 5000 }).catch(() => {});
-          await page.selectOption('#sl-form-e [name="pid"]', "v2");
+          await page.selectOption('#sl-form-e [name="pid"]', "v3");
           await page.click('[data-action="sl-save-e"]').catch(async () => { await page.click('#sl-form-e [type="submit"]'); });
           await toastHas(page, new RegExp(ALIAS + "’ 별칭을 저장하고 복사했어요"));
           await page.waitForTimeout(500);
           const hE = await hop("/s/" + ALIAS), n2 = await page.evaluate((c) => { const tr = Array.from(document.querySelectorAll(".sl-table tbody tr")).find((x) => (x.dataset.slQ || "").split(" ")[0] === c); return tr ? tr.textContent.replace(/\s+/g, " ") : ""; }, ALIAS);
-          await run.check(hE.status === 302 && hE.loc === "/vod/p/v2" && /\/vod\/p\/v2/.test(n2) && /별칭/.test(n2), "별칭 고치기: 가는 곳만 바뀌고(/s/" + ALIAS + " → v2) 짧은 링크는 그대로 · 목록도 바로 바뀜", { hE, n2 }, page);
+          await run.check(hE.status === 302 && hE.loc === "/vod/p/v3" && /\/vod\/p\/v3/.test(n2) && /별칭/.test(n2), "별칭 고치기: 가는 곳만 바뀌고(/s/" + ALIAS + " → v3) 짧은 링크는 그대로 · 목록도 바로 바뀜", { hE, n2 }, page);
           // 자동 링크는 고치기 · 지우기 버튼이 없어요 (이미 퍼졌을 수 있어요)
           const autoBtns = await page.evaluate((c) => !!document.querySelector('[data-action="sl-del"][data-code="' + c + '"], [data-action="sl-edit"][data-code="' + c + '"]'), sc);
           // 지우기 → 확인 창 → 목록에서 빠지고 /s/ 는 스토어 첫 화면

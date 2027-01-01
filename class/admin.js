@@ -4160,7 +4160,7 @@
   const vdTmSel = (d) => { const T = VX().TM_ART || {}, a = T[d.thArt] ? d.thArt : "";
     return '<div class="a-field"><label for="vda-thArt">썸네일 그림 <small>(비우면 예전 모양)</small></label><select class="a-input" id="vda-thArt" name="thArt"><option value=""' + (a ? "" : " selected") + ">" + esc(TM_DEF) + "</option>" +
       Object.keys(T).map((k) => '<option value="' + k + '"' + (a === k ? " selected" : "") + ">3D 테마 · " + esc(T[k].label) + "</option>").join("") + "</select><small class=\"a-muted\">" + TM_HELP + "</small></div>"; };
-  const vdInsOpts = (sel) => '<option value="">외부 크리에이터 (강사 플랫폼 없음)</option>' + DB.data.instructors.filter((x) => x.status !== "removed" || x.id === sel).map((x) => '<option value="' + esc(x.id) + '"' + (x.id === sel ? " selected" : "") + ">" + esc(vdName(x.id) !== x.displayName ? vdName(x.id) + " · 두잉고 " + x.displayName : x.displayName) + " (" + esc(x.name) + ")" + (DB.tracksOf(x).vod ? "" : " · DOOGO CLASS 잠김") + "</option>").join(""); // DOOGO CLASS 이름이 따로 있으면 함께 (유나 · 두잉고 초이) · 잠긴 강사는 강사센터에서 판매가 안 보여요
+  const vdInsOpts = (sel) => '<option value="">외부 크리에이터 (강사 플랫폼 없음)</option>' + DB.data.instructors.filter((x) => x.status !== "removed" || x.id === sel).map((x) => '<option value="' + esc(x.id) + '"' + (x.id === sel ? " selected" : "") + ">" + esc(vdName(x.id) !== x.displayName ? vdName(x.id) + " · 두잉고 " + x.displayName : x.displayName) + " (" + esc(x.name) + ")" + (DB.tracksOf(x).vod ? "" : " · DOOGO CLASS 잠김") + "</option>").join(""); // DOOGO CLASS 이름이 따로 있으면 함께 (스토어 전용 이름 · 두잉고 이름) · 잠긴 강사는 강사센터에서 판매가 안 보여요
   const vdStoreBtn = (href, label) => '<button type="button" class="a-btn a-btn-ghost" data-action="store-split" data-href="' + esc(href || "#/vod") + '">' + icon("layers", "sm") + (label || "스토어 미리보기") + "</button>";
 
   /* ---------- 1) VOD 매출 · 주문 · 강사 정산 ---------- */
@@ -4272,7 +4272,7 @@
   const vdPayout = (key, ym) => VD().payouts.find((x) => x.key === key && x.ym === ym) || null;
   const vdPayDate = (ym) => bizDay(vdYMadd(ym, 1) + "-10");
   const vdProf = (key) => { const ins = /^ext:/.test(key) ? null : DB.instructor(key); return (ins && ins.vodSettle) || {}; };
-  /** DOOGO CLASS 화면에서 쓰는 강사 이름 — 스토어 전용 이름이 있으면 그 이름 (예: 두잉고 초이 → DOOGO CLASS 유나) */
+  /** DOOGO CLASS 화면에서 쓰는 강사 이름 — 스토어 전용 이름이 있으면 그 이름 (STORE_AS · 2027-01-01 가상 강사를 지워 지금은 없음) */
   const vdName = (iid) => { const a = VX().storeAs ? VX().storeAs(iid) : null; return a ? a.name : insName(iid); };
   const vdKeyName = (key) => (/^ext:/.test(key) ? key.slice(4) : vdName(key));
   /* ---------- 환불 · 취소 (강사센터 ‘환불 · 취소 내역’ · 판매 내역 · 마스터 대시보드가 같이 써요 · 2026-11) ---------- */

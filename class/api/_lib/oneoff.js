@@ -471,53 +471,12 @@ function moonFreeMission(get) {
   return { writes: { [k]: Object.assign({}, c, { freeClass: F }) }, result };
 }
 
-/* ---------- DOOGO CLASS: 초이 → 유나 (대표님 요청 2026-10-31) ----------
- * 초이 강사는 아직 DOOGO CLASS 정식 계약 전이라, 스토어(테스트 클래스)에서는 ‘유나’(AI로 만든 가상 인물 사진)로 보여요.
- * 바꾸는 곳: 스토어 데이터(meta.vod: 상품 · 배너 · 회원 태그 · 문구) · 결제 가격표(vcat) 상품 이름 · 주문(vo:*) 상품 이름 · 회원(vm:*) 태그.
- * 두잉고 강사 계정(ins:choi) · 두잉고 콘텐츠(content:choi)는 그대로 — 두잉고에서는 초이 이름 · 사진을 계속 써요.
- * ‘초이스’ 같은 다른 낱말은 건드리지 않아요. v22 표시를 남겨 화면이 같은 작업을 또 하지 않게 해요 */
-const CHOI_RE = /초이(?!스)/g;
-function storeChoiToYuna(get, keys) {
-  const writes = {}, result = {};
-  const meta = get("meta");
-  const choiIds = new Set();
-  if (isObj(meta) && isObj(meta.vod)) {
-    const v = clone(meta.vod);
-    let n = 0;
-    (Array.isArray(v.products) ? v.products : []).forEach((p) => {
-      if (!isObj(p) || !(p.iid === "choi" || /^초이$/.test(String(p.creator || "").trim()))) return;
-      if (p.id) choiIds.add(p.id);
-      if (typeof p.intro === "string" && /긱스쿨에서 강의 중인 초이/.test(p.intro)) { p.intro = p.intro.replace(/긱스쿨에서 강의 중인 초이/g, "AI 굿즈로 판매를 이어 가고 있는 유나"); n++; }
-      if (p.tagline === "긱스쿨 AI 굿즈 강사") { p.tagline = "AI 굿즈 크리에이터"; n++; }
-      if (/choi-profile/.test(String(p.creatorPhoto || ""))) { p.creatorPhoto = ""; n++; }
-    });
-    n += renameWordDeep(v, CHOI_RE, "유나");
-    if (isObj(v.crm) && Array.isArray(v.crm.tags)) v.crm.tags = v.crm.tags.filter((t, i, a) => a.indexOf(t) === i); // ‘유나 팬’이 이미 있었으면 하나만
-    v.v22 = 1;
-    writes.meta = Object.assign({}, meta, { vod: v });
-    result.vod = n;
-  } else result.vod = "두고클래스 데이터 없음";
-  const cat = get("vcat");
-  if (isObj(cat) && Array.isArray(cat.products)) {
-    const c2 = clone(cat); let n = 0;
-    c2.products.forEach((p) => { if (isObj(p) && (p.iid === "choi" || choiIds.has(p.id)) && typeof p.title === "string") { const t = p.title.replace(CHOI_RE, "유나"); if (t !== p.title) { p.title = t; n++; } } });
-    if (n) { writes.vcat = c2; result.vcat = n; }
-  }
-  let on = 0, mn = 0;
-  keys("vo:").forEach((k) => {
-    const o = get(k); if (!isObj(o)) return;
-    const o2 = clone(o); let n = 0;
-    const fix = (x) => { if (isObj(x) && typeof x.title === "string" && (choiIds.has(x.pid) || x.iid === "choi")) { const t = x.title.replace(CHOI_RE, "유나"); if (t !== x.title) { x.title = t; n++; } } };
-    fix(o2); (Array.isArray(o2.items) ? o2.items : []).forEach(fix);
-    if (n) { writes[k] = o2; on++; }
-  });
-  keys("vm:").forEach((k) => {
-    const m = get(k); if (!isObj(m) || !Array.isArray(m.tags)) return;
-    const tags = m.tags.map((t) => (typeof t === "string" ? t.replace(CHOI_RE, "유나") : t)).filter((t, i, a) => a.indexOf(t) === i);
-    if (tags.length !== m.tags.length || tags.some((t, i) => t !== m.tags[i])) { writes[k] = Object.assign({}, m, { tags }); mn++; }
-  });
-  result.orders = on; result.members = mn;
-  return { writes, result };
+/* ---------- (2026-10-31 · 끝난 작업) DOOGO CLASS 스토어에서만 강사 choi 를 가상 강사 이름 · AI 사진으로 보이던 작업 ----------
+ * 2027-01-01 대표님 요청으로 가상 강사를 DOOGO CLASS 에서 모두 지우면서 이 작업은 아무것도 바꾸지 않아요 (작업 번호는 기록용으로 남겨요).
+ * 운영 · 시험용 DB 에서는 2026-11 에 이미 돌았고, 남은 데이터는 2027-01-01-choi-store-clean(choiStoreClean)이 정리해요.
+ * 새로 만드는 시험 DB 에서는 이 작업이 아무것도 안 해서 처음부터 가상 강사 이름이 생기지 않아요 */
+function storeChoiAlias() {
+  return { writes: {}, result: { skipped: "가상 강사 정리(2027-01-01) 뒤로는 아무것도 바꾸지 않아요" } };
 }
 
 /* ---------- 패밀리 체험 계정 (2026-11-12 · 대표님 요청) ----------
@@ -1592,8 +1551,9 @@ function choiStoreOff(get) {
   return { writes, result };
 }
 
-/* ---------- 강사 choi 두고클래스 스토어 다시 보이기 — 유나(스토어 이름) ON (대표님 요청 2026-11-23 · 같은 날 숨김을 되돌림) ----------
- * 스토어 쪽(유나 이름의 클래스 · 배너 · 강사진 카드)은 그대로 팔아도 된다고 하셔서 스토어 숨김 목록(meta.vod.insOff)에서 choi 를 빼요.
+/* ---------- 강사 choi 두고클래스 스토어 다시 보이기 — 스토어 이름(가상 강사) ON (대표님 요청 2026-11-23 · 같은 날 숨김을 되돌림) ----------
+ * (2027-01-01 가상 강사는 지웠어요 — 2027-01-01-choi-store-clean 이 choi 를 스토어 숨김 목록에 다시 넣어요)
+ * 스토어 쪽(가상 강사 이름의 클래스 · 배너 · 강사진 카드)은 그대로 팔아도 된다고 하셔서 스토어 숨김 목록(meta.vod.insOff)에서 choi 를 빼요.
  * 결제 가격표(vcat)에서 숨김 작업이 hidden 으로 바꾼 그 강사 상품은 스토어 데이터의 판매 상태(on · soon 등)로 되돌려요
  * (마스터가 그 상품 자체를 숨김으로 둔 것이면 hidden 그대로). 두잉고 쪽(소개 강사 목록 · 로그인 강사 고르기 homeOff)은 OFF 그대로.
  * 마스터 › DOOGO CLASS › VOD 클래스 관리 › ‘강사 스토어 노출’ 스위치를 켠 것과 같아요. 이미 보이면 그대로 */
@@ -1751,7 +1711,7 @@ function sellerToShiba(get, keys) {
  * 1) 이름 ‘시바’ → ‘시바쌤’: 클래스 크리에이터 이름 · 강사 소개 · 상세 글 · 강사 계정 보이는 이름 · 브랜드 이름 · AI 조교 이름 · 로그인 화면 문구 · 회원 태그 · 예전 키 ext:시바
  *    조사도 같이 (시바가 → 시바쌤이 · 시바는 → 시바쌤은 · 시바와 → 시바쌤과 …). 구호 ‘돈벌어 시바!’ · ‘늦긴 뭐가 늦어, 시바!’(뒤에 ! 가 붙은 시바)는 그대로.
  *    강사센터 로그인 아이디(name)는 그대로.
- * 2) 두고클래스 강사진(첫 화면 줄 · 강사진 메뉴): 시바쌤을 부알남 바로 앞으로 — 문대표 → 유나 → 갓농부 → 시바쌤 → 부알남
+ * 2) 두고클래스 강사진(첫 화면 줄 · 강사진 메뉴): 시바쌤을 부알남 바로 앞으로 — 문대표 → choi → 갓농부 → 시바쌤 → 부알남
  *    (마스터 › 홈 꾸미기 강사진 순서와 같은 저장 homeRails teach.picks · 마스터가 이미 순서를 정했으면 시바쌤만 부알남 앞으로 옮겨요)
  * 3) 두잉고 소개 강사 카드: 문대표 → 초이 → 시바쌤 → 갓농부 → 부알남 (meta.vod.dgOrder · home.js · 목록에 없는 강사는 그 뒤에 원래 순서) */
 const SSAM = "시바쌤";
@@ -1992,9 +1952,9 @@ function bualBlog(get) {
 
 /* ---------- 첫 화면 배너 3D 꾸밈 켜기 (대표님 요청 2026-11-30 · 패스트캠퍼스 배너처럼 3D 화면 느낌) ----------
  * 강사 모집 배너(vb3 · 파트너스 링크) → recruit (어두운 무대 + 3D 크롬 DOOGO CLASS 로고 · 강사 모집)
- * 강사 배너 → 갓농부 farm(귤) · 시바쌤 parcel(택배 · 구매대행) · 유나 goods(AI 굿즈) — 배너의 클래스 강사로 골라요
+ * 강사 배너 → 갓농부 farm(귤) · 시바쌤 parcel(택배 · 구매대행) · choi goods(AI 굿즈) — 배너의 클래스 강사로 골라요
  * 마스터가 이미 3D 꾸밈을 정한 배너는 그대로 (마스터 › 첫 화면 배너 › ‘3D 꾸밈’에서 끄거나 바꿔요 · 화면 그림은 vod.js HERO_ART) */
-const HERO_ART_BY = { farmer: "farm", "갓농부": "farm", "시바쌤": "parcel", "시바": "parcel", choi: "goods", "유나": "goods" };
+const HERO_ART_BY = { farmer: "farm", "갓농부": "farm", "시바쌤": "parcel", "시바": "parcel", choi: "goods" }; // (2027-01-01) 가상 강사 이름 칸은 뺐어요 — 강사 계정 choi 로 골라요
 function heroArt3d(get) {
   const meta = get("meta");
   if (!isObj(meta) || !isObj(meta.vod) || !Array.isArray(meta.vod.banners)) return { writes: {}, result: { skipped: "첫 화면 배너 없음" } };
@@ -3359,6 +3319,135 @@ function bualShort(get) {
   return { writes: { [k]: SL.aliasDoc(code, to, BUAL_SHORT.memo, null, Date.now()) }, result: { link: "새로 만듦 · doogoclass.com/s/" + code + " → " + to + st } };
 }
 
+/* ---------- DOOGO CLASS 가상 강사 정리 (대표님 요청 2027-01-01) ----------
+ * 스토어 시안 때 두잉고 강사 choi 를 DOOGO CLASS 에서만 AI로 만든 가상 인물(다른 이름 · 사진 — 2026-11-01 일회성 작업)로 보여 줬어요.
+ * 이제 그 가상 강사를 DOOGO CLASS 에서 모두 지워요 (두잉고 쪽은 그대로):
+ *  · 스토어 상품(iid choi — 시안 VOD · LIVE · 무료 LIVE)을 지워요. 지금 수강 권리가 있는 주문(결제 완료 — 0원 쿠폰 · 무료 신청 포함 · 입금 대기)이
+ *    있는 상품만 지우지 않고 숨김(hidden)으로 둬요 — 산 회원은 내 강의실에서 그대로 들어요 (결과에 개수를 남겨요).
+ *    체험 계정(vod@gmail.com)의 0원 체험 주문(demo)은 진짜 수강생이 아니라 세지 않아요 (체험 계정 강의실에서는 그 강의가 빠져요).
+ *    숨긴 상품의 글 · 강사 이름에 남은 가상 강사 이름은 두잉고 강사 이름(초이)으로, AI 사진 칸은 비워요
+ *  · 주문(vo:*)은 전자상거래법에 따라 5년 보관하는 거래 기록이라 지우지도 고치지도 않아요 — 주문 안 상품 이름에 가상 강사 이름이 남은 건수만 결과에 적어요
+ *  · 결제 가격표(vcat)의 같은 줄(숨긴 상품은 hidden) · 그 상품을 가리키는 ‘다음 추천(next)’ 칸
+ *  · 첫 화면 배너(그 상품 · 가상 강사 이름표) · 홈 진열(homeRails 의 picks · hide — 상품과 강사진 카드 choi)
+ *  · 회원 태그(crm.tags · vm:*)의 가상 강사 이름 태그 · 후기(vr:) · 수강 다짐(vpl:) · 좋아요 · 판매 수(vstat) · 강사 소개 꾸미기(tprof)
+ *  · 그 상품 · 가상 강사 페이지로 가는 짧은 링크(sl:)
+ *  · 스토어 강사 노출 끄기(insOff 에 choi) — 강사진 카드 · 강사 페이지 · 클래스가 스토어에 다시 나오지 않아요
+ * 그대로: 두잉고 강사 계정(ins:choi) · 두잉고 콘텐츠 · 기수 · 코치 · 계약서(meta.contracts) · 정산 비율(insRates) · 주문(vo:*) ·
+ *   정산 기록 · 두잉고 소개 카드 순서(dgOrder). 가상 강사 이름은 코드에 글자로 남기지 않아요(유니코드로만) */
+const V_NAME = "\uc720\ub098", V_SLUGS = ["choi", "yuna"];
+function choiStoreClean(get, keys) {
+  const K = "choi", meta = get("meta");
+  if (!isObj(meta) || !isObj(meta.vod)) return { writes: {}, result: { skipped: "두고클래스 데이터 없음" } };
+  const v = clone(meta.vod), writes = {}, result = {}, cat = get("vcat");
+  const hasName = (s) => typeof s === "string" && s.indexOf(V_NAME) >= 0;
+  const ids = new Set();
+  (Array.isArray(v.products) ? v.products : []).forEach((p) => { if (isObj(p) && p.id && p.iid === K) ids.add(p.id); });
+  (isObj(cat) && Array.isArray(cat.products) ? cat.products : []).forEach((p) => { if (isObj(p) && p.id && p.iid === K) ids.add(p.id); });
+  // 지금 수강 권리가 있는 주문(결제 완료 — 0원 쿠폰 · 무료 신청 포함 · 입금 대기)이 있는 상품은 숨김만 —
+  // 환불 · 철회 · 결제창만 열고 끝난 주문(ready · failed)과 체험 계정의 0원 체험 주문(demo)은 진짜 수강생이 아니라 세지 않아요 (그 주문 기록은 그대로 남아요)
+  const owns = (o) => isObj(o) && !o.demo && (o.status === "paid" || o.status === "pending");
+  const held = {};
+  let named = 0;
+  keys("vo:").forEach((k) => {
+    const o = get(k);
+    if (!isObj(o)) return;
+    const its = Array.isArray(o.items) ? o.items.filter(isObj) : [];
+    const pids = [o.pid].concat(its.map((x) => x.pid)).filter((pid, i, a) => pid && ids.has(pid) && a.indexOf(pid) === i);
+    if (pids.length && (hasName(o.title) || its.some((x) => hasName(x.title)))) named++;
+    if (owns(o)) pids.forEach((pid) => { held[pid] = (held[pid] || 0) + 1; });
+  });
+  const gone = new Set(Array.from(ids).filter((id) => !held[id])), hid = Array.from(ids).filter((id) => held[id]);
+  const dropNext = (p) => { if (isObj(p) && p.next && gone.has(p.next)) delete p.next; };
+  // 숨긴 상품에 남은 가상 강사 이름 → 두잉고 강사 이름(초이) · AI 사진 칸 비우기
+  const NAME_RE = new RegExp(V_NAME, "g");
+  const scrub = (p) => {
+    let n = renameWordDeep(p, NAME_RE, "초이");
+    Object.keys(p).forEach((f) => { if (typeof p[f] === "string" && /yuna-profile/.test(p[f])) { p[f] = ""; n++; } });
+    return n;
+  };
+  let fixed = 0;
+  // 스토어 상품
+  const p0 = Array.isArray(v.products) ? v.products.length : 0;
+  if (Array.isArray(v.products)) {
+    v.products = v.products.filter((p) => !(isObj(p) && gone.has(p.id)));
+    v.products.forEach((p) => {
+      if (isObj(p) && hid.indexOf(p.id) >= 0) { if (p.status !== "hidden") p.status = "hidden"; fixed += scrub(p); }
+      dropNext(p);
+    });
+  }
+  result.products = gone.size ? Array.from(gone).join(" · ") + " 지움 (" + p0 + " → " + (Array.isArray(v.products) ? v.products.length : 0) + "개)" : "지울 상품 없음";
+  if (hid.length) result.kept = hid.map((id) => id + " 주문 " + held[id] + "건").join(" · ") + " — 지우지 않고 숨김 (산 회원은 계속 수강 · 글에 남은 이름 " + fixed + "곳 고침)";
+  result.orders = named ? "주문 " + named + "건 안 상품 이름에 예전 이름이 남아 있어요 (거래 기록이라 그대로 · 마스터 주문 목록에서만 보여요)" : "주문 안 상품 이름에 예전 이름 없음";
+  // 첫 화면 배너
+  if (Array.isArray(v.banners)) {
+    const b0 = v.banners.length;
+    v.banners = v.banners.filter((b) => !(isObj(b) && (ids.has(b.pid) || hasName(b.eyebrow) || hasName(b.title) || hasName(b.sub))));
+    result.banners = b0 - v.banners.length;
+  }
+  // 홈 진열 (고정 강의 · 숨긴 강의 · 강사진 카드)
+  let rails = 0;
+  (Array.isArray(v.homeRails) ? v.homeRails : []).forEach((r) => {
+    if (!isObj(r)) return;
+    ["picks", "hide"].forEach((f) => { if (!Array.isArray(r[f])) return; const a = r[f].filter((x) => !(ids.has(x) || V_SLUGS.indexOf(x) >= 0)); rails += r[f].length - a.length; r[f] = a; });
+  });
+  result.rails = rails;
+  // 회원 태그 목록 · 강사 소개 꾸미기 · 스토어 강사 노출
+  let tags = 0;
+  if (isObj(v.crm) && Array.isArray(v.crm.tags)) { const t = v.crm.tags.filter((x) => !hasName(x)); tags = v.crm.tags.length - t.length; v.crm.tags = t; }
+  result.tags = tags;
+  if (isObj(v.tprof)) V_SLUGS.forEach((s) => { if (Object.prototype.hasOwnProperty.call(v.tprof, s)) { delete v.tprof[s]; result.tprof = (result.tprof || 0) + 1; } });
+  v.insOff = Array.isArray(v.insOff) ? v.insOff : [];
+  result.insOff = v.insOff.indexOf(K) < 0 ? (v.insOff.push(K), "choi 추가 (스토어 강사 노출 끔)") : "이미 꺼짐";
+  if (JSON.stringify(v) !== JSON.stringify(meta.vod)) writes.meta = Object.assign({}, meta, { vod: v });
+  // 결제 가격표
+  if (isObj(cat) && Array.isArray(cat.products)) {
+    const c2 = clone(cat), n0 = c2.products.length;
+    c2.products = c2.products.filter((p) => !(isObj(p) && gone.has(p.id)));
+    let h = 0;
+    c2.products.forEach((p) => {
+      if (isObj(p) && hid.indexOf(p.id) >= 0) { if (p.status !== "hidden") { p.status = "hidden"; h++; } renameWordDeep(p, NAME_RE, "초이"); }
+      dropNext(p);
+    });
+    if (JSON.stringify(c2) !== JSON.stringify(cat)) writes.vcat = c2;
+    result.vcat = (n0 - c2.products.length) + "줄 지움" + (h ? " · " + h + "줄 결제 막음" : "");
+  }
+  // 좋아요 · 판매 수 (지운 상품만)
+  const st = get("vstat");
+  if (isObj(st)) {
+    const s2 = clone(st);
+    let n = 0;
+    Object.keys(s2).forEach((f) => { if (isObj(s2[f])) gone.forEach((id) => { if (Object.prototype.hasOwnProperty.call(s2[f], id)) { delete s2[f][id]; n++; } }); });
+    if (n) writes.vstat = s2;
+    result.vstat = n;
+  }
+  // 후기 · 수강 다짐 (지운 상품만 — 숨긴 상품은 산 회원의 기록이라 그대로)
+  let rv = 0, pl = 0;
+  keys("vr:").forEach((k) => { const x = get(k); if (isObj(x) && gone.has(x.pid)) { writes[k] = null; rv++; } });
+  keys("vpl:").forEach((k) => { const x = get(k); if (isObj(x) && gone.has(x.pid)) { writes[k] = null; pl++; } });
+  result.reviews = rv; result.pledges = pl;
+  // 회원 태그 (vm:*)
+  let mn = 0;
+  keys("vm:").forEach((k) => {
+    const m = get(k);
+    if (!isObj(m) || !Array.isArray(m.tags)) return;
+    const t = m.tags.filter((x) => !hasName(x));
+    if (t.length !== m.tags.length) { writes[k] = Object.assign({}, m, { tags: t }); mn++; }
+  });
+  result.members = mn;
+  // 짧은 링크: 그 상품 상세 · 가상 강사 페이지로 가는 것
+  const pidOf = (s) => { try { return decodeURIComponent(s); } catch (e) { return s; } };
+  const slHit = (to) => {
+    const s = String(to || ""), m = s.match(/^\/vod\/p\/([^/?#]+)/);
+    if (m && ids.has(pidOf(m[1]))) return true;
+    return /^\/vod\/teachers\/(?:choi|yuna)(?:[/?#]|$)/.test(s) || /^\/vod\/c\/teacher\?(?:[^#]*&)?t=(?:choi|yuna)(?:[&#]|$)/.test(s);
+  };
+  let sl = 0;
+  keys("sl:").forEach((k) => { const d = get(k); if (isObj(d) && slHit(d.to)) { writes[k] = null; sl++; } });
+  result.links = sl;
+  if (!Object.keys(writes).length) return { writes: {}, result: Object.assign({ skipped: "정리할 것 없음 (그대로)" }, result) };
+  return { writes, result };
+}
+
 const OPS = [
   { id: "2026-10-08-docs-guide-6", note: "문대표 서류 준비 가이드를 6단계로", run: docsGuideSix },
   { id: "2026-10-08-motivation-videos", note: "문대표 동기부여 채널에 유튜브 영상 6개", run: motivationVideos },
@@ -3379,7 +3468,7 @@ const OPS = [
   { id: "2026-10-31-moon-apply-link", note: "문대표 강사 소개 페이지 신청하기 링크(네이버) · 마지막 안내 4주", run: moonApplyLink },
   { id: "2026-11-01-moon-free-1117", note: "문대표 무료강의 11/17(화) 19:30 · 대표 영상 · 오픈채팅(네이버) · 선물 전자책 공개일(1편 지금 · 2편 11/9 · 3편 11/17 저녁 7시) · 포스터 날짜 · 자주 묻는 질문", run: moonFree1117 },
   { id: "2026-11-01-moon-free-mission", note: "문대표 무료강의: 좌우 영상 3개 끄기(대표 영상만) · ‘문대표의 사전 미션’(새 구글폼 링크) · 참여자 전원 증정 혜택 01~08", run: moonFreeMission },
-  { id: "2026-11-01-store-choi-to-yuna", note: "DOOGO CLASS 초이 → 유나 (스토어 상품 · 배너 · 회원 태그 · 가격표 · 주문 이름 / 두잉고 강사 초이는 그대로)", run: storeChoiToYuna },
+  { id: "2026-11-01-store-choi-to-yuna", note: "(끝난 작업 · 2027-01-01 부터 아무것도 바꾸지 않음) DOOGO CLASS 스토어에서만 강사 choi 를 가상 강사 이름으로 보이던 작업 — 정리는 2027-01-01-choi-store-clean", run: storeChoiAlias },
   { id: "2026-11-01-demo-staff-stop", note: "예시 운영자 계정(manager · finance — 비밀번호가 아직 예시 그대로일 때만) 중지", run: demoStaffStop },
   { id: "2026-11-01-media-doogomd", note: "온드미디어 첫 계정 doogomd (비밀번호는 Vercel 환경 변수 MEDIA_INIT_PW · 해시로만 저장)", run: mediaDoogomd, when: () => !!String(process.env.MEDIA_INIT_PW || "").trim() },
   { id: "2026-11-02-media-doogomd-channel", note: "온드미디어 doogomd 채널: YouTube 돈맛스토리 주소 · 채널 이름 (비어 있거나 기본값일 때만)", run: mediaDoogomdChannel },
@@ -3411,7 +3500,7 @@ const OPS = [
   { id: "2026-11-15-launch-orders-clean", note: "정식 운영 전 주문 정리: 운영팀 테스트 주문(알려 준 주문 3건을 낸 회원들의 11/16 전 주문 전부) · 체험 계정 주문 전부 지우기(쓴 쿠폰 · 포인트는 돌려줌 · 회원 계정은 그대로) · 무통장 입금 받기 설정 지우기 (Vercel 배포 때만 — 로컬 화면 테스트 DB 의 체험 계정 강의는 그대로)", run: launchOrdersClean, when: () => !!process.env.VERCEL },
   { id: "2026-11-23-choi-home-off", note: "강사 choi 두잉고 소개 강사 목록 OFF: homeOff — 두잉고 소개 카드 · 수강생 로그인 강사 고르기에서만 빠져요 (계정 · 콘텐츠 · 스토어 클래스 · 산 회원의 두잉고 VOD 강의실은 그대로 · 마스터 체크로 되돌림 · 이미 숨김이면 그대로)", run: choiHomeOff },
   { id: "2026-11-23-choi-store-off", note: "강사 choi 두고클래스 스토어 숨김: insOff — 클래스 · 배너 · 강사진 카드가 스토어에서 빠지고 상세 · 결제 막힘 · 결제 가격표도 hidden (클래스는 지우지 않음 · 산 회원은 계속 수강 · 마스터 › DOOGO CLASS › 강사 관리에서 다시 켜요 · 이미 숨김이면 그대로)", run: choiStoreOff },
-  { id: "2026-11-23-choi-store-on", note: "강사 choi 두고클래스 스토어 다시 보이기(유나 ON · 같은 날 숨김 되돌림): insOff 에서 choi 빼기 · 결제 가격표의 그 강사 상품을 원래 판매 상태로 (두잉고 소개 목록 OFF 는 그대로 · 이미 보이면 그대로)", run: choiStoreOn },
+  { id: "2026-11-23-choi-store-on", note: "강사 choi 두고클래스 스토어 다시 보이기(스토어 이름 ON · 같은 날 숨김 되돌림): insOff 에서 choi 빼기 · 결제 가격표의 그 강사 상품을 원래 판매 상태로 (두잉고 소개 목록 OFF 는 그대로 · 이미 보이면 그대로)", run: choiStoreOn },
   { id: "2026-11-23-store-home-order", note: "두고클래스 첫 화면: 중국 구매대행(v14) 배너 끄기(지우지 않음) → 그 자리에 ‘귤 하나로 월매출 10억’(v3) 배너 · 홈 섹션 순서 고정(새로 올라온: v4 → v8 · v11 · v3 → b1 → v2 · v5 → 나머지 자동, v14 맨 뒤 / 가장 많이 듣는: v3 · v4 · v8 → 나머지 자동) — 마스터 › 홈 꾸미기와 같은 저장 · 마스터가 고친 섹션은 그대로", run: storeHomeOrder },
   { id: "2026-11-25-prog-restore", note: "수강생 진도 되살리기: 배포 전 자동 백업(최근 7일)에 있던 과제 제출이 지금 진행 기록에 없는 수강생만 — 지금 기록은 그대로 두고 빠진 제출 · 질문 · 대화 · 공지 읽음 · 시청 · 노트를 더해요(지우지 않음) · 며칠에 걸쳐 제출한 수강생에게 잘못 붙은 체험 계정 표시는 풀어요 · 원인 기록(이름 가림)", run: progRestore },
   { id: "2026-11-25-prog-restore-2", note: "수강생 진도 되살리기 한 번 더 (같은 작업 · 첫 복구 뒤 서버 지키기를 더 넣기 전까지 사이에 또 빠진 것이 있으면): 백업에 있던 제출이 지금 없는 수강생만 · 지우지 않음 · 이름 가림", run: progRestore },
@@ -3422,12 +3511,12 @@ const OPS = [
   { id: "2026-11-26-moon-pt-inq-clear", note: "두고 파트너스 지원: 이미 두고클래스 VOD 강사인 문대표의 지원서(처리 중 · 활동명 문대표 · 같은 이름 · 강사센터 DOOGO CLASS 열기 신청)만 지우기 + 문대표 계정의 ‘열기 신청 중’ 표시 지우기 (문대표가 VOD 강사가 아니면 · 처리 끝난 지원 · 따로 만든 계정이 있는 지원은 그대로 · 3건 넘으면 안 지움)", run: moonPtInqClear },
   { id: "2026-11-30-moon-design-channel", note: "문대표 1:1 상담: 두고바이오(STEP 1) 다음에 두바디자인 · 패키지 로고 제작(STEP 2 · 수강생 특가 · 카카오톡 채널) 카드 · 개별 카톡방은 STEP 3 — 이미 있으면 · 강사가 고친 머리말은 그대로", run: moonDesignChannel },
   { id: "2026-11-30-seller-to-shiba", note: "셀러훈 → 시바 강사 데뷔: 두고클래스 클래스 크리에이터 이름 · 새 사진 · 한 줄 소개(중국 구매대행 셀러 · 월매출 1억) · 강사 소개(최소 마진 30%) · 첫 화면 배너 새 문구로 다시 켜기(돈벌어 시바! · 늦긴 뭐가 늦어, 시바!) · 두잉고 강사 보이는 이름 · 브랜드 · AI 조교 이름 (로그인 아이디는 그대로)", run: sellerToShiba },
-  { id: "2026-11-30-shiba-ssam-order", note: "시바 → 시바쌤(클래스 · 강사 소개 · 강사 보이는 이름 · 브랜드 · AI 조교 · 로그인 문구 — 구호 ‘돈벌어 시바!’ · ‘늦긴 뭐가 늦어, 시바!’는 그대로 · 로그인 아이디 그대로) · 두고클래스 강사진 시바쌤을 부알남 앞으로(문대표 → 유나 → 갓농부 → 시바쌤 → 부알남) · 두잉고 소개 강사 카드 순서 문대표 → 초이 → 시바쌤 → 갓농부 → 부알남", run: shibaSsam },
+  { id: "2026-11-30-shiba-ssam-order", note: "시바 → 시바쌤(클래스 · 강사 소개 · 강사 보이는 이름 · 브랜드 · AI 조교 · 로그인 문구 — 구호 ‘돈벌어 시바!’ · ‘늦긴 뭐가 늦어, 시바!’는 그대로 · 로그인 아이디 그대로) · 두고클래스 강사진 시바쌤을 부알남 앞으로(문대표 → choi → 갓농부 → 시바쌤 → 부알남) · 두잉고 소개 강사 카드 순서 문대표 → 초이 → 시바쌤 → 갓농부 → 부알남", run: shibaSsam },
   { id: "2026-11-30-shiba-copy", note: "시바쌤 소개 문구에서 ‘월매출 1억’ 빼기 → 마진 40% 이상 제품 빠르게 소싱하는 방법 · 아무도 모르는 소싱 비법 · 중국 구매대행 초보 입문 코스는 무조건 시바쌤 (한 줄 소개 · 강사 소개 · 상세 글 · 첫 화면 배너 · 두잉고 브랜드 분야 — 예전 문구일 때만 · 구호는 그대로)", run: shibaCopy },
   { id: "2026-11-30-farmer-2eok", note: "갓농부 ‘월매출 10억’ → ‘월매출 2억’ (허위 · 과장 광고가 되지 않게): 갓농부 클래스 글 · 첫 화면 배너 · 두잉고 브랜드 · 결제 가격표 이름 · 주문에 남은 상품 이름 — 다른 강사 글은 그대로", run: farmer2eok },
   { id: "2026-11-30-best-shiba", note: "두고클래스 첫 화면 BEST(가장 많이 듣는 클래스) 1번 자리에 시바쌤 클래스: v14 → v3 → v4 → v8 (시바쌤 클래스가 판매 중일 때만)", run: bestShiba },
   { id: "2026-11-30-bual-blog", note: "부알남 클래스(v4) → ‘부알남의 블로그 수익화 입문’: 상세 문구 · 커리큘럼 43강(영상은 강사센터에서) · 자주 묻는 질문 · 수강권 6개월 590,000원 · 12개월 790,000원 · 결제 가격표 · 무료 LIVE(fl-logic) 주제 · 두잉고 강의 분야(비어 있을 때)", run: bualBlog },
-  { id: "2026-11-30-hero-art-3d", note: "첫 화면 배너 3D 꾸밈: 강사 모집 배너 → 어두운 무대 + 3D 크롬 DOOGO CLASS 로고(강사 모집) · 갓농부 귤 · 시바쌤 택배 · 유나 AI 굿즈 3D 그림 (마스터가 이미 정한 배너는 그대로)", run: heroArt3d },
+  { id: "2026-11-30-hero-art-3d", note: "첫 화면 배너 3D 꾸밈: 강사 모집 배너 → 어두운 무대 + 3D 크롬 DOOGO CLASS 로고(강사 모집) · 갓농부 귤 · 시바쌤 택배 · choi AI 굿즈 3D 그림 (마스터가 이미 정한 배너는 그대로)", run: heroArt3d },
   { id: "2026-12-01-farmer-ebook-off", note: "갓농부 전자책 『농산물 상세페이지 문장 템플릿 100』(v11) 판매 중지 · 숨김: 스토어 판매 상태 hidden + 결제 가격표 막기 (지우지 않음 · 이미 산 회원은 그대로 내려받기 · 갓농부 전자책일 때만 · 이미 숨김이면 그대로)", run: farmerEbookOff },
   { id: "2026-12-02-moon-links", note: "문대표 제휴 혜택에 ‘링크모음’ 탭 예시 2개 (네이버 www.naver.com · 구글 뉴질랜드 www.google.co.nz) — 링크모음이 이미 있으면 그대로", run: moonLinks },
   { id: "2026-12-02-live-commerce", note: "새 강사(라이브 커머스 · 이름은 Vercel 환경 변수 DC_LC_CREATOR) · 새 클래스 v15 ‘생초보도 가능한 라이브 커머스 수익화’(수강권 6개월 690,000 · 12개월 990,000 · 코칭권 5회 150,000 · NEW · 쇼핑몰 · 커머스) · 강사진 문대표 바로 오른쪽 · 새로 올라온 맨 앞 · 결제 가격표", run: liveCommerce, when: () => !!require("./livecls").lcName() },
@@ -3456,7 +3545,8 @@ const OPS = [
   { id: "2027-01-01-bual-formula", note: "부알남 클래스(v4) → ‘부알남의 블로그 수익화 공식’ 정식 오픈 (대표님 요청 2027-01-01): 상세 이미지 16장(이미지만 · 비어 있을 때만) · 상세 맨 위 영상(공개 홍보 영상) · 수강권 6개월 390,000원(정가 590,000원) · 12개월 490,000원(정가 790,000원) · 커리큘럼 21강(1강 · 2강 무료 미리보기 · 예전 43강에 영상이 없을 때만) · 제목 · 부제 · 카드 글씨 · 자주 묻는 질문 8개 · 강사 소개(예전 값 그대로일 때만) · 결제 가격표 v4 줄", run: bualFormula },
   { id: "2027-01-01-store-copy", note: "첫 화면 기본 배너(vb1) 문구 → ‘배우고 싶은 직업, / 먼저 들어 보고 시작해요’ (처음 문구 그대로일 때만 · 대표님 방향성 문서 ‘세상의 모든 직업, 배움이 되다’) · 저장된 섹션 제목이 있으면 결과에 남겨요", run: storeCopy2027 },
   { id: "2027-01-01-bual-open", note: "부알남 ‘블로그 수익화 공식’ 오늘 정식 오픈 (대표님 요청 2027-01-01): v4 오픈일 1/1(카드 · 상세 ‘오늘 오픈’ · 13일 동안 ‘NEW OPEN’) · 결제 가격표 v4 줄을 클래스 값(6개월 390,000 · 12개월 490,000 · 1:1 코칭권)과 같게 · 첫 화면 배너 vb-v4open 맨 앞(1/1~1/31)", run: bualOpen },
-  { id: "2027-01-01-bual-short", note: "부알남 짧은 링크 doogoclass.com/s/bual → 부알남 상세 페이지(/vod/p/v4) (대표님 요청 2027-01-01 ‘링크를 축소해서 줄 수 있게’) · 같은 이름이 이미 있으면 그대로 · 마스터 › 온드미디어 RS › 짧은 링크에서 고치기 · 지우기", run: bualShort }
+  { id: "2027-01-01-bual-short", note: "부알남 짧은 링크 doogoclass.com/s/bual → 부알남 상세 페이지(/vod/p/v4) (대표님 요청 2027-01-01 ‘링크를 축소해서 줄 수 있게’) · 같은 이름이 이미 있으면 그대로 · 마스터 › 온드미디어 RS › 짧은 링크에서 고치기 · 지우기", run: bualShort },
+  { id: "2027-01-01-choi-store-clean", note: "DOOGO CLASS 가상 강사(두잉고 강사 choi 의 스토어 전용 이름 · AI 사진) 정리 (대표님 요청 2027-01-01): 스토어 상품(주문 기록이 있으면 숨김) · 결제 가격표 · 첫 화면 배너 · 홈 진열 · 회원 태그 · 후기 · 다짐 · 좋아요 · 짧은 링크 지움 · 스토어 강사 노출 끔 / 두잉고 강사 계정 · 콘텐츠 · 계약 · 정산 · 주문은 그대로", run: choiStoreClean }
 ];
 
-module.exports = { OPS, bualShort, BUAL_SHORT, bualFormula, bualOpen, BUAL_OPEN, VCAT_KEYS, storeCopy2027, VB1_OLD, VB1_NEW, recruit2027Banner, RC27, moon4Notice, moon4NoticeCheck, MOON4_NOTICE, moonGradThu, MOON_GRAD_THU, moonGradCeremony, MOON_GRAD, moon3Close, MOON3_CLOSE, moonFree0127, MOON_FREE0127,moon4Open, MOON4, bualMerge, BUAL, careerOff, SELF_TILE, selfCat, SELF_CAT, thArtOld, moonTprof, MOON_TPROF, ludensVod, ludensTeachPhoto, ludensAi, ludensCopy, planRateAll, PLAN_RATE, lcPlanB, LC_PLAN_B, moonCard, MOON_CARD, vbankBookOnly, vbankFix, livePhotos, LIVE_PH, liveSoon, moonLinks, MOON_LINKS, liveCommerce, farmerEbookOff, heroArt3d, HERO_ART_BY, farmer2eok, FARM_RE, bestShiba, bualBlog, BUAL_KEYS, shibaCopy, SSAM_COPY, shibaSsam, SHIBA_RE, sellerToShiba, SHIBA, moonDesignChannel, MOON_DESIGN_CH, moonPtInqClear, progRestore, progDiag, progDiag2, storePopOn, storeHomeOrder, STORE_PINS, choiHomeOff, choiStoreOff, choiStoreOn,moonSeniorCats, moonSeniorDropBb, SENIOR_CATS, launchOrdersClean, TEST_NOS, moonLibItems, moonLibFiles, LIB_FILES, pgFee75, partnersTabLinks, familyDemo, bookCoupon, moon3W5Online, MOON3_W5, moonBookFinal, BOOK_OLD_TXT, moonW2Title3, demoResetNow, moonW2Benchmark, W2B_DESC, W2B_FILE, moonAciPartners, MOON_ACI_CH, MOON_PARTNERS_1109, menuOrder, menuSeq, moon3CurMain, v2Teaser, V2_TEASER, liveLectures, MOON3_LEC, moonCalV2, moonCohortDates, launchTestClean, demoPartnerClear, demoInqClear, moonCoachesLive, plans612, demoStaffStop, mediaDoogomd, mediaDoogomdChannel, storeChoiToYuna, fullProgress, docsGuideSix, motivationVideos, moonDemoAccounts, moonProfile, billingVatIncluded, menuNamesV15, logicToBualnam, foodQuickLinkDesc, farmerToGodFarmer, vodDemoMember, hanaSecondCourse, moonBook, storeBank, STORE_BANK, launchReset, moon4th, moonApplyLink, MOON_APPLY, moonFree1117, MOON_FREE, moonFreeMission, MOON_MISSION };
+module.exports = { OPS, choiStoreClean, V_NAME, bualShort, BUAL_SHORT, bualFormula, bualOpen, BUAL_OPEN, VCAT_KEYS, storeCopy2027, VB1_OLD, VB1_NEW, recruit2027Banner, RC27, moon4Notice, moon4NoticeCheck, MOON4_NOTICE, moonGradThu, MOON_GRAD_THU, moonGradCeremony, MOON_GRAD, moon3Close, MOON3_CLOSE, moonFree0127, MOON_FREE0127,moon4Open, MOON4, bualMerge, BUAL, careerOff, SELF_TILE, selfCat, SELF_CAT, thArtOld, moonTprof, MOON_TPROF, ludensVod, ludensTeachPhoto, ludensAi, ludensCopy, planRateAll, PLAN_RATE, lcPlanB, LC_PLAN_B, moonCard, MOON_CARD, vbankBookOnly, vbankFix, livePhotos, LIVE_PH, liveSoon, moonLinks, MOON_LINKS, liveCommerce, farmerEbookOff, heroArt3d, HERO_ART_BY, farmer2eok, FARM_RE, bestShiba, bualBlog, BUAL_KEYS, shibaCopy, SSAM_COPY, shibaSsam, SHIBA_RE, sellerToShiba, SHIBA, moonDesignChannel, MOON_DESIGN_CH, moonPtInqClear, progRestore, progDiag, progDiag2, storePopOn, storeHomeOrder, STORE_PINS, choiHomeOff, choiStoreOff, choiStoreOn,moonSeniorCats, moonSeniorDropBb, SENIOR_CATS, launchOrdersClean, TEST_NOS, moonLibItems, moonLibFiles, LIB_FILES, pgFee75, partnersTabLinks, familyDemo, bookCoupon, moon3W5Online, MOON3_W5, moonBookFinal, BOOK_OLD_TXT, moonW2Title3, demoResetNow, moonW2Benchmark, W2B_DESC, W2B_FILE, moonAciPartners, MOON_ACI_CH, MOON_PARTNERS_1109, menuOrder, menuSeq, moon3CurMain, v2Teaser, V2_TEASER, liveLectures, MOON3_LEC, moonCalV2, moonCohortDates, launchTestClean, demoPartnerClear, demoInqClear, moonCoachesLive, plans612, demoStaffStop, mediaDoogomd, mediaDoogomdChannel, storeChoiAlias, fullProgress, docsGuideSix, motivationVideos, moonDemoAccounts, moonProfile, billingVatIncluded, menuNamesV15, logicToBualnam, foodQuickLinkDesc, farmerToGodFarmer, vodDemoMember, hanaSecondCourse, moonBook, storeBank, STORE_BANK, launchReset, moon4th, moonApplyLink, MOON_APPLY, moonFree1117, MOON_FREE, moonFreeMission, MOON_MISSION };

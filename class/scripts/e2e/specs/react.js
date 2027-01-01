@@ -8,25 +8,48 @@ const isReact = (page) => page.evaluate(() => !!window.DC_REACT_PAGE);
 const SHAPES = ["/vod/my", "/vod/my/classes", "/vod/my/classes?st=done", "/vod/my/free", "/vod/my/vod", "/vod/my/addons", "/vod/my/ebooks", "/vod/my/live", "/vod/my/alarm", "/vod/my/likes", "/vod/my/likes?t=topics",
   "/vod/my/pending", "/vod/my/orders", "/vod/my/orders?t=refund", "/vod/my/ship", "/vod/my/ship?st=claim", "/vod/my/coupons", "/vod/my/coupons?st=used", "/vod/my/points", "/vod/my/reviews", "/vod/my/posts", "/vod/my/badges", "/vod/my/account", "/vod/my/devices", "/vod/my/help", "/vod/my/help?t=list",
   // 주문 · 결제 (수강권 · 수강권 + 코칭권 · 종이책 · 무료 신청 · 1:1 코칭권 · TEA TIME)
-  "/vod/checkout/v8", "/vod/checkout/v8?plan=180&coach=1", "/vod/checkout/b1", "/vod/checkout/fl-choi", "/vod/checkout/v5?item=coach", "/vod/checkout/v5?item=tea",
+  "/vod/checkout/v8", "/vod/checkout/v8?plan=180&coach=1", "/vod/checkout/b1", "/vod/checkout/fl-farmer-0", "/vod/checkout/v4?item=coach", "/vod/checkout/v4?item=tea",
   // VOD 강의실 (두잉고 강의실이 없는 VOD 플레이어) · 전자책
   "/vod/learn/v14", "/vod/learn/v11"];
 // 스토어 공개 화면 (로그인 전 · 후 둘 다 비교) — 약관 · 강사진 · 강사 페이지(없는 강사 포함)
-const PUB = ["/terms", "/privacy", "/refund", "/vod/legal/privacy", "/vod/teachers", "/vod/teachers/moon", "/vod/teachers/yuna", "/vod/teachers/nobody",
+const PUB = ["/terms", "/privacy", "/refund", "/vod/legal/privacy", "/vod/teachers", "/vod/teachers/moon", "/vod/teachers/farmer", "/vod/teachers/nobody",
   // 클래스 목록: 전체 · 종류 탭 · 정렬 · 분야 · 분야 + 종류 · 꺼진 종류 · 오픈 예정 · BEST · 새로 열린 · 무료 특강 · 없는 분야 · 검색(빈 · 있음 · 없음)
   "/vod/c/all", "/vod/c", "/vod/c/all?tab=vod", "/vod/c/all?tab=ebook&sort=low", "/vod/c/all?tab=premium", "/vod/c/all?tab=free", "/vod/c/commerce", "/vod/c/ai?tab=vod&sort=new", "/vod/c/money",
-  // 강사 클래스 모아 보기 (강사 페이지 ‘○○의 클래스 보기 →’ · 2026-12-10): 전체 · 종류 + 정렬 · 스토어 이름 주소 · 없는 강사
-  "/vod/c/teacher?t=moon", "/vod/c/teacher?t=moon&k=cls&sort=new", "/vod/c/teacher?t=yuna", "/vod/c/teacher?t=nobody",
+  // 강사 클래스 모아 보기 (강사 페이지 ‘○○의 클래스 보기 →’ · 2026-12-10): 전체 · 종류 + 정렬 · 다른 강사 · 없는 강사 (2027-01-01 가상 강사 정리 뒤로 스토어 이름 주소는 없음)
+  "/vod/c/teacher?t=moon", "/vod/c/teacher?t=moon&k=cls&sort=new", "/vod/c/teacher?t=farmer", "/vod/c/teacher?t=nobody",
   "/vod/c/soon", "/vod/c/best", "/vod/c/new?sort=like", "/vod/c/free", "/vod/c/nothing", "/vod/search", "/vod/search?q=%EC%87%BC%ED%95%91", "/vod/search?q=zzqq",
   // 소개 · 파트너스(강사) · 패밀리(주소로만 · 예전 ?tab=family 주소도) · 지원서 · 스토어 홈 (대표 주소 · /vod)
   "/vod/about", "/vod/partners", "/vod/family", "/vod/partners?tab=family", "/vod/partners/apply", "/", "/vod",
   // 클래스 상세: VOD(수강권 · 코칭) · 오픈 예정 · 전자책 · LIVE · 무료 LIVE · 강사 없는 VOD · 종이책 · 숨긴 클래스 · 없는 클래스
-  "/vod/p/v2", "/vod/p/v3", "/vod/p/v4", "/vod/p/v5", "/vod/p/v8", "/vod/p/v9", "/vod/p/v11", "/vod/p/v12", "/vod/p/fl-choi", "/vod/p/fl-farmer-0", "/vod/p/v14", "/vod/p/b1", "/vod/p/v1", "/vod/p/nope"];
+  //   (오픈 예정 e2e-soon · 유료 LIVE e2e-live 는 아래 0) 에서 이 시험 안에서만 만들어요 — 2027-01-01 가상 강사 정리로 시험 DB 에 없어요)
+  "/vod/p/v3", "/vod/p/v4", "/vod/p/v8", "/vod/p/e2e-soon", "/vod/p/v11", "/vod/p/e2e-live", "/vod/p/fl-farmer-0", "/vod/p/v14", "/vod/p/b1", "/vod/p/v1", "/vod/p/nope"];
 module.exports = {
   title: "React 화면 · 스위치 · 예전 화면과 같은 모양 · 오가기",
   async run({ base, info, browser, run, L }) {
     if (process.env.E2E_SERVER !== "next" && !process.env.E2E_BASE) { console.log("  (Next.js 서버에서만 — E2E_SERVER=next)"); return; }
     const em = info.vodDemo.email, pw = info.vodDemo.pw;
+    // 0) (2027-01-01) 가상 강사 정리(일회성 작업 2027-01-01-choi-store-clean)로 시험 DB 의 ‘오픈 예정’ VOD · 유료 LIVE 클래스가 없어져서,
+    //    같은 모양 비교용으로 이 시험 안에서만 마스터가 잠깐 만들어요 (갓농부 v3 · fl-farmer 를 본뜸 · 시험 DB 는 시험마다 새로 복사돼요)
+    {
+      const ma = await L.newPage(browser);
+      run.watch(ma, "비교용 클래스 만들기");
+      await F.master(ma, base, info);
+      await L.open(ma, base, "/center/master/vod-ins"); await ma.waitForTimeout(500);
+      const made = await ma.evaluate(() => {
+        const v = window.ADM.VD(), P = v.products, get = (id) => JSON.parse(JSON.stringify(P.find((p) => p && p.id === id) || {}));
+        const day = (n) => new Date(Date.now() + n * 864e5).toISOString().slice(0, 10);
+        const soon = Object.assign(get("v3"), { id: "e2e-soon", status: "soon", openAt: day(30), title: "E2E 오픈 예정 클래스", createdAt: Date.now() });
+        const live = Object.assign(get("fl-farmer"), { id: "e2e-live", status: "on", title: "E2E 유료 LIVE 클래스", hook: "LIVE 클래스", price: 59000, sale: 49000, saleEnd: "",
+          eventAt: day(20) + "T19:30", eventMin: 120, seats: 30, replayDays: 7, via: "zoom", createdAt: Date.now() });
+        ["fromFree", "ebPrice", "ebDays", "gate", "kakao", "ytLive", "next"].forEach((k) => delete live[k]);
+        if (!soon.type || !live.type) return [];
+        P.push(soon, live); DB.save();
+        return [soon.id, live.id];
+      });
+      await L.flushed(ma); await L.sleep(2000); // 결제 가격표(vcat)도 저장 1.5초 뒤에 올라가요
+      await run.check(made.join() === "e2e-soon,e2e-live", "비교용 클래스: 오픈 예정 VOD · 유료 LIVE 를 시험 DB 에 잠깐 만듦 (가상 강사 정리 뒤로 시험 DB 에 없어서)", made, ma);
+      await ma.context().close();
+    }
     // 1) 예전 화면 ↔ React 화면: 같은 창에서 쿠키만 바꿔 같은 주소를 열고 #root 구조 비교 (PC · 휴대폰)
     for (const vp of [{ width: 1280, height: 900 }, { width: 390, height: 844 }]) {
       const page = await L.newPage(browser, { viewport: vp });
@@ -445,8 +468,11 @@ module.exports = {
         const pager = await pg.$(".vd-sec .vd-pager:not(.one) button[data-d='1']");
         if (pager) await step(out, () => pager.click(), 900);
         // 강사진 한 줄 슬라이드: 가만히 두면 그대로 (자동으로 안 넘어가요) → ‘다음’ → ‘이전’ 을 누를 때만 넘어가요
+        //   (2027-01-01) 가상 강사 정리로 시험 DB 강사진이 4명이라 PC 너비(한 번에 4명)에선 넘칠 게 없어요 → 이 칸만 좁은 PC 너비(1000px · 한 번에 3명)에서 보고 되돌려요
+        const vp0 = pg.viewportSize(); await pg.setViewportSize({ width: 1000, height: vp0.height }); await pg.waitForTimeout(500);
         const t0 = await teachSt(); await pg.waitForTimeout(1500); const t1 = await teachSt(); let t2 = null, t3 = null;
         if (t0 && t0.over && !t0.next) { await step(out, () => pg.click(".vd-teach-arr.next"), 900); t2 = await teachSt(); await step(out, () => pg.click(".vd-teach-arr.prev"), 900); t3 = await teachSt(); }
+        await pg.setViewportSize(vp0); await pg.waitForTimeout(400);
         // 전체 메뉴(휴대폰 아래 ‘메뉴’ — 넓은 화면에선 숨은 버튼을 눌러요): 맨 위 두고클래스 로고 + 검색 제목 문구 · 메뉴 줄 (#modal-root 모양도 비교)
         await pg.evaluate(() => document.querySelector('[data-v="drawer"]').click()); await pg.waitForTimeout(350);
         out.push(await L.domShape(pg, "modal-root"));
@@ -526,7 +552,7 @@ module.exports = {
     // 3) 클래스 상세 (2026-11-08 · 탈잉처럼): 회원 다짐 → 마스터 ‘베스트로’ · 클래스 편집 ‘상세 맨 위 영상’ → 상세: 왼쪽 위 영상 · 탭 위 베스트 후기 · ‘다짐 · 후기 N’ · 뱃지 줄 미리보기
     //    — 예전 화면 = React (PC · 휴대폰) · 끝나면 베스트 · 영상을 되돌려요. 유튜브는 시험 환경에서 막혀 있어 가짜 플레이어 주소로 (영상 칸 안쪽은 비교에서 빼요)
     {
-      const PID = "v2", TXT = "베스트로 고를 다짐이에요. 매일 30분씩 끝까지 따라 해 볼게요!", URL = "https://www.youtube.com/watch?v=j7TDQ-D1M1s&t=1558s";
+      const PID = "v3", TXT = "베스트로 고를 다짐이에요. 매일 30분씩 끝까지 따라 해 볼게요!", URL = "https://www.youtube.com/watch?v=j7TDQ-D1M1s&t=1558s";
       // 가짜 유튜브 플레이어: ‘듣기’에 준비 소식 · 재생 · 멈춤 명령에 상태 소식으로 대답해요 (멈추기 · 다시 재생 확인용 · 받은 명령은 echo 로 알려요)
       const FAKE = "<!doctype html><body style='margin:0;background:#000'><script>var s=function(o){parent.postMessage(JSON.stringify(o),'*')};addEventListener('message',function(e){var d;try{d=JSON.parse(e.data)}catch(x){return}if(d.event==='listening'){s({event:'initialDelivery',info:{playerState:-1}});s({event:'onReady',info:null})}if(d.event==='command'&&(d.func==='playVideo'||d.func==='pauseVideo')){s({event:'echo',got:d.func});s({event:'onStateChange',info:d.func==='playVideo'?1:2})}})</script></body>";
       const fake = (p) => p.route(/youtube-nocookie\.com\/embed\//, (r) => r.fulfill({ status: 200, contentType: "text/html", body: FAKE }));

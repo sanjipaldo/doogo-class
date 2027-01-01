@@ -91,11 +91,12 @@ module.exports = {
     const tabs = await adm.$$eval(".vs-ktabs .a-tab", (xs) => xs.map((x) => x.textContent.replace(/\s+/g, " ").trim()));
     const st = await L.bodyText(adm);
     await run.check(tabs.some((t) => /VOD 강의/.test(t)) && st.indexOf(price.toLocaleString("ko-KR") + "원") >= 0, "마스터 강사 정산: 이번 달에 VOD 강의 탭 · 판매가 " + price.toLocaleString("ko-KR") + "원", tabs, adm);
-    // 7) 강사 스토어 숨김 (2026-11-23 · 강사 choi — 운영은 일회성 작업 2026-11-23-choi-store-off 로 숨겨요 · 시험 DB 는 fixture 가 다시 보이게 해 둠):
+    // 7) 강사 스토어 숨김 (2026-11-23 · 처음엔 강사 choi 로 시험 — 2027-01-01 가상 강사 정리(일회성 작업 2027-01-01-choi-store-clean)로
+    //    choi 스토어 클래스가 없어져서 지금은 강사 farmer(갓농부)로 시험해요 · 끝나면 다시 보이게 되돌려요):
     //    마스터 › DOOGO CLASS › 강사 관리 ‘스토어에서 숨기기’ → 스토어 홈(배너 · 클래스 카드 · 강사진 카드)에서 빠지고 상세는 막히고 결제 서버도 안 받아요
     //    → ‘스토어에 다시 보이기’로 그대로 돌아와요 (클래스는 지우지 않아요 · 예전 화면 · React 둘 다)
     {
-      const HID = "choi", mine = (vod.products || []).filter((p) => p && p.iid === HID && !p.showOff), onP = mine.find((p) => p.status === "on");
+      const HID = "farmer", mine = (vod.products || []).filter((p) => p && p.iid === HID && !p.showOff), onP = mine.find((p) => p.status === "on");
       const pub = await L.newPage(browser);
       run.watch(pub, "스토어 숨김");
       const look = async () => {
@@ -103,10 +104,10 @@ module.exports = {
         for (const mode of ["off", "all"]) {
           await L.reactCookie(pub, base, mode);
           await L.open(pub, base, "/vod"); await pub.waitForTimeout(900);
-          out[mode] = await pub.evaluate((ids) => {
+          out[mode] = await pub.evaluate(([ids, t]) => {
             const hrefs = Array.from(document.querySelectorAll("a[href]")).map((a) => a.getAttribute("href"));
-            return { cards: ids.filter((id) => hrefs.some((h) => new RegExp("/vod/p/" + id + "(?:[?#/]|$)").test(h))).length, teach: hrefs.some((h) => /\/vod\/teachers\/(yuna|choi)(?:[?#/]|$)/.test(h)) };
-          }, mine.map((p) => p.id));
+            return { cards: ids.filter((id) => hrefs.some((h) => new RegExp("/vod/p/" + id + "(?:[?#/]|$)").test(h))).length, teach: hrefs.some((h) => new RegExp("/vod/teachers/" + t + "(?:[?#/]|$)").test(h)) };
+          }, [mine.map((p) => p.id), HID]);
           await L.open(pub, base, "/vod/p/" + onP.id); await pub.waitForTimeout(600);
           out[mode].pd = /판매 중인 클래스가 아니에요/.test(await L.bodyText(pub));
         }
@@ -157,7 +158,7 @@ module.exports = {
         "첫 화면: ‘귤 하나로 월매출 2억’ 배너 다음에 시바쌤(중국 구매대행) 배너 · 새로 올라온 클래스는 v4 먼저 · 중국 구매대행 맨 뒤 · 가장 많이 듣는 클래스 시바쌤 v14 → v3 · v4 · v8 (예전 화면 = React)", out, pub);
       // 8-2) 시바 → 시바쌤 · 강사진 순서 (2026-11-30 · 일회성 작업 2026-11-30-shiba-ssam-order):
       //      두고클래스 강사진(첫 화면 줄 · 강사진 메뉴) … 갓농부 → 시바쌤 → 부알남 · 두잉고 소개 강사 카드 문대표 → (초이) → 시바쌤 → 갓농부 → 부알남
-      const NM = ["문대표", "유나", "초이", "갓농부", "시바쌤", "부알남"];
+      const NM = ["문대표", "초이", "갓농부", "시바쌤", "부알남"];
       const names = (sel) => pub.evaluate(([s, nm]) => Array.from(document.querySelectorAll(s)).map((e) => { const t = e.innerText || ""; let b = null, at = 1e9; nm.forEach((n) => { const i = t.indexOf(n); if (i >= 0 && i < at) { at = i; b = n; } }); return b; }).filter(Boolean), [sel, NM]);
       const tch = {};
       for (const mode of ["off", "all"]) {
@@ -175,11 +176,12 @@ module.exports = {
         "강사 이름 시바쌤(‘시바’만 남은 곳 없음 · 구호는 그대로) · 두고클래스 강사진 갓농부 → 시바쌤 → 부알남(첫 화면 · 강사진 메뉴 · 예전 화면 = React) · 두잉고 소개 문대표 → 초이 → 시바쌤 → 갓농부 → 부알남", tch, pub);
       await pub.context().close();
     }
-    // 8-4) (2026-11-30 · 대표님 요청) 갓농부 ‘월매출 2억’(10억 없음) · 부알남 v4 ‘블로그 수익화 입문’(43강 · 6개월 590,000원 · 12개월 790,000원 · 길이 모르는 강의에 ‘0분’ 없음)
-    //      · 첫 화면 3D 꾸밈 배너(강사 모집 = 3D 크롬 로고 · 스티커 대신 · 갓농부 · 시바쌤 · 유나 3D 그림) — 시험 DB 도 일회성 작업이 돌아요 (예전 화면 = React)
+    // 8-4) (2026-11-30 · 대표님 요청) 갓농부 ‘월매출 2억’(10억 없음) · 부알남 v4 (길이 모르는 강의에 ‘0분’ 없음)
+    //      — 2027-01-01 부알남 공식 일회성 작업(bual-formula · bual-open) 뒤로 ‘블로그 수익화 공식’ · 21강 · 6개월 390,000원 · 12개월 490,000원 (시험 DB 도 이 작업들이 돌아요)
+    //      · 첫 화면 3D 꾸밈 배너(강사 모집 = 3D 크롬 로고 · 스티커 대신 · 갓농부 · 시바쌤 3D 그림 — 가상 강사 배너는 2027-01-01 정리로 빠졌어요) — 시험 DB 도 일회성 작업이 돌아요 (예전 화면 = React)
     {
       const pg = await L.newPage(browser), o = {};
-      run.watch(pg, "블로그 수익화 입문 · 3D 배너");
+      run.watch(pg, "블로그 수익화 공식 · 3D 배너");
       for (const mode of ["off", "all"]) {
         await L.reactCookie(pg, base, mode);
         await L.open(pg, base, "/vod"); await pg.waitForTimeout(900);
@@ -187,13 +189,13 @@ module.exports = {
           art: Array.from(document.querySelectorAll(".vd-slide.art[data-i]")).filter((s) => s.getAttribute("data-i") !== "").map((s) => (s.className.match(/art-(\w+)/) || [])[1] + ":" + s.querySelectorAll(".vd-art img").length).sort().join(","),
           logo: !!document.querySelector('.vd-slide.art-recruit .vd-art-logo[src*="recruit-3d"]'), sticker: !!document.querySelector(".vd-slide.art-recruit .vd-burst") }));
         await L.open(pg, base, "/vod/p/v4"); await pg.waitForTimeout(900);
-        const v4 = await pg.evaluate(() => { const t = document.body.innerText; return { title: /블로그 수익화 입문/.test((document.querySelector("h1") || {}).textContent || ""), p6: /590,000/.test(t), p12: /790,000/.test(t), zero: /(^|[^\d])0분/.test(t), lessons: document.querySelectorAll(".vd-ch li").length }; });
+        const v4 = await pg.evaluate(() => { const t = document.body.innerText; return { title: /블로그 수익화 공식/.test((document.querySelector("h1") || {}).textContent || ""), p6: /390,000/.test(t), p12: /490,000/.test(t), zero: /(^|[^\d])0분/.test(t), lessons: document.querySelectorAll(".vd-ch li").length }; });
         await L.open(pg, base, "/vod/p/v3"); await pg.waitForTimeout(700);
         const v3 = await pg.evaluate(() => ({ two: /월매출 2억/.test(document.body.innerText), ten: /10\s?억/.test(document.body.innerText) }));
         o[mode] = { home, v4, v3 };
       }
-      const good = (x) => !!x && !x.home.ten && x.home.art === "farm:3,goods:3,parcel:3,recruit:3" && x.home.logo && !x.home.sticker && x.v4.title && x.v4.p6 && x.v4.p12 && !x.v4.zero && x.v4.lessons === 43 && x.v3.two && !x.v3.ten;
-      await run.check(good(o.off) && good(o.all), "갓농부 ‘월매출 2억’(10억 없음) · 부알남 블로그 수익화 입문(43강 · 6개월 590,000원 · 12개월 790,000원 · ‘0분’ 없음) · 첫 화면 3D 꾸밈 배너 4개(강사 모집 3D 크롬 로고) (예전 화면 = React)", o, pg);
+      const good = (x) => !!x && !x.home.ten && x.home.art === "farm:3,parcel:3,recruit:3" && x.home.logo && !x.home.sticker && x.v4.title && x.v4.p6 && x.v4.p12 && !x.v4.zero && x.v4.lessons === 21 && x.v3.two && !x.v3.ten;
+      await run.check(good(o.off) && good(o.all), "갓농부 ‘월매출 2억’(10억 없음) · 부알남 블로그 수익화 공식(21강 · 6개월 390,000원 · 12개월 490,000원 · ‘0분’ 없음) · 첫 화면 3D 꾸밈 배너 3개(강사 모집 3D 크롬 로고 · 가상 강사 배너 없음) (예전 화면 = React)", o, pg);
       await pg.context().close();
     }
     // 8-3) 마스터 › 강사 플랫폼 관리 ‘두잉고 소개 강사 카드 순서’ (2026-11-30 · 대표님 ‘두잉고 카드 순서도 마스터에서’):
