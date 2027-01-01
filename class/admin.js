@@ -7089,8 +7089,8 @@
     let h = "";
     if (!pl.items.length) h = '<p class="vlb-empty">링크를 붙여 넣으면 어느 강의에 들어가는지 여기서 먼저 보여 줘요.</p>';
     else {
-      h = '<p class="vlb-sum">' + (rows.length ? "<b>영상 " + rows.length + "개</b>를 넣어요" + (nChg ? " · 지금 영상을 바꾸는 강의 " + nChg + "개" : "") + (nNew ? " · 새 강의 " + nNew + "개" : "") + (nSame ? " · 지금과 같은 영상 " + nSame + "개는 그대로" : "")
-        : nSame ? "<b>바뀌는 영상이 없어요.</b> 붙여 넣은 링크가 지금 영상과 모두 같아요."
+      h = '<p class="vlb-sum">' + (rows.length ? "<b>영상 " + rows.length + "개</b>를 넣어요" + (nChg ? " · 지금 영상을 바꾸는 강의 " + nChg + "개" : "") + (nNew ? " · 새 강의 " + nNew + "개" : "") + (nSame ? (pl.mode === "all" ? " · 지금과 같은 영상 " + nSame + "개는 그대로" : " · 이미 넣은 영상 " + nSame + "개는 건너뛰어요") : "")
+        : nSame && !pl.left ? "<b>바뀌는 영상이 없어요.</b> 붙여 넣은 링크가 지금 영상과 모두 같아요."
         : "<b>넣을 강의가 없어요.</b>" + (pl.mode === "empty" && pl.items.some((x) => x.v) ? " 영상이 빈 강의가 없어요. 바꾸려면 ‘첫 강의부터 차례로 모두 바꾸기’를 골라 주세요." : "")) + "</p>";
       if (rows.length) h += '<ol class="vlb-list">' + rows.map((r) => '<li class="vlb-r' + (r.isNew ? " is-new" : r.old ? " is-chg" : "") + '"><span class="vlb-no">' + (r.ci + 1) + "-" + (r.li + 1) + "</span>" + thumb(r) +
         '<span class="vlb-t"><b>' + (esc(name(r)) || "<i>이름 없음 · 저장 전에 적어 주세요</i>") + "</b><small>" + VLB_KIND[r.k] + " · " + esc(r.v.replace(/^https:\/\//, "")) + (r.old ? " · 지금 영상을 바꿔요" : "") + (r.isNew ? " · 새 강의로 더해요" : "") + "</small></span></li>").join("") + "</ol>";
@@ -7149,7 +7149,11 @@
       const lines = items.map((x) => (x.t ? String(x.t).replace(/\s+/g, " ").trim().slice(0, 80) + " " : "") + "https://youtu.be/" + x.id);
       f.text.value = lines.join("\n");
       vlbPreview(f);
-      say(icon("check", "xs") + "<span>재생목록에서 영상 <b>" + items.length + "개</b>를 순서대로 불러왔어요" + (how ? " (" + how + ")" : "") + ". 아래에서 어느 강의에 들어가는지 확인하고 ‘영상 " + items.length + "개 넣기’를 눌러 주세요." + (L.cut ? " 영상 수가 맞는지 꼭 확인해 주세요 — 링크가 잘렸으면 다른 재생목록일 수 있어요." : "") + "</span>", "ok");
+      // 넣을 수 · 건너뛰는 수는 미리 보기 계획 그대로 (‘빈 강의만’이면 이미 넣은 영상 — 부알남 1·2강 미리보기 — 은 건너뛰어요)
+      const pl = vlbPlan(f), n = pl ? pl.rows.filter((r) => !r.same).length : items.length, sk = pl ? pl.rows.length - n : 0;
+      say(icon("check", "xs") + "<span>재생목록에서 영상 <b>" + items.length + "개</b>를 순서대로 불러왔어요" + (how ? " (" + how + ")" : "") + "." +
+        (sk ? (pl.mode === "all" ? " 지금과 같은 영상 " + sk + "개는 그대로 둬요." : " 이미 넣은 영상 " + sk + "개는 건너뛰어요.") : "") +
+        (n ? " 아래에서 어느 강의에 들어가는지 확인하고 ‘영상 " + n + "개 넣기’를 눌러 주세요." : " 아래 안내를 확인해 주세요.") + (L.cut ? " 영상 수가 맞는지 꼭 확인해 주세요 — 링크가 잘렸으면 다른 재생목록일 수 있어요." : "") + "</span>", "ok");
     };
     ytListByPlayer(L.id).then((ids) => fill(ids.map((id) => ({ id }))), () => ytListByServer(L.id).then((it) => fill(it, "서버로 읽음")))
       .catch(() => say(icon("alert", "xs") + "<span>재생목록을 불러오지 못했어요." + (cutTxt || " 링크가 맞는지, 재생목록 공개 범위가 ‘비공개’가 아닌지(공개 · 일부 공개) 확인해 주세요.") + " 안 되면 아래 칸에 영상 링크를 한 줄에 하나씩 붙여 넣어도 돼요.</span>", "warn"))
@@ -7167,7 +7171,7 @@
       '<p class="vlb-or"><span>또는 영상 링크를 한 줄에 하나씩</span></p>' +
       '<p class="vlb-lead">유튜브(일부 공개) · 비메오 영상 링크를 <b>한 줄에 하나씩</b> 붙여 넣어 주세요. 위에서부터 강의 순서대로 들어가요. 링크 앞에 강의 이름을 적으면 이름이 빈 강의에 함께 넣어요' + (draft ? ". 강의보다 링크가 많으면 마지막 챕터에 새 강의로 더해요" : "") + ".</p>" +
       '<div class="a-field"><label for="vlb-text">영상 링크 <small>예: 1. 오리엔테이션 https://youtu.be/…</small></label><textarea class="a-input vlb-text" id="vlb-text" name="text" rows="7" spellcheck="false" autocomplete="off" placeholder="https://youtu.be/…&#10;https://youtu.be/…&#10;https://vimeo.com/…"></textarea></div>' +
-      '<div class="a-field"><span class="a-label">넣는 방법</span><div class="a-radio-cards vlb-mode" role="radiogroup" aria-label="넣는 방법"><label><input type="radio" name="mode" value="empty" checked><span><b>영상이 빈 강의만 차례로 채우기</b><small>이미 영상이 있는 강의는 그대로 둬요.</small></span></label>' +
+      '<div class="a-field"><span class="a-label">넣는 방법</span><div class="a-radio-cards vlb-mode" role="radiogroup" aria-label="넣는 방법"><label><input type="radio" name="mode" value="empty" checked><span><b>영상이 빈 강의만 차례로 채우기</b><small>이미 영상이 있는 강의는 그대로 두고, 이미 넣은 영상 링크는 건너뛰어요. 재생목록을 통째로 붙여 넣어도 돼요.</small></span></label>' +
         '<label><input type="radio" name="mode" value="all"><span><b>첫 강의부터 차례로 모두 바꾸기</b><small>영상을 새로 올렸을 때 · 지금 영상도 새 링크로 바꿔요.</small></span></label></div></div>' +
       '<div class="vlb-prev" aria-live="polite"></div></form>',
       btn("취소", "modal-close") + '<button class="a-btn a-btn-primary" type="submit" form="vlb-form" id="vlb-go" disabled>' + icon("check", "sm") + "넣기</button>", "lg");

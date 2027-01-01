@@ -292,11 +292,19 @@
     return out;
   }
   /** 링크를 강의 순서대로 넣을 계획 — mode "empty": 영상이 빈 강의만 · "all": 첫 강의부터 모두 바꿔요.
+   *  ‘빈 강의만’은 이미 어느 강의에 들어 있는 영상 링크를 건너뛰어요(그 강의 자리에 same 으로 남겨요) — 재생목록을 통째로 붙여 넣어도
+   *  미리 넣어 둔 영상(부알남 1·2강 미리보기) 다음 링크부터 빈 강의에 차례로 들어가요. 안 그러면 3강부터 두 칸씩 밀려요 (2027-01-01)
    *  add 면 남는 링크로 마지막 챕터 끝에 새 강의를 더해요(챕터가 없으면 새 챕터). 돌려주는 값 { rows, left }
    *  rows: [{ ci, li, n, t, v, k, old(지금 영상 · 같은 영상이면 빈 값), same(같은 영상이라 그대로), isNew }] · left: 강의가 모자라 못 넣는 링크 수 */
   function vbPlan(curriculum, items, mode, add) {
-    const ok = (items || []).filter((x) => x && x.v), rows = [], cur = Array.isArray(curriculum) ? curriculum : [];
-    let q = 0;
+    const rows = [], cur = Array.isArray(curriculum) ? curriculum : [], key = (v) => vidKey(v) || String(v || "").trim();
+    let ok = (items || []).filter((x) => x && x.v), q = 0;
+    const had = [];
+    if (mode !== "all") {
+      const at = new Map();
+      cur.forEach((c, ci) => ((c && c.lessons) || []).forEach((l, li) => { const v = String((l && l.video) || "").trim(); if (v && !at.has(key(v))) at.set(key(v), { ci, li }); }));
+      ok = ok.filter((it) => { const w = at.get(key(it.v)); if (w) had.push({ ci: w.ci, li: w.li, n: it.n, t: it.t, v: it.v, k: it.k, old: "", same: true }); return !w; });
+    }
     cur.forEach((c, ci) => ((c && c.lessons) || []).forEach((l, li) => {
       if (q >= ok.length) return;
       const old = String((l && l.video) || "").trim();
@@ -310,7 +318,7 @@
       ok.slice(q).forEach((it, j) => rows.push({ ci, li: base + j, n: it.n, t: it.t, v: it.v, k: it.k, old: "", same: false, isNew: true }));
       left = 0;
     }
-    return { rows, left };
+    return { rows: rows.concat(had), left };
   }
   /* 유튜브 재생목록 링크 → 목록 ID (2027-01-01 대표님 요청 — 부알남 21강처럼 강의 영상을 재생목록 하나로 올렸으면 링크 하나로 한 번에)
    *  재생목록 · 영상 주소(…&list=) · youtu.be/…?list= · 목록 ID 만 붙여 넣어도 돼요 → { id, cut(잘린 것 같음), bad(못 쓰는 까닭) } · 링크가 아니면 null

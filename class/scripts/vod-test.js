@@ -5383,17 +5383,33 @@ const hookDeposit = (oid, secret) => hook({ createdAt: new Date().toISOString(),
         "영상 링크 한꺼번에 넣기 · 읽기: 한 줄에 하나(이름 + 링크 · 링크 + 이름 · 링크만) · 유튜브(youtu.be · watch · shorts · live · m.) → https://youtu.be/ID · 비메오(해시 그대로) · https mp4 · 앞 번호(1. · 2-1)) 떼기 · 링크 없는 줄 · 같은 영상 · 재생목록 · 다른 사이트 · http mp4 는 이유와 함께 빼기");
       const cur102 = [{ title: "1장", lessons: [{ title: "", video: "" }, { title: "있음", video: "https://www.youtube.com/watch?v=AAAAAAAAAA2" }, { title: "", video: "" }] }, { title: "2장", lessons: [{ title: "x", video: "" }] }];
       const pe = VB.plan(cur102, it102, "empty", false), pa = VB.plan(cur102, it102, "all", false), pn = VB.plan(cur102, it102, "empty", true), p0 = VB.plan([], it102.slice(0, 2), "empty", true);
-      ok(pe.rows.map((r) => r.ci + "-" + r.li).join(",") === "0-0,0-2,1-0" && pe.left === 4 && pe.rows.every((r) => !r.old && !r.isNew && !r.same) &&
+      ok(pe.rows.map((r) => r.ci + "-" + r.li + (r.same ? "s" : "")).join(",") === "0-0,0-2,1-0,0-1s" && pe.left === 3 && pe.rows.filter((r) => !r.same).every((r) => !r.old && !r.isNew) &&
+        pe.rows.map((r) => r.v.slice(-3)).join(",") === "AA1,AA3,234,AA2" &&
         pa.rows.map((r) => r.ci + "-" + r.li).join(",") === "0-0,0-1,0-2,1-0" && pa.rows[1].same === true && pa.rows[1].old === "" && pa.left === 3 &&
-        pn.left === 0 && pn.rows.filter((r) => r.isNew).map((r) => r.ci + "-" + r.li).join(",") === "1-1,1-2,1-3,1-4" &&
+        pn.left === 0 && pn.rows.filter((r) => r.isNew).map((r) => r.ci + "-" + r.li).join(",") === "1-1,1-2,1-3" &&
         p0.rows.map((r) => r.ci + "-" + r.li + (r.isNew ? "n" : "")).join(",") === "0-0n,0-1n" && VB.plan(null, null, "all", true).rows.length === 0 &&
         VB.plan([{ lessons: [{ video: "https://vimeo.com/333333333" }] }], VB.parse("https://youtu.be/AAAAAAAAAC1"), "all", false).rows[0].old === "https://vimeo.com/333333333",
-        "영상 링크 한꺼번에 넣기 · 순서: ‘빈 강의만’은 영상 있는 강의 건너뜀 · ‘모두 바꾸기’는 첫 강의부터(같은 영상은 그대로 · 바뀌는 영상은 지금 주소 표시) · 강의가 모자라면 남은 수(강사센터) · 마스터는 마지막 챕터에 새 강의(챕터 없으면 새 챕터)");
+        "영상 링크 한꺼번에 넣기 · 순서: ‘빈 강의만’은 영상 있는 강의 건너뜀 · 이미 넣은 영상 링크도 건너뜀(그 강의 자리에 ‘그대로’ · 다른 빈 강의에 또 넣지 않음) · ‘모두 바꾸기’는 첫 강의부터(같은 영상은 그대로 · 바뀌는 영상은 지금 주소 표시) · 강의가 모자라면 남은 수(강사센터) · 마스터는 마지막 챕터에 새 강의(챕터 없으면 새 챕터)");
+      // 부알남처럼 1·2강에만 미리보기 영상이 있고 재생목록(21개)을 통째로 붙여 넣을 때 (2027-01-01) — 가짜 영상 ID만 써요
+      const id21 = (i) => "AAAAAAAAD" + String(i).padStart(2, "0"), sizes21 = [4, 4, 10, 3];
+      let n21 = 0;
+      const cur21 = sizes21.map((s) => ({ lessons: Array.from({ length: s }, () => { n21++; return { video: n21 <= 2 ? "https://youtu.be/" + id21(n21) : "" }; }) }));
+      const it21 = VB.parse(Array.from({ length: 21 }, (_, i) => "https://youtu.be/" + id21(i + 1)).join("\n"));
+      const flat21 = (pl) => pl.rows.filter((r) => !r.same).map((r) => { let k = r.li; for (let c = 0; c < r.ci; c++) k += sizes21[c]; return (k + 1) + "=" + r.v.slice(-2); }).join(",");
+      const want21 = Array.from({ length: 19 }, (_, i) => (i + 3) + "=" + String(i + 3).padStart(2, "0")).join(",");
+      const e21 = VB.plan(cur21, it21, "empty", false), m21 = VB.plan(cur21, it21, "empty", true), a21 = VB.plan(cur21, it21, "all", false);
+      ok(it21.length === 21 && flat21(e21) === want21 && e21.left === 0 && e21.rows.filter((r) => r.same).map((r) => r.ci + "-" + r.li).join(",") === "0-0,0-1" &&
+        flat21(m21) === want21 && !m21.rows.some((r) => r.isNew) && m21.left === 0 && flat21(a21) === want21 && a21.rows.filter((r) => r.same).length === 2 && a21.left === 0 &&
+        VB.plan(cur21, VB.parse("https://www.youtube.com/watch?v=" + id21(1) + "&list=PLx\nhttps://youtu.be/" + id21(3)), "empty", false).rows.map((r) => r.ci + "-" + r.li + (r.same ? "s" : "")).join(",") === "0-2,0-0s",
+        "영상 링크 한꺼번에 넣기 · 부알남 21강: 1·2강에만 미리보기 영상이 있을 때 재생목록 21개를 통째로 붙여도 ‘빈 강의만’은 1·2강 영상을 건너뛰고 3강 ← 3번째 … 21강 ← 21번째 (두 칸 밀림 없음 · 마스터도 새 강의 안 생김) · ‘모두 바꾸기’도 같은 결과 · 주소 모양이 달라도(watch · youtu.be) 같은 영상");
       const ad102 = fs.readFileSync(path.join(ROOT, "admin.js"), "utf8"), ix102 = fs.readFileSync(path.join(ROOT, "../ui/center/InsMore.jsx"), "utf8"), ve102 = fs.readFileSync(path.join(ROOT, "../ui/center/VdEditor.jsx"), "utf8"), ac102 = fs.readFileSync(path.join(ROOT, "admin.css"), "utf8");
       ok(/function vlHowto\(p\)/.test(ad102) && /‘공개 상태’는 <b>일부 공개<\/b>로 골라요\. 비공개로 두면 수강생 화면에서 재생되지 않아요\./.test(ad102) && /‘퍼가기 허용’은 켜 둔 그대로 둬요/.test(ad102) &&
         /유튜브 일부 공개는 링크를 아는 사람이면 누구나 볼 수 있어서, 수강생이 링크를 퍼뜨리면 막을 수 없어요/.test(ad102) && /"vl-bulk", "a-btn-primary a-btn-sm"/.test(ad102) &&
         /if \(act === "vl-bulk"\) \{ vlBulkModal\("ins", a\.dataset\.id\); return; \}/.test(ad102) && /case "vda-vbulk": vlBulkModal\("draft"\); break;/.test(ad102) && /VX\(\)\.typeOf\(d\) === "vod" \? '<div class="vda-vb">'/.test(ad102) &&
-        /const put = \(l, r\) => \{ const had = String\(l\.video \|\| ""\)\.trim\(\); l\.video = r\.v; if \(!String\(l\.title \|\| ""\)\.trim\(\) && r\.t\) l\.title = r\.t; if \(had\) \{ delete l\.durSec; delete l\.durKey; \} \};/.test(ad102) && /아래 ‘저장’을 눌러야 반영돼요\./.test(ad102) && /: nSame \? "<b>바뀌는 영상이 없어요\.<\/b> 붙여 넣은 링크가 지금 영상과 모두 같아요\."/.test(ad102) &&
+        /const put = \(l, r\) => \{ const had = String\(l\.video \|\| ""\)\.trim\(\); l\.video = r\.v; if \(!String\(l\.title \|\| ""\)\.trim\(\) && r\.t\) l\.title = r\.t; if \(had\) \{ delete l\.durSec; delete l\.durKey; \} \};/.test(ad102) && /아래 ‘저장’을 눌러야 반영돼요\./.test(ad102) && /: nSame && !pl\.left \? "<b>바뀌는 영상이 없어요\.<\/b> 붙여 넣은 링크가 지금 영상과 모두 같아요\."/.test(ad102) &&
+        /\(nSame \? \(pl\.mode === "all" \? " · 지금과 같은 영상 " \+ nSame \+ "개는 그대로" : " · 이미 넣은 영상 " \+ nSame \+ "개는 건너뛰어요"\) : ""\)/.test(ad102) &&
+        /<small>이미 영상이 있는 강의는 그대로 두고, 이미 넣은 영상 링크는 건너뛰어요\. 재생목록을 통째로 붙여 넣어도 돼요\.<\/small>/.test(ad102) &&
+        /const pl = vlbPlan\(f\), n = pl \? pl\.rows\.filter\(\(r\) => !r\.same\)\.length : items\.length, sk = pl \? pl\.rows\.length - n : 0;/.test(ad102) && /" 이미 넣은 영상 " \+ sk \+ "개는 건너뛰어요\."/.test(ad102) &&
         /vidKind, matChip, vlHowto, vuHist,/.test(ad102) && /      vlHowto\(p\) \+/.test(ad102) && !/비메오 추천/.test(ad102 + ix102) && /<Isl html=\{A\.vlHowto\(p\)\} \/>/.test(ix102) &&
         /X\.typeOf\(d\) === "vod" \? <div className="vda-vb"><Btn action="vda-vbulk"/.test(ve102) && (ad102.match(/placeholder="https:\/\/youtu\.be\/… 또는 https:\/\/vimeo\.com\/…"/g) || []).length === 1 && /placeholder="https:\/\/youtu\.be\/… 또는 https:\/\/vimeo\.com\/…"/.test(ix102) &&
         /\.a-vl-howto-g \{ display: grid; grid-template-columns: repeat\(2, minmax\(0, 1fr\)\);/.test(ac102) && /@media \(max-width: 720px\) \{ \.a-vl-howto-g \{ grid-template-columns: 1fr; \}/.test(ac102) && !/\n\.a-vl-howto b \{/.test(ac102),
