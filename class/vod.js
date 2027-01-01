@@ -878,7 +878,13 @@
   const lSec = (l) => DB.vdur.sec(l.video, l.durSec, l.min);
   // 길이를 아직 모르는 강의(영상 · 분 둘 다 없음 — 예: 영상 올리기 전인 새 커리큘럼)는 ‘0분’ 대신 비워 둬요 (2026-11-30)
   const lLen = (l) => DB.vdur.label(l.video, l.durSec, Number(l.min) > 0 ? Number(l.min) + "분" : "");
-  const totalMin = (p) => Math.round(lessons(p).reduce((a, l) => a + lSec(l), 0) / 60);
+  /* 강 길이 ‘6분 48초’ (2027-01-01 대표님 요청 · 탈잉처럼 분 · 초까지) — 상세 커리큘럼 · 미리보기 목록 (강의장 · 썸네일 모서리는 6:48 그대로) */
+  const lLenKo = (l) => DB.vdur.label(l.video, l.durSec, Number(l.min) > 0 ? Number(l.min) + "분" : "", "", true);
+  /* 합계는 강 길이를 모두 알 때만 (2027-01-01 · 부알남 21강 중 10강만 길이를 알 때 ‘총 1시간 31분’처럼 짧게 보이지 않게 — 하나라도 모르면 0 = 안 보여요) */
+  const fullSec = (ls) => { let s = 0; for (const l of ls || []) { const x = lSec(l); if (!(x > 0)) return 0; s += x; } return s; };
+  const totalMin = (p) => Math.round(fullSec(lessons(p)) / 60);
+  /** 파트 머리 ‘ · 26분 31초’ — 그 파트 강 길이를 모두 알 때만 */
+  const partLen = (ls) => { const s = fullSec(ls); return s > 0 ? " · " + DB.vdur.fmtKo(s) : ""; };
   const durTxt = (m) => (m >= 60 ? Math.floor(m / 60) + "시간 " + (m % 60 ? (m % 60) + "분" : "") : m + "분").trim();
   /** ‘ · 총 길이’ 꼬리 — 길이를 모르면(0분) 빈 글자 */
   const durSuf = (m, pre) => (m > 0 ? " · " + (pre || "") + durTxt(m) : "");
@@ -2175,6 +2181,16 @@
     RAIL_DEF.forEach((d) => { if (!out.some((y) => y.k === d.k)) out.push(one(d, {})); });
     return out;
   }
+  /* 첫 화면에 그릴 칸 순서 = 켜진 섹션 + 브랜드 줄(k: "brand") (2027-01-01 대표님 요청 — ‘세상의 모든 직업, 배움이 되다’ 줄을
+   *  맨 위에서 ‘배우고 싶은 직업과 기술’ 바로 아래 · 강사진 바로 위로). 찜 칩 칸이 보이면 그 바로 뒤 · 없으면 강사진 바로 앞 · 둘 다 없으면 맨 끝
+   *  마스터가 섹션 순서를 바꿔도 찜 칩 칸을 따라가요 — 예전 화면 pageHome · React HomePage 둘 다 이 순서로 그려요 */
+  function homeBlocks() {
+    const rs = homeRails().filter((r) => r.on && (!r.biz || bizOn(r.biz)));
+    let at = rs.findIndex((r) => r.k === "topics" && (V().topics || []).length);
+    at = at >= 0 ? at + 1 : rs.findIndex((r) => r.k === "teach");
+    rs.splice(at >= 0 ? at : rs.length, 0, { k: "brand", on: true });
+    return rs;
+  }
   function railAuto(k) {
     if (k === "best") return listed().filter((p) => typeOf(p) === "vod" && priceOf(p) > 0).sort((a, b) => soldOf(b) - soldOf(a)).map((p) => ({ href: "#/vod/p/" + p.id, p }));
     if (k === "ebook") return typeItems("ebook");
@@ -2242,10 +2258,11 @@
   const slideOpen = (b, p) => (p && !b.sticker && !heroArtOf(b) && b.kind !== "img" ? openTag(p) : null);
   const openStk = (o) => '<span class="vd-slide-open vd-slide-open-' + o.k + '" aria-hidden="true"><b>' + o.lines.map((l) => "<span>" + esc(l) + "</span>").join("") + "</b></span>";
   const heroArt = (b) => { const a = heroArtOf(b); return a ? '<span class="vd-art" aria-hidden="true">' + a.items.map((x) => '<img class="vd-art-' + x[0] + '" src="assets/vod/hero3d/' + x[1] + '.webp" alt="" draggable="false" decoding="async">').join("") + "</span>" : ""; };
-  /* 첫 화면 맨 위 브랜드 줄 (2027-01-01 · 대표님 방향성 문서 ‘세상의 모든 직업, 배움이 되다.’) — 돌아가는 배너와 따로 늘 보여요
-   *  큰 제목(H1) · 한 줄 소개 · ‘클래스 둘러보기’ · ‘강사진 보기’ — React 는 ui/store/HomePage.jsx Brand 가 같은 글 */
+  /* 첫 화면 브랜드 줄 (2027-01-01 · 대표님 방향성 문서 ‘세상의 모든 직업, 배움이 되다.’) — 돌아가는 배너와 따로 늘 보여요
+   *  큰 제목(H1) · 한 줄 소개 · ‘클래스 둘러보기’ · ‘강사진 보기’ — React 는 ui/store/HomePage.jsx Brand 가 같은 글
+   *  자리: 처음엔 배너 위 → 2027-01-01 대표님 요청으로 ‘배우고 싶은 직업과 기술’ 아래 · 강사진 위 (homeBlocks 의 k: "brand") */
   const BRAND = { k: "DOOGO CLASS", h: ["세상의 모든 직업, ", "배움", "이 되다."], p: "현직 전문가에게 배우는 온라인 클래스. 새로운 직업을 발견하고, 원하는 기술을 내 속도로 배워보세요." };
-  const brandBand = () => '<section class="vd-brand" aria-labelledby="vd-brand-h"><div class="vd-wrap vd-brand-in"><div class="vd-brand-t"><small>' + BRAND.k + '</small><h1 id="vd-brand-h">' + esc(BRAND.h[0]) + "<em>" + esc(BRAND.h[1]) + "</em>" + esc(BRAND.h[2]) + "</h1><p>" + esc(BRAND.p) + "</p></div>" +
+  const brandBand = () => '<section class="vd-brand vd-brand-mid" aria-labelledby="vd-brand-h"><div class="vd-brand-in"><div class="vd-brand-t"><small>' + BRAND.k + '</small><h1 id="vd-brand-h">' + esc(BRAND.h[0]) + "<em>" + esc(BRAND.h[1]) + "</em>" + esc(BRAND.h[2]) + "</h1><p>" + esc(BRAND.p) + "</p></div>" +
     '<div class="vd-brand-cta"><a class="vd-btn vd-btn-p" href="#/vod/c/all">클래스 둘러보기' + icon("arrowRight", "xs") + '</a><a class="vd-btn vd-btn-o" href="#/vod/teachers">강사진 보기</a></div></div></section>';
   function pageHome() {
     const bs = heroBanners(); // 맨 앞 = 새해 인사 · 정식 오픈(있으면) · 그다음 마스터가 정한 배너
@@ -2263,8 +2280,8 @@
     const tl = (V().tiles || []).filter((t) => t.on !== false && t.label && tileBiz(t));
     const tiles = '<nav class="vd-tiles" aria-label="카테고리 바로가기" style="--n:' + Math.min(12, Math.max(6, tl.length)) + ";--c:" + Math.max(4, Math.ceil(tl.length / 2)) + '">' + tl.map((t, i) => '<a class="vd-tile" href="' + esc(t.href || "#/vod/c/all") + '" style="--d:' + (i * 0.035).toFixed(3) + 's"><span class="vd-tile-ic">' + (t.img ? "<img " + imgAttr(t.img, "src") + ' alt="" width="56" height="56" draggable="false">' : icon("grid")) + (t.badge ? "<em>" + esc(t.badge) + "</em>" : "") + "</span><b>" + esc(t.label) + "</b></a>").join("") + "</nav>";
     const pills = tl.length ? tiles : '<nav class="vd-pills" aria-label="분야" data-rv-kids><a class="vd-pill on" href="#/vod/c/all">전체</a>' + cats().map((c) => '<a class="vd-pill" href="#/vod/c/' + esc(c.key) + '">' + esc(c.label) + "</a>").join("") + '' + (bizOn("ebook") ? '<a class="vd-pill" href="#/vod/c/all?tab=ebook">전자책</a>' : "") + (bizOn("live") ? '<a class="vd-pill" href="#/vod/c/all?tab=premium">LIVE · 오프라인 강의</a>' : "") + "</nav>";
-    return shell("home", brandBand() + hero + '<div class="vd-wrap">' + pills +
-      homeRails().filter((r) => r.on && (!r.biz || bizOn(r.biz))).map((r) => (r.k === "why" ? whyBand(r) : r.k === "cat" ? catSec(r) : r.k === "topics" ? topicsSec(r) : r.k === "teach" ? teachers(r) : rail("vd-r-" + (r.k === "best" ? "now" : r.k), r.tag, r.color, r.t, r.more, railItems(r), r.rank ? { rank: true } : null))).join("") +
+    return shell("home", hero + '<div class="vd-wrap">' + pills +
+      homeBlocks().map((r) => (r.k === "brand" ? brandBand() : r.k === "why" ? whyBand(r) : r.k === "cat" ? catSec(r) : r.k === "topics" ? topicsSec(r) : r.k === "teach" ? teachers(r) : rail("vd-r-" + (r.k === "best" ? "now" : r.k), r.tag, r.color, r.t, r.more, railItems(r), r.rank ? { rank: true } : null))).join("") +
       "</div>", "home");
   }
   function topicsSec(r) {
@@ -2971,7 +2988,7 @@
     const hl = String(p.headline || p.sub || p.title).split("\n"), myNick = m ? nickOf(m.id) : "익명";
     const sec = (k, ttl, body, cls) => '<section class="vd-pd-sec' + (cls ? " " + cls : "") + '" id="vd-s-' + k + '"><h2 data-eg>' + ttl + "</h2>" + body + "</section>";
     const bk = t === "book", noCur = bk && !(p.curriculum || []).length;
-    const curName = t === "ebook" || bk ? "목차" : ev ? "진행 순서" : "커리큘럼", unit = (l) => (t === "ebook" || bk ? (Number(l.min) || 0) + "쪽" : lLen(l));
+    const curName = t === "ebook" || bk ? "목차" : ev ? "진행 순서" : "커리큘럼", unit = (l) => (t === "ebook" || bk ? (Number(l.min) || 0) + "쪽" : lLenKo(l));
     const faq = ((p.faq || []).length ? p.faq : bk ? [["언제 받을 수 있나요?", "결제 후 " + (Number(shipSet().outDays) || 2) + "일 안에(주말 · 공휴일 빼고) 보내 드리고, 보통 보낸 다음 날 도착해요. 송장 번호는 마이페이지 › 종이책 · 배송 조회에 올라가요."], ["배송지를 바꿀 수 있나요?", "책을 보내기 전(결제 완료)이면 마이페이지에서 바로 바꿀 수 있어요."], ["여러 권을 살 수 있나요?", "한 번에 " + BOOK_MAX + "권까지 살 수 있어요. 배송비는 주문마다 한 번만 내요."], ["쿠폰을 쓸 수 있나요?", "두고클래스에 가입하면 받는 ‘첫 책 1,000원 할인’ 쿠폰처럼 책 전용 쿠폰을 쓸 수 있어요. 도서정가제에 따라 할인은 정가의 10%까지예요. 포인트도 쓸 수 있어요."]] : t === "ebook" ? [["전자책은 어떻게 받나요?", "결제하면 마이페이지 › 전자책에서 바로 내려받을 수 있어요."], ["휴대폰에서도 볼 수 있나요?", "PDF라서 휴대폰 · 태블릿 · PC 어디서든 볼 수 있어요."]] : ev ? [["입장 링크 · 주소는 언제 오나요?", "신청하면 마이페이지 › LIVE · 오프라인에서 바로 확인할 수 있고, 강의 하루 전에 문자로도 보내 드려요."], ["못 가게 되면 어떻게 하나요?", "강의 3일 전까지 취소하면 전액 환불해 드려요."]] : [["처음 시작하는 사람도 들을 수 있나요?", "처음 접하는 분이 전체 흐름을 이해하도록 구성했어요."], ["수업은 어떻게 듣나요?", "구매하면 바로 ‘내 강의실’에서 볼 수 있어요. " + accessTxt(p) + "이에요."]]);
     // 탭 5개 (2026-11-07 · 탈잉 · 프레스런처럼): 클래스 소개 · 커리큘럼(미리보기 포함) · 다짐 · 후기 · 강사 소개 · 이용 안내(강의 정보 · 수강권 · FAQ · 환불) — 화면 순서도 탭 순서 그대로
     //  [키, 이름, 숫자] — 2026-11-08: ‘다짐 · 후기’ 탭은 후기 + 다짐 한마디를 한 숫자로 (탈잉 ‘리뷰 613’처럼 숫자는 빨간 글씨 · 0이면 숫자 없음)
@@ -3000,7 +3017,7 @@
           (crossIns(p, ins) ? '<a class="vd-cross" href="#/p/' + esc(p.iid) + '" data-rv><span><small>프리미엄강의 · 한정인원 모집 중</small><b>' + esc(p.creator) + "님과 함께하는 두잉고 기수 강의</b><em>매주 과제 · 피드백 · 라이브 Q&A로 끝까지 함께해요</em></span>" + icon("arrowRight", "sm") + "</a>" : "") + "</section>" +
         (noCur ? "" : sec("curri", curName, (pvs.length ? '<div class="vd-pvs-h"><b>' + icon("play", "xs") + "무료 미리보기 " + pvs.length + "개</b><small>강의 " + lz.length + "개 중 " + pvs.length + "개를 결제 전에 먼저 볼 수 있어요</small></div>" +
           '<div class="vd-pvs" data-rv-kids>' + pvs.map((l) => '<button type="button" class="vd-pv-card" data-v="pv-open" data-p="' + esc(p.id) + '" data-l="' + esc(l.id) + '">' + pvThumb(p, l) + "<b>" + esc(l.title) + "</b><span>" + esc(l.desc || (chapOf(p, l).ch || {}).title || "") + "</span></button>").join("") + "</div>" : "") + '<p class="vd-curri-sum">' + (t === "ebook" || bk ? (p.curriculum || []).length + "장 · 총 " + (Number(p.pages) || 0) + "쪽" : ev ? "총 " + durTxt(Number(p.eventMin) || totalMin(p)) + " 진행" : "파트 " + (p.curriculum || []).length + "개 · 클립 " + lz.length + "개" + durSuf(totalMin(p), "총 ")) + "</p>" +
-          (p.curriculum || []).map((ch, ci) => { const fc = freshCnt(ch.lessons || []); return '<details class="vd-ch' + (fc.n || fc.u ? " has-fresh" : "") + '"' + (ci === 0 || fc.n || fc.u ? " open" : "") + '><summary><b class="vd-ch-no">' + (t === "ebook" ? "" : "Part " + (ci + 1) + ".") + "</b><span>" + esc(ch.title) + (fc.n || fc.u ? '<i class="vd-ch-fresh">' + (fc.n ? "NEW " + fc.n : "") + (fc.n && fc.u ? " · " : "") + (fc.u ? "UPDATE " + fc.u : "") + "</i>" : "") + "</span><small>" + (t === "ebook" || bk ? (ch.lessons || []).reduce((a, l) => a + (Number(l.min) || 0), 0) + "쪽" : (ch.lessons || []).length + "개" + durSuf(Math.round((ch.lessons || []).reduce((a, l) => a + lSec(l), 0) / 60))) + "</small>" + icon("chevDown", "sm") + "</summary><ul>" +
+          (p.curriculum || []).map((ch, ci) => { const fc = freshCnt(ch.lessons || []); return '<details class="vd-ch' + (fc.n || fc.u ? " has-fresh" : "") + '"' + (ci === 0 || fc.n || fc.u ? " open" : "") + '><summary><b class="vd-ch-no">' + (t === "ebook" ? "" : "Part " + (ci + 1) + ".") + "</b><span>" + esc(ch.title) + (fc.n || fc.u ? '<i class="vd-ch-fresh">' + (fc.n ? "NEW " + fc.n : "") + (fc.n && fc.u ? " · " : "") + (fc.u ? "UPDATE " + fc.u : "") + "</i>" : "") + "</span><small>" + (t === "ebook" || bk ? (ch.lessons || []).reduce((a, l) => a + (Number(l.min) || 0), 0) + "쪽" : (ch.lessons || []).length + "개" + partLen(ch.lessons)) + "</small>" + icon("chevDown", "sm") + "</summary><ul>" +
             (ch.lessons || []).map((l, li) => "<li" + (freshOf(l) ? ' class="is-fresh"' : "") + ">" + icon(bk ? "book" : own || l.preview ? (t === "ebook" ? "file" : "play") : "lock", "xs") + "<span>" + (ci + 1) + "-" + (li + 1) + ". " + esc(l.title) + freshTag(l) + "</span>" + (l.preview && !own && !ev ? '<button type="button" class="vd-pv" data-v="pv-open" data-p="' + esc(p.id) + '" data-l="' + esc(l.id) + '">미리보기</button>' : "") + "<small>" + unit(l) + "</small></li>").join("") + "</ul></details>"; }).join(""))) +
         sec("reviews", bk ? "독자 후기" : "수강 후기", (rs.length ? '<div class="vd-rv-sum"><div class="vd-rv-big"><b>' + rt.avg.toFixed(1) + '</b><span class="vd-stars">' + stars(rt.avg) + "</span><small>후기 " + rs.length + "개</small>" + (impN(rs) ? '<small class="vd-rv-impn">다른 곳에서 받은 후기 ' + impN(rs) + "개 포함</small>" : "") + "</div><ul>" + dist.map((n, i) => "<li><span>" + (5 - i) + "점</span><i><u style=\"width:" + Math.round(n / rs.length * 100) + '%"></u></i><small>' + n + "</small></li>").join("") + "</ul></div>" : "") +
           (canReview ? '<form class="vd-rv-form" data-vd-review="' + esc(p.id) + '"><b>후기를 남겨 주세요 <small>후기를 쓰면 ' + (Number(V().settings.reviewPoint) || 0).toLocaleString() + "P를 드려요</small></b><div class=\"vd-rate\" role=\"radiogroup\" aria-label=\"별점\">" + [5, 4, 3, 2, 1].map((s) => '<label><input type="radio" name="rating" value="' + s + '"' + (s === 5 ? " checked" : "") + ">" + icon("star", "sm") + "</label>").join("") + '</div><textarea name="text" rows="3" maxlength="500" placeholder="강의를 듣고 좋았던 점을 적어 주세요 (10자 이상)"></textarea><button class="vd-btn vd-btn-p" type="submit">후기 등록</button></form>' : "") +
@@ -5007,7 +5024,7 @@
     const ebook = typeOf(p) === "ebook", lz = lessons(p);
     const vid = (l) => (ebook ? '<div class="vd-pl-ph">' + icon("book") + "<b>" + esc(l.title) + "</b><small>전자책 미리보기 페이지는 정식 오픈 때 PDF로 연결해요</small></div>" : videoHtml(l, true, "미리보기 영상을 준비하고 있어요"));
     modal("미리보기 · " + p.title, '<div class="vd-pvm"><div class="vd-pvm-v"><div class="vd-modal-video" id="vd-pvm-v">' + vid(cur) + '</div><div class="vd-pvm-now"><small>Part ' + (chapOf(p, cur).ci + 1) + " · " + esc((chapOf(p, cur).ch || {}).title || "") + "</small><b>" + esc(cur.title) + "</b>" + (cur.desc ? "<p>" + esc(cur.desc) + "</p>" : "") + "</div></div>" +
-      '<aside class="vd-pvm-l"><b>미리보기 <em>' + pvs.length + "</em> / 전체 " + lz.length + "개</b>" + pvs.map((l) => '<button type="button" class="' + (l.id === cur.id ? "on" : "") + '" data-v="pv-pick" data-p="' + esc(p.id) + '" data-l="' + esc(l.id) + '"><i>' + icon("play", "xs") + "</i><span>" + esc(l.title) + "</span><small>" + (ebook ? (Number(l.min) || 0) + "쪽" : lLen(l)) + "</small></button>").join("") +
+      '<aside class="vd-pvm-l"><b>미리보기 <em>' + pvs.length + "</em> / 전체 " + lz.length + "개</b>" + pvs.map((l) => '<button type="button" class="' + (l.id === cur.id ? "on" : "") + '" data-v="pv-pick" data-p="' + esc(p.id) + '" data-l="' + esc(l.id) + '"><i>' + icon("play", "xs") + "</i><span>" + esc(l.title) + "</span><small>" + (ebook ? (Number(l.min) || 0) + "쪽" : lLenKo(l)) + "</small></button>").join("") +
         '<p class="vd-pvm-lock">' + icon("lock", "xs") + "나머지 " + Math.max(0, lz.length - pvs.length) + "개 강의는 수강신청 후 볼 수 있어요</p></aside></div>" +
       '<div class="vd-pvm-f"><div><small>' + esc(TYPE[typeOf(p)][0] + " · " + accessTxt(p) + " · 강의 " + lz.length + "개") + "</small><span class=\"vd-price\">" + priceHtml(p) + "</span></div>" + (p.status === "on" ? '<a class="vd-btn vd-btn-p" href="' + esc((ctaOf(p, me()).href) || "#/vod/p/" + p.id) + '" data-v="close">' + esc(ctaOf(p, me()).txt || "수강신청 하기") + "</a>" : '<button type="button" class="vd-btn vd-btn-o" data-v="close">닫기</button>') + "</div>", "vd-modal-pv");
   }
@@ -5899,7 +5916,7 @@
   /** 두잉고 강의실(VOD 버전)에서 쓰는 강의장 기능: 같은 진도 기록을 쓰므로 DOOGO CLASS 마이페이지 · 환불 계산과 진도가 맞아요 */
   function markDone(mid, pid, lid) { if (!mid || !owns(mid, pid)) return false; const pr = prog(mid, pid); pr.done[lid] = true; pr.last = lid; pr.seen = pr.seen || {}; if (!pr.seen[lid]) pr.seen[lid] = now(); logStudy(mid); save(); srvTrack(pid, lid, "done"); return true; }
   function markLast(mid, pid, lid) { if (!mid || !owns(mid, pid)) return; const pr = prog(mid, pid); pr.seen = pr.seen || {}; const fresh = !pr.seen[lid]; if (fresh) { pr.seen[lid] = now(); srvTrack(pid, lid, "seen"); } if (pr.last !== lid || fresh) { pr.last = lid; logStudy(mid); save(); } }
-  Object.assign(window.VOD, { REP_CAT, repHref, repOf, WD_WHY, wdDemo, wdPw, wdInfo, doWithdraw, bookSignupCp, couponOff, isBook, BOOK_MAX, shipFeeOf, shipSet, SHIP_DEF, CARRIERS, trackUrl, SHIP_ST, shipStOf, shipDoneAt, stockLeft, CLAIM_K, claimOf, claimTxt, claimFee, MOON_BOOK, RF_DEF, rfSet, usedOf, markMat, instantOf, startGate, rfCard, rfNowNote, rfDoneMsg, gateHtml, rfApply, rfCancel, refundTbl, consentOf, CH3, chOn, HELP_FAQ_DEF, helpFaq, issueCoupon, addPoint, replayOk, isFreeEv, funnelOf, funnelTo, ebOf, tierOf, tierRows, tiersOf, plansAt, ebName, tierCls, tierSum, tierView, tierLive, tierCdHtml, tierLeft, tierEnd, tierSeatTxt, tierSeatPct, tierSold, coEbOff, impSrcTxt, impN, coMo, gatedBy, basePrice, evEnd, eventPast, ebDayTxt, detailImgsOf, detailModeOf, insRate, rateOf, adSplitOf, adOf, shareOf, bizOn, bizShow, BIZ_DEF, teacherList, teachHome, catTabs, CAT_ALL, ALL_LEAD, allTabItems, hcatMore, hcatNum, allPageN, hcatCut, hcatRow, railShowable, RAIL_DEF, homeRails, railAuto, railItems, viaOf, shareFor, chOf, CH_TXT, insAmt, supplyOf, baseOf, lSec, lLen, shSet, SH_DEF, launchOn, seedTiles, tileImg, imgAttr, hydrate, liveBanners, banLive, cmtOf, matPut, matOpen, markDone, markLast, videoHtml, fileList, chapOf, plansOf, defPlan, coachOf, teaOf, extendOf, extendPct, addonShare, accessEnd, daysLeft, canExtend, canRebuy, rebuyOf, rebuySet, rbPrice, plansFor, planFor, planLabel, freshOf, freshTag, freshCnt, updsOf, lastUpd, ymTxt, FRESH_DAYS, hadCourse, coachPasses, coachLeft, useCoach, giveBackCoach, teasOf, teaWhen, teaStTxt, TEA_MODE, TEA_ST, KIND, kindOf, isAccess, optTxt, icx, PLAN_DAYS, r1k });
+  Object.assign(window.VOD, { REP_CAT, repHref, repOf, WD_WHY, wdDemo, wdPw, wdInfo, doWithdraw, bookSignupCp, couponOff, isBook, BOOK_MAX, shipFeeOf, shipSet, SHIP_DEF, CARRIERS, trackUrl, SHIP_ST, shipStOf, shipDoneAt, stockLeft, CLAIM_K, claimOf, claimTxt, claimFee, MOON_BOOK, RF_DEF, rfSet, usedOf, markMat, instantOf, startGate, rfCard, rfNowNote, rfDoneMsg, gateHtml, rfApply, rfCancel, refundTbl, consentOf, CH3, chOn, HELP_FAQ_DEF, helpFaq, issueCoupon, addPoint, replayOk, isFreeEv, funnelOf, funnelTo, ebOf, tierOf, tierRows, tiersOf, plansAt, ebName, tierCls, tierSum, tierView, tierLive, tierCdHtml, tierLeft, tierEnd, tierSeatTxt, tierSeatPct, tierSold, coEbOff, impSrcTxt, impN, coMo, gatedBy, basePrice, evEnd, eventPast, ebDayTxt, detailImgsOf, detailModeOf, insRate, rateOf, adSplitOf, adOf, shareOf, bizOn, bizShow, BIZ_DEF, teacherList, teachHome, catTabs, CAT_ALL, ALL_LEAD, allTabItems, hcatMore, hcatNum, allPageN, hcatCut, hcatRow, railShowable, RAIL_DEF, homeRails, homeBlocks, railAuto,railItems, viaOf, shareFor, chOf, CH_TXT, insAmt, supplyOf, baseOf, lSec, lLen, lLenKo, fullSec, partLen, shSet, SH_DEF, launchOn, seedTiles, tileImg, imgAttr, hydrate, liveBanners, banLive, cmtOf, matPut, matOpen, markDone, markLast, videoHtml, fileList, chapOf, plansOf, defPlan, coachOf, teaOf, extendOf, extendPct, addonShare, accessEnd, daysLeft, canExtend, canRebuy, rebuyOf, rebuySet, rbPrice, plansFor, planFor, planLabel, freshOf, freshTag, freshCnt, updsOf, lastUpd, ymTxt, FRESH_DAYS, hadCourse, coachPasses, coachLeft, useCoach, giveBackCoach, teasOf, teaWhen, teaStTxt, TEA_MODE, TEA_ST, KIND, kindOf, isAccess, optTxt, icx, PLAN_DAYS, r1k });
   // 파일 크기 한도: 정식 서버는 3MB (Vercel 요청 한도), 시안은 20MB
   Object.defineProperty(window.VOD, "MAT_MAX", { get: () => (SRV() ? SRV_MAT_MAX : MAT_MAX), configurable: true });
   // 주소(경로)가 바뀌면 언제나 맨 위에서 시작 — 같은 화면 안에서 ?정렬 · 탭만 바뀔 때는 보던 자리 그대로

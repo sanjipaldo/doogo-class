@@ -1779,7 +1779,8 @@ const hookDeposit = (oid, secret) => hook({ createdAt: new Date().toISOString(),
     const old = OO.OPS.find((x) => x.id === "2026-11-01-store-choi-to-yuna");
     ok(old && old.run === OO.storeChoiAlias && !Object.keys(old.run(G(mk()), KS(mk())).writes).length, "예전 이름 바꾸기 작업(2026-11)은 이제 아무것도 안 바꿈", null);
     const ix = (id) => OO.OPS.findIndex((x) => x.id === id);
-    ok(OO.OPS[OO.OPS.length - 1].id === "2027-01-01-choi-store-clean" && OO.OPS[OO.OPS.length - 1].run === OO.choiStoreClean && ix("2027-01-01-choi-store-clean") > ix("2026-11-23-choi-store-on"), "정리 작업 목록 등록 (스토어 ON 작업 뒤)", null);
+    // 2027-01-01 부알남 4개 파트(bual-parts)가 그 뒤에 붙어서 ‘맨 끝’ 대신 ‘스토어 ON 작업 뒤 · 한 번만’
+    ok(ix("2027-01-01-choi-store-clean") >= 0 && OO.OPS[ix("2027-01-01-choi-store-clean")].run === OO.choiStoreClean && ix("2027-01-01-choi-store-clean") > ix("2026-11-23-choi-store-on") && OO.OPS.filter((x) => x.id === "2027-01-01-choi-store-clean").length === 1, "정리 작업 목록 등록 (스토어 ON 작업 뒤)", null);
   }
   delete jar.dc_v;
 
@@ -5392,7 +5393,7 @@ const hookDeposit = (oid, secret) => hook({ createdAt: new Date().toISOString(),
       ok(/function vlHowto\(p\)/.test(ad102) && /‘공개 상태’는 <b>일부 공개<\/b>로 골라요\. 비공개로 두면 수강생 화면에서 재생되지 않아요\./.test(ad102) && /‘퍼가기 허용’은 켜 둔 그대로 둬요/.test(ad102) &&
         /유튜브 일부 공개는 링크를 아는 사람이면 누구나 볼 수 있어서, 수강생이 링크를 퍼뜨리면 막을 수 없어요/.test(ad102) && /"vl-bulk", "a-btn-primary a-btn-sm"/.test(ad102) &&
         /if \(act === "vl-bulk"\) \{ vlBulkModal\("ins", a\.dataset\.id\); return; \}/.test(ad102) && /case "vda-vbulk": vlBulkModal\("draft"\); break;/.test(ad102) && /VX\(\)\.typeOf\(d\) === "vod" \? '<div class="vda-vb">'/.test(ad102) &&
-        /const put = \(l, r\) => \{ l\.video = r\.v; if \(!String\(l\.title \|\| ""\)\.trim\(\) && r\.t\) l\.title = r\.t; delete l\.durSec; delete l\.durKey; \};/.test(ad102) && /아래 ‘저장’을 눌러야 반영돼요\./.test(ad102) && /: nSame \? "<b>바뀌는 영상이 없어요\.<\/b> 붙여 넣은 링크가 지금 영상과 모두 같아요\."/.test(ad102) &&
+        /const put = \(l, r\) => \{ const had = String\(l\.video \|\| ""\)\.trim\(\); l\.video = r\.v; if \(!String\(l\.title \|\| ""\)\.trim\(\) && r\.t\) l\.title = r\.t; if \(had\) \{ delete l\.durSec; delete l\.durKey; \} \};/.test(ad102) && /아래 ‘저장’을 눌러야 반영돼요\./.test(ad102) && /: nSame \? "<b>바뀌는 영상이 없어요\.<\/b> 붙여 넣은 링크가 지금 영상과 모두 같아요\."/.test(ad102) &&
         /vidKind, matChip, vlHowto, vuHist,/.test(ad102) && /      vlHowto\(p\) \+/.test(ad102) && !/비메오 추천/.test(ad102 + ix102) && /<Isl html=\{A\.vlHowto\(p\)\} \/>/.test(ix102) &&
         /X\.typeOf\(d\) === "vod" \? <div className="vda-vb"><Btn action="vda-vbulk"/.test(ve102) && (ad102.match(/placeholder="https:\/\/youtu\.be\/… 또는 https:\/\/vimeo\.com\/…"/g) || []).length === 1 && /placeholder="https:\/\/youtu\.be\/… 또는 https:\/\/vimeo\.com\/…"/.test(ix102) &&
         /\.a-vl-howto-g \{ display: grid; grid-template-columns: repeat\(2, minmax\(0, 1fr\)\);/.test(ac102) && /@media \(max-width: 720px\) \{ \.a-vl-howto-g \{ grid-template-columns: 1fr; \}/.test(ac102) && !/\n\.a-vl-howto b \{/.test(ac102),
@@ -7715,17 +7716,28 @@ const hookDeposit = (oid, secret) => hook({ createdAt: new Date().toISOString(),
       dhOld === '<div class="vd-dimgs"><img class="vd-dimg" src="assets/x.webp" alt="t 상세 이미지 1" loading="eager" decoding="async"></div>' &&
       sbD.out.detailModeOf({ detailImgs: imgs, detailMode: "img" }) === "img" && sbD.out.detailModeOf({}) === "text" && /\.vd-dimg \{ display: block; width: 100%; height: auto; \}/.test(fs.readFileSync(path.join(ROOT, "vod.css"), "utf8")),
       "상세 이미지 HTML: 한 줄로 위에서 아래로 · width · height 로 자리 먼저 잡기(화면 폭에 맞춰 줄어듦 · height auto) · 처음 2장만 바로, 나머지는 보일 때 내려받기 · 제목은 글자로만 · 크기 모르는 예전 이미지는 그대로", dhB.slice(0, 200));
-    // 2) 21강 · 1강 · 2강만 무료 미리보기 · 영상 링크는 비워 둠
+    // 2) 21강 · 4개 파트(2027-01-01 ‘신대표처럼 Part 1 · 1-1’) · 줄인 제목 · 1~10강 길이 · 1강 · 2강만 무료 미리보기(공개 영상) · 3~21강 영상 링크는 비워 둠
     const cu = N.curriculum, ls = cu.reduce((a, c) => a.concat(c.lessons), []);
-    ok(cu.length === 1 && cu[0].id === "v4f-c1" && JB(cu) === JB(BF.CURRICULUM) && ls.length === 21 &&
-      ls.every((l, i) => { const n = String(i + 1).padStart(2, "0"); return l.id === "v4f-" + n && l.title === "부알남의 블로그 수익화 공식 " + n + "강" && l.video === "" && l.preview === (i < 2) && Array.isArray(l.files) && !l.files.length; }) &&
-      ls.filter((l) => l.preview).map((l) => l.id).join() === "v4f-01,v4f-02",
-      "커리큘럼 21강: 유튜브 재생목록 순서대로 ‘부알남의 블로그 수익화 공식 01강 ~ 21강’ · 무료 미리보기는 1강 · 2강만 · 영상 링크는 비워 둠 (공개 저장소라 일부 공개 영상 주소는 강사센터에서 넣어요)");
+    const DUR10 = [408, 441, 354, 388, 683, 1080, 298, 899, 474, 418];
+    ok(JB(cu) === JB(BF.CURRICULUM) && ls.length === 21 &&
+      cu.map((c) => c.id + ":" + c.title + ":" + c.lessons.length).join("|") === "v4f-c1:블로그 수익화의 기초:4|v4f-c2:돈이 되는 키워드:4|v4f-c3:상위노출 글쓰기:10|v4f-c4:발행 이후와 첫 수익:3" &&
+      ls.every((l, i) => { const n = String(i + 1).padStart(2, "0"); return l.id === "v4f-" + n && l.title === BF.TITLES[i] && l.preview === (i < 2) && Array.isArray(l.files) && !l.files.length && l.desc === ""; }) &&
+      ls.filter((l) => l.preview).map((l) => l.id).join() === "v4f-01,v4f-02" &&
+      ls[0].video === "https://youtu.be/7psLnbiH50g" && ls[1].video === "https://youtu.be/HHg5ta5_kPw" && ls.slice(2).every((l) => l.video === "") &&
+      ls[0].durKey === "yt:7psLnbiH50g" && ls[1].durKey === "yt:HHg5ta5_kPw" && ls.slice(2).every((l) => !("durKey" in l)) &&
+      ls.slice(0, 10).every((l, i) => l.durSec === DUR10[i] && l.min === Math.max(1, Math.round(DUR10[i] / 60))) && ls.slice(10).every((l) => !("durSec" in l) && l.min === 0) &&
+      BF.TITLES.length === 21 && new Set(BF.TITLES).size === 21 && BF.TITLES.every((t) => t.length >= 8 && t.length <= 22 && !/^\d+강/.test(t)) &&
+      BF.TITLES[3] === "검색 알고리즘 C-Rank와 D.I.A." && BF.TITLES[17] === "ChatGPT 프로젝트로 글쓰기" && BF.AUTO_TITLE(1) === "부알남의 블로그 수익화 공식 01강" && BF.AUTO_TITLE(21) === "부알남의 블로그 수익화 공식 21강" &&
+      BF.PARTS.reduce((s, c, i) => s && c.from === (i ? BF.PARTS[i - 1].to + 1 : 1), true) && BF.PARTS[3].to === 21,
+      "커리큘럼 21강 = 4개 파트(1~4 · 5~8 · 9~18 · 19~21강 — 강사님 상세 10번 · 1강 영상 PART 01~04) · 줄인 제목(8~22자 · ‘N강’ 없이) · 1~10강 길이(초) · 1강 · 2강만 무료 미리보기 + 공개 영상 · 3~21강 영상은 비워 둠(일부 공개라 강사센터에서)",
+      cu.map((c) => c.title + " " + c.lessons.length).join(" / "));
     // 3) 가격 · 영상 · 글
     const srcBF = fs.readFileSync(path.join(ROOT, "api/_lib/bualformula.js"), "utf8"), urlsBF = srcBF.match(/https?:\/\/[^\s"'`]+/g) || [];
+    const ytIdsBF = (srcBF.match(/["'][A-Za-z0-9_-]{11}["']/g) || []).map((s) => s.slice(1, -1)).filter((s) => /[0-9]/.test(s) && /[A-Za-z]/.test(s));
     ok(N.price === 590000 && N.sale === 390000 && N.saleEnd === "" && JC(N.plans) === JC({ 180: { on: true, price: 390000, list: 590000 }, 365: { on: true, price: 490000, list: 790000 } }) &&
-      N.teaser === "https://www.youtube.com/watch?v=7NjnQiA4Buc" && BF.TEASER === N.teaser && urlsBF.length >= 1 && urlsBF.every((u) => u === N.teaser),
-      "가격 · 영상: 6개월 390,000원(정가 590,000원) · 12개월 490,000원(정가 790,000원) · 상세 맨 위 영상 = 대표님 공개 홍보 영상 하나뿐 (강의 영상 주소 · 다른 주소 없음)", urlsBF);
+      N.teaser === "https://www.youtube.com/watch?v=7NjnQiA4Buc" && BF.TEASER === N.teaser && urlsBF.length >= 2 && urlsBF.every((u) => u === N.teaser || u === "https://youtu.be/") &&
+      !/list=|[?&]index=|PL[A-Za-z0-9_-]{10,}/.test(srcBF) && JB(ytIdsBF.sort()) === JB(["7psLnbiH50g", "HHg5ta5_kPw"]) && JB(BF.PREVIEW_IDS) === JB({ 1: "7psLnbiH50g", 2: "HHg5ta5_kPw" }),
+      "가격 · 영상: 6개월 390,000원(정가 590,000원) · 12개월 490,000원(정가 790,000원) · 상세 맨 위 영상 = 대표님 공개 홍보 영상 · 강의 영상은 무료 미리보기 1강 · 2강(공개)만 — 재생목록 값 · 순서 값 · 3~21강 영상 없음", urlsBF.concat(ytIdsBF));
     const txtB = BF.BUAL_FORMULA_TEXT, allTxt = JB(txtB.map((k) => N[k]));
     ok(JB(txtB) === JB(["title", "sub", "thumbText", "hook", "creatorBio", "comment", "faq"]) && txtB.every((k) => N[k] != null && N[k] !== "" && JB(N[k]) !== JB(BB.BUAL_BLOG[k])) &&
       N.title === "부알남의 블로그 수익화 공식" && N.faq.length === 8 && N.faq.every((f) => Array.isArray(f) && f.length === 2 && f[0] && f[1]) && !NO_CLAIM_B.test(allTxt) && !/월 ?\d+ ?만 ?원|\d+ ?억/.test(allTxt),
@@ -7781,6 +7793,74 @@ const hookDeposit = (oid, secret) => hook({ createdAt: new Date().toISOString(),
     ok(skB.every((x) => !Object.keys(x.writes).length) && skB[0].result.skipped === "두고클래스 데이터 없음" && skB[1].result.skipped === "v4 클래스 없음" && skB[2].result.skipped === "v4 가 부알남 클래스가 아님 (그대로)" &&
       iRB >= 0 && iFB === iRB + 1 && iCB === iFB + 1 && OOb.OPS[iFB].run === OOb.bualFormula && OOb.OPS[iCB].run === OOb.storeCopy2027 && new Set(idsB).size === idsB.length && !!OOb.OPS[iFB].note && !!OOb.OPS[iCB].note,
       "건너뜀: 데이터 없음 · v4 없음 · v4 가 다른 강사 클래스면 아무것도 안 바꿈 · 작업 목록: 강사 모집 배너 다음 → 부알남 정식 오픈 → 첫 화면 기본 배너 문구 (이름 겹침 없음)");
+    // 5-2) 2027-01-01 커리큘럼 4개 파트 (대표님 요청 ‘신대표처럼 Part 1 · 1-1’) — 일회성 2027-01-01-bual-parts: 운영 v4(한 파트 21강 · 자동 제목)를 4개 파트로
+    const autoLs = () => Array.from({ length: 21 }, (_, i) => ({ id: "v4f-" + String(i + 1).padStart(2, "0"), title: BF.AUTO_TITLE(i + 1), min: 0, video: "", preview: i < 2, desc: "", files: [] }));
+    const v4p = (ls) => Object.assign(seedV4(), { curriculum: [{ id: "v4f-c1", title: "부알남의 블로그 수익화 공식 · 21강", lessons: ls }] });
+    const lsP = autoLs();
+    lsP[2].video = "https://youtu.be/AAAAAAAAA03"; lsP[2].durSec = 360; lsP[2].durKey = "yt:AAAAAAAAA03"; // 대표님이 이미 붙인 3강 (가짜 ID)
+    lsP[4].title = "마스터가 고친 5강"; lsP[11].desc = "설명"; lsP[11].files = [{ name: "a.pdf", size: 10 }];
+    const mP = metaB(v4p(lsP)), sP = JB(mP), v4In = mP.vod.products.find((x) => x.id === "v4"), rP = OOb.bualParts(getB({ meta: mP }));
+    const pP = rP.writes.meta && rP.writes.meta.vod.products.find((x) => x.id === "v4"), lP = pP ? pP.curriculum.reduce((a, c) => a.concat(c.lessons), []) : [];
+    ok(pP && pP.curriculum.map((c) => c.id + ":" + c.title + ":" + c.lessons.length).join("|") === BF.CURRICULUM.map((c) => c.id + ":" + c.title + ":" + c.lessons.length).join("|") &&
+      lP.map((l) => l.id).join() === autoLs().map((l) => l.id).join() && lP.every((l, i) => (i === 4 ? l.title === "마스터가 고친 5강" : l.title === BF.TITLES[i])) &&
+      lP[0].video === "https://youtu.be/7psLnbiH50g" && lP[0].durSec === 408 && lP[0].durKey === "yt:7psLnbiH50g" && lP[0].min === 7 &&
+      lP[1].video === "https://youtu.be/HHg5ta5_kPw" && lP[1].durSec === 441 && lP[1].durKey === "yt:HHg5ta5_kPw" && lP[1].min === 7 &&
+      lP[2].video === "https://youtu.be/AAAAAAAAA03" && lP[2].durSec === 360 && lP[2].durKey === "yt:AAAAAAAAA03" &&
+      lP[4].durSec === 683 && lP[4].min === 11 && !("durKey" in lP[4]) && lP[9].durSec === 418 && lP[9].min === 7 &&
+      lP.slice(10).every((l) => !("durSec" in l) && !("durKey" in l) && l.video === "" && l.min === 0) &&
+      lP[11].desc === "설명" && JB(lP[11].files) === JB([{ name: "a.pdf", size: 10 }]) && lP.filter((l) => l.preview).map((l) => l.id).join() === "v4f-01,v4f-02" &&
+      JB(Object.keys(pP).sort()) === JB(Object.keys(v4In).sort()) && Object.keys(pP).filter((k) => k !== "curriculum").every((k) => JB(pP[k]) === JB(v4In[k])) &&
+      JB(rP.writes.meta.vod.products.filter((x) => x.id !== "v4")) === JB(mP.vod.products.filter((x) => x.id !== "v4")) && JB(rP.writes.meta.vod.banners) === JB(mP.vod.banners) && JB(rP.writes.meta.other) === JB(mP.other) &&
+      JB(mP) === sP && Object.keys(rP.writes).join() === "meta" &&
+      rP.result.parts === "Part 1. 블로그 수익화의 기초 (1~4강) · Part 2. 돈이 되는 키워드 (5~8강) · Part 3. 상위노출 글쓰기 (9~18강) · Part 4. 발행 이후와 첫 수익 (19~21강)" &&
+      rP.result.titles === "줄인 제목 20강 · 마스터가 고친 제목 1강 그대로" && rP.result.preview === "미리보기 영상 2개 넣음 (1강 · 2강 · 공개 영상)" &&
+      /^길이 넣은 강 9개 .* 길이를 아는 강 10 \/ 21$/.test(rP.result.length) && /^영상이 붙은 강 3 \/ 21 /.test(rP.result.videos) && rP.result.preview_flags === "v4f-01, v4f-02",
+      "운영 반영(일회성 2027-01-01-bual-parts): 한 파트 21강 → 4개 파트(강 순서 그대로) · 자동 제목만 줄인 제목으로(마스터가 고친 제목 그대로) · 1강 · 2강 빈 영상 칸에 공개 미리보기 영상 · 길이 모르는 1~10강만 길이 · 이미 붙인 영상 · 길이 · 설명 · 자료 · 미리보기 표시 그대로 · 다른 칸 · 다른 클래스 · 배너 · 원본은 안 바꿈", rP.result);
+    const rP2 = OOb.bualParts(getB({ meta: rP.writes.meta })), lsQ = autoLs();
+    lsQ[0].video = "https://youtu.be/BBBBBBBBB01"; lsQ[1].title = "";
+    const rQ = OOb.bualParts(getB({ meta: metaB(v4p(lsQ)) })), lQ = rQ.writes.meta.vod.products.find((x) => x.id === "v4").curriculum.reduce((a, c) => a.concat(c.lessons), []);
+    ok(!Object.keys(rP2.writes).length && rP2.result.skipped === "이미 4개 파트 (그대로)" &&
+      lQ[0].video === "https://youtu.be/BBBBBBBBB01" && lQ[0].durSec === 408 && !("durKey" in lQ[0]) && lQ[1].title === BF.TITLES[1] && lQ[1].video === "https://youtu.be/HHg5ta5_kPw" &&
+      rQ.result.preview === "미리보기 영상 1개 넣음 (1강 · 2강 · 공개 영상)" && rQ.result.titles === "줄인 제목 21강",
+      "다시 돌리면 그대로(이미 4개 파트) · 1강에 다른 영상이 이미 붙어 있으면 그 영상 그대로(길이는 임시 값 · 영상 키가 없어 실제 길이를 다시 받아요) · 빈 제목도 줄인 제목으로", [rP2.result, rQ.result]);
+    const lsS = autoLs(); lsS[5].id = "vl-x";
+    const skP = [OOb.bualParts(getB({ meta: null })), OOb.bualParts(getB({ meta: metaB(null) })), OOb.bualParts(getB({ meta: metaB(Object.assign(v4p(autoLs()), { iid: "other", creator: "다른 강사" })) })),
+      OOb.bualParts(getB({ meta: metaB(v4p(autoLs().slice(0, 20))) })), OOb.bualParts(getB({ meta: metaB(v4p(lsS)) })),
+      OOb.bualParts(getB({ meta: metaB(Object.assign(v4p([]), { curriculum: [{ id: "x", title: "a", lessons: autoLs().slice(0, 10) }, { id: "y", title: "b", lessons: autoLs().slice(10) }] })) }))];
+    const rF = OOb.bualParts(getB({ meta: w1 })), idsP = OOb.OPS.map((o) => o.id), iPP = idsP.indexOf("2027-01-01-bual-parts");
+    ok(skP.slice(0, 5).every((x) => !Object.keys(x.writes).length) && skP[0].result.skipped === "두고클래스 데이터 없음" && skP[1].result.skipped === "v4 클래스 없음" && skP[2].result.skipped === "v4 가 부알남 클래스가 아님 (그대로)" &&
+      /^v4f-01 ~ 21 21강 커리큘럼이 아님 \(지금 20강/.test(skP[3].result.skipped) && /^v4f-01 ~ 21 21강 커리큘럼이 아님 \(지금 21강/.test(skP[4].result.skipped) &&
+      Object.keys(skP[5].writes).join() === "meta" && skP[5].writes.meta.vod.products.find((x) => x.id === "v4").curriculum.length === 4 &&
+      JB(w1.vod.products.find((x) => x.id === "v4").curriculum) === JB(BF.CURRICULUM) && !Object.keys(rF.writes).length && rF.result.skipped === "이미 4개 파트 (그대로)" &&
+      iPP === idsP.length - 1 && idsP[iPP - 1] === "2027-01-01-choi-store-clean" && OOb.OPS[iPP].run === OOb.bualParts && !!OOb.OPS[iPP].note && new Set(idsP).size === idsP.length,
+      "건너뜀: 데이터 없음 · v4 없음 · 다른 강사 클래스 · v4f-01 ~ 21 이 아닌 커리큘럼(마스터가 바꾼 것)은 그대로 · 두 파트로 나뉘어 있어도 같은 21강이면 4개 파트로 · 새 DB 는 bual-formula 가 바로 4개 파트로 넣어 이 작업은 그대로 · 작업 목록 맨 끝(가상 강사 정리 다음)", skP.map((x) => x.result));
+    // 5-3) 안 산 사람 데이터: 잠긴 강의는 영상 주소와 함께 영상 키(durKey = "yt:영상ID")도 빼요 (키로 영상 주소를 알 수 있어서 · 2027-01-01) — 길이(durSec)는 그대로
+    const VAb = require(path.join(TMP, "class/api/_lib/vodaccess.js")), lkB = VAb.lockedProduct(pP), lkL = lkB.curriculum.reduce((a, c) => a.concat(c.lessons), []);
+    ok(lkB.locked === true && lkL[0].video === "https://youtu.be/7psLnbiH50g" && lkL[0].durKey === "yt:7psLnbiH50g" && lkL[1].durKey === "yt:HHg5ta5_kPw" &&
+      lkL.slice(2).every((l) => l.video === "" && !("durKey" in l)) && lkL[2].durSec === 360 && lkL[9].durSec === 418 &&
+      JB(lkL[11].files) === JB([{ name: "a.pdf", size: 10, locked: true }]) && pP.curriculum[0].lessons[2].durKey === "yt:AAAAAAAAA03" && pP.curriculum[0].lessons[2].video === "https://youtu.be/AAAAAAAAA03",
+      "안 산 사람: 무료 미리보기(1강 · 2강)만 영상 · 영상 키 그대로 · 나머지 강은 영상 주소 · 영상 키(durKey)를 빼요 · 길이(durSec)는 상세 커리큘럼에 보여야 해서 그대로 · 원본은 안 바꿈");
+    // 5-4) 강 길이 ‘6분 48초’ (탈잉처럼 분 · 초) · 파트 합계 · 총 길이는 강 길이를 모두 알 때만 — db.js vdur.fmtKo · vod.js lLenKo · fullSec · partLen · totalMin
+    const vmP = require("vm"), lsmP = new Map(), sbP = { console, Date, Math, JSON, Intl, localStorage: { getItem: (k) => (lsmP.has(k) ? lsmP.get(k) : null), setItem: (k, v) => lsmP.set(k, String(v)), removeItem: (k) => lsmP.delete(k), key: () => null, length: 0 } };
+    sbP.window = sbP; vmP.createContext(sbP); ["shared/dates.js", "shared/data-rules.js", "shared/schedule.js", "data.js", "coach-perms.js", "db.js"].forEach((f) => vmP.runInContext(fs.readFileSync(path.join(ROOT, f), "utf8"), sbP, { filename: f }));
+    vmP.runInContext(cutB(vjB, "  const lessons = (p) =>", "  const durTxt = (m) =>") + "\n;this.out = { lessons, lSec, lLen, lLenKo, fullSec, totalMin, partLen };", sbP);
+    const FK = sbP.DB.vdur.fmtKo, HO = sbP.out || {};
+    ok(FK(408) === "6분 48초" && FK(1080) === "18분" && FK(45) === "45초" && FK(3723) === "1시간 2분 3초" && FK(3600) === "1시간" && FK(0) === "" && FK(59.6) === "1분" &&
+      HO.lLenKo(lP[0]) === '<span class="vdur is-real">6분 48초</span>' && HO.lLen(lP[0]) === '<span class="vdur is-real">6:48</span>' && HO.lLenKo(lP[11]) === "" &&
+      HO.lLenKo({ video: "https://youtu.be/AAAAAAAAA11", min: 0 }) === '<span class="vdur" data-vdur="yt:AAAAAAAAA11" data-vdf="ko"></span>' && HO.lLenKo({ video: "", min: 12 }) === '<span class="vdur">12분</span>' &&
+      HO.partLen(BF.CURRICULUM[0].lessons) === " · 26분 31초" && HO.partLen(BF.CURRICULUM[1].lessons) === " · 49분 20초" && HO.partLen(BF.CURRICULUM[2].lessons) === "" && HO.partLen(BF.CURRICULUM[3].lessons) === "" &&
+      HO.partLen(pP.curriculum[0].lessons) === " · 26분 37초" && HO.totalMin({ curriculum: BF.CURRICULUM }) === 0 &&
+      HO.totalMin({ curriculum: pP.curriculum }) === 0 && HO.fullSec([]) === 0 && HO.fullSec([{ durSec: 60 }, { min: 2 }]) === 180 && HO.totalMin({ curriculum: [{ lessons: [{ durSec: 1500 }, { durSec: 1530 }] }] }) === 51,
+      "강 길이 ‘6분 48초’ · 강의장 · 썸네일은 6:48 그대로 · 길이 모르는 강은 빈칸(받아 오면 ‘분 · 초’로) · 파트 합계 · 총 길이는 강 길이를 모두 알 때만(부알남 Part 1 ‘26분 31초’ · Part 2 ‘49분 20초’ · Part 3 · 4 · 총 길이는 안 보임 — 일부만 더한 짧은 합계 안 보여요)",
+      [HO.lLenKo && HO.lLenKo(lP[0]), HO.partLen && BF.CURRICULUM.map((c) => HO.partLen(c.lessons))]);
+    const ppB = fs.readFileSync(path.join(ROOT, "../ui/store/ProductPage.jsx"), "utf8"), imB = fs.readFileSync(path.join(ROOT, "../ui/center/InsMore.jsx"), "utf8"), ajB = fs.readFileSync(path.join(ROOT, "admin.js"), "utf8"), djB = fs.readFileSync(path.join(ROOT, "db.js"), "utf8");
+    ok(/unit = \(l\) => \(t === "ebook" \|\| bk \? \(Number\(l\.min\) \|\| 0\) \+ "쪽" : lLenKo\(l\)\);/.test(vjB) && /\(ch\.lessons \|\| \[\]\)\.length \+ "개" \+ partLen\(ch\.lessons\)\) \+ "<\/small>"/.test(vjB) &&
+      /\(ebook \? \(Number\(l\.min\) \|\| 0\) \+ "쪽" : lLenKo\(l\)\) \+ "<\/small><\/button>"/.test(vjB) && /, lLenKo, fullSec, partLen,/.test(vjB) && /const totalMin = \(p\) => Math\.round\(fullSec\(lessons\(p\)\) \/ 60\);/.test(vjB) &&
+      /const unit = \(l\) => \(t === "ebook" \|\| bk \? \(Number\(l\.min\) \|\| 0\) \+ "쪽" : \(X\.lLenKo \|\| X\.lLen\)\(l\)\);/.test(ppB) && /\(ch\.lessons \|\| \[\]\)\.length \+ "개" \+ X\.partLen\(ch\.lessons\)/.test(ppB) &&
+      /ebook \? \(Number\(l\.min\) \|\| 0\) \+ "쪽" : \(X\.lLenKo \|\| X\.lLen\)\(l\)\} \/>/.test(ppB) && /X\.totalMin\(p\) > 0 \? " · 총 " \+ X\.durTxt\(X\.totalMin\(p\)\) : lz\.length \? " · 길이 모르는 강의 있음" : ""/.test(imB) &&
+      /el\.dataset\.vdf === "ko" \? vdFmtKo\(x\[0\]\) : vdFmt\(x\[0\]\)/.test(djB) && /fmtKo: vdFmtKo,/.test(djB) &&
+      /const put = \(l, r\) => \{ const had = String\(l\.video \|\| ""\)\.trim\(\); l\.video = r\.v; if \(!String\(l\.title \|\| ""\)\.trim\(\) && r\.t\) l\.title = r\.t; if \(had\) \{ delete l\.durSec; delete l\.durKey; \} \};/.test(ajB),
+      "화면: 상세 커리큘럼 · 미리보기 목록 ‘6분 48초’ · 파트 머리 ‘4개 · 26분 31초’(모두 알 때만) · 예전 화면 = React · 강사센터 요약은 길이 모르는 강이 있으면 ‘길이 모르는 강의 있음’ · 받아 온 길이도 ‘분 · 초’ 모양 그대로 · 영상 링크 한꺼번에 넣기는 빈 강의 미리 넣은 길이를 지우지 않아요(영상이 있던 강만 다시 받기)");
     // 6) 운영 반영: 일회성 2027-01-01-store-copy — 첫 화면 기본 배너(vb1) 문구
     const scM = (bs, rails) => ({ vod: { banners: bs, homeRails: rails }, other: 1 });
     const s1m = scM([{ id: "vb1", eyebrow: "DOOGO CLASS", title: OOb.VB1_OLD, sub: "s", on: true }, { id: "vb3", title: "2027\n강사 공개 모집" }], [{ k: "best", on: true }, { k: "new", on: false }]), s1s = JB(s1m);
@@ -7801,9 +7881,13 @@ const hookDeposit = (oid, secret) => hook({ createdAt: new Date().toISOString(),
     const railB = cutB(vjB, "  const RAIL_DEF = [", "  ];"), homeB = cutB(vjB, "  function pageHome() {", "\n  }\n"), brandB = cutB(vjB, "  const BRAND = ", "  function pageHome() {");
     const railT = (k) => { const m = railB.match(new RegExp('\\{ k: "' + k + '", tag: "([^"]*)", color: "[a-z]+", t: (\\[[^\\]]*\\])')); return m ? m[1] + "|" + JSON.parse(m[2]).join("") : ""; };
     ok(/const BRAND = \{ k: "DOOGO CLASS", h: \["세상의 모든 직업, ", "배움", "이 되다\."\], p: "현직 전문가에게 배우는 온라인 클래스\. 새로운 직업을 발견하고, 원하는 기술을 내 속도로 배워보세요\." \};/.test(brandB) &&
-      /<h1 id="vd-brand-h">/.test(brandB) && /shell\("home", brandBand\(\) \+ hero \+/.test(homeB) && /, BRAND, /.test(vjB) &&
-      /function Brand\(\)/.test(hpB) && /VOD\(\)\.BRAND/.test(hpB) && /<Brand \/>\s*<Hero bs=\{bs\} \/>/.test(hpB) && /<h1 id="vd-brand-h">\{B\.h\[0\]\}<em>\{B\.h\[1\]\}<\/em>\{B\.h\[2\]\}<\/h1>/.test(hpB),
-      "첫 화면 맨 위 브랜드 줄: ‘DOOGO CLASS · 세상의 모든 직업, 배움이 되다.’ + 설명 + ‘클래스 둘러보기 · 강사진 보기’ (예전 화면 brandBand = React Brand · 같은 글 VOD.BRAND · 페이지 제목 h1)");
+      /<h1 id="vd-brand-h">/.test(brandB) && /shell\("home", hero \+/.test(homeB) && /r\.k === "brand" \? brandBand\(\)/.test(homeB) && /homeBlocks\(\)\.map/.test(homeB) && /, BRAND, /.test(vjB) &&
+      /function Brand\(\)/.test(hpB) && /VOD\(\)\.BRAND/.test(hpB) && !/<Brand \/>\s*<Hero/.test(hpB) && /r\.k === "brand" \? <Brand key=\{r\.k\} \/>/.test(hpB) && /X\.homeBlocks \? X\.homeBlocks\(\)/.test(hpB) && /<h1 id="vd-brand-h">\{B\.h\[0\]\}<em>\{B\.h\[1\]\}<\/em>\{B\.h\[2\]\}<\/h1>/.test(hpB),
+      "첫 화면 브랜드 줄: ‘DOOGO CLASS · 세상의 모든 직업, 배움이 되다.’ + 설명 + ‘클래스 둘러보기 · 강사진 보기’ (예전 화면 brandBand = React Brand · 같은 글 VOD.BRAND · 페이지 제목 h1) · 자리는 배너 위가 아니라 homeBlocks 의 brand 칸 (2027-01-01 ‘배우고 싶은 직업과 기술’ 아래 · 강사진 위)");
+    const hbB = cutB(vjB, "  function homeBlocks() {", "\n  }\n");
+    ok(/rs\.findIndex\(\(r\) => r\.k === "topics" && \(V\(\)\.topics \|\| \[\]\)\.length\)/.test(hbB) && /at >= 0 \? at \+ 1 : rs\.findIndex\(\(r\) => r\.k === "teach"\)/.test(hbB) &&
+      /rs\.splice\(at >= 0 \? at : rs\.length, 0, \{ k: "brand", on: true \}\)/.test(hbB) && /, homeBlocks, /.test(vjB) && /\.vd-brand-mid \.vd-brand-in \{ padding-top: 80px; \}/.test(fs.readFileSync(path.join(ROOT, "vod.css"), "utf8")),
+      "브랜드 줄 자리 (2027-01-01 대표님 요청): 찜 칩 칸(배우고 싶은 직업과 기술)이 보이면 그 바로 뒤 · 없으면 강사진 바로 앞 · 둘 다 없으면 맨 끝 (마스터가 섹션 순서를 바꿔도 따라감) · 섹션 사이 간격");
     ok(railT("best") === "추천|지금 시작할 수 있는 클래스" && railT("cat") === "분야별|관심 있는 분야를 찾아보세요" && railT("new") === "NEW|새로 열린 클래스" && railT("free") === "|무료로 먼저 배워보기" &&
       railT("why") === "DOOGO CLASS VOD|배움이 이어지는 나만의 강의실" && railT("topics") === "|배우고 싶은 직업과 기술" && !/인기|돈 되는|돈되는/.test(railB) &&
       /<p data-rv="fade">현장에서 쌓은 경험을 나누는 전문가<\/p>/.test(vjB) && /<p data-rv="fade">현장에서 쌓은 경험을 나누는 전문가<\/p>/.test(hpB),

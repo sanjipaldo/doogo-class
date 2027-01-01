@@ -7178,7 +7178,8 @@
     const pl = vlbPlan(f); if (!pl) return;
     const rows = pl.rows.filter((r) => !r.same);
     if (!rows.length) { toast("넣을 영상 링크가 없어요.", "warn"); return; }
-    const put = (l, r) => { l.video = r.v; if (!String(l.title || "").trim() && r.t) l.title = r.t; delete l.durSec; delete l.durKey; };
+    // 영상이 있던 강만 길이를 지워 새로 받아요 — 빈 강(영상 없이 길이만 미리 넣은 강 · 부알남 1~10강)은 그 길이를 그대로 두고, 영상을 열면 실제 길이로 맞춰져요 (2027-01-01)
+    const put = (l, r) => { const had = String(l.video || "").trim(); l.video = r.v; if (!String(l.title || "").trim() && r.t) l.title = r.t; if (had) { delete l.durSec; delete l.durKey; } };
     if (f.dataset.t === "draft") {
       const d = ui.vdDraft; if (!d) return;
       if (!Array.isArray(d.curriculum)) d.curriculum = [];

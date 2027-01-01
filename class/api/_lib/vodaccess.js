@@ -71,6 +71,8 @@ function lockedProduct(p) {
   (q.curriculum || []).forEach((c) => (c.lessons || []).forEach((l) => {
     if (l.preview) return;
     if (l.video) l.video = "";
+    // 영상 키(durKey = "yt:영상ID" · "vm:숫자:해시")도 영상 주소와 같아서 빼요 (2027-01-01) — 길이(durSec)는 상세에 보여야 해서 그대로
+    delete l.durKey;
     if (Array.isArray(l.files)) l.files = l.files.map((f) => ({ name: f && f.name, size: f && f.size, locked: true }));
   }));
   q.locked = true;

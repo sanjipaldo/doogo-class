@@ -189,14 +189,49 @@ module.exports = {
           art: Array.from(document.querySelectorAll(".vd-slide.art[data-i]")).filter((s) => s.getAttribute("data-i") !== "").map((s) => (s.className.match(/art-(\w+)/) || [])[1] + ":" + s.querySelectorAll(".vd-art img").length).sort().join(","),
           logo: !!document.querySelector('.vd-slide.art-recruit .vd-art-logo[src*="recruit-3d"]'), sticker: !!document.querySelector(".vd-slide.art-recruit .vd-burst") }));
         await L.open(pg, base, "/vod/p/v4"); await pg.waitForTimeout(900);
-        const v4 = await pg.evaluate(() => { const t = document.body.innerText; return { title: /블로그 수익화 공식/.test((document.querySelector("h1") || {}).textContent || ""), p6: /390,000/.test(t), p12: /490,000/.test(t), zero: /(^|[^\d])0분/.test(t), lessons: document.querySelectorAll(".vd-ch li").length }; });
+        // 2027-01-01 커리큘럼 4개 파트(신대표처럼 Part 1 · 1-1) · 강 길이 ‘6분 48초’ · 파트 합계는 강 길이를 모두 알 때만 · 1강 · 2강만 미리보기 · 총 길이는 다 알 때만
+        const v4 = await pg.evaluate(() => {
+          const t = document.body.innerText, tx = (el) => ((el && el.textContent) || "").replace(/\s+/g, " ").trim(), chs = Array.from(document.querySelectorAll(".vd-ch")), lis = Array.from(document.querySelectorAll(".vd-ch li"));
+          return { title: /블로그 수익화 공식/.test((document.querySelector("h1") || {}).textContent || ""), p6: /390,000/.test(t), p12: /490,000/.test(t), zero: /(^|[^\d])0분/.test(t), lessons: lis.length,
+            parts: chs.map((c) => tx(c.querySelector(".vd-ch-no")) + " " + tx(c.querySelector("summary > span")) + " | " + tx(c.querySelector("summary > small"))),
+            rows: [0, 1, 2, 10, 20].map((i) => (lis[i] ? tx(lis[i].querySelector("span")) + " | " + tx(lis[i].querySelector("small")) : "")),
+            pv: Array.from(document.querySelectorAll(".vd-ch li")).filter((li) => li.querySelector(".vd-pv")).map((li) => tx(li.querySelector("span")).split(".")[0]).join(","), sum: tx(document.querySelector(".vd-curri-sum")) };
+        });
         await L.open(pg, base, "/vod/p/v3"); await pg.waitForTimeout(700);
         const v3 = await pg.evaluate(() => ({ two: /월매출 2억/.test(document.body.innerText), ten: /10\s?억/.test(document.body.innerText) }));
         o[mode] = { home, v4, v3 };
       }
-      const good = (x) => !!x && !x.home.ten && x.home.art === "farm:3,parcel:3,recruit:3" && x.home.logo && !x.home.sticker && x.v4.title && x.v4.p6 && x.v4.p12 && !x.v4.zero && x.v4.lessons === 21 && x.v3.two && !x.v3.ten;
-      await run.check(good(o.off) && good(o.all), "갓농부 ‘월매출 2억’(10억 없음) · 부알남 블로그 수익화 공식(21강 · 6개월 390,000원 · 12개월 490,000원 · ‘0분’ 없음) · 첫 화면 3D 꾸밈 배너 3개(강사 모집 3D 크롬 로고 · 가상 강사 배너 없음) (예전 화면 = React)", o, pg);
+      const good = (x) => !!x && !x.home.ten && x.home.art === "farm:3,parcel:3,recruit:3" && x.home.logo && !x.home.sticker && x.v4.title && x.v4.p6 && x.v4.p12 && !x.v4.zero && x.v4.lessons === 21 && x.v3.two && !x.v3.ten &&
+        JSON.stringify(x.v4.parts) === JSON.stringify(["Part 1. 블로그 수익화의 기초 | 4개 · 26분 31초", "Part 2. 돈이 되는 키워드 | 4개 · 49분 20초", "Part 3. 상위노출 글쓰기 | 10개", "Part 4. 발행 이후와 첫 수익 | 3개"]) &&
+        JSON.stringify(x.v4.rows) === JSON.stringify(["1-1. 수익화 첫걸음과 학습 순서 | 6분 48초", "1-2. 네이버 광고 수익과 검색 노출 원리 | 7분 21초", "1-3. 주제와 타깃 독자 정하기 | 5분 54초", "3-3. 상위 노출 글 분석 실습 | ", "4-3. 거절하기 어려운 제안 만들기 | "]) &&
+        x.v4.pv === "1-1,1-2" && x.v4.sum === "파트 4개 · 클립 21개";
+      await run.check(good(o.off) && good(o.all), "갓농부 ‘월매출 2억’(10억 없음) · 부알남 블로그 수익화 공식(21강 = Part 1~4 · 1-1 번호 · ‘6분 48초’ · 파트 합계는 다 알 때만 · 1강 · 2강만 미리보기 · 6개월 390,000원 · 12개월 490,000원 · ‘0분’ 없음) · 첫 화면 3D 꾸밈 배너 3개(강사 모집 3D 크롬 로고 · 가상 강사 배너 없음) (예전 화면 = React)", o, pg);
       await pg.context().close();
+    }
+    // 8-5) (2027-01-01 대표님 요청) 브랜드 줄 ‘세상의 모든 직업, 배움이 되다.’ 자리: 배너 위가 아니라 ‘배우고 싶은 직업과 기술’(찜 칩 칸) 바로 아래 · 강사진 바로 위
+    //      PC · 휴대폰 · 예전 화면 = React · 제목(h1)은 한 개 그대로 (React 화면의 로봇용 숨은 안내 글 .seo-static 안 h1 은 빼고 세요 — 원래 있던 것)
+    {
+      const o = {};
+      for (const vp of [{ w: 1280, h: 900 }, { w: 412, h: 860, m: true }]) {
+        const pg = await L.newPage(browser, vp.m ? { viewport: { width: vp.w, height: vp.h }, isMobile: true, hasTouch: true } : { viewport: { width: vp.w, height: vp.h } });
+        run.watch(pg, "브랜드 줄 자리 " + vp.w);
+        for (const mode of ["off", "all"]) {
+          await L.reactCookie(pg, base, mode);
+          await L.open(pg, base, "/vod"); await pg.waitForTimeout(900);
+          o[vp.w + ":" + mode] = await pg.evaluate(() => {
+            const q = (s) => document.querySelector(s), b = q(".vd-brand"), tp = q(".vd-topics"), tc = q(".vd-teach"), hr = q(".vd-hero");
+            const after = (a, c) => !!a && !!c && !!(a.compareDocumentPosition(c) & Node.DOCUMENT_POSITION_FOLLOWING);
+            const sibs = b ? [b.previousElementSibling, b.nextElementSibling].map((e) => (e ? e.className.split(" ").filter((c) => /^vd-(topics|teach|sec)$/.test(c)).join(".") : "")) : [];
+            const r = b && b.getBoundingClientRect(), w = b && b.closest(".vd-wrap");
+            return { has: !!b, n: document.querySelectorAll(".vd-brand").length, h1: Array.from(document.querySelectorAll("h1")).filter((e) => !e.closest(".seo-static")).length, heroFirst: after(hr, b), topicsFirst: after(tp, b), teachAfter: after(b, tc), sibs,
+              inWrap: !!w, fitsW: !!r && r.left >= 0 && r.right <= innerWidth + 1, txt: b ? /세상의 모든 직업,\s*배움이 되다/.test(b.textContent) : false };
+          });
+        }
+        await pg.context().close();
+      }
+      const good = (x) => !!x && x.has && x.n === 1 && x.h1 === 1 && x.heroFirst && x.topicsFirst && x.teachAfter && x.inWrap && x.fitsW && x.txt && /topics/.test(x.sibs[0]) && /teach/.test(x.sibs[1]);
+      await run.check(Object.keys(o).length === 4 && Object.values(o).every(good),
+        "첫 화면 브랜드 줄 자리: 배너 위가 아니라 ‘배우고 싶은 직업과 기술’ 바로 아래 · 강사진 바로 위 (PC 1280 · 휴대폰 412 · 예전 화면 = React · 한 번만 · 제목 h1 한 개 · 화면 폭 안)", o);
     }
     // 8-3) 마스터 › 강사 플랫폼 관리 ‘두잉고 소개 강사 카드 순서’ (2026-11-30 · 대표님 ‘두잉고 카드 순서도 마스터에서’):
     //      두잉고 소개와 같은 줄 · 화살표로 옮기면 바로 저장 → 두잉고 소개에 그대로 · 숨긴 강사(시험 DB 의 초이 · 소개 목록 OFF)는 저장된 자리 그대로 ·

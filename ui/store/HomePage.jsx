@@ -50,11 +50,12 @@ function NySlide({ b, on, i, clone }) {
   return <a className={"vd-slide vd-nysl" + (on ? " on" : "")} href={b.href} data-i={clone ? "" : i} tabIndex={on ? 0 : -1} aria-hidden={clone ? "true" : undefined} dangerouslySetInnerHTML={{ __html: VOD().nyInner(b) }} />;
 }
 
-/* ---------- 첫 화면 브랜드 줄 (2027-01-01 대표님 방향성 문서 · 예전 vod.js brandBand 와 같은 글 VOD.BRAND) ---------- */
+/* ---------- 첫 화면 브랜드 줄 (2027-01-01 대표님 방향성 문서 · 예전 vod.js brandBand 와 같은 글 VOD.BRAND) ----------
+ *  자리: ‘배우고 싶은 직업과 기술’ 아래 · 강사진 위 (VOD.homeBlocks 의 k: "brand" · 2027-01-01 대표님 요청으로 배너 위에서 옮김) */
 function Brand() {
   const B = VOD().BRAND || { k: "DOOGO CLASS", h: ["세상의 모든 직업, ", "배움", "이 되다."], p: "" };
   return (
-    <section className="vd-brand" aria-labelledby="vd-brand-h"><div className="vd-wrap vd-brand-in">
+    <section className="vd-brand vd-brand-mid" aria-labelledby="vd-brand-h"><div className="vd-brand-in">
       <div className="vd-brand-t"><small>{B.k}</small><h1 id="vd-brand-h">{B.h[0]}<em>{B.h[1]}</em>{B.h[2]}</h1>{B.p ? <p>{B.p}</p> : null}</div>
       <div className="vd-brand-cta"><a className="vd-btn vd-btn-p" href="#/vod/c/all">클래스 둘러보기 <Icon n="arrowRight" c="xs" /></a><a className="vd-btn vd-btn-o" href="#/vod/teachers">강사진 보기</a></div>
     </div></section>
@@ -207,10 +208,9 @@ export default function HomePage({ n, moved }) {
   const bs = X.heroBanners ? X.heroBanners() : X.liveBanners(); // 맨 앞 = 새해 인사(1월) · 정식 오픈(있으면)
   return (
     <Shell nav="home" tab="home" n={n}>
-      <Brand />
       <Hero bs={bs} />
       <div className="vd-wrap"><Tiles />
-        {X.homeRails().filter((r) => r.on && (!r.biz || X.bizOn(r.biz))).map((r) => (r.k === "why" ? <Why key={r.k} r={r} /> : r.k === "cat" ? <CatSec key={r.k} r={r} onLike={onLike} /> : r.k === "topics" ? <Topics key={r.k} r={r} onTopic={onTopic} /> : r.k === "teach" ? <Teach key={r.k} r={r} /> : <Rail key={r.k} r={r} items={X.railItems(r)} onLike={onLike} />))}
+        {(X.homeBlocks ? X.homeBlocks() : X.homeRails().filter((r) => r.on && (!r.biz || X.bizOn(r.biz)))).map((r) => (r.k === "brand" ? <Brand key={r.k} /> : r.k === "why" ? <Why key={r.k} r={r} /> : r.k === "cat" ? <CatSec key={r.k} r={r} onLike={onLike} /> : r.k === "topics" ? <Topics key={r.k} r={r} onTopic={onTopic} /> : r.k === "teach" ? <Teach key={r.k} r={r} /> : <Rail key={r.k} r={r} items={X.railItems(r)} onLike={onLike} />))}
       </div>
     </Shell>
   );

@@ -188,6 +188,8 @@
   const vdAll = () => { if (!vdMem) { try { vdMem = JSON.parse(localStorage.getItem(VD_LS) || "{}") || {}; } catch (e) { vdMem = {}; } } return vdMem; };
   /** 초 → 24:30 · 1:02:03 */
   const vdFmt = (sec) => { const t = Math.round(Number(sec) || 0), h = Math.floor(t / 3600), m = Math.floor((t % 3600) / 60), x = String(t % 60).padStart(2, "0"); return h ? h + ":" + String(m).padStart(2, "0") + ":" + x : m + ":" + x; };
+  /** 초 → ‘6분 48초’ · ‘18분’ · ‘45초’ · ‘1시간 2분 3초’ (2027-01-01 대표님 요청 · 탈잉처럼 분 · 초까지 — 상세 커리큘럼 · 미리보기 목록) */
+  const vdFmtKo = (sec) => { const t = Math.round(Number(sec) || 0), h = Math.floor(t / 3600), m = Math.floor((t % 3600) / 60), x = t % 60; return [h ? h + "시간" : "", m ? m + "분" : "", x ? x + "초" : ""].filter(Boolean).join(" "); };
   /** 기억해 둔 실제 길이(초) — 모르면 0 */
   function vdKnown(u) { const k = vidKey(u), x = k && vdAll()[k]; return x && x[0] > 0 ? x[0] : 0; }
   /** 서버에 물어볼 영상 (잠깐 모았다가 한 번에) — 물어보는 중이면 true */
@@ -220,15 +222,16 @@
   /** 화면에 그려 둔 길이 칸(data-vdur)을 실제 길이로 — 화면을 다시 그리지 않고 글자만 바꿔요 */
   function vdPaint(root) {
     if (typeof document === "undefined") return;
-    (root || document).querySelectorAll("[data-vdur]").forEach((el) => { const x = vdAll()[el.dataset.vdur]; if (x && x[0] > 0) { el.textContent = vdFmt(x[0]); el.removeAttribute("data-vdur"); el.classList.add("is-real"); } });
+    (root || document).querySelectorAll("[data-vdur]").forEach((el) => { const x = vdAll()[el.dataset.vdur]; if (x && x[0] > 0) { el.textContent = el.dataset.vdf === "ko" ? vdFmtKo(x[0]) : vdFmt(x[0]); el.removeAttribute("data-vdur"); el.classList.add("is-real"); } });
   }
-  /** 강의 길이 글자: 실제 길이(durSec · 기억한 값)면 24:30, 모르면 적어 둔 값(fb)을 보여 주고 받아 오는 대로 바꿔요 */
-  function vdLabel(url, durSec, fb, cls) {
+  /** 강의 길이 글자: 실제 길이(durSec · 기억한 값)면 24:30, 모르면 적어 둔 값(fb)을 보여 주고 받아 오는 대로 바꿔요
+   *  ko 면 ‘24분 30초’ (받아 오는 칸도 data-vdf="ko" 라 같은 모양으로 바뀌어요) */
+  function vdLabel(url, durSec, fb, cls, ko) {
     const c = "vdur" + (cls ? " " + cls : ""), sec = Number(durSec) > 0 ? Number(durSec) : vdKnown(url);
-    if (sec > 0) return '<span class="' + c + ' is-real">' + vdFmt(sec) + "</span>";
+    if (sec > 0) return '<span class="' + c + ' is-real">' + (ko ? vdFmtKo : vdFmt)(sec) + "</span>";
     const k = vidKey(url);
     if (k) vdAsk(url);
-    return fb || k ? '<span class="' + c + '"' + (k ? ' data-vdur="' + k + '"' : "") + ">" + esc(fb || "") + "</span>" : "";
+    return fb || k ? '<span class="' + c + '"' + (k ? ' data-vdur="' + k + '"' + (ko ? ' data-vdf="ko"' : "") : "") + ">" + esc(fb || "") + "</span>" : "";
   }
   /** 강의 길이(초): 실제 길이 → 없으면 적어 둔 분 × 60 (총 시간 · 남은 시간 계산) */
   function vdSec(url, durSec, min) { const sec = Number(durSec) > 0 ? Number(durSec) : vdKnown(url); return sec > 0 ? sec : Math.max(0, Number(min) || 0) * 60; }
@@ -252,7 +255,7 @@
     vdSubs.push(fn); setTimeout(off, 60000);
     return n;
   }
-  const vdur = { key: vidKey, fmt: vdFmt, known: vdKnown, ask: vdAsk, paint: vdPaint, label: vdLabel, sec: vdSec, fill: vdFill };
+  const vdur = { key: vidKey, fmt: vdFmt, fmtKo: vdFmtKo, known: vdKnown, ask: vdAsk, paint: vdPaint, label: vdLabel, sec: vdSec, fill: vdFill };
 
   /* ---------------- 영상 링크 한꺼번에 넣기 (2026-12-26 대표님 요청 — VOD 강의 영상을 유튜브 일부 공개로 올리고 링크만 붙여 넣기) ----------------
    * 한 줄에 영상 하나: ‘강의 이름 + 링크’ · ‘링크 + 강의 이름’ · 링크만 (한 줄에 링크가 여럿이면 하나씩 따로 봐요).

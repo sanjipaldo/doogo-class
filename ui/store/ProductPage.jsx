@@ -246,7 +246,8 @@ function Plans({ p }) {
 }
 function Curri({ p, v, act }) {
   const X = VOD(), t = v.t, bk = v.bk, own = v.own, ev = v.ev, lz = v.lz;
-  const unit = (l) => (t === "ebook" || bk ? (Number(l.min) || 0) + "쪽" : X.lLen(l));
+  // 강 길이 ‘6분 48초’ · 파트 합계는 강 길이를 모두 알 때만 (2027-01-01 · 예전 화면 lLenKo · partLen 과 같아요)
+  const unit = (l) => (t === "ebook" || bk ? (Number(l.min) || 0) + "쪽" : (X.lLenKo || X.lLen)(l));
   return (
     <Sec k="curri" ttl={v.curName}>{v.pvs.length ? <><div className="vd-pvs-h"><b><Icon n="play" c="xs" />무료 미리보기 {v.pvs.length}개</b><small>강의 {lz.length}개 중 {v.pvs.length}개를 결제 전에 먼저 볼 수 있어요</small></div>
       <div className="vd-pvs" data-rv-kids="">{v.pvs.map((l) => <button key={l.id} type="button" className="vd-pv-card" data-v="pv-open" data-p={p.id} data-l={l.id} onClick={() => act.pv(l.id)}><RawOne html={X.pvThumb(p, l)} /><b>{l.title}</b><span>{l.desc || (X.chapOf(p, l).ch || {}).title || ""}</span></button>)}</div></> : null}<p className="vd-curri-sum">{t === "ebook" || bk ? (p.curriculum || []).length + "장 · 총 " + (Number(p.pages) || 0) + "쪽" : ev ? "총 " + X.durTxt(Number(p.eventMin) || X.totalMin(p)) + " 진행" : "파트 " + (p.curriculum || []).length + "개 · 클립 " + lz.length + "개" + X.durSuf(X.totalMin(p), "총 ")}</p>
@@ -254,7 +255,7 @@ function Curri({ p, v, act }) {
         const fc = X.freshCnt(ch.lessons || []);
         return (
           <details key={ci} className={"vd-ch" + (fc.n || fc.u ? " has-fresh" : "")} open={ci === 0 || !!fc.n || !!fc.u}><summary><b className="vd-ch-no">{t === "ebook" ? "" : "Part " + (ci + 1) + "."}</b><span>{ch.title}{fc.n || fc.u ? <i className="vd-ch-fresh">{(fc.n ? "NEW " + fc.n : "") + (fc.n && fc.u ? " · " : "") + (fc.u ? "UPDATE " + fc.u : "")}</i> : null}</span>
-            <small>{t === "ebook" || bk ? (ch.lessons || []).reduce((a, l) => a + (Number(l.min) || 0), 0) + "쪽" : (ch.lessons || []).length + "개" + X.durSuf(Math.round((ch.lessons || []).reduce((a, l) => a + X.lSec(l), 0) / 60))}</small><Icon n="chevDown" c="sm" /></summary>
+            <small>{t === "ebook" || bk ? (ch.lessons || []).reduce((a, l) => a + (Number(l.min) || 0), 0) + "쪽" : (ch.lessons || []).length + "개" + X.partLen(ch.lessons)}</small><Icon n="chevDown" c="sm" /></summary>
             <ul>{(ch.lessons || []).map((l, li) => { const ft = X.freshTag(l); return (
               <li key={li} className={X.freshOf(l) ? "is-fresh" : undefined}><Icon n={bk ? "book" : own || l.preview ? (t === "ebook" ? "file" : "play") : "lock"} c="xs" /><span>{ci + 1}-{li + 1}. {l.title}{ft ? <RawOne html={ft} /> : null}</span>
                 {l.preview && !own && !ev ? <button type="button" className="vd-pv" data-v="pv-open" data-p={p.id} data-l={l.id} onClick={() => act.pv(l.id)}>미리보기</button> : null}<Raw as="small" html={unit(l)} /></li>); })}</ul></details>
@@ -347,7 +348,7 @@ function PvModal({ p, lid, onClose }) {
   return (
     <Modal title={"미리보기 · " + p.title} cls="vd-modal-pv" onClose={onClose}>
       <div className="vd-pvm"><div className="vd-pvm-v"><Raw as="div" className="vd-modal-video" id="vd-pvm-v" html={vid(cur)} /><div className="vd-pvm-now"><small>Part {ch.ci + 1} · {(ch.ch || {}).title || ""}</small><b>{cur.title}</b>{cur.desc ? <p>{cur.desc}</p> : null}</div></div>
-        <aside className="vd-pvm-l"><b>미리보기 <em>{pvs.length}</em> / 전체 {lz.length}개</b>{pvs.map((l) => <button key={l.id} type="button" className={l.id === cur.id ? "on" : ""} data-v="pv-pick" data-p={p.id} data-l={l.id} onClick={() => setCur(l)}><i><Icon n="play" c="xs" /></i><span>{l.title}</span><Raw as="small" html={ebook ? (Number(l.min) || 0) + "쪽" : X.lLen(l)} /></button>)}
+        <aside className="vd-pvm-l"><b>미리보기 <em>{pvs.length}</em> / 전체 {lz.length}개</b>{pvs.map((l) => <button key={l.id} type="button" className={l.id === cur.id ? "on" : ""} data-v="pv-pick" data-p={p.id} data-l={l.id} onClick={() => setCur(l)}><i><Icon n="play" c="xs" /></i><span>{l.title}</span><Raw as="small" html={ebook ? (Number(l.min) || 0) + "쪽" : (X.lLenKo || X.lLen)(l)} /></button>)}
           <p className="vd-pvm-lock"><Icon n="lock" c="xs" />나머지 {Math.max(0, lz.length - pvs.length)}개 강의는 수강신청 후 볼 수 있어요</p></aside></div>
       <div className="vd-pvm-f"><div><small>{X.TYPE[X.typeOf(p)][0] + " · " + X.accessTxt(p) + " · 강의 " + lz.length + "개"}</small><Raw as="span" className="vd-price" html={X.priceHtml(p)} /></div>{p.status === "on" ? <a className="vd-btn vd-btn-p" href={c.href || "#/vod/p/" + p.id} data-v="close">{c.txt || "수강신청 하기"}</a> : <button type="button" className="vd-btn vd-btn-o" data-v="close">닫기</button>}</div>
     </Modal>

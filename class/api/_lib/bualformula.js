@@ -4,8 +4,9 @@
  *    GIF · 사진은 무손실 WebP 로 바꿔 assets/vod/bual/ 에 넣었어요 — 원본과 픽셀 · 장면 · 장면 시간까지 똑같아요(2027-01-01 대표님 요청 ‘원본 화질 그대로’ ·
  *    처음엔 용량을 줄이려 손실 압축 80% 로 넣었다가 글자 테두리가 뭉개져 바꿨어요). 4번은 받은 파일 자체가 가로 380px 라(다른 장은 860px) 넓은 화면에서 흐릿해요 — 큰 원본을 받으면 바꿔요.
  *  · 상세 맨 위 영상(p.teaser): 누구나 보는 공개 홍보 영상이라 코드에 넣어도 돼요.
- *  · 커리큘럼 21강: 유튜브 재생목록 제목 그대로(‘부알남의 블로그 수익화 공식 01강’ ~ ‘21강’) · 1강 · 2강만 무료 미리보기
- *    강의 영상 링크(일부 공개)는 저장소가 공개라 코드에 넣지 않아요 — 강사센터 › DOOGO CLASS › 클래스 편집(또는 마스터 › 클래스 편집)에서 강의마다 붙여 넣어요.
+ *  · 커리큘럼 21강: 처음엔 유튜브 재생목록 제목 그대로(‘부알남의 블로그 수익화 공식 01강’ ~ ‘21강’) 한 파트 → 2027-01-01 대표님 요청으로 4개 파트 · 줄인 제목 ·
+ *    1~10강 길이 · 1강 · 2강 미리보기 영상 (아래 CURRICULUM · 운영은 일회성 2027-01-01-bual-parts). 1강 · 2강만 무료 미리보기
+ *    3~21강 영상 링크(일부 공개)는 저장소가 공개라 코드에 넣지 않아요 — 강사센터 › DOOGO CLASS › 클래스 편집(또는 마스터 › 클래스 편집)에서 붙여 넣어요.
  *  · 수강권: 6개월 390,000원(정가 590,000원) · 12개월 490,000원(정가 790,000원 — 상세 14번 그림의 수강권 가격) · 1:1 코칭권은 그대로(설정 150,000원)
  *  · 자주 묻는 질문 8개: 상세 13번(자주 묻는 질문) 글 그대로
  *  · 강사 소개 · 코멘트: 상세 6번(‘제가 1년 헤맨 길을 여러분은 지름길로’)에 맞춰 예전 ‘15년’ 문구를 바꿔요 (수익 숫자는 글로 쓰지 않아요)
@@ -23,8 +24,41 @@ const IMGS = [
 ];
 const DETAIL_IMGS = IMGS.map(([n, name, h]) => ({ url: "assets/vod/bual/detail-" + String(n).padStart(2, "0") + ".webp", name: "상세 " + n + " · " + name, w: n === 4 ? 380 : 860, h }));
 
-const LESSON = (n) => ({ id: "v4f-" + String(n).padStart(2, "0"), title: "부알남의 블로그 수익화 공식 " + String(n).padStart(2, "0") + "강", min: 0, video: "", preview: n <= 2, desc: "", files: [] });
-const CURRICULUM = [{ id: "v4f-c1", title: "부알남의 블로그 수익화 공식 · 21강", lessons: Array.from({ length: 21 }, (_, i) => LESSON(i + 1)) }];
+/* 커리큘럼 (2027-01-01 대표님 요청 ‘신대표처럼 Part 1 · 1-1 / 1-2’ · ‘탈잉처럼 몇 분 몇 초까지’)
+ *  · 4개 파트 = 강사님 상세 10번(21강 커리큘럼 · 4개 파트)과 1강 영상 첫 화면(PART 01 ~ 04) 그대로 — 1~4강 · 5~8강 · 9~18강 · 19~21강
+ *  · 강 제목 = 대표님이 지은 제목을 한 줄에 들어가게 줄였어요 (핵심 낱말은 그대로) — 처음 넣은 ‘부알남의 블로그 수익화 공식 NN강’(AUTO_TITLE)을 바꿔요
+ *  · 강 길이(durSec · 초): 재생목록에서 보이는 1~10강만 — 11~21강은 영상 링크를 붙여 넣으면 실제 길이를 저절로 받아요
+ *    (합계는 모든 강 길이를 알 때만 보여요 — 일부만 더한 짧은 합계는 안 보여요)
+ *  · 무료 미리보기 1강 · 2강 영상: 결제 전에 누구나 보는 영상이라 영상 주소만 넣어요 (재생목록 값 · 순서 값은 넣지 않아요)
+ *    3~21강 영상(일부 공개)은 저장소가 공개라 코드에 넣지 않아요 — 강사센터 › 클래스 편집 › ‘영상 링크 한꺼번에 넣기’(빈 강의만)로 붙여 넣어요 */
+const pad2 = (n) => String(n).padStart(2, "0");
+const AUTO_TITLE = (n) => "부알남의 블로그 수익화 공식 " + pad2(n) + "강";
+const PARTS = [
+  { id: "v4f-c1", title: "블로그 수익화의 기초", from: 1, to: 4 },
+  { id: "v4f-c2", title: "돈이 되는 키워드", from: 5, to: 8 },
+  { id: "v4f-c3", title: "상위노출 글쓰기", from: 9, to: 18 },
+  { id: "v4f-c4", title: "발행 이후와 첫 수익", from: 19, to: 21 }
+];
+const TITLES = [
+  "수익화 첫걸음과 학습 순서", "네이버 광고 수익과 검색 노출 원리", "주제와 타깃 독자 정하기", "검색 알고리즘 C-Rank와 D.I.A.",
+  "키워드 6가지 유형과 고르는 법", "황금 키워드의 함정과 매출 키워드", "연관 검색어로 키워드와 글감 찾기", "메인·서브 키워드로 제목 쓰기",
+  "적정 글자 수와 금칙어 점검", "핵심 키워드는 몇 번 넣을까?", "상위 노출 글 분석 실습", "오래된 사진 편집과 이미지 활용",
+  "전화 문의를 부르는 동영상 만들기", "카테고리와 태그 설정법", "글의 가산점과 감점 요인", "키워드 선정부터 발행 후 검수까지",
+  "검색 누락 원인과 해결법", "ChatGPT 프로젝트로 글쓰기", "애드포스트·체험단·쇼핑커넥트 수익", "경쟁사 블로그로 키워드·고객 찾기",
+  "거절하기 어려운 제안 만들기"
+];
+// 1~10강 실제 길이(초) — 6:48 · 7:21 · 5:54 · 6:28 · 11:23 · 18:00 · 4:58 · 14:59 · 7:54 · 6:58
+const DUR = [408, 441, 354, 388, 683, 1080, 298, 899, 474, 418];
+const PREVIEW_IDS = { 1: "7psLnbiH50g", 2: "HHg5ta5_kPw" };
+const PREVIEW_URL = (n) => (PREVIEW_IDS[n] ? "https://youtu.be/" + PREVIEW_IDS[n] : "");
+const LESSON = (n) => {
+  const sec = DUR[n - 1] || 0, url = PREVIEW_URL(n);
+  const l = { id: "v4f-" + pad2(n), title: TITLES[n - 1], min: sec ? Math.max(1, Math.round(sec / 60)) : 0, video: url, preview: n <= 2, desc: "", files: [] };
+  if (sec) l.durSec = sec;
+  if (sec && url) l.durKey = "yt:" + PREVIEW_IDS[n]; // 길이를 받은 영상 표시(db.js vdur.key) — 미리보기 영상은 공개라 그대로 둬요
+  return l;
+};
+const CURRICULUM = PARTS.map((c) => ({ id: c.id, title: c.title, lessons: Array.from({ length: c.to - c.from + 1 }, (_, i) => LESSON(c.from + i)) }));
 
 const FAQ = [
   ["직장인인데 시간이 될까요?", "하루 1시간부터 시작하세요. AI 초안 작성과 검수로 작업 시간을 줄이는 방법을 익힙니다."],
@@ -57,4 +91,4 @@ const BUAL_FORMULA = {
 // 2026-11-30 값(bualblog.js) 그대로일 때만 바꾸는 글 — 마스터가 고친 글은 그대로 둬요
 const BUAL_FORMULA_TEXT = ["title", "sub", "thumbText", "hook", "creatorBio", "comment", "faq"];
 
-module.exports = { BUAL_FORMULA, BUAL_FORMULA_TEXT, DETAIL_IMGS, CURRICULUM, FAQ, TEASER };
+module.exports = { BUAL_FORMULA, BUAL_FORMULA_TEXT, DETAIL_IMGS, CURRICULUM, FAQ, TEASER, PARTS, TITLES, DUR, PREVIEW_IDS, PREVIEW_URL, AUTO_TITLE, LESSON };
