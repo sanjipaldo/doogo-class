@@ -309,7 +309,20 @@
     }
     return { rows, left };
   }
-  const vidBulk = { parse: vbParse, plan: vbPlan };
+  /* 유튜브 재생목록 링크 → 목록 ID (2027-01-01 대표님 요청 — 부알남 21강처럼 강의 영상을 재생목록 하나로 올렸으면 링크 하나로 한 번에)
+   *  재생목록 · 영상 주소(…&list=) · youtu.be/…?list= · 목록 ID 만 붙여 넣어도 돼요 → { id, cut(잘린 것 같음), bad(못 쓰는 까닭) } · 링크가 아니면 null
+   *  ‘PL…’ 재생목록 ID 는 18자리나 34자리예요. 그보다 짧거나 길면 복사하다 잘린 거라서 cut 으로 알려 줘요(그래도 한번 불러와 봐요).
+   *  자동 믹스(RD…) · 나중에 볼 동영상(WL) · 좋아요 표시한 동영상(LL)은 본인만 보이거나 바뀌는 목록이라 못 써요 */
+  function vbListId(s) {
+    const t = String(s || "").trim();
+    if (!t) return null;
+    const m = t.match(/[?&#]list=([\w-]+)/) || (/^(PL|UU|FL|OLAK|RD)[\w-]{8,62}$|^(WL|LL|LM)$/.test(t) ? [t, t] : null);
+    if (!m) return /youtu/i.test(t) ? { id: "", bad: "링크에 재생목록(list=…)이 없어요. 유튜브에서 재생목록을 열고 ‘공유 → 복사’로 받은 링크를 붙여 넣어 주세요." } : null;
+    const id = m[1].slice(0, 64);
+    if (/^(RD|WL$|LL$|LM$)/.test(id)) return { id, bad: "자동 믹스 · 나중에 볼 동영상 · 좋아요 목록은 불러올 수 없어요. 직접 만든 재생목록 링크를 붙여 넣어 주세요." };
+    return { id, cut: /^PL/.test(id) && id.length !== 18 && id.length !== 34 };
+  }
+  const vidBulk = { parse: vbParse, plan: vbPlan, listId: vbListId };
 
   /* ---------------- 처음 데이터 · 데이터 정리 규칙 (공용 모듈 shared/data-rules.js — Next.js 전환 2단계) ----------------
    * 강사별 화면 색 · 수강생 메뉴 · 새 강사 기본 콘텐츠 · 처음 데이터 · 빠진 기본값 채우기는 서버도 같은 규칙을 써서 공용 모듈에 있어요.

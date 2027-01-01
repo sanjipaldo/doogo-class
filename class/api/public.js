@@ -9,7 +9,8 @@
  *  { action: "rc-mailed", id, at, ok }                  2027 강사 공개 모집: 서버가 못 보낸 접수 메일을 지원자 화면이 대신 보낸 결과 (한 번만)
  *  { action: "track-apply", want: "live"|"vod", name, email, phone, where, course, link, message, agree, form? }
  *                                                       강사센터의 잠긴 영역(LIVE 두잉고 · DOOGO CLASS) 입점 신청 — 로그인한 강사 본인만 (2026-11)
- *  { action: "vdur", urls: [...] }                     강의 영상(비메오 · 유튜브)의 실제 길이(초) */
+ *  { action: "vdur", urls: [...] }                     강의 영상(비메오 · 유튜브)의 실제 길이(초)
+ *  { action: "ytlist", list }                          유튜브 재생목록의 영상 순서 (강사 · 코치 · 마스터만 · 영상 링크 한꺼번에 넣기 창의 예비 길) */
 "use strict";
 const crypto = require("crypto");
 const { send, body, handler, ip } = require("./_lib/http");
@@ -259,8 +260,64 @@ async function vdur(req, res, b) {
   send(res, 200, { ok: true, d });
 }
 
+/* 유튜브 재생목록 → 영상 순서 (2027-01-01 · 강사센터 · 마스터 ‘영상 링크 한꺼번에 넣기’ 창의 재생목록 불러오기 예비 길)
+ * 화면이 먼저 그 사람 브라우저에서 유튜브 공식 플레이어로 읽어요(admin.js ytListByPlayer). 그게 안 될 때만 여기서 한 번 더:
+ *  YOUTUBE_API_KEY 가 있으면 Data API(playlistItems · 200개까지), 없으면 재생목록 페이지(첫 100개)의 영상 순서 · 이름 · 길이를 읽어요.
+ *  강사 · 코치 · 마스터만 (아무나 쓰는 유튜브 대신 읽기가 되지 않게) · 15분에 30번 · 받은 목록은 저장하지 않아요 */
+const YL_MAX = 200;
+/** 재생목록 페이지 HTML → [{ id, t, s }] (영상 순서대로 · 같은 영상은 한 번) — 페이지 모양이 바뀌어도 영상 칸(playlistVideoRenderer)만 찾아요 */
+function ytListParse(html) {
+  const out = [], seen = {}, push = (id, t, s) => { if (!/^[\w-]{11}$/.test(String(id || "")) || seen[id]) return; seen[id] = 1; out.push({ id, t: String(t || "").replace(/\s+/g, " ").trim().slice(0, 100), s: Number(s) || 0 }); };
+  const h = String(html || "");
+  const at = h.search(/ytInitialData\s*=\s*\{/);
+  if (at >= 0) {
+    const from = h.indexOf("{", at);
+    let depth = 0, i = from, inStr = false, q = "";
+    for (; i < h.length; i++) {
+      const c = h[i];
+      if (inStr) { if (c === "\\") i++; else if (c === q) inStr = false; continue; }
+      if (c === '"' || c === "'") { inStr = true; q = c; } else if (c === "{") depth++; else if (c === "}" && --depth === 0) break;
+    }
+    let data = null;
+    try { data = JSON.parse(h.slice(from, i + 1)); } catch (e) { data = null; }
+    const walk = (o, d) => {
+      if (!o || typeof o !== "object" || d > 40 || out.length >= YL_MAX) return;
+      if (Array.isArray(o)) { o.forEach((x) => walk(x, d + 1)); return; }
+      const r = o.playlistVideoRenderer;
+      if (r && typeof r === "object") { const tt = r.title || {}; push(r.videoId, (tt.runs && tt.runs[0] && tt.runs[0].text) || tt.simpleText, r.lengthSeconds); return; }
+      Object.keys(o).forEach((k) => walk(o[k], d + 1));
+    };
+    walk(data, 0);
+  }
+  if (!out.length) { const re = /"playlistVideoRenderer":\{"videoId":"([\w-]{11})"/g; let m; while ((m = re.exec(h)) && out.length < YL_MAX) push(m[1], "", 0); }
+  return out;
+}
+async function ytlist(req, res, b) {
+  const ids = await auth.identify(req), a0 = ids.admin;
+  if (!a0 || (a0.role !== "master" && a0.role !== "instructor" && a0.role !== "coach")) return send(res, 403, { error: "auth" });
+  const list = String(b.list || "").trim();
+  if (!/^[\w-]{10,64}$/.test(list)) return send(res, 400, { error: "input" });
+  const rk = "ip-ytlist:" + ip(req);
+  if (await store.rlCheck([rk], 30)) return send(res, 429, { error: "locked" });
+  await store.rlFail([rk]);
+  const key = process.env.YOUTUBE_API_KEY;
+  let items = [];
+  if (key) {
+    let tok = "";
+    for (let p = 0; p < 4 && items.length < YL_MAX; p++) {
+      const j = await grab("https://www.googleapis.com/youtube/v3/playlistItems?part=snippet,contentDetails&maxResults=50&playlistId=" + encodeURIComponent(list) + (tok ? "&pageToken=" + encodeURIComponent(tok) : "") + "&key=" + encodeURIComponent(key), null, true);
+      if (!j || !Array.isArray(j.items)) break;
+      j.items.forEach((it) => { const id = it.contentDetails && it.contentDetails.videoId, t = (it.snippet && it.snippet.title) || ""; if (/^[\w-]{11}$/.test(String(id || "")) && !/^(Private|Deleted) video$/i.test(t) && !items.some((x) => x.id === id)) items.push({ id, t: t.slice(0, 100), s: 0 }); });
+      tok = j.nextPageToken || ""; if (!tok) break;
+    }
+  }
+  if (!items.length) items = ytListParse(await grab("https://www.youtube.com/playlist?list=" + encodeURIComponent(list) + "&hl=ko", { "Accept-Language": "ko-KR,ko;q=0.9", Cookie: "CONSENT=YES+1" }));
+  send(res, 200, items.length ? { ok: true, items } : { ok: false, error: "empty" });
+}
+
 module.exports = handler(["POST"], async (req, res) => {
   const b = await body(req);
+  if (b.action === "ytlist") return ytlist(req, res, b);
   if (b.action === "signup") return signup(req, res, b);
   if (b.action === "free-question") return freeQuestion(req, res, b);
   if (b.action === "partner-apply") return partnerApply(req, res, b);
@@ -269,3 +326,4 @@ module.exports = handler(["POST"], async (req, res) => {
   if (b.action === "vdur") return vdur(req, res, b);
   send(res, 400, { error: "action" });
 });
+module.exports.ytListParse = ytListParse; // 서버 시험(class/scripts/vod-test.js)이 재생목록 페이지 읽기를 확인해요

@@ -536,7 +536,7 @@
     ["시스템", [["master/staff", "운영자 · 활동 기록", "shieldCheck"], ["master/data", "데이터 관리", "database"]]]
   ];
   /* 마스터 관리 영역: 두잉고(강사 플랫폼 · 기수 운영) / DOOGO CLASS(VOD 스토어 · 회원 · 주문) — 왼쪽 위 탭으로 오가요 */
-  const DC_ROUTES = ["dc", "vod", "vod-ins", "vod-teach", "vod-classes", "vod-members", "vod-display", "vod-inquiries", "vod-recruit", "vod-crm", "vod-seg", "vod-msg", "vod-crm-rp", "vod-refund", "vod-ship", "vod-sales", "vod-rank", "vod-ads", "vod-settle", "vod-rates", "vod-home", "vod-media", "vod-media-rs", "vod-media-pay"];
+  const DC_ROUTES = ["dc", "vod", "vod-ins", "vod-teach", "vod-classes", "vod-members", "vod-display", "vod-inquiries", "vod-recruit", "vod-crm", "vod-seg", "vod-msg", "vod-crm-rp", "vod-refund", "vod-ship", "vod-sales", "vod-rank", "vod-ads", "vod-settle", "vod-rates", "vod-home", "vod-media", "vod-media-rs", "vod-media-pay", "vod-short"];
   const MT = () => (ui.mtab === "dc" ? "dc" : "dg");
   const vdIqOpen = () => (VD().inquiries || []).filter((x) => !x.answer).length;
   const vdRecruitNew = () => DB.inquiries().filter((x) => inqIsVod(x) && (x.status || "new") === "new").length;
@@ -545,7 +545,7 @@
     ["매출 · 정산", [["master/vod-sales", "매출 리포트", "activity"], ["master/vod-rank", "판매 순위", "trophy"], ["master/vod-ads", "광고비 · ROAS", "megaphone"], ["master/vod-settle", "강사 정산", "calculator", vdSettleTodo() || ""], ["master/vod-rates", "정산 비율 · 가격", "sliders"]]],
     ["회원 · CRM", [["master/vod-crm", "회원 DB", "users"], ["master/vod-seg", "세그먼트", "target"], ["master/vod-msg", "메시지 · 자동화", "send"], ["master/vod-crm-rp", "회원 분석", "activity"]]],
     ["클래스 · 전시", [["master/vod-classes", "VOD 클래스 관리", "monitorPlay"], ["master/vod-home", "홈 꾸미기", "home"], ["master/vod-display", "전시 · 쿠폰 · 설정", "layers"]]],
-    ["온드미디어 RS", [["master/vod-media", "온드미디어 계정", "monitorPlay"], ["master/vod-media-rs", "채널 성과 · 홍보 링크", "link"], ["master/vod-media-pay", "RS 정산", "calculator", mdTodo() || ""]]],
+    ["온드미디어 RS", [["master/vod-media", "온드미디어 계정", "monitorPlay"], ["master/vod-media-rs", "채널 성과 · 홍보 링크", "link"], ["master/vod-media-pay", "RS 정산", "calculator", mdTodo() || ""], ["master/vod-short", "짧은 링크", "share"]]],
     ["강사 · 크리에이터", [["master/vod-ins", "강사 관리", "users"], ["master/vod-teach", "강사 소개", "user"], ["master/vod-recruit", "두고 파트너스 지원", "handshake", vdRecruitNew() || ""]]]
   ];
   const masterNav = () => { const g = staffNav(MT() === "dc" ? masterDcNavRaw() : masterNavRaw()); return staffMe() ? g.map((x) => [x[0], x[1].filter((it) => it[0] !== "master/staff")]).filter((x) => x[1].length) : g; };
@@ -5322,7 +5322,7 @@
             (c.lessons || []).map((l, li) => { const k = ci + "-" + li; return '<div class="vda-ls"><input class="a-input" name="ls-' + k + '-t" value="' + esc(l.title) + '" maxlength="80" placeholder="강의 이름" aria-label="강의 이름"><input class="a-input" name="ls-' + k + '-m" value="' + esc(l.min || "") + '" type="number" min="0" max="600" inputmode="numeric" placeholder="분" aria-label="길이(분)"><input class="a-input" name="ls-' + k + '-v" value="' + esc(l.video || "") + '" maxlength="300" placeholder="유튜브 · 비메오 · mp4 주소" aria-label="영상 주소"><label class="vda-pv"><input type="checkbox" name="ls-' + k + '-p"' + (l.preview ? " checked" : "") + '><span>미리보기</span></label><button type="button" class="a-icon-btn" data-action="vda-ls-del" data-ci="' + ci + '" data-li="' + li + '" aria-label="강의 지우기">' + icon("x", "sm") + "</button>" +
               '<div class="vda-ls-x">' + DB.vdur.label(l.video, l.durSec, "", "vda-dur") + '<input class="a-input" name="ls-' + k + '-d" value="' + esc(l.desc || "") + '" maxlength="500" placeholder="강의 노트 (선택 · 강의 영상 아래에 보여요)" aria-label="강의 노트"></div><div class="vda-mat"><ul class="a-vl-fl">' + (l.files || []).map((x, fi) => matChip(x, ' data-action="vda-fdel" data-ci="' + ci + '" data-li="' + li + '" data-fi="' + fi + '"')).join("") + '</ul><div class="a-vl-add"><label class="a-btn a-btn-ghost a-btn-sm">' + icon("paperclip", "sm") + '수업 자료 올리기<input type="file" class="sr-only" multiple data-vda-up data-ci="' + ci + '" data-li="' + li + '" accept=".pdf,.xlsx,.xls,.csv,.docx,.doc,.hwp,.hwpx,.pptx,.ppt,.zip,.png,.jpg,.jpeg"></label><input class="a-input a-sm" name="ls-' + k + '-ln" placeholder="링크 자료 이름" aria-label="링크 자료 이름"><input class="a-input a-sm" name="ls-' + k + '-lu" type="url" placeholder="https://… (구글 드라이브 등)" aria-label="링크 주소">' + btn("링크 추가", "vda-flink", "a-btn-ghost a-btn-sm", ' data-ci="' + ci + '" data-li="' + li + '"') + "</div></div></div>"; }).join("") +
             btn(icon("plus", "sm") + "강의 추가", "vda-ls-add", "a-btn-ghost a-btn-sm vda-add", ' data-ci="' + ci + '"') + "</div>").join("") +
-          (VX().typeOf(d) === "vod" ? '<div class="vda-vb">' + btn(icon("link", "sm") + "영상 링크 한꺼번에 넣기", "vda-vbulk", "a-btn-ghost a-btn-sm") + "<small>유튜브(일부 공개) · 비메오 링크를 한 줄에 하나씩 붙여 넣으면 강의 순서대로 채워요</small></div>" : "") +
+          (VX().typeOf(d) === "vod" ? '<div class="vda-vb">' + btn(icon("link", "sm") + "영상 링크 한꺼번에 넣기", "vda-vbulk", "a-btn-ghost a-btn-sm") + "<small>유튜브 재생목록 링크 하나 · 또는 영상 링크(유튜브 일부 공개 · 비메오)를 한 줄에 하나씩 붙여 넣으면 강의 순서대로 채워요</small></div>" : "") +
           btn(icon("plus", "sm") + "챕터 추가", "vda-ch-add", "a-btn-outline a-btn-block")) +
         sec(6, "자주 묻는 질문", "비워 두면 수강 기간 · 기기 안내가 기본으로 보여요.",
           (d.faq || []).map((q, i) => '<div class="vda-fq"><div class="vda-fq-in"><input class="a-input" name="fq-' + i + '-q" value="' + esc(q[0] || "") + '" maxlength="100" placeholder="질문" aria-label="질문"><textarea class="a-input" name="fq-' + i + '-a" rows="2" maxlength="500" placeholder="답변" aria-label="답변">' + esc(q[1] || "") + '</textarea></div><button type="button" class="a-icon-btn" data-action="vda-fq-del" data-i="' + i + '" aria-label="질문 지우기">' + icon("trash", "sm") + "</button></div>").join("") +
@@ -6886,7 +6886,7 @@
         "<li>유튜브 스튜디오(studio.youtube.com)에서 ‘만들기 → 동영상 업로드’로 강의 영상을 올려요.</li>" +
         "<li>‘공개 상태’는 <b>일부 공개</b>로 골라요. 비공개로 두면 수강생 화면에서 재생되지 않아요.</li>" +
         "<li>‘퍼가기 허용’은 켜 둔 그대로 둬요 (기본으로 켜져 있어요).</li>" +
-        "<li>‘링크 복사’로 받은 주소(https://youtu.be/…)를 강의의 ‘영상 링크’ 칸에 붙여 넣고 저장해요. 강의가 많으면 ‘영상 링크 한꺼번에 넣기’로 한 번에 넣어요.</li></ol></div>" +
+        "<li>‘링크 복사’로 받은 주소(https://youtu.be/…)를 강의의 ‘영상 링크’ 칸에 붙여 넣고 저장해요. 강의가 많으면 ‘영상 링크 한꺼번에 넣기’로 한 번에 넣어요. 강의 영상을 재생목록 하나에 순서대로 모아 두면 <b>재생목록 링크 하나</b>로 모든 강의에 넣을 수 있어요.</li></ol></div>" +
       '<div class="a-vl-howto-c"><b class="a-vl-howto-t">비메오 <small>유료 요금제 · 다른 사이트 재생 막기</small></b><ol>' +
         "<li>비메오(vimeo.com)에 강의 영상을 올려요.</li>" +
         "<li>공개 범위는 ‘링크가 있는 사람만’ 또는 ‘숨김’, 퍼가기 허용 도메인에 doogoclass.com을 넣어요.</li>" +
@@ -6924,12 +6924,71 @@
     box.innerHTML = h;
     if (go) { go.disabled = !rows.length; go.innerHTML = icon("check", "sm") + (rows.length ? "영상 " + rows.length + "개 넣기" : "넣기"); }
   }
+  /* ---------- 유튜브 재생목록 한 번에 불러오기 (2027-01-01 대표님 요청 — 부알남 21강을 재생목록 하나로 올렸어요) ----------
+   * 재생목록 링크 하나 → 영상 링크를 재생목록 순서대로 아래 칸에 한 줄씩 채워요 (그다음은 ‘영상 링크 한꺼번에 넣기’ 그대로: 미리 보기 → 넣기).
+   *  ① 이 브라우저에서 유튜브 공식 플레이어(IFrame Player API)로 목록만 읽어요 — 영상은 재생하지 않고, API 키 · 저장소에 남는 것 없어요
+   *  ② 못 읽으면(막힌 네트워크 · 늦음) 서버가 재생목록 페이지를 한 번 읽어 봐요 (/api/public ytlist — 강사 · 마스터만 · 영상 이름 · 길이도 받아요)
+   * 일부 공개 영상도 재생목록에 넣어 두면 목록에 나와요. 비공개 영상 · 비공개 재생목록은 못 읽어요 */
+  let ytApiP = null;
+  function ytApi() {
+    if (window.YT && typeof window.YT.Player === "function") return Promise.resolve(window.YT);
+    if (ytApiP) return ytApiP;
+    ytApiP = new Promise((res, rej) => {
+      const prev = window.onYouTubeIframeAPIReady, fail = (why) => { ytApiP = null; rej(new Error(why)); };
+      window.onYouTubeIframeAPIReady = () => { if (typeof prev === "function") { try { prev(); } catch (e) { /* 다른 화면이 걸어 둔 것 */ } } res(window.YT); };
+      const s = document.createElement("script");
+      s.src = "https://www.youtube.com/iframe_api"; s.async = true; s.onerror = () => fail("load");
+      document.head.appendChild(s);
+      setTimeout(() => { if (!(window.YT && typeof window.YT.Player === "function")) fail("timeout"); }, 12000);
+    });
+    return ytApiP;
+  }
+  function ytListByPlayer(id) {
+    return ytApi().then((YT) => new Promise((res, rej) => {
+      const box = document.createElement("div"), el = document.createElement("div");
+      box.className = "vlb-yt-box"; box.setAttribute("aria-hidden", "true"); box.appendChild(el); document.body.appendChild(box);
+      let pl = null, done = false, n = 0, iv = 0, to = 0;
+      const end = (ids) => { if (done) return; done = true; clearInterval(iv); clearTimeout(to); try { if (pl && pl.destroy) pl.destroy(); } catch (e) { /* 이미 닫힘 */ } box.remove(); if (ids && ids.length) res(ids); else rej(new Error("empty")); };
+      const read = () => { let l = null; try { l = pl && typeof pl.getPlaylist === "function" ? pl.getPlaylist() : null; } catch (e) { l = null; } if (Array.isArray(l) && l.length) end(l.filter((x) => /^[\w-]{11}$/.test(String(x)))); };
+      to = setTimeout(() => end(null), 15000);
+      try {
+        pl = new YT.Player(el, { width: 320, height: 180, host: "https://www.youtube-nocookie.com", playerVars: { listType: "playlist", list: id, autoplay: 0, controls: 0, rel: 0, playsinline: 1 },
+          events: { onReady: () => { read(); if (done) return; iv = setInterval(() => { read(); if (done) return; if (++n === 6) { try { pl.cuePlaylist({ listType: "playlist", list: id, index: 0 }); } catch (e) { /* 예전 플레이어 */ } } if (n > 40) end(null); }, 300); }, onStateChange: read, onError: read } });
+      } catch (e) { end(null); }
+    }));
+  }
+  function ytListByServer(id) {
+    if (!DB.remote.on) return Promise.reject(new Error("local"));
+    return DB.remote.call("public", { action: "ytlist", list: id }).then((r) => { const it = ((r && r.items) || []).filter((x) => x && /^[\w-]{11}$/.test(String(x.id))); if (!it.length) throw new Error((r && r.error) || "empty"); return it; });
+  }
+  function vlbPlaylist(btnEl) {
+    const f = btnEl.closest("#vlb-form"); if (!f) return;
+    const msg = f.querySelector(".vlb-pl-msg"), inp = f.pl, say = (h, cls) => { if (msg) { msg.className = "vlb-pl-msg" + (cls ? " " + cls : ""); msg.innerHTML = h; } };
+    const L = DB.vidBulk.listId(inp ? inp.value : "");
+    if (!L) { say(icon("alert", "xs") + "<span>유튜브 재생목록 링크를 붙여 넣어 주세요. (예: https://youtube.com/playlist?list=PL…)</span>", "warn"); if (inp) inp.focus(); return; }
+    if (L.bad) { say(icon("alert", "xs") + "<span>" + esc(L.bad) + "</span>", "warn"); return; }
+    const cutTxt = L.cut ? " 재생목록 링크가 잘린 것 같아요 — 목록 ID가 " + L.id.length + "자리예요(보통 34자리). 유튜브에서 재생목록 › 공유 › 복사로 다시 복사해 주세요." : "";
+    btnEl.disabled = true; say('<span class="vlb-pl-spin" aria-hidden="true"></span><span>재생목록을 읽는 중이에요… (10초쯤 걸릴 수 있어요)</span>');
+    const fill = (items, how) => {
+      const lines = items.map((x) => (x.t ? String(x.t).replace(/\s+/g, " ").trim().slice(0, 80) + " " : "") + "https://youtu.be/" + x.id);
+      f.text.value = lines.join("\n");
+      vlbPreview(f);
+      say(icon("check", "xs") + "<span>재생목록에서 영상 <b>" + items.length + "개</b>를 순서대로 불러왔어요" + (how ? " (" + how + ")" : "") + ". 아래에서 어느 강의에 들어가는지 확인하고 ‘영상 " + items.length + "개 넣기’를 눌러 주세요." + (L.cut ? " 영상 수가 맞는지 꼭 확인해 주세요 — 링크가 잘렸으면 다른 재생목록일 수 있어요." : "") + "</span>", "ok");
+    };
+    ytListByPlayer(L.id).then((ids) => fill(ids.map((id) => ({ id }))), () => ytListByServer(L.id).then((it) => fill(it, "서버로 읽음")))
+      .catch(() => say(icon("alert", "xs") + "<span>재생목록을 불러오지 못했어요." + (cutTxt || " 링크가 맞는지, 재생목록 공개 범위가 ‘비공개’가 아닌지(공개 · 일부 공개) 확인해 주세요.") + " 안 되면 아래 칸에 영상 링크를 한 줄에 하나씩 붙여 넣어도 돼요.</span>", "warn"))
+      .then(() => { btnEl.disabled = false; });
+  }
   function vlBulkModal(t, pid) {
     const draft = t === "draft";
     let title = "영상 링크 한꺼번에 넣기";
     if (draft) { const form = document.getElementById("vda-form"); if (form) vdSync(form); if (!ui.vdDraft) return; title += " · " + (ui.vdDraft.title || "새 클래스"); }
     else { const p = vdP(pid); if (!p) return; title += " · " + p.title; }
     openModal(title, '<form id="vlb-form" class="a-form vlb" data-t="' + (draft ? "draft" : "ins") + '" data-p="' + esc(pid || "") + '" novalidate>' +
+      '<div class="vlb-pl"><label for="vlb-pl"><b>' + icon("circlePlay", "sm") + "유튜브 재생목록으로 한 번에</b><small>강의 영상을 재생목록 하나에 순서대로 모아 뒀다면, 재생목록 링크만 붙여 넣으세요. 영상 링크를 순서대로 아래 칸에 채워 줘요.</small></label>" +
+        '<div class="vlb-pl-row"><input class="a-input" id="vlb-pl" name="pl" inputmode="url" spellcheck="false" autocomplete="off" placeholder="https://youtube.com/playlist?list=PL…" aria-label="유튜브 재생목록 링크">' + btn(icon("download", "sm") + "불러오기", "vlb-pl", "a-btn-outline") + "</div>" +
+        '<p class="vlb-pl-msg" aria-live="polite"></p></div>' +
+      '<p class="vlb-or"><span>또는 영상 링크를 한 줄에 하나씩</span></p>' +
       '<p class="vlb-lead">유튜브(일부 공개) · 비메오 영상 링크를 <b>한 줄에 하나씩</b> 붙여 넣어 주세요. 위에서부터 강의 순서대로 들어가요. 링크 앞에 강의 이름을 적으면 이름이 빈 강의에 함께 넣어요' + (draft ? ". 강의보다 링크가 많으면 마지막 챕터에 새 강의로 더해요" : "") + ".</p>" +
       '<div class="a-field"><label for="vlb-text">영상 링크 <small>예: 1. 오리엔테이션 https://youtu.be/…</small></label><textarea class="a-input vlb-text" id="vlb-text" name="text" rows="7" spellcheck="false" autocomplete="off" placeholder="https://youtu.be/…&#10;https://youtu.be/…&#10;https://vimeo.com/…"></textarea></div>' +
       '<div class="a-field"><span class="a-label">넣는 방법</span><div class="a-radio-cards vlb-mode" role="radiogroup" aria-label="넣는 방법"><label><input type="radio" name="mode" value="empty" checked><span><b>영상이 빈 강의만 차례로 채우기</b><small>이미 영상이 있는 강의는 그대로 둬요.</small></span></label>' +
@@ -6970,6 +7029,8 @@
   document.addEventListener("input", (e) => { const f = e.target.closest && e.target.closest("#vlb-form"); if (!f) return; clearTimeout(vlbT); vlbT = setTimeout(() => vlbPreview(f), 120); });
   document.addEventListener("change", (e) => { const f = e.target.closest && e.target.closest("#vlb-form"); if (f && e.target.name === "mode") vlbPreview(f); });
   document.addEventListener("submit", (e) => { const f = e.target; if (!f || f.id !== "vlb-form" || !isActive()) return; e.preventDefault(); vlbApply(f); });
+  // 재생목록 칸에서 Enter = ‘불러오기’ (영상 넣기로 바로 넘어가지 않게)
+  document.addEventListener("keydown", (e) => { if (e.key !== "Enter" || !e.target || e.target.id !== "vlb-pl" || e.isComposing) return; e.preventDefault(); const b = e.target.closest("#vlb-form") && e.target.closest("#vlb-form").querySelector('[data-action="vlb-pl"]'); if (b && !b.disabled) b.click(); });
   function pageVodLessons() {
     const iid = IID(), X = VX(), prods = VD().products.filter((p) => p.iid === iid && X.typeOf(p) === "vod");
     const sub = "강의마다 영상 링크(유튜브 일부 공개 · 비메오) · 강의 노트 · 수업 자료(PDF · 엑셀 · 한글 등)를 직접 올려요. 저장하면 수강생 강의실에 바로 보여요. 어렵다면 마스터에게 말씀해 주세요. 마스터도 같은 내용을 함께 고칠 수 있어요.";
@@ -7020,6 +7081,7 @@
     const act = a.dataset.action;
     if (act === "vl-p") { ui.vlP = a.dataset.id; render(); return; }
     if (act === "vl-bulk") { vlBulkModal("ins", a.dataset.id); return; }
+    if (act === "vlb-pl") { vlbPlaylist(a); return; }
     if (act === "vl-fdel") { const l = vlLesson(a.dataset); if (!l) return; const f = (l.files || [])[Number(a.dataset.fi)]; confirmModal("수업 자료 지우기", "‘" + esc((f || {}).name || "") + "’ 자료를 지울까요? 수강생 강의실에서도 사라져요.", "지우기", true, () => { const keep = vlSnap(null); l.files.splice(Number(a.dataset.fi), 1); commit("수업 자료를 지웠어요."); vlRestore(keep); }); return; }
     if (act === "vl-flink") { const fm = a.closest("form.a-vl"), l = vlLesson(a.dataset); if (!fm || !l) return; const u = fm.lurl.value.trim(); if (!/^https?:\/\//.test(u)) { toast("https:// 주소를 넣어 주세요.", "warn"); return; } (l.files = l.files || []).push({ name: fm.lname.value.trim() || "링크 자료", url: u }); fm.lname.value = ""; fm.lurl.value = ""; const keep = vlSnap(null); commit("링크 자료를 추가했어요."); vlRestore(keep); }
   });
@@ -8193,7 +8255,7 @@
   const staffMe = () => (S && S.role === "master" && S.staffId ? staffOf(S.staffId) : null);
   const staffRoleName = (st) => (STAFF_ROLES[st.role] || STAFF_ROLES.custom).label;
   // 새로 생긴 DOOGO CLASS 메뉴는 원래 맡던 메뉴 권한을 따라가요 (대시보드 ← 주문 · 매출, 1:1 문의 ← 회원 · 후기, 두고 파트너스 지원 ← 입점 문의)
-  const STAFF_ALIAS = { "master/vod-home": "master/vod-display", "master/vod-sales": "master/vod", "master/vod-rank": "master/vod", "master/vod-ads": "master/vod", "master/vod-settle": "master/vod", "master/vod-rates": "master/vod", "master/plan": "master/calendar", "master/dc": "master/vod", "master/vod-inquiries": "master/vod-members", "master/vod-recruit": "master/partners", "master/vod-ins": "master/instructors", "master/vod-teach": "master/vod-display", "master/vod-crm": "master/vod-members", "master/vod-seg": "master/vod-members", "master/vod-msg": "master/vod-members", "master/vod-crm-rp": "master/vod-members", "master/vod-refund": "master/vod", "master/vod-ship": "master/vod", "master/vod-media": "master/vod", "master/vod-media-rs": "master/vod", "master/vod-media-pay": "master/vod" };
+  const STAFF_ALIAS = { "master/vod-home": "master/vod-display", "master/vod-sales": "master/vod", "master/vod-rank": "master/vod", "master/vod-ads": "master/vod", "master/vod-settle": "master/vod", "master/vod-rates": "master/vod", "master/plan": "master/calendar", "master/dc": "master/vod", "master/vod-inquiries": "master/vod-members", "master/vod-recruit": "master/partners", "master/vod-ins": "master/instructors", "master/vod-teach": "master/vod-display", "master/vod-crm": "master/vod-members", "master/vod-seg": "master/vod-members", "master/vod-msg": "master/vod-members", "master/vod-crm-rp": "master/vod-members", "master/vod-refund": "master/vod", "master/vod-ship": "master/vod", "master/vod-media": "master/vod", "master/vod-media-rs": "master/vod", "master/vod-media-pay": "master/vod", "master/vod-short": "master/vod" };
   const staffCan = (key) => { const st = staffMe(); if (!st || key === "master") return true; if (key === "master/data") return false; const pm = st.perms || []; return pm.indexOf(key) >= 0 || (!!STAFF_ALIAS[key] && pm.indexOf(STAFF_ALIAS[key]) >= 0); };
   function staffStrip(root) {
     if (!staffMe() || !root) return;
@@ -9501,11 +9563,36 @@
     const fall = () => { const t = document.createElement("textarea"); t.value = u; t.setAttribute("readonly", ""); t.style.position = "fixed"; t.style.opacity = "0"; document.body.appendChild(t); t.select(); try { document.execCommand("copy"); } catch (e) { /* 복사가 막힌 브라우저 */ } t.remove(); done(); };
     if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(u).then(done, fall); else fall();
   }
+  // 짧은 링크 (2027-01-01 · 대표님 요청 — 온드미디어 RS 홍보 링크를 doogoclass.com/s/<코드> 로 줄여서): 줄마다 ‘짧은 링크’ 버튼 → 만들어 복사 · 줄 아래에 보여요
+  //  (같은 VOD · 같은 RS 코드면 누가 몇 번 만들어도 같은 짧은 링크 — 짧은 링크로 들어와도 ?rs= 코드가 그대로 붙어 RS 가 쌓여요 · 누른 수는 마스터 › 짧은 링크)
+  const mdShortOn = () => !!(VX().shortOn && VX().shortOn());
+  const mdShortLine = (p, a) => {
+    const s = mdShortOn() && VX().shortHave ? VX().shortHave(p.id, a.code) : "";
+    return s ? '<span class="md-short"><b>' + icon("link", "sm") + "짧은 링크</b>" + '<input class="a-input a-sm" value="' + esc(s) + '" readonly aria-label="' + esc(p.title) + ' 짧은 링크" data-md-sel>' + btn("복사", "md-copy", "a-btn-ghost a-btn-sm", ' data-u="' + esc(s) + '" data-ok="짧은 링크를 복사했어요. 유튜브 설명란 · 고정 댓글에 붙여 넣으세요."') + "</span>" : "";
+  };
+  function mdShort(el) {
+    const X = VX(), pid = el.dataset.p || "", code = el.dataset.rs || "", row = el.closest(".md-link"), p = vdP(pid);
+    if (!p || !X.shortMake || el.disabled) return;
+    const had = X.shortHave(pid, code);
+    el.disabled = true;
+    X.shortMake(pid, code).then((u) => {
+      if (row && !had) { const old = row.querySelector(".md-short"); const tmp = document.createElement("div"); tmp.innerHTML = mdShortLine(p, { code }); if (tmp.firstElementChild) { if (old) old.replaceWith(tmp.firstElementChild); else row.appendChild(tmp.firstElementChild); } }
+      mdCopy(u, had ? "짧은 링크를 복사했어요. 유튜브 설명란 · 고정 댓글에 붙여 넣으세요." : "짧은 링크를 만들어 복사했어요. 유튜브 설명란 · 고정 댓글에 붙여 넣으세요.");
+    }, (e) => toast(X.shortErr ? X.shortErr(e) : "짧은 링크를 만들지 못했어요.", "warn")).then(() => { if (el.isConnected) el.disabled = false; });
+  }
   const mdLinkRow = (p, a, stats) => {
     const u = VX().rsUrl(p.id, a.code);
     return '<div class="vs-link md-link"><span class="vs-link-t">' + vdThumb(p, "sm") + "<span><b>" + esc(p.title) + '</b><small class="a-memo">' + esc(mdCreator(p)) + " · " + mdTypeTxt(p) + " · " + won(VX().priceOf(p)) + (p.status === "soon" ? " · 오픈 예정" : "") + (stats ? " · 판매 " + stats.n + "건 · RS " + won(stats.rs) : "") + "</small></span></span>" +
       '<input class="a-input a-sm" value="' + esc(u) + '" readonly aria-label="' + esc(p.title) + ' 홍보 링크" data-md-sel>' +
-      '<span class="md-link-btns">' + btn(icon("link", "sm") + "복사", "md-copy", "a-btn-primary a-btn-sm", ' data-u="' + esc(u) + '"') + '<a class="a-btn a-btn-ghost a-btn-sm" href="' + esc(u) + '" target="_blank" rel="noopener" title="새 창으로 열어 확인">' + icon("arrowUpRight", "sm") + "열기</a></span></div>";
+      '<span class="md-link-btns">' + btn(icon("link", "sm") + "복사", "md-copy", "a-btn-primary a-btn-sm", ' data-u="' + esc(u) + '"') +
+      (mdShortOn() ? btn("짧은 링크", "md-short", "a-btn-outline a-btn-sm", ' data-p="' + esc(p.id) + '" data-rs="' + esc(a.code) + '" title="doogoclass.com/s/… 처럼 짧게 줄여서 복사"') : "") +
+      '<a class="a-btn a-btn-ghost a-btn-sm" href="' + esc(u) + '" target="_blank" rel="noopener" title="새 창으로 열어 확인">' + icon("arrowUpRight", "sm") + "열기</a></span>" + mdShortLine(p, a) + "</div>";
+  };
+  // 마스터 › 온드미디어 RS › 홍보 링크 ‘클래스별’ 보기의 계정 한 줄 (예전 화면 = React MasterMedia) — 짧은 링크 버튼 · 줄도 ‘채널별’ 보기와 같이
+  const mdAccRow = (pid, a) => {
+    const X = VX(), u = X.rsUrl(pid, a.code), p = vdP(pid);
+    return '<div class="vs-link md-link"><span class="vs-link-t"><span><b>' + esc(mdName(a)) + '</b><small class="a-memo">RS ' + mdRate(a) + "% · ?rs=" + esc(X.rsCode(a.code)) + '</small></span></span><input class="a-input a-sm" value="' + esc(u) + '" readonly data-md-sel aria-label="' + esc(mdName(a)) + ' 링크"><span class="md-link-btns">' + btn(icon("link", "sm") + "복사", "md-copy", "a-btn-primary a-btn-sm", ' data-u="' + esc(u) + '"') +
+      (p && mdShortOn() ? btn("짧은 링크", "md-short", "a-btn-outline a-btn-sm", ' data-p="' + esc(pid) + '" data-rs="' + esc(a.code) + '" title="doogoclass.com/s/… 처럼 짧게 줄여서 복사"') : "") + "</span>" + (p ? mdShortLine(p, a) : "") + "</div>";
   };
 
   /* ---------- 온드미디어 센터 ---------- */
@@ -9783,7 +9870,7 @@
         (vps.length ? '<div class="a-table-wrap"><table class="a-table"><thead><tr><th>VOD</th><th>강사</th><th class="right">판매</th><th class="right">판매가 합계</th><th class="right">RS</th><th>채널별</th></tr></thead><tbody>' + vps.map((x) => { const p = vdP(x.pid); return "<tr><td>" + esc((p || {}).title || "삭제된 상품") + "</td><td>" + esc(mdCreator(p)) + '</td><td class="right num">' + x.n + '건</td><td class="right num">' + won(x.base) + '</td><td class="right num">' + won(x.rs) + "</td><td>" + Object.keys(x.by).map((mid) => esc(mdName(mdOf(mid))) + " " + x.by[mid]).join(" · ") + "</td></tr>"; }).join("") + "</tbody></table></div>" : emptyBox("monitorPlay", "이 기간에 링크로 팔린 VOD가 없어요.")) + "</section>" +
       '<section class="a-card"><div class="a-card-head"><h2>홍보 링크 찾기</h2><span class="a-muted">채널을 고르면 그 채널의 VOD별 링크, VOD를 고르면 채널별 링크</span></div>' +
         (list.length ? '<div class="a-toolbar md-lk-tools"><label class="a-field-inline"><span>채널</span><select class="a-input a-sm" id="md-lk-a">' + list.map((a) => '<option value="' + esc(a.id) + '"' + (lkA && a.id === lkA.id && !lkP ? " selected" : "") + ">" + esc(mdName(a)) + "</option>").join("") + '</select></label><label class="a-field-inline"><span>또는 VOD</span><select class="a-input a-sm" id="md-lk-p"><option value="">VOD 고르기</option>' + lps.map((p) => '<option value="' + esc(p.id) + '"' + (lkP === p.id ? " selected" : "") + ">" + esc(p.title) + "</option>").join("") + "</select></label></div>" +
-          (lkP && vdP(lkP) ? '<div class="vs-links md-links">' + list.filter((a) => a.status === "active").map((a) => { const u = X.rsUrl(lkP, a.code); return '<div class="vs-link md-link"><span class="vs-link-t"><span><b>' + esc(mdName(a)) + '</b><small class="a-memo">RS ' + mdRate(a) + "% · ?rs=" + esc(X.rsCode(a.code)) + '</small></span></span><input class="a-input a-sm" value="' + esc(u) + '" readonly data-md-sel aria-label="' + esc(mdName(a)) + ' 링크"><span class="md-link-btns">' + btn(icon("link", "sm") + "복사", "md-copy", "a-btn-primary a-btn-sm", ' data-u="' + esc(u) + '"') + "</span></div>"; }).join("") + "</div>"
+          (lkP && vdP(lkP) ? '<div class="vs-links md-links">' + list.filter((a) => a.status === "active").map((a) => mdAccRow(lkP, a)).join("") + "</div>"
             : lkA ? '<div class="vs-links md-links">' + lps.map((p) => mdLinkRow(p, lkA)).join("") + "</div>" : "")
           : emptyBox("link", "계정을 만들면 VOD마다 링크가 생겨요.")) + "</section>";
   }
@@ -9843,7 +9930,121 @@
     list.forEach((o) => { const a = mdOf(o.rs.mid), s = mdOst(o); rows.push([DB.date.toStr(new Date(o.paidAt || o.at)), S && S.role === "media" ? "" : o.no, a ? mdName(a) : o.rs.ch || "", o.rs.code || "", o.title, mdCreator(vdP(o.pid)), X.baseOf(o), o.status === "refunded" ? (o.refundAmount != null ? o.refundAmount : o.amount) : 0, (Number(o.rs.rate) || 0) + "%", (Number(o.rs.pg) || 0) + "%", o.status === "pending" ? 0 : mdRs(o), s[0]]); });
     downloadCsv(name, rows);
   }
-  Object.assign(MPAGES, { "vod-media": pageMasterMedia, "vod-media-rs": pageMasterMediaRs, "vod-media-pay": pageMasterMediaPay });
+  /* ---------- 마스터 › 온드미디어 RS › 짧은 링크 (2027-01-01 · 대표님 요청 — 부알남 링크 줄이기 · 온드미디어 홍보 링크 · 누구나 클래스 공유) ----------
+   *  · 누구나 만든 클래스 공유 짧은 링크 · 온드미디어 홍보 짧은 링크 · 마스터가 정한 별칭(예: bual → 부알남 상세)을 한곳에서 — 누른 수(사람만) · 마지막으로 누른 때
+   *  · 별칭: 이름(소문자 · 숫자 · -) + 가는 곳(판매 중인 클래스 또는 사이트 안 주소) + 메모 · 고치기(가는 곳을 바꿔도 짧은 링크는 그대로) · 지우기
+   *  · 자동 링크(공유 · 온드미디어)는 이미 퍼져 있을 수 있어 지우지 않아요
+   *  · 목록은 서버 /api/short list (마스터만 · class/api/short.js) — 화면 동기화 문서가 아니라 이 화면을 열 때 · 새로고침을 누를 때 읽어요
+   *  · React 화면도 이 함수의 HTML 을 그대로 써요 (ui/center/Center.jsx — React 화면이 없는 마스터 메뉴는 예전 화면 HTML 을 틀 안에 · render() 는 React 에 다시 그리라고 알려요) */
+  const SL_KIND = { alias: ["별칭", "info"], rs: ["온드미디어", "warn"], share: ["클래스 공유", "mute"] };
+  const SL_ERR = { code: "짧은 링크 이름은 소문자 · 숫자 · - 로 2~30자예요 (api · vod · s 같은 이름은 못 써요).", to: "가는 곳은 /vod/p/v4 처럼 이 사이트 안 주소만 돼요.", taken: "자동으로 만든 짧은 링크와 같은 이름이에요. 다른 이름을 써 주세요.", conflict: "방금 다른 곳에서 바뀌었어요. 새로고침 뒤 다시 해 주세요.", notfound: "이미 지워진 별칭이에요.", kind: "자동으로 만든 짧은 링크는 지울 수 없어요.", auth: "마스터만 할 수 있어요." };
+  const slOn = () => !!(DB.remote && DB.remote.on);
+  const slUrl = (code) => (VX().shortUrl ? VX().shortUrl("/s/" + code) : location.origin + "/s/" + code);
+  const slBare = (u) => String(u).replace(/^https?:\/\//, "");
+  const slHere = () => /master\/vod-short/.test((location.pathname || "") + (location.hash || ""));
+  function slLoad(force) {
+    if (!slOn() || ui.slBusy || (!force && ui.sl)) return;
+    ui.slBusy = true;
+    DB.remote.call("short", { action: "list" }).then((r) => { ui.sl = { links: (r && r.ok && r.links) || [], err: r && r.ok ? "" : (r && r.error) || "server" }; }, () => { ui.sl = { links: [], err: "server" }; })
+      .then(() => { ui.slBusy = false; if (slHere() && isActive()) render(); });
+  }
+  function slTarget(l) {
+    const m = /^\/vod\/p\/([^/?#]+)/.exec(l.to || ""), p = m ? vdP(decodeURIComponent(m[1])) : null;
+    const acc = l.rs ? mdList().find((a) => VX().rsCode(a.code) === l.rs) : null;
+    return (p ? "<b>" + esc(p.title) + "</b>" : '<b class="sl-path">' + esc(l.to) + "</b>") + '<small class="a-memo">' + esc(l.to) + (acc ? " · " + esc(mdName(acc)) : l.rs ? " · 코드 " + esc(l.rs) : "") + (l.memo ? " · " + esc(l.memo) : "") + "</small>";
+  }
+  /** 별칭 입력 칸 (새로 만들기 카드 · 고치기 창이 같이 써요) */
+  function slFields(l) {
+    const prods = VD().products.filter((p) => p && p.id && p.title && (p.status === "on" || p.status === "soon"));
+    const m = l ? /^\/vod\/p\/([^/?#]+)$/.exec(l.to || "") : null, pid = m ? decodeURIComponent(m[1]) : "";
+    return '<label class="a-field"><span>짧은 링크 이름</span><div class="sl-code"><em>' + esc(slBare(slUrl(""))) + '</em><input class="a-input" name="code" maxlength="30" autocomplete="off" spellcheck="false" autocapitalize="none" placeholder="bual" value="' + esc(l ? l.code : "") + '"' + (l ? " readonly" : "") + '></div><small>소문자 · 숫자 · - 로 2~30자</small></label>' +
+      '<label class="a-field"><span>가는 곳</span><select class="a-input" name="pid"><option value="">직접 입력 (아래 칸)</option>' + prods.map((p) => '<option value="' + esc(p.id) + '"' + (p.id === pid ? " selected" : "") + ">" + esc(p.title) + (p.creator ? " · " + esc(p.creator) : "") + "</option>").join("") + "</select>" +
+        '<input class="a-input sl-to" name="to" maxlength="300" spellcheck="false" autocapitalize="none" placeholder="/vod/p/v4 처럼 사이트 안 주소" value="' + esc(l && !pid ? l.to : "") + '"' + (pid ? " disabled" : "") + '></label>' +
+      '<label class="a-field"><span>메모 <small>(선택)</small></span><input class="a-input" name="memo" maxlength="80" placeholder="예: 유튜브 고정 댓글용" value="' + esc(l ? l.memo || "" : "") + '"></label>';
+  }
+  function pageMasterShort() {
+    slLoad();
+    const sl = ui.sl, k = ui.slK || "all", all = sl ? sl.links : [];
+    const list = all.filter((l) => k === "all" || l.kind === k), cnt = (kk) => all.filter((l) => kk === "all" || l.kind === kk).length;
+    const clicks = all.reduce((t, l) => t + (Number(l.n) || 0), 0), here = "#/center/master/vod-short";
+    return head("짧은 링크", "클래스 주소 · 온드미디어 홍보 링크를 <b>" + esc(slBare(slUrl("코드"))) + "</b> 처럼 줄여 써요. 같은 주소는 누가 만들어도 같은 짧은 링크예요. 누른 수는 사람이 누른 것만 세요 (카카오톡 · 네이버 링크 미리보기 로봇은 빼요).", btn(icon("refresh", "sm") + "새로고침", "sl-reload", "a-btn-outline")) +
+      (slOn() ? "" : '<p class="a-warn-box">' + icon("alert", "sm") + '서버에 연결된 화면에서만 짧은 링크를 볼 수 있어요.</p>') +
+      '<div class="a-kpis">' + kpi("짧은 링크", all.length + "개", "별칭 " + cnt("alias") + " · 온드미디어 " + cnt("rs") + " · 클래스 공유 " + cnt("share"), here) + kpi("누른 수 합계", clicks.toLocaleString() + "번", "사람이 누른 것만 세요", here) + "</div>" +
+      '<section class="a-card"><div class="a-card-head"><h2>별칭 만들기</h2><span class="a-muted">예: <b>bual</b> → 부알남 상세 페이지 · 가는 곳을 바꿔도 짧은 링크는 그대로예요</span></div>' +
+        '<form class="sl-form" id="sl-form" novalidate>' + slFields(null) + '<div class="sl-form-b"><button type="submit" class="a-btn a-btn-primary">' + icon("plus", "sm") + "별칭 저장</button></div></form></section>" +
+      '<section class="a-card"><div class="a-toolbar"><div class="a-tabs">' + [["all", "전체"], ["alias", "별칭"], ["rs", "온드미디어"], ["share", "클래스 공유"]].map((x) => '<button type="button" class="a-tab' + (k === x[0] ? " on" : "") + '" data-action="sl-k" data-k="' + x[0] + '">' + x[1] + " " + cnt(x[0]) + "</button>").join("") + "</div>" +
+        '<div class="a-input-icon">' + icon("search", "sm") + '<input class="a-input" id="sl-q" placeholder="이름 · 주소 · 메모로 찾기" aria-label="짧은 링크 찾기"></div></div>' +
+        (!sl ? '<p class="a-muted sl-wait">짧은 링크를 불러오는 중이에요…</p>' : sl.err ? '<p class="a-warn-box">' + icon("alert", "sm") + '짧은 링크를 불러오지 못했어요. 새로고침을 눌러 주세요.</p>' : list.length ?
+          '<div class="a-table-wrap"><table class="a-table sl-table"><thead><tr><th>짧은 링크</th><th>종류</th><th>가는 곳</th><th class="right">누른 수</th><th>마지막으로 누른 때</th><th></th></tr></thead><tbody>' +
+          list.map((l) => {
+            const u = slUrl(l.code), kd = SL_KIND[l.kind] || SL_KIND.share, q = (l.code + " " + l.to + " " + (l.memo || "")).toLowerCase();
+            return '<tr data-sl-q="' + esc(q) + '"><td><b class="sl-path">' + esc(slBare(u)) + '</b><small class="a-memo">' + (l.at ? esc(fmtStamp(l.at)) + " 만듦" : "") + "</small></td><td>" + pill(kd[0], kd[1]) + "</td><td>" + slTarget(l) + '</td><td class="right num"><b>' + (Number(l.n) || 0).toLocaleString() + "</b></td><td>" + (l.last ? esc(fmtStamp(l.last)) : '<span class="a-muted">아직 없어요</span>') + "</td>" +
+              '<td class="right"><span class="sl-act">' + btn(icon("copy", "sm") + "복사", "md-copy", "a-btn-ghost a-btn-sm", ' data-u="' + esc(u) + '" data-ok="짧은 링크를 복사했어요."') + '<a class="a-btn a-btn-ghost a-btn-sm" href="' + esc(l.to) + '" target="_blank" rel="noopener" title="가는 곳을 새 창으로 (누른 수에는 안 들어가요)">' + icon("arrowUpRight", "sm") + "가는 곳</a>" +
+              (l.kind === "alias" ? btn(icon("pen", "sm") + "고치기", "sl-edit", "a-btn-ghost a-btn-sm", ' data-code="' + esc(l.code) + '"') + btn(icon("trash", "sm") + "지우기", "sl-del", "a-btn-ghost a-btn-sm", ' data-code="' + esc(l.code) + '"') : "") + "</span></td></tr>";
+          }).join("") + '</tbody></table></div><p class="a-muted sl-none" hidden>찾는 짧은 링크가 없어요.</p>'
+          : emptyBox("share", all.length ? "이 종류의 짧은 링크가 아직 없어요." : "아직 만든 짧은 링크가 없어요. 위 ‘별칭 만들기’나, 온드미디어 센터 · 클래스 공유 창의 ‘짧은 링크’ 버튼으로 만들 수 있어요.")) + "</section>";
+  }
+  /** 별칭 저장 (새로 만들기 · 고치기) */
+  function slSave(f) {
+    const code = String(f.code.value || "").trim().toLowerCase(), pid = f.pid.value, to = pid ? "/vod/p/" + encodeURIComponent(pid) : String(f.to.value || "").trim(), memo = String(f.memo.value || "").trim();
+    if (!/^[a-z0-9][a-z0-9-]{1,29}$/.test(code)) { toast(SL_ERR.code, "warn"); f.code.focus(); return; }
+    if (!to || to[0] !== "/" || to[1] === "/") { toast(SL_ERR.to, "warn"); (pid ? f.pid : f.to).focus(); return; }
+    const go = () => {
+      const b = f.querySelector('[type="submit"]'); if (b) b.disabled = true;
+      DB.remote.call("short", { action: "alias", code, to, memo }).then((r) => {
+        if (!r || !r.ok) { toast(SL_ERR[r && r.error] || "저장하지 못했어요. 잠시 뒤에 다시 해 주세요.", "warn"); return; }
+        ui.sl = null; closeModal(); slLoad(true); render(); mdCopy(slUrl(code), "‘" + slBare(slUrl(code)) + "’ 별칭을 저장하고 복사했어요.");
+      }, () => toast("저장하지 못했어요. 잠시 뒤에 다시 해 주세요.", "warn")).then(() => { if (b && b.isConnected) b.disabled = false; });
+    };
+    const had = f.id === "sl-form" && ui.sl && ui.sl.links.find((l) => l.code === code);
+    if (had && had.kind !== "alias") { toast(SL_ERR.taken, "warn"); return; }
+    if (had) confirmModal("별칭 바꾸기", "<b>" + esc(slBare(slUrl(code))) + "</b> 별칭이 이미 있어요. 가는 곳을 <b>" + esc(to) + "</b> 으로 바꿀까요? 누른 수는 그대로예요.", "바꾸기", false, go);
+    else go();
+  }
+  function slEdit(code) {
+    const l = ui.sl && ui.sl.links.find((x) => x.code === code && x.kind === "alias");
+    if (!l) return;
+    openModal("별칭 고치기", '<form class="sl-form sl-form-m" id="sl-form-e" novalidate>' + slFields(l) + '<p class="a-muted">가는 곳을 바꿔도 이미 나눠 준 <b>' + esc(slBare(slUrl(l.code))) + "</b> 는 그대로 쓸 수 있어요.</p></form>", btn("취소", "modal-close") + btn("저장", "sl-save-e", "a-btn-primary"));
+  }
+  function slDel(code) {
+    confirmModal("별칭 지우기", "<b>" + esc(slBare(slUrl(code))) + "</b> 를 지울까요? 이미 나눠 준 이 짧은 링크로 들어오면 스토어 첫 화면으로 가요.", "지우기", true, () => {
+      DB.remote.call("short", { action: "del", code }).then((r) => {
+        if (!r || !r.ok) { toast(SL_ERR[r && r.error] || "지우지 못했어요.", "warn"); return; }
+        ui.sl = null; slLoad(true); render(); toast("별칭을 지웠어요.");
+      }, () => toast("지우지 못했어요. 잠시 뒤에 다시 해 주세요.", "warn"));
+    });
+  }
+  document.addEventListener("click", (e) => {
+    const a = e.target && e.target.closest ? e.target.closest('[data-action^="sl-"]') : null;
+    if (!a || !isActive() || !(S && S.role === "master")) return;
+    const d = a.dataset;
+    if (d.action === "sl-reload") { ui.sl = null; slLoad(true); render(); }
+    else if (d.action === "sl-k") { ui.slK = d.k || "all"; render(); }
+    else if (d.action === "sl-edit") slEdit(d.code || "");
+    else if (d.action === "sl-del") slDel(d.code || "");
+    else if (d.action === "sl-save-e") { const f = document.getElementById("sl-form-e"); if (f) slSave(f); }
+  });
+  document.addEventListener("submit", (e) => {
+    const f = e.target;
+    if (!f || (f.id !== "sl-form" && f.id !== "sl-form-e") || !isActive()) return;
+    e.preventDefault();
+    if (S && S.role === "master") slSave(f);
+  });
+  document.addEventListener("input", (e) => {
+    const t = e.target;
+    if (!t || !isActive()) return;
+    if (t.id === "sl-q") {
+      // 찾기는 다시 그리지 않고 줄만 숨겨요 (입력 칸 그대로 · React 화면도 같음)
+      const q = t.value.trim().toLowerCase(), rows = document.querySelectorAll("[data-sl-q]"); let shown = 0;
+      rows.forEach((r) => { const ok = !q || r.dataset.slQ.indexOf(q) >= 0; r.hidden = !ok; if (ok) shown++; });
+      const none = document.querySelector(".sl-none"); if (none) none.hidden = shown > 0 || !rows.length;
+    } else if (t.name === "pid" && t.closest && t.closest(".sl-form")) { const to = t.form && t.form.to; if (to) to.disabled = !!t.value; }
+  });
+  document.addEventListener("change", (e) => {
+    const t = e.target;
+    if (t && t.name === "pid" && t.closest && t.closest(".sl-form") && isActive()) { const to = t.form && t.form.to; if (to) { to.disabled = !!t.value; if (t.value) to.value = ""; } }
+  });
+  Object.assign(MPAGES, { "vod-media": pageMasterMedia, "vod-media-rs": pageMasterMediaRs, "vod-media-pay": pageMasterMediaPay, "vod-short": pageMasterShort });
   function mdPayAct(kind, id, ym) {
     const key = mdKeyOf(id, ym), st = mdStmt(id, ym), POS = () => { if (!DB.data.mdPayouts || typeof DB.data.mdPayouts !== "object" || Array.isArray(DB.data.mdPayouts)) DB.data.mdPayouts = {}; return DB.data.mdPayouts; };
     const nm = st.name + " " + vdYMtxt(ym);
@@ -9872,7 +10073,8 @@
     const d = a.dataset, act = d.action;
     if (!/^(md-|mdp-|mdr-)/.test(act)) return;
     switch (act) {
-      case "md-copy": mdCopy(d.u); break;
+      case "md-copy": mdCopy(d.u, d.ok); break;
+      case "md-short": mdShort(a); break;
       case "md-copy-all": {
         const acc = d.id ? mdOf(d.id) : mdMe(); if (!acc) break;
         const txt = mdLinkProducts().map((p) => p.title + " — " + VX().rsUrl(p.id, acc.code)).join("\n");
@@ -10717,7 +10919,7 @@
     vodProds, VD_ST, vdMember, VD_OST, vdMask, vdRsTag, vdRbTag, VD_PAY, vdOnline, vdLive, vdYM, vdYMtxt, vdPayDate, vuChip, vdP, SALES_SUB, adTypeName,
     vdKey, vdKeep, vdStmt, vdStState, vdRefundsOf, vdRfAmt, vdRfKind, vdRfSettle, vdRfSum, vdRfCases, vdYMadd, vcMan, vsPayLine, vsPaySchedule, vdProf, vsMarkSeen, vsThisMonth, vsPayCard, vsRateCard, vdChTags, vdAdCell, vdNextTxt, teaItem, annSeenKey,
     // 마스터: 대시보드 · 강사 플랫폼 · 전체 수강생 (운영자 계정이면 맡지 않은 버튼 · 링크를 빼요 — staffStrip)
-    sumMoney, dgSplitBtn, insName, billKpis, masterLevels, staffStrip, SITE_FIELDS, tagCard, serverBackups, snapshot, insOk, insTheme, cohortStudents, dLeft, SLA, slaRows, hoursTxt, ageH, allRequests, reqWhere, ES_PLAN, esignPending, esignState, esignGate, inqDocsHtml, ctEsBtn, ctEsMemo, esInsCardHtml, ctInsDocTail, ctPeriod, myPwCan, myPwCardHtml, insPwCell, insPwDd, vdRecruitNew, vdAlarmOf, vdShipAll, boClaimOn, vdRefReqs, adTypeShort, HM_CUT, HM_ALL_NOTE, RAIL_MODE, BAN_PC, BAN_M, vdCpStat, vdSrv, rkRange, rkAgg, RK_PER, FIN_KIND, vdKeyName, vdRateIns, vdRoas, roasTxt, vdAdLocked, AD_CH, adChName, vdName, vdStmtKeys, vdKindsOf, vdKindChips, vdTaxCell, vdProfPill, vdRuleTxt, vdRateKeys, vdRateNextTxt, pageSlice, finMemoRun, vdFin, vdNetBetween, ymStart, finShort, vdSold, vdPayKey, vdKeep, vdFee, vdFeeRate, VD_PAY_KEYS, vdKindKey, vdLive, vdRefAmt, vdYM, vdRefWait, VD_BANK_MODES, vdBankMode, vdCash, vdCashTodo, vdCashMemo, vdAcctTxt, RF_KIND, rfKindOf, rfPg, BO_ST, BO_TABS, boIn, boTab, boPickable, boWhen, boPayTxt, boCash, boEsc, vdDue, vdDep, vdGrpAmt, vdBankLoad, vdWhen, vdCare, vdExpired, vdPending, vdRqTxt, adTypeName, vdFunMemo, vuChip, vdRoster, crmF, crmAll, crmList, crmSelIds, crmIn, CRM_CHIPS, crmStage, crmChs, crmAv, crmE, crmVia, crmDate, CRM_SRC, crmSrcK, crmAgo, CH3n, CRM, KK_IC, crmStamp, crmTest, CRM_FIELDS, crmFld, crmOpts, crmRuleTxt, CRM_AUTO, crmReach, CRM_CH, crmCfg, crmSendCfg, crmLive, CRM_LINK, VU_TPL, crmConv, crmChipName, CRM_ORDER, mdSeed, mdList, mdStmt, mdOrders, manTxt, mdYtLink, mdSubsTxt, mdRateWhy, mdSum, mdRs, mdPeriod, mdInPeriod, mdBase, mdOf, mdLinkProducts, MD_PERIODS, mdCreator, mdLinkRow, mdRange, mdRangeOrders, MD_RANGES, mdRangeOf, mdOrderTable, mdStState, billTodo, CAL_TYPES, billEvents, paidIn, BILL_KIND, dayOf, BILL_TABS, planEvs, certData, certNoOf, certNoLegacy, CONTRACTS, DOCS, contractState, docMissing, STAFF, masterNavRaw, masterDcNavRaw, affList, affSum, affMonths, inqAff, affNet, affRate, monthKo, TAX, affTaxKey, AFFN, affNoticeList, inqStatus, vidKind, matChip, vlHowto, vuHist, esc, crmProf, crmPh, crmSrc, customPages, inqIsVod, INQ_TODO, msgUnreadM, inqIsPt, markInqSeen, inqLink, inqFormRows, inqIsRc, inqKind, inqSub, inqRcRows, inqFormOf, inqDeckTx, inqRcMailTx, inqLogHtml, INQ_STATUS, INQ_TABS, TRACK_TAB, refUrl, affInsCell, AFF_ST, affRows, affInqs, inqUpdated, findInq, inqTrack, inqRegHtml, inqAcc, inqTodo, inqThread, maskPhone, maskMail, drawAffQr, affKitT, AFF_FAQ, mdPaidOut, mdOst, mdMonths, lpDraft, FREE_TABS, LP_HINT, vdDraft, vdPrevHtml, vdFunPrev, vdDimgs, DM_OPTS, IMG_SPEC, adKind, adWhere, pageTrack, VOD_ONLY_PAGES, trackLockCard,
+    sumMoney, dgSplitBtn, insName, billKpis, masterLevels, staffStrip, SITE_FIELDS, tagCard, serverBackups, snapshot, insOk, insTheme, cohortStudents, dLeft, SLA, slaRows, hoursTxt, ageH, allRequests, reqWhere, ES_PLAN, esignPending, esignState, esignGate, inqDocsHtml, ctEsBtn, ctEsMemo, esInsCardHtml, ctInsDocTail, ctPeriod, myPwCan, myPwCardHtml, insPwCell, insPwDd, vdRecruitNew, vdAlarmOf, vdShipAll, boClaimOn, vdRefReqs, adTypeShort, HM_CUT, HM_ALL_NOTE, RAIL_MODE, BAN_PC, BAN_M, vdCpStat, vdSrv, rkRange, rkAgg, RK_PER, FIN_KIND, vdKeyName, vdRateIns, vdRoas, roasTxt, vdAdLocked, AD_CH, adChName, vdName, vdStmtKeys, vdKindsOf, vdKindChips, vdTaxCell, vdProfPill, vdRuleTxt, vdRateKeys, vdRateNextTxt, pageSlice, finMemoRun, vdFin, vdNetBetween, ymStart, finShort, vdSold, vdPayKey, vdKeep, vdFee, vdFeeRate, VD_PAY_KEYS, vdKindKey, vdLive, vdRefAmt, vdYM, vdRefWait, VD_BANK_MODES, vdBankMode, vdCash, vdCashTodo, vdCashMemo, vdAcctTxt, RF_KIND, rfKindOf, rfPg, BO_ST, BO_TABS, boIn, boTab, boPickable, boWhen, boPayTxt, boCash, boEsc, vdDue, vdDep, vdGrpAmt, vdBankLoad, vdWhen, vdCare, vdExpired, vdPending, vdRqTxt, adTypeName, vdFunMemo, vuChip, vdRoster, crmF, crmAll, crmList, crmSelIds, crmIn, CRM_CHIPS, crmStage, crmChs, crmAv, crmE, crmVia, crmDate, CRM_SRC, crmSrcK, crmAgo, CH3n, CRM, KK_IC, crmStamp, crmTest, CRM_FIELDS, crmFld, crmOpts, crmRuleTxt, CRM_AUTO, crmReach, CRM_CH, crmCfg, crmSendCfg, crmLive, CRM_LINK, VU_TPL, crmConv, crmChipName, CRM_ORDER, mdSeed, mdList, mdStmt, mdOrders, manTxt, mdYtLink, mdSubsTxt, mdRateWhy, mdSum, mdRs, mdPeriod, mdInPeriod, mdBase, mdOf, mdLinkProducts, MD_PERIODS, mdCreator, mdLinkRow, mdAccRow, mdRange, mdRangeOrders, MD_RANGES, mdRangeOf, mdOrderTable, mdStState, billTodo, CAL_TYPES, billEvents, paidIn, BILL_KIND, dayOf, BILL_TABS, planEvs, certData, certNoOf, certNoLegacy, CONTRACTS, DOCS, contractState, docMissing, STAFF, masterNavRaw, masterDcNavRaw, affList, affSum, affMonths, inqAff, affNet, affRate, monthKo, TAX, affTaxKey, AFFN, affNoticeList, inqStatus, vidKind, matChip, vlHowto, vuHist, esc, crmProf, crmPh, crmSrc, customPages, inqIsVod, INQ_TODO, msgUnreadM, inqIsPt, markInqSeen, inqLink, inqFormRows, inqIsRc, inqKind, inqSub, inqRcRows, inqFormOf, inqDeckTx, inqRcMailTx, inqLogHtml, INQ_STATUS, INQ_TABS, TRACK_TAB, refUrl, affInsCell, AFF_ST, affRows, affInqs, inqUpdated, findInq, inqTrack, inqRegHtml, inqAcc, inqTodo, inqThread, maskPhone, maskMail, drawAffQr, affKitT, AFF_FAQ, mdPaidOut, mdOst, mdMonths, lpDraft, FREE_TABS, LP_HINT, vdDraft, vdPrevHtml, vdFunPrev, vdDimgs, DM_OPTS, IMG_SPEC, adKind, adWhere, pageTrack, VOD_ONLY_PAGES, trackLockCard,
     /** 아직 React 로 옮기지 않은 화면 · 다른 영역 안내 화면의 본문 (예전 HTML — React 틀 안에 그대로) */
     legacyPage: (p) => { const r = p.r; if (p.area === "partner") return (PPAGES[r.parts[1] || ""] || pagePartnerHome)(r); if (p.area === "media") return (MDPAGES[r.parts[1] || ""] || pageMediaHome)(r);
       const fn = p.master ? (MPAGES[r.parts[1] || ""] || pageMasterHome) : p.offTrack ? trackOffPage : (PAGES[p.k0] || pageDashboard);

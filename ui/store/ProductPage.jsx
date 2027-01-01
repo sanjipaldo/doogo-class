@@ -347,7 +347,8 @@ function CpModal({ p, onClose, onGet }) {
   );
 }
 
-/** 공유하기 창 (2026-12-01 · 예전 vod.js shareBody 그대로 — 카카오톡 · 링크 복사 · 주소 칸) */
+/** 공유하기 창 (2026-12-01 · 예전 vod.js shareBody 그대로 — 카카오톡 · 링크 복사 · 주소 칸)
+ *  2027-01-01: 짧은 링크 만들기 줄 (doogoclass.com/s/<코드> — 만들고 나면 그 줄이 주소 칸 + 복사로 바뀌어요 · 예전 shareShort 그대로) */
 function ShareModal({ p, onClose }) {
   const X = VOD();
   const onClick = (e) => {
@@ -355,6 +356,7 @@ function ShareModal({ p, onClose }) {
     if (!b) return;
     if (b.dataset.v === "share-kakao") X.shareKakao(p);
     else if (b.dataset.v === "share-copy") X.shareCopy(p);
+    else if (b.dataset.v === "share-short") X.shareShort(p, b);
   };
   return <Modal title="공유하기" cls="vd-modal-share" onClose={onClose}><RawOne html={X.shareBody(p)} onClick={onClick} /></Modal>;
 }

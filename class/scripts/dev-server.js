@@ -30,6 +30,17 @@ http.createServer(async (req, res) => {
   }
   // 사이트맵: 배포(app/sitemap.xml/route.js)처럼 고정 주소 + 보이는 클래스 · 공개한 강사 소개 · 무료강의 (3단계)
   if (u.pathname === "/sitemap.xml") return require("../api/_lib/pagemeta").sitemap().then((x) => { res.setHeader("Content-Type", "application/xml; charset=utf-8"); res.end(x); });
+  // 짧은 링크 /s/<코드>: 배포(app/s/[code]/route.js)처럼 302 · 캐시 안 함 · 사람이 누른 GET 만 셈(같은 곳 1분 안 다시 누름은 한 번) · 없는 코드는 스토어 첫 화면
+  const sm = u.pathname.match(/^\/s\/([^/]+)\/?$/);
+  if (sm) {
+    const SL = require("../api/_lib/shortlink");
+    const go = (dest) => { res.writeHead(302, { Location: /^\/(?![/\\])/.test(String(dest || "")) ? String(dest) : "/", "Cache-Control": "no-store", "X-Robots-Tag": "noindex, nofollow" }); res.end(); };
+    return Promise.resolve().then(() => SL.get(decodeURIComponent(sm[1]))).then((link) => {
+      if (!link) return go("/");
+      if (req.method === "GET" && SL.counts(req.headers["user-agent"]) && SL.fresh(link.code, SL.ipOf((n) => req.headers[n]) || (req.socket && req.socket.remoteAddress) || "")) SL.hit(link.code).catch(() => {});
+      go(SL.target(link.to, u.searchParams));
+    }, () => go("/"));
+  }
   let p = decodeURIComponent(u.pathname);
   if (p.endsWith("/")) p += "index.html";
   // vercel.json 처럼: 점(.)이 없는 경로(/vod/p/v5 · /doinggo · /terms)는 화면(index.html)으로 — 깨끗한 주소 시험용

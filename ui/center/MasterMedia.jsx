@@ -41,9 +41,9 @@ export function MasterMedia() {
 }
 
 /* ---------------- 채널 성과 · 홍보 링크 #/center/master/vod-media-rs (예전 pageMasterMediaRs) ----------------
- *  · 홍보 링크 한 줄(mdLinkRow)은 온드미디어 센터와 같이 쓰는 예전 조각이에요 */
+ *  · 홍보 링크 한 줄(mdLinkRow)은 온드미디어 센터와 같이 쓰는 예전 조각이에요 · 클래스별 보기의 계정 한 줄(mdAccRow)도 예전 조각 (둘 다 짧은 링크 버튼 · 2027-01-01) */
 export function MasterMediaRs() {
-  const A = ADM(), DB = DBX(), X = A.VX(), ui = A.ui, won = A.won;
+  const A = ADM(), DB = DBX(), ui = A.ui, won = A.won;
   A.mdSeed();
   const pk = ui.mdRP || "month", pr = A.mdPeriod(pk), list = A.mdList(), all = A.mdOrders().filter((o) => A.vdKeep(o) > 0 && A.mdInPeriod(o, pr));
   const ch = list.map((a) => { const os = all.filter((o) => o.rs.mid === a.id), c = {}; os.forEach((o) => { c[o.pid] = (c[o.pid] || 0) + 1; }); return { a, n: os.length, base: A.mdSum(os, A.mdBase), rs: A.mdSum(os, A.mdRs), top: Object.keys(c).sort((x, y) => c[y] - c[x]).slice(0, 2).map((pid) => ((A.vdP(pid) || {}).title || "삭제된 상품") + " " + c[pid] + "건") }; }).sort((x, y) => y.base - x.base || y.n - x.n);
@@ -64,7 +64,7 @@ export function MasterMediaRs() {
     <section className="a-card"><div className="a-card-head"><h2>홍보 링크 찾기</h2><span className="a-muted">채널을 고르면 그 채널의 VOD별 링크, VOD를 고르면 채널별 링크</span></div>
       {list.length ? <><div className="a-toolbar md-lk-tools"><label className="a-field-inline"><span>채널</span><select key={(lkA ? lkA.id : "") + ":" + lkP} className="a-input a-sm" id="md-lk-a" defaultValue={lkA && !lkP ? lkA.id : list[0].id}>{list.map((a) => <option key={a.id} value={a.id}>{A.mdName(a)}</option>)}</select></label>
           <label className="a-field-inline"><span>또는 VOD</span><select key={lkP} className="a-input a-sm" id="md-lk-p" defaultValue={lkP}><option value="">VOD 고르기</option>{lps.map((p) => <option key={p.id} value={p.id}>{p.title}</option>)}</select></label></div>
-        {lkP && A.vdP(lkP) ? <div className="vs-links md-links">{list.filter((a) => a.status === "active").map((a) => { const u = X.rsUrl(lkP, a.code); return <div key={a.id} className="vs-link md-link"><span className="vs-link-t"><span><b>{A.mdName(a)}</b><small className="a-memo">{"RS " + A.mdRate(a) + "% · ?rs=" + X.rsCode(a.code)}</small></span></span><input className="a-input a-sm" value={u} readOnly data-md-sel="" aria-label={A.mdName(a) + " 링크"} /><span className="md-link-btns"><Btn action="md-copy" cls="a-btn-primary a-btn-sm" data-u={u}><Icon n="link" c="sm" />복사</Btn></span></div>; })}</div>
+        {lkP && A.vdP(lkP) ? <div className="vs-links md-links">{list.filter((a) => a.status === "active").map((a) => <Isl key={a.id} html={A.mdAccRow(lkP, a)} />)}</div>
           : lkA ? <div className="vs-links md-links">{lps.map((p) => <Isl key={p.id} html={A.mdLinkRow(p, lkA)} />)}</div> : null}</>
         : <Empty ic="link">계정을 만들면 VOD마다 링크가 생겨요.</Empty>}</section>
   </>;

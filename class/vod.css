@@ -5305,6 +5305,18 @@ body:has(.vd-fbar.on) .xm-snowbtn { bottom: 100px; }
 .vd-share-url { display: flex; gap: 8px; }
 .vd-share-url input { flex: 1; min-width: 0; height: 42px; padding: 0 12px; border: 1px solid #e3e6ea; border-radius: 10px; background: #f8f9fb; color: #5b636d; font: inherit; font-size: 13px; }
 .vd-share-url button { flex: none; height: 42px; padding: 0 16px; border: 0; border-radius: 10px; background: #17181c; color: #fff; font: inherit; font-size: 14px; font-weight: 700; cursor: pointer; }
+/* 짧은 링크 줄 (2027-01-01) — 만들기 전: 점선 버튼 · 만든 뒤: 빨간 테두리 주소 칸 + 복사 */
+.vd-share-short { display: flex; flex-direction: column; gap: 8px; padding-top: 14px; border-top: 1px solid #f0f1f4; }
+.vd-share-mk { display: flex; align-items: center; gap: 12px; width: 100%; padding: 12px 14px; border: 1px dashed #cfd4da; border-radius: 12px; background: #fff; color: #17181c; font: inherit; text-align: left; cursor: pointer; transition: border-color .2s ease, background .2s ease; }
+.vd-share-mk:hover { border-color: #fc1c49; background: #fff7f9; }
+.vd-share-mk:disabled { opacity: .6; cursor: progress; }
+.vd-share-mk i { flex: none; display: grid; place-items: center; width: 36px; height: 36px; border-radius: 50%; background: #fff0f3; color: #fc1c49; }
+.vd-share-mk span { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.vd-share-mk b { font-size: 14px; font-weight: 700; letter-spacing: -0.02em; }
+.vd-share-mk small { font-size: 12px; color: #7d848e; }
+.vd-share-sl { display: inline-flex; align-items: center; gap: 5px; font-size: 13px; font-weight: 700; color: #fc1c49; letter-spacing: -0.02em; }
+.vd-share-url.is-short input { border-color: #ffc2cf; background: #fff7f9; color: #17181c; font-weight: 600; }
+.vd-share-url.is-short button { background: #fc1c49; }
 
 /* ---------- 눈 내리기 OFF → ‘오늘 하루 전체 애니메이션 끄기’ (2026-12-01 · 대표님 요청 — vod.js snow calmShow · calmAll) ----------
  *  말풍선은 단추 바로 위(자리는 vod.js 가 단추 위치로 정해요) · 누르면 오늘 하루 눈 · 단추 · 말풍선이 사라지고 html.dc-calm

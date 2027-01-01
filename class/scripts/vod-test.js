@@ -5370,6 +5370,27 @@ const hookDeposit = (oid, secret) => hook({ createdAt: new Date().toISOString(),
         /X\.typeOf\(d\) === "vod" \? <div className="vda-vb"><Btn action="vda-vbulk"/.test(ve102) && (ad102.match(/placeholder="https:\/\/youtu\.be\/… 또는 https:\/\/vimeo\.com\/…"/g) || []).length === 1 && /placeholder="https:\/\/youtu\.be\/… 또는 https:\/\/vimeo\.com\/…"/.test(ix102) &&
         /\.a-vl-howto-g \{ display: grid; grid-template-columns: repeat\(2, minmax\(0, 1fr\)\);/.test(ac102) && /@media \(max-width: 720px\) \{ \.a-vl-howto-g \{ grid-template-columns: 1fr; \}/.test(ac102) && !/\n\.a-vl-howto b \{/.test(ac102),
         "강의 영상 올리는 법: 유튜브 일부 공개(무료) · 비메오(유료) 두 칸 + 링크 퍼짐 주의 · ‘영상 링크 한꺼번에 넣기’ 강사센터(바로 저장) · 마스터 커리큘럼(VOD만 · 저장 눌러야 반영) · 영상이 바뀌면 길이 다시 읽기 · 예전 화면 = React · 휴대폰 한 칸");
+      // 유튜브 재생목록 링크 하나로 한 번에 (2027-01-01 대표님 요청 — 부알남 21강) · 가짜 재생목록 ID만 써요
+      const PL34 = "PL" + "A".repeat(32), PL18 = "PL" + "B".repeat(16), L = VB.listId;
+      const l1 = L("https://youtube.com/playlist?list=" + PL34 + "&si=xxxxxxxx"), l2 = L("https://www.youtube.com/watch?v=AAAAAAAAAA1&list=" + PL18 + "&index=2"), l3 = L("https://youtu.be/AAAAAAAAAA1?list=" + PL34), l4 = L(PL34),
+        lc = L("https://youtube.com/playlist?list=PL" + "C".repeat(11) + "&si=x"), lo = L("OLAK5uy_" + "D".repeat(33)), lnl = L("https://youtu.be/AAAAAAAAAA1"), lrd = L("https://www.youtube.com/watch?v=AAAAAAAAAA1&list=RDAAAAAAAAAA1"), lwl = L("WL"), lx = L("https://youtube.com/playlist?list=PLx\"><img src=x>");
+      ok(l1.id === PL34 && l1.cut === false && !l1.bad && l2.id === PL18 && l2.cut === false && l3.id === PL34 && l4.id === PL34 && lc.cut === true && lc.id.length === 13 && lo.id.length === 41 && lo.cut === false &&
+        lnl.id === "" && /list=/.test(lnl.bad) && /자동 믹스/.test(lrd.bad) && /자동 믹스/.test(lwl.bad) && lx.id === "PLx" && lx.cut === true &&
+        L("") === null && L("그냥 글") === null && L("https://vimeo.com/111111111") === null && L("AAAAAAAAAA1") === null && L("hello-world-123") === null,
+        "재생목록 링크 읽기: playlist?list= · watch?…&list= · youtu.be/…?list= · 목록 ID만 · ‘PL’ 18 · 34자리가 아니면 잘림 표시(13자리) · 앨범(OLAK) 그대로 · list 없는 유튜브 링크 · 자동 믹스(RD) · 나중에 볼 동영상(WL)은 이유와 함께 · 영상 ID · 아무 글은 null · 따옴표 뒤는 버림");
+      const YP = require(path.join(ROOT, "api/public.js")).ytListParse, pj102 = fs.readFileSync(path.join(ROOT, "api/public.js"), "utf8");
+      const yd102 = { contents: { a: [{ playlistVideoListRenderer: { contents: [{ playlistVideoRenderer: { videoId: "AAAAAAAAAE1", title: { runs: [{ text: "1강  시작 \"따옴표\" {괄호}" }] }, lengthSeconds: "615" } }, { playlistVideoRenderer: { videoId: "AAAAAAAAAE2", title: { simpleText: "2강" }, lengthSeconds: "100" } }, { playlistVideoRenderer: { videoId: "AAAAAAAAAE1", title: { simpleText: "같은 영상" } } }, { continuationItemRenderer: {} }] } }] }, side: { videoId: "AAAAAAAAAZ9" } };
+      const yp1 = YP("<script>var ytInitialData = " + JSON.stringify(yd102) + ";</script><script>var x = {\"a\": \"}\"};</script>"), yp2 = YP("… \"playlistVideoRenderer\":{\"videoId\":\"AAAAAAAAAF1\" … \"playlistVideoRenderer\":{\"videoId\":\"AAAAAAAAAF2\"");
+      ok(yp1.map((x) => x.id + ":" + x.t + ":" + x.s).join("|") === "AAAAAAAAAE1:1강 시작 \"따옴표\" {괄호}:615|AAAAAAAAAE2:2강:100" && yp2.map((x) => x.id).join(",") === "AAAAAAAAAF1,AAAAAAAAAF2" && YP(null).length === 0 && YP("<html></html>").length === 0 &&
+        /if \(b\.action === "ytlist"\) return ytlist\(req, res, b\);/.test(pj102) && /if \(!a0 \|\| \(a0\.role !== "master" && a0\.role !== "instructor" && a0\.role !== "coach"\)\) return send\(res, 403, \{ error: "auth" \}\);/.test(pj102) &&
+        /const rk = "ip-ytlist:" \+ ip\(req\);\n  if \(await store\.rlCheck\(\[rk\], 30\)\) return send\(res, 429, \{ error: "locked" \}\);/.test(pj102) && /if \(!\/\^\[\\w-\]\{10,64\}\$\/\.test\(list\)\) return send\(res, 400, \{ error: "input" \}\);/.test(pj102),
+        "재생목록 서버 예비 길(ytlist): 페이지의 영상 칸만 순서대로(이름 · 길이 · 같은 영상 한 번 · 옆 칸 영상 빼기) · 모양이 바뀌면 영상 ID만 · 강사 · 코치 · 마스터만 · 15분에 30번 · 목록 ID 모양 확인");
+      ok(/function vlbPlaylist\(btnEl\) \{/.test(ad102) && /if \(act === "vlb-pl"\) \{ vlbPlaylist\(a\); return; \}/.test(ad102) && /s\.src = "https:\/\/www\.youtube\.com\/iframe_api";/.test(ad102) && /host: "https:\/\/www\.youtube-nocookie\.com", playerVars: \{ listType: "playlist", list: id,/.test(ad102) &&
+        /ytListByPlayer\(L\.id\)\.then\(\(ids\) => fill\(ids\.map\(\(id\) => \(\{ id \}\)\)\), \(\) => ytListByServer\(L\.id\)\.then\(\(it\) => fill\(it, "서버로 읽음"\)\)\)/.test(ad102) && /DB\.remote\.call\("public", \{ action: "ytlist", list: id \}\)/.test(ad102) &&
+        /<input class="a-input" id="vlb-pl" name="pl" inputmode="url"/.test(ad102) && /btn\(icon\("download", "sm"\) \+ "불러오기", "vlb-pl", "a-btn-outline"\)/.test(ad102) && /<p class="vlb-pl-msg" aria-live="polite"><\/p>/.test(ad102) && /e\.target\.id !== "vlb-pl" \|\| e\.isComposing/.test(ad102) &&
+        /재생목록 링크가 잘린 것 같아요 — 목록 ID가 " \+ L\.id\.length \+ "자리예요\(보통 34자리\)/.test(ad102) && /<b>재생목록 링크 하나<\/b>로 모든 강의에 넣을 수 있어요/.test(ad102) && /유튜브 재생목록 링크 하나 · 또는 영상 링크\(유튜브 일부 공개 · 비메오\)를 한 줄에 하나씩/.test(ad102) && /유튜브 재생목록 링크 하나 · 또는 영상 링크/.test(ve102) &&
+        /\.vlb-pl \{ display: grid;/.test(ac102) && /\.vlb-yt-box \{ position: fixed; left: -10000px;/.test(ac102) && /@media \(max-width: 520px\) \{ \.vlb-pl-row \{ flex-direction: column; \}/.test(ac102) && !/PLSdUfI3/.test(ad102 + pj102 + ve102),
+        "재생목록 한 번에 넣기 화면: 창 맨 위 재생목록 칸 · 불러오기(Enter 도) · 유튜브 공식 플레이어로 목록만(nocookie · 안 보이는 곳) → 안 되면 서버 · 영상 링크 칸 채우고 미리 보기 · 잘린 링크 안내 · 강사센터 · 마스터 안내 문구 · 실제 재생목록 ID 는 코드에 없음");
     }
     // 11) 결제수단 · 상품 종류별 (2026-12-01 · 토스: 서비스 기간 6개월 넘는 상품은 가상계좌 불가 → 기본 VOD 가상계좌 끔 · 마스터에서 종류마다)
     {
@@ -7634,12 +7655,26 @@ const hookDeposit = (oid, secret) => hook({ createdAt: new Date().toISOString(),
       if (c === "VP8L") { const n = b.readUInt32LE(21); return [1 + (n & 0x3fff), 1 + ((n >>> 14) & 0x3fff)]; }
       return null;
     };
-    const imgs = BF.DETAIL_IMGS, dims = imgs.map((x) => { const f = path.join(ROOT, x.url); return fs.existsSync(f) ? webpWH(fs.readFileSync(f)) : null; });
-    const sizes = imgs.map((x) => { try { return fs.statSync(path.join(ROOT, x.url)).size; } catch (e) { return 0; } });
+    // 원본 화질 그대로(2027-01-01 대표님 요청): 그림 조각이 모두 VP8L(무손실)인지 — 손실 압축 조각(VP8 · ALPH)이 하나라도 있으면 실패 · 움직이는 장면 수(ANMF)도 셈
+    const webpLossless = (b) => {
+      if (!b || b.length < 20 || b.toString("ascii", 0, 4) !== "RIFF" || b.toString("ascii", 8, 12) !== "WEBP") return null;
+      let p = 12, pics = 0, frames = 0;
+      while (p + 8 <= b.length) {
+        const id = b.toString("ascii", p, p + 4), sz = b.readUInt32LE(p + 4);
+        if (id === "VP8 " || id === "ALPH") return null;
+        if (id === "VP8L") pics++;
+        if (id === "ANMF") { if (b.toString("ascii", p + 24, p + 28) !== "VP8L") return null; pics++; frames++; }
+        p += 8 + sz + (sz & 1);
+      }
+      return pics > 0 ? { frames } : null;
+    };
+    const imgs = BF.DETAIL_IMGS, bufs = imgs.map((x) => { const f = path.join(ROOT, x.url); return fs.existsSync(f) ? fs.readFileSync(f) : null; });
+    const dims = bufs.map((b) => (b ? webpWH(b) : null)), lossless = bufs.map(webpLossless), sizes = bufs.map((b) => (b ? b.length : 0));
     ok(imgs.length === 16 && imgs.every((x, i) => x.url === "assets/vod/bual/detail-" + String(i + 1).padStart(2, "0") + ".webp" && x.name && x.w > 0 && x.h > 0) &&
-      dims.every((d, i) => d && d[0] === imgs[i].w && d[1] === imgs[i].h) && imgs.filter((x) => x.w === 860).length >= 15 && sizes.every((s) => s > 0 && s < 3.5 * 1048576) &&
+      dims.every((d, i) => d && d[0] === imgs[i].w && d[1] === imgs[i].h) && imgs.filter((x) => x.w === 860).length >= 15 &&
+      lossless.every((l, i) => l && (i === 12 ? l.frames === 0 : l.frames > 1)) && sizes.every((s) => s > 0 && s < 10 * 1048576) &&
       JB(N.detailImgs) === JB(imgs) && N.detailMode === "img",
-      "상세 이미지 16장: assets/vod/bual/detail-01~16.webp (GIF 움직임 그대로) · 파일의 실제 가로 · 세로 = 데이터 w · h · 860px 폭 · 한 장 3.5MB 아래 · ‘이미지만’ 모드",
+      "상세 이미지 16장: assets/vod/bual/detail-01~16.webp · 원본 화질 그대로(모든 조각 무손실 VP8L · 13번 사진 빼고 움직임 그대로) · 파일의 실제 가로 · 세로 = 데이터 w · h · 860px 폭 · 한 장 10MB 아래 · ‘이미지만’ 모드",
       { dims: dims.map((d) => d && d.join("x")).join(" "), mb: (sizes.reduce((a, s) => a + s, 0) / 1048576).toFixed(1) });
     // 상세 이미지 HTML: 크기를 아는 이미지는 width · height (내려받기 전에도 자리를 잡아 아래 이미지는 보일 때 내려받음) · 크기 없는 예전 이미지는 그대로
     const vjB = fs.readFileSync(path.join(ROOT, "vod.js"), "utf8"), cutB = (s, a, b) => { const i = s.indexOf(a), j = i < 0 ? -1 : s.indexOf(b, i + a.length); return i >= 0 && j > i ? s.slice(i, j) : ""; };
@@ -7835,6 +7870,131 @@ const hookDeposit = (oid, secret) => hook({ createdAt: new Date().toISOString(),
         iOp > 0 && iOp === idsO.indexOf("2027-01-01-store-copy") + 1 && OOb.OPS[iOp].run === OOb.bualOpen && /오늘 정식 오픈/.test(OOb.OPS[iOp].note) && new Set(idsO).size === idsO.length,
         "건너뜀: 데이터 없음 · v4 없음 · 다른 강사 클래스 · 판매 중이 아님(오픈 예정이면 손대지 않고 알려 줌) · 작업 목록: 첫 화면 기본 배너 문구 다음 → 부알남 정식 오픈");
     }
+  }
+  {
+    console.log("2027-01-01 짧은 링크 doogoclass.com/s/<코드> (대표님 요청 — 부알남 링크 축소 · 온드미디어 RS 홍보 링크 축소 · 누구나 클래스 공유) · 가짜 클래스 · 가짜 온드미디어 계정만");
+    const SLt = require(path.join(TMP, "class/api/_lib/shortlink.js")), stS = require(path.join(TMP, "class/api/_lib/store.js")), HTs = require(path.join(TMP, "class/api/_lib/http.js"));
+    const ACs = require(path.join(TMP, "class/api/_lib/access.js")), OOs = require(path.join(TMP, "class/api/_lib/oneoff.js")), JS = (o) => JSON.stringify(o);
+    // 1) 규칙: 자동 코드 · 이름 · 가는 곳 · 붙어 온 값 · 누른 수 · 별칭 문서
+    const cA = SLt.codeFor("/vod/p/v4", 6), cR = SLt.codeFor("/vod/p/v4?rs=abc", 6);
+    ok(cA.length === 6 && cA === SLt.codeFor("/vod/p/v4", 6) && SLt.codeFor("/vod/p/v4", 7).indexOf(cA) === 0 && cA !== cR && /^[2-9a-km-np-z]+$/.test(cA + cR + SLt.codeFor("x", 12)) &&
+      SLt.ALPHA.length === 32 && !/[01lo]/.test(SLt.ALPHA) && new Set(SLt.ALPHA).size === 32 &&
+      SLt.cleanCode(" BuAl ") === "bual" && SLt.cleanCode("ab-") === "ab-" && SLt.cleanCode("a1") === "a1" && ["a", "-ab", "a_b", "가나", "a b", "a".repeat(31), null, undefined, "bual/x"].every((x) => SLt.cleanCode(x) === "") &&
+      ["api", "s", "vod", "admin", "center", "login", "master"].every((x) => SLt.RESERVED.includes(x)) && !SLt.RESERVED.includes("bual"),
+      "자동 코드: 가는 곳마다 늘 같은 6자리(헷갈리는 0 · 1 · l · o 없는 32글자 · 한 자리 늘려도 앞 6자리 그대로) · 이름은 소문자 · 숫자 · -(2~30자 · 대문자는 소문자로) · 사이트 주소(api · s · vod · admin …)는 별칭으로 못 씀 · bual 은 됨", [cA, cR]);
+    const badT = ["//evil.com", "/\\evil.com", "https://evil.com", "evil.com", "javascript:alert(1)", "/s/abc", "/S/abc", "/api/x", "/_next/x", "/a b", "/a\tb", "/a\nb", "", null, "/" + "a".repeat(300), "/..//evil.com", "/%2e%2e//evil.com", "/.//evil.com"];
+    ok(badT.every((x) => SLt.cleanTo(x) === "") && SLt.cleanTo(" /vod/p/v4?rs=abc#top ") === "/vod/p/v4?rs=abc#top" && SLt.cleanTo("/./vod/../vod/p/v4") === "/vod/p/v4" && SLt.cleanTo("/") === "/" && SLt.cleanTo("/sx") === "/sx" && SLt.cleanTo("/apix/1") === "/apix/1" &&
+      SLt.target("/vod/p/v4?rs=abc", new URLSearchParams("rs=zzz&utm_source=kakao&x=1")) === "/vod/p/v4?rs=abc&utm_source=kakao&x=1" && SLt.target("//evil.com", new URLSearchParams("a=1")) === "/?a=1" && SLt.target("/vod/p/v4", null) === "/vod/p/v4" &&
+      SLt.target("/vod/p/v4", new URLSearchParams("k=" + "v".repeat(201) + "&" + "k".repeat(41) + "=1")) === "/vod/p/v4",
+      "가는 곳: 이 사이트 안 주소만 (// · 역빗금 · 다른 사이트 · /s/ · /api/ · /_next/ · 빈칸 · 줄바꿈 · 300자 넘음 · ‘/..//남의사이트’ 정리 꼼수 안 됨) · 짧은 링크에 붙어 온 값(utm_source 같은 것)은 더하고 이미 있는 rs 는 그대로 · 너무 긴 값은 버림", badT.filter((x) => SLt.cleanTo(x) !== ""));
+    const UA_P = ["Mozilla/5.0 (Linux; Android 14; SM-S921N) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0 Mobile Safari/537.36 KAKAOTALK 10.8.0", "Mozilla/5.0 (iPhone; CPU iPhone OS 18_1 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Mobile/15E148 NAVER(inapp; search; 2000; 12.10.0)",
+      "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36", "Mozilla/5.0 (iPhone; CPU iPhone OS 18_1 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.1 Mobile/15E148 Safari/604.1 Line/14.19.0"];
+    const UA_B = ["facebookexternalhit/1.1 (+http://www.facebook.com/externalhit_uatext.php)", "Mozilla/5.0 (compatible; kakaotalk-scrap/1.0; +https://devtalk.kakao.com/)", "Mozilla/5.0 (compatible; Yeti/1.1; +https://naver.me/spd)", "curl/8.5.0", "", null,
+      "Mozilla/5.0 (compatible; Googlebot/2.1; +http://www.google.com/bot.html)", "Slackbot-LinkExpanding 1.0 (+https://api.slack.com/robots)", "TelegramBot (like TwitterBot)", "WhatsApp/2.23.20.0", "Mozilla/5.0 (compatible; Daumoa/4.0)", "python-requests/2.31", "node-fetch/1.0", "Mozilla/5.0 HeadlessChrome/120.0"];
+    ok(UA_P.every((u) => SLt.counts(u)) && UA_B.every((u) => !SLt.counts(u)), "누른 수: 카카오톡 · 네이버 앱 · 라인 안 브라우저 · PC 크롬 같은 사람은 세고, 링크 미리보기 로봇(페이스북 · 카카오 스크랩 · 슬랙 · 텔레그램 · 왓츠앱) · 검색 로봇(구글 · 네이버 · 다음) · 명령줄 도구 · 빈 값은 안 세요", UA_P.map((u) => SLt.counts(u)).concat(UA_B.map((u) => SLt.counts(u))));
+    const T0 = 1e12, fA = SLt.fresh("frs-a", "203.0.113.1", T0), fA2 = SLt.fresh("frs-a", "203.0.113.1", T0 + 30000), fB = SLt.fresh("frs-a", "203.0.113.2", T0 + 30000), fC = SLt.fresh("frs-b", "203.0.113.1", T0 + 30000);
+    const fA3 = SLt.fresh("frs-a", "203.0.113.1", T0 + 60000), fA4 = SLt.fresh("frs-a", "203.0.113.1", T0 + 61000);
+    for (let i = 0; i < 5000; i++) SLt.fresh("frs-c", "198.51.100." + i, T0 + 70000);
+    const fEv = SLt.fresh("frs-a", "203.0.113.2", T0 + 70000), fNo = SLt.fresh("frs-c", "198.51.100.4999", T0 + 70001);
+    const ip1 = SLt.ipOf((n) => ({ "x-forwarded-for": " 203.0.113.9 , 10.0.0.1", "x-real-ip": "10.9.9.9" })[n]), ip2 = SLt.ipOf((n) => ({ "x-real-ip": "203.0.113.8" })[n]), ip3 = SLt.ipOf(() => undefined), ip4 = SLt.ipOf(null);
+    ok(fA === true && fA2 === false && fB === true && fC === true && fA3 === true && fA4 === false && fEv === true && fNo === false && ip1 === "203.0.113.9" && ip2 === "203.0.113.8" && ip3 === "" && ip4 === "",
+      "누른 수: 같은 곳(접속 주소)에서 같은 짧은 링크를 1분 안에 다시 누르면 한 번만 (다른 곳 · 다른 링크는 따로 · 1분 지나면 다시 셈 · 서버 기억은 5000곳까지 · 오래된 것부터 잊음) · 접속 주소는 x-forwarded-for 첫 칸 → x-real-ip", { fA, fA2, fB, fC, fA3, fA4, fEv, fNo, ip1, ip2, ip3 });
+    const ad1 = SLt.aliasDoc("bual", "/vod/p/v4", " <b>부알남</b> 상세 ", { code: "bual", to: "/old", n: 7, at: 1, last: 5, kind: "alias", memo: "예전" }, 100), ad2 = SLt.aliasDoc("x1", "/", null, null, 50);
+    ok(ad1.n === 7 && ad1.at === 1 && ad1.last === 5 && ad1.to === "/vod/p/v4" && ad1.memo === "b부알남/b 상세" && ad1.upd === 100 && ad1.kind === "alias" && ad1.code === "bual" && ad2.n === 0 && ad2.at === 50 && ad2.memo === "" && ad2.upd === 50 && SLt.aliasDoc("a1", "/", "m".repeat(90), null, 1).memo.length === 80,
+      "별칭 문서: 가는 곳 · 메모를 바꿔도 누른 수 · 마지막으로 누른 때 · 만든 때는 그대로 · 메모는 < > 빼고 80자까지", [ad1, ad2]);
+    // 2) 만들기 API (누구나) — 시험용 클래스 · 온드미디어 계정을 넣고 실제 서버 코드로
+    const m0 = await stS.getDoc("meta"), mv0 = JSON.parse(JSON.stringify(m0.v || {}));
+    mv0.vod = mv0.vod || {};
+    mv0.vod.products = (mv0.vod.products || []).concat([{ id: "slon", type: "vod", status: "on", title: "짧은 링크 시험 클래스", price: 100000, iid: "sltest" }, { id: "slsoon", type: "vod", status: "soon", title: "짧은 링크 오픈 예정", price: 100000, iid: "sltest" },
+      { id: "slhid", type: "vod", status: "hidden", title: "짧은 링크 숨김", price: 100000, iid: "sltest" }, { id: "sloff", type: "vod", status: "on", title: "짧은 링크 노출 끈 강사", price: 100000, iid: "sloffi" }, { id: "slbook", type: "book", status: "on", title: "짧은 링크 종이책", price: 20000, iid: "sltest" }]);
+    mv0.vod.insOff = (Array.isArray(mv0.vod.insOff) ? mv0.vod.insOff : []).concat(["sloffi"]);
+    mv0.media = (Array.isArray(mv0.media) ? mv0.media : []).concat([{ id: "md-sl1", code: "SlTest1", status: "active", name: "시험 채널" }, { id: "md-sl2", code: "sltest2", status: "paused", name: "멈춘 채널" }]);
+    ok((await stS.writeDoc("meta", mv0, m0.ver)) !== false, "시험용 클래스 5개(판매 중 · 오픈 예정 · 숨김 · 노출 끈 강사 · 종이책) · 온드미디어 계정 2개(사용 중 · 멈춤)");
+    const jar0 = Object.assign({}, jar); Object.keys(jar).forEach((k) => delete jar[k]);
+    const rkS = "ip-sl:" + HTs.ip({ headers: { "x-forwarded-for": "1.2.3.4" }, socket: {} }), sh = (b) => call("short", { body: Object.assign({ action: "make" }, b) });
+    await stS.rlClear([rkS]);
+    const k1 = await sh({ pid: "slon" }), k1b = await sh({ pid: "slon" }), kE = await sh({ pid: "slon", rs: "" }), kR = await sh({ pid: "slon", rs: " SL-TEST1 " }), kR2 = await sh({ pid: "slon", rs: "sltest1" }), kS = await sh({ pid: "slsoon" }), kB = await sh({ pid: "slbook" });
+    const code1 = (k1.json || {}).code || "", d1 = ((await stS.getDoc("sl:" + code1)) || {}).v || {}, dR = ((await stS.getDoc("sl:" + ((kR.json || {}).code || ""))) || {}).v || {};
+    const lim4 = await stS.rlCheck([rkS], 4), lim5 = await stS.rlCheck([rkS], 5);
+    ok(k1.status === 200 && JS(Object.keys(k1.json).filter((k) => k !== "app").sort()) === JS(["code", "ok", "path", "to"]) && k1.json.ok === true && code1 === SLt.codeFor("/vod/p/slon", 6) && k1.json.path === "/s/" + code1 && k1.json.to === "/vod/p/slon" &&
+      k1b.json.code === code1 && kE.json.code === code1 && kR.status === 200 && kR.json.to === "/vod/p/slon?rs=sltest1" && kR.json.code !== code1 && kR2.json.code === kR.json.code && kS.status === 200 && kS.json.to === "/vod/p/slsoon" && kB.status === 200 && kB.json.to === "/vod/p/slbook" &&
+      d1.kind === "share" && d1.pid === "slon" && d1.to === "/vod/p/slon" && d1.n === 0 && d1.at > 0 && dR.kind === "rs" && dR.rs === "sltest1" && dR.mid === "md-sl1" && dR.pid === "slon" && lim4 === true && lim5 === false,
+      "만들기(누구나): 판매 중 · 오픈 예정 클래스 → /s/<6자리> (돌려주는 건 ok · code · path · to 만) · 같은 곳은 몇 번 만들어도 같은 코드 · RS 코드(대소문자 · 기호 정리)면 ?rs= 가 붙은 홍보 링크의 짧은 링크(계정 id 기록) · 종이책도 공유 링크는 됨 · 새로 만든 것만 IP 제한에 셈(4개)", { k1: k1.json, kR: kR.json, lim4, lim5 });
+    const eH = await sh({ pid: "slhid" }), eO = await sh({ pid: "sloff" }), eN = await sh({ pid: "nope" }), eE = await sh({}), eP = await sh({ pid: "slon", rs: "sltest2" }), eU = await sh({ pid: "slon", rs: "nobody" }), eBk = await sh({ pid: "slbook", rs: "sltest1" }), eG = await call("short", { method: "GET" });
+    ok([eH, eO, eN, eE].every((r) => r.status === 404 && r.json.error === "notfound") && [eP, eU, eBk].every((r) => r.status === 400 && r.json.error === "rs") && eG.status === 405 && (await SLt.find("/vod/p/slhid")) === "" && (await SLt.find("/vod/p/slbook?rs=sltest1")) === "",
+      "못 만듦: 숨긴 클래스 · 스토어 노출을 끈 강사 · 없는 클래스 · 클래스 없음(404) · 멈춘 온드미디어 계정 · 없는 RS 코드 · 종이책 RS(400) · GET(405) — 아무것도 저장 안 함", [eH, eO, eN, eE, eP, eU, eBk, eG].map((r) => r.status + ":" + ((r.json || {}).error || "")));
+    await stS.rlClear([rkS]); for (let i = 0; i < 120; i++) await stS.rlFail([rkS]);
+    const lkOld = await sh({ pid: "slon" }), lkNew = await sh({ pid: "slsoon", rs: "sltest1" });
+    await stS.rlClear([rkS]);
+    ok(lkOld.status === 200 && lkOld.json.code === code1 && lkNew.status === 429 && lkNew.json.error === "locked" && (await SLt.find("/vod/p/slsoon?rs=sltest1")) === "",
+      "IP 하나가 15분에 새 짧은 링크 120개까지 — 넘으면 새로 만드는 것만 429 (이미 있는 링크는 그대로 돌려줌)", [lkOld.status, lkNew.status]);
+    const h1 = await SLt.hit(code1), h2 = await SLt.hit(code1.toUpperCase()), h3 = await SLt.hit("nope-none"), h4 = await SLt.hit(""), g1 = await SLt.get(code1);
+    ok(h1 === true && h2 === true && h3 === false && h4 === false && g1 && g1.n === 2 && g1.last > 0 && (await SLt.get("nope-none")) === null && (await SLt.get("../meta")) === null && (await SLt.get("")) === null,
+      "누른 수 +1 · 마지막으로 누른 때 (대문자로 들어와도 같은 링크) · 없는 코드 · 이상한 코드는 세지 않고 null", g1);
+    // 3) 마스터: 목록 · 별칭(예: bual) · 지우기 — 다른 사람은 못 해요
+    const mst = (b) => call("short", { body: b });
+    const nL = await mst({ action: "list" }), nA = await mst({ action: "alias", code: "hack", to: "/vod/p/slon" }), nD = await mst({ action: "del", code: code1 });
+    jar.dc_a = auth.sign({ r: "instructor", iid: "moon" });
+    const iL = await mst({ action: "list" }), iA = await mst({ action: "alias", code: "hack", to: "/vod/p/slon" });
+    jar.dc_a = auth.sign({ r: "master" });
+    const a1 = await mst({ action: "alias", code: "BUAL-T", to: "/vod/p/slon", memo: "<b>부알남</b> 시험" });
+    await SLt.hit("bual-t"); await SLt.hit("bual-t"); await SLt.hit("bual-t");
+    const a2 = await mst({ action: "alias", code: "bual-t", to: "/vod/p/slsoon?utm_source=yt", memo: "바꿈" });
+    const aBad = [];
+    for (const b of [{ code: "api", to: "/vod/p/slon" }, { code: "x", to: "/vod/p/slon" }, { code: "ok-1", to: "https://evil.com" }, { code: "ok-1", to: "/..//evil.com" }, { code: "ok-1", to: "/s/" + code1 }, { code: code1, to: "/vod/p/slsoon" }]) aBad.push(await mst(Object.assign({ action: "alias" }, b)));
+    const lsM = await mst({ action: "list" }), gA = await SLt.get("bual-t"), L0 = (lsM.json && lsM.json.links) || [];
+    const dK = await mst({ action: "del", code: code1 }), dA = await mst({ action: "del", code: "bual-t" }), dA2 = await mst({ action: "del", code: "bual-t" }), gA2 = await SLt.get("bual-t"), gK = await SLt.get(code1), xA = await mst({ action: "zzz" });
+    ok([nL, nA, nD, iL, iA].every((r) => r.status === 403 && r.json.error === "auth") && !(await SLt.get("hack")),
+      "목록 · 별칭 · 지우기는 마스터만 (로그인 안 함 · 강사는 403 · 아무것도 안 바뀜)", [nL, nA, nD, iL, iA].map((r) => r.status));
+    ok(a1.status === 200 && a1.json.ok && a1.json.link.code === "bual-t" && a1.json.link.to === "/vod/p/slon" && a1.json.link.kind === "alias" && a1.json.link.memo === "b부알남/b 시험" && a1.json.link.n === 0 &&
+      a2.status === 200 && a2.json.link.n === 3 && a2.json.link.at === a1.json.link.at && a2.json.link.to === "/vod/p/slsoon?utm_source=yt" && a2.json.link.memo === "바꿈" && gA && gA.n === 3 &&
+      JS(aBad.map((r) => r.status + ":" + r.json.error)) === JS(["400:code", "400:code", "400:to", "400:to", "400:to", "400:taken"]),
+      "마스터 별칭: 이름(대문자는 소문자로) → 가는 곳 · 메모(< > 빼고) · 고쳐도 누른 수 · 만든 때 그대로 · 못 쓰는 이름(api) · 한 글자 · 다른 사이트 · 정리 꼼수 · /s/ 로 가기 · 자동 링크와 같은 이름은 안 됨", aBad.map((r) => r.json));
+    ok(lsM.status === 200 && L0.length >= 5 && L0[0].code === "bual-t" && L0[1].code === code1 && L0.every((l) => l.code && l.to && l.kind) && L0.every((l, i) => !i || (Number(L0[i - 1].n) || 0) >= (Number(l.n) || 0)) &&
+      dK.status === 400 && dK.json.error === "kind" && dA.status === 200 && dA.json.ok && dA2.status === 400 && dA2.json.error === "notfound" && gA2 === null && gK && gK.code === code1 && xA.status === 400 && xA.json.error === "action",
+      "목록은 많이 누른 순(별칭 3번 · 공유 링크 2번 …) · 별칭만 지울 수 있음(자동 링크는 이미 퍼졌을 수 있어 못 지움 · 없는 건 notfound) · 지운 별칭은 바로 없는 코드", L0.slice(0, 3).map((l) => l.code + ":" + l.n));
+    // 4) 짧은 링크 문서는 서버만 (화면 동기화 · 부트스트랩으로 나가지 않고 화면이 쓸 수 없음)
+    const bsM = await call("bootstrap", { method: "GET" });
+    Object.keys(jar).forEach((k) => delete jar[k]);
+    const bsA = await call("bootstrap", { method: "GET" }), slIn = (r) => ((r.json && r.json.docs) || []).some((d) => /^sl:/.test(d[0]));
+    ok(bsM.status === 200 && bsA.status === 200 && !slIn(bsM) && !slIn(bsA) && ACs.parseKey("sl:abc") === null && ACs.view("sl:abc", { code: "abc" }, { admin: { role: "master" } }) === undefined && ACs.view("sl:abc", { code: "abc" }, {}) === undefined &&
+      ACs.writer("sl:abc", { admin: { role: "master" } }, true) === null && ACs.writer("sl:abc", {}, true) === null,
+      "짧은 링크 문서(sl:)는 마스터 부트스트랩에도 · 손님에게도 안 나가고 화면 동기화로 쓸 수 없음 (api/short 로만)");
+    Object.assign(jar, jar0);
+    // 5) 이동 (app/s/[code]/route.js) · API 연결 · 일회성 bual
+    const rtS = fs.readFileSync(path.join(ROOT, "../app/s/[code]/route.js"), "utf8"), paS = fs.readFileSync(path.join(ROOT, "../pages/api/short.js"), "utf8"), apS = fs.readFileSync(path.join(ROOT, "api/short.js"), "utf8");
+    const dvS = fs.readFileSync(path.join(ROOT, "scripts/dev-server.js"), "utf8"), LOC = 'const loc = /^\\/(?![/\\\\])/.test(String(dest || "")) ? String(dest) : "/";';
+    const locOk = (() => { const m = /const loc = (\/\^.*?\/)\.test/.exec(rtS); if (!m) return false; const re = eval(m[1]); return ["/vod/p/v4", "/", "/vod/p/v4?rs=a#x"].every((x) => re.test(x)) && ["//evil.com", "/\\evil.com", "https://evil.com", "evil.com", ""].every((x) => !re.test(x)); })();
+    ok(rtS.indexOf(LOC) >= 0 && locOk && /status: 302, headers: \{ Location: loc, "Cache-Control": "no-store", "X-Robots-Tag": "noindex, nofollow" \}/.test(rtS) && /if \(!link\) return go\("\/"\);/.test(rtS) && !/new URL\(dest/.test(rtS) &&
+      /if \(count && SL\.counts\(req\.headers\.get\("user-agent"\)\) && SL\.fresh\(link\.code, SL\.ipOf\(\(n\) => req\.headers\.get\(n\)\)\)\) after\(\(\) => SL\.hit\(link\.code\)/.test(rtS) && /return go\(SL\.target\(link\.to, url\.searchParams\)\);/.test(rtS) && /export function GET\(req, ctx\) \{ return handle\(req, ctx, true\); \}/.test(rtS) &&
+      /export function HEAD\(req, ctx\) \{ return handle\(req, ctx, false\); \}/.test(rtS) && /SL = legacyLib\("api\/_lib\/shortlink\.js"\);/.test(rtS) && /export default legacyApi\("short"\);/.test(paS) && /const MAKE_LIMIT = 120;/.test(apS) && /if \(r\.made\) await store\.rlFail\(\[rk\]\);/.test(apS) &&
+      /const sm = u\.pathname\.match\(\/\^\\\/s\\\/\(\[\^\/\]\+\)\\\/\?\$\/\);/.test(dvS) && dvS.indexOf('Location: /^\\/(?![/\\\\])/.test(String(dest || "")) ? String(dest) : "/"') >= 0 && /if \(req\.method === "GET" && SL\.counts\(req\.headers\["user-agent"\]\) && SL\.fresh\(link\.code, SL\.ipOf\(\(n\) => req\.headers\[n\]\) \|\| \(req\.socket && req\.socket\.remoteAddress\) \|\| ""\)\) SL\.hit\(link\.code\)/.test(dvS),
+      "이동: 302(별칭은 가는 곳이 바뀔 수 있어요) · 가는 곳은 사이트 안 상대 주소(지금 연 주소 기준 · // · 역빗금 · 다른 사이트는 첫 화면) · 캐시 안 함 · 검색 안 올림 · 없는 코드 · 지운 별칭 · 오류는 스토어 첫 화면 · 사람이 누른 GET 만 응답 뒤에 셈(HEAD · 로봇 · 같은 곳에서 1분 안 다시 누름은 안 셈) · 붙어 온 값은 가는 곳에 더함 · /api/short 연결 · 로컬 서버도 같게");
+    const mkB = (D) => (k) => (D[k] === undefined ? null : JSON.parse(JSON.stringify(D[k])));
+    const v4b = { id: "v4", type: "vod", status: "on", iid: "logic", title: "블로그 수익화 공식" }, mB = (p) => ({ vod: { products: [{ id: "v1", title: "다른 클래스" }].concat(p ? [p] : []) } });
+    const b1 = OOs.bualShort(mkB({ meta: mB(v4b) })), b1d = b1.writes["sl:bual"], b2 = OOs.bualShort(mkB({ meta: mB(v4b), "sl:bual": b1d })), b3 = OOs.bualShort(mkB({ meta: mB(v4b), "sl:bual": { code: "bual", to: "/vod/p/v1", kind: "alias", n: 9 } }));
+    const b4 = OOs.bualShort(mkB({ meta: mB(null) })), b5 = OOs.bualShort(mkB({ meta: mB(Object.assign({}, v4b, { iid: "other", creator: "다른 강사" })) })), b6 = OOs.bualShort(mkB({ meta: null })), b7 = OOs.bualShort(mkB({ meta: mB(Object.assign({}, v4b, { status: "hidden" })) }));
+    const idsS = OOs.OPS.map((o) => o.id), iS = idsS.indexOf("2027-01-01-bual-short");
+    ok(JS(Object.keys(b1.writes)) === JS(["sl:bual"]) && b1d.code === "bual" && b1d.to === "/vod/p/v4" && b1d.kind === "alias" && b1d.n === 0 && b1d.memo === OOs.BUAL_SHORT.memo && b1.result.link === "새로 만듦 · doogoclass.com/s/bual → /vod/p/v4" &&
+      !Object.keys(b2.writes).length && b2.result.link === "이미 있음 (별칭 · /s/bual → /vod/p/v4 · 그대로)" && !Object.keys(b3.writes).length && /이미 있음 \(별칭 · \/s\/bual → \/vod\/p\/v1/.test(b3.result.link) &&
+      !Object.keys(b4.writes).length && b4.result.skipped === "v4 클래스 없음" && !Object.keys(b5.writes).length && b5.result.skipped === "v4 가 부알남 클래스가 아님 (그대로)" && !Object.keys(b6.writes).length && /숨긴 클래스라/.test(b7.result.link) &&
+      iS > 0 && iS === idsS.indexOf("2027-01-01-bual-open") + 1 && OOs.OPS[iS].run === OOs.bualShort && new Set(idsS).size === idsS.length && SLt.cleanCode(OOs.BUAL_SHORT.code) === "bual" && !SLt.RESERVED.includes(OOs.BUAL_SHORT.code),
+      "운영 반영(일회성 2027-01-01-bual-short): 부알남 v4 가 있으면 doogoclass.com/s/bual → /vod/p/v4 별칭 · 이미 있으면(마스터가 고친 것도) 그대로 · v4 없음 · 다른 강사 클래스면 건너뜀 · 숨긴 클래스면 알려 줌 · 작업 목록: 부알남 정식 오픈 다음", [b1.result, b3.result, b7.result]);
+    // 6) 화면 연결: 공유 창(누구나 · 예전 = React) · 온드미디어 홍보 링크 · 마스터 ‘짧은 링크’ 메뉴
+    const vjS = fs.readFileSync(path.join(ROOT, "vod.js"), "utf8"), ppS = fs.readFileSync(path.join(ROOT, "../ui/store/ProductPage.jsx"), "utf8"), adS = fs.readFileSync(path.join(ROOT, "admin.js"), "utf8"), mmS = fs.readFileSync(path.join(ROOT, "../ui/center/MasterMedia.jsx"), "utf8");
+    const vcS = fs.readFileSync(path.join(ROOT, "vod.css"), "utf8"), acS = fs.readFileSync(path.join(ROOT, "admin.css"), "utf8"), scS = fs.readFileSync(path.join(ROOT, "shared/screens.js"), "utf8");
+    ok(/function shareShortRow\(p\) \{\n    if \(!shortOn\(\)\) return "";/.test(vjS) && /DB\.remote\.call\("short", rs \? \{ action: "make", pid: pid, rs: rsCode\(rs\) \} : \{ action: "make", pid: pid \}\)/.test(vjS) && /if \(SHORT\[k\]\) return Promise\.resolve\(SHORT\[k\]\);/.test(vjS) &&
+      /\? "https:\/\/doogoclass\.com" : location\.origin\) \+ path;/.test(vjS) && /shareShort, shortMake, shortHave, shortUrl, shortErr, shortOn/.test(vjS) && /if \(v === "share-short"\) \{ const sp = product\(t\.dataset\.id \|\| ""\); if \(sp\) shareShort\(sp, t\); return; \}/.test(vjS) &&
+      /else if \(b\.dataset\.v === "share-short"\) X\.shareShort\(p, b\);/.test(ppS) && !/const (shortOn|shortUrl|shortHave|shortMake|shortErr|shareShort|shareShortRow) = /.test(vjS) &&
+      /\.vd-share-mk \{/.test(vcS) && /\.vd-share-short \{/.test(vcS),
+      "공유 창(누구나 · 예전 화면 = React 상세): 서버가 있을 때만 ‘짧은 링크 만들기’ → 만들면 주소 칸 + 복사 · 한 번 만든 건 다시 묻지 않음 · 운영 주소는 doogoclass.com/s/… · 내보내는 함수는 함수 선언(위쪽 내보내기보다 늦게 정의돼도 됨)");
+    ok(/function mdShort\(el\) \{/.test(adS) && /case "md-short": mdShort\(a\); break;/.test(adS) && /case "md-copy": mdCopy\(d\.u, d\.ok\); break;/.test(adS) && /const mdAccRow = \(pid, a\) => \{/.test(adS) && /\.map\(\(a\) => mdAccRow\(lkP, a\)\)\.join\(""\)/.test(adS) && /mdCreator, mdLinkRow, mdAccRow, mdRange,/.test(adS) &&
+      (adS.match(/btn\("짧은 링크", "md-short", "a-btn-outline a-btn-sm"/g) || []).length === 2 && /<Isl key=\{a\.id\} html=\{A\.mdAccRow\(lkP, a\)\} \/>/.test(mmS) && /\.md-short \{/.test(acS),
+      "온드미디어 홍보 링크(온드미디어 센터 · 마스터 채널별 · 클래스별 — 예전 화면 = React): 줄마다 ‘짧은 링크’ → 만들어 복사 · 줄 아래에 짧은 링크 · 복사");
+    ok(/function pageMasterShort\(\) \{/.test(adS) && /"vod-short": pageMasterShort/.test(adS) && /\["master\/vod-short", "짧은 링크", "share"\]/.test(adS) && /"master\/vod-short": "master\/vod"/.test(adS) && /"vod-media-pay", "vod-short"\]/.test(adS) &&
+      /DB\.remote\.call\("short", \{ action: "list" \}\)/.test(adS) && /DB\.remote\.call\("short", \{ action: "alias", code, to, memo \}\)/.test(adS) && /DB\.remote\.call\("short", \{ action: "del", code \}\)/.test(adS) &&
+      /vod-media-pay\|vod-short\|/.test(scS) && /\.sl-form \{/.test(acS) && !/PLSdUfI3/.test(adS + vjS + ppS + mmS),
+      "마스터 › 온드미디어 RS › ‘짧은 링크’ 메뉴(예전 화면 · React 는 예전 화면 그대로): 목록 · 종류 탭 · 찾기 · 별칭 만들기 · 고치기 · 지우기 · 복사 · 운영자 권한은 VOD 판매 메뉴와 같이");
   }
   console.log("\n결과: " + pass + "개 통과 · " + failN + "개 실패");
   fs.rmSync(TMP, { recursive: true, force: true });

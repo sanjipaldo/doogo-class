@@ -1897,7 +1897,7 @@
       '<i class="vd-art-go" aria-hidden="true">' + icon("arrowUpRight", "xs") + "</i></span>";
   }
 
-  window.VOD = { popCheck, popCfg, POP_DEF, POP_RC, popSlides, cdBanner, heroBanners, cdLeft, cdDayLabel, cdOpenDay, CD_CONF_HTML, CD_UNITS, CD_KEEP, nyBanner, nyInner, heroYear, DG_POP_DEF,storeAs, STORE_AS, crossIns, BANKS, bankName, acctFields, acctRead, extPh, phOf, RATE_KEYS, rateAt, rateDef, rateKeyOf, rateKeyOfP, keyOfOrder, shareVal, TAX_MODES, taxMode, PG_FEE_DEF, payKeyOf, pgRate, pgFeeOf, settleFeePct, settleFeeOf, insBase, RS_DEF, rsRules, rsRateOf, rsCode, rsProduct, rsOf, rsUrl, rsFor, buyersOf, vodOrdersOf, vodAccess, findBuyer, enterDg, dgOpen, dgCard, pctDone, prog, last4, V, save, CATS, TYPE, cats, catOf, catLb, typeOf, isEvent, products, product, priceOf, pctOf, monthOf, lessons, totalMin, durTxt, reviewsOf, ratingOf, paidOrders, soldOf, seatsLeft, shareOf, accessTxt, metaOf, fmtEvent, thumbArt, insPhoto, owns, bankInfo, seed, nickOf, likeCount, pledgesOf, couponOf, couponTxt, couponCond, demoCp, shareBody, shareKakao, shareCopy, ACC, TOPICS };
+  window.VOD = { popCheck, popCfg, POP_DEF, POP_RC, popSlides, cdBanner, heroBanners, cdLeft, cdDayLabel, cdOpenDay, CD_CONF_HTML, CD_UNITS, CD_KEEP, nyBanner, nyInner, heroYear, DG_POP_DEF,storeAs, STORE_AS, crossIns, BANKS, bankName, acctFields, acctRead, extPh, phOf, RATE_KEYS, rateAt, rateDef, rateKeyOf, rateKeyOfP, keyOfOrder, shareVal, TAX_MODES, taxMode, PG_FEE_DEF, payKeyOf, pgRate, pgFeeOf, settleFeePct, settleFeeOf, insBase, RS_DEF, rsRules, rsRateOf, rsCode, rsProduct, rsOf, rsUrl, rsFor, buyersOf, vodOrdersOf, vodAccess, findBuyer, enterDg, dgOpen, dgCard, pctDone, prog, last4, V, save, CATS, TYPE, cats, catOf, catLb, typeOf, isEvent, products, product, priceOf, pctOf, monthOf, lessons, totalMin, durTxt, reviewsOf, ratingOf, paidOrders, soldOf, seatsLeft, shareOf, accessTxt, metaOf, fmtEvent, thumbArt, insPhoto, owns, bankInfo, seed, nickOf, likeCount, pledgesOf, couponOf, couponTxt, couponCond, demoCp, shareBody, shareKakao, shareCopy, shareShort, shortMake, shortHave, shortUrl, shortErr, shortOn, ACC, TOPICS };
 
   /* ================= 두잉고 강의 묶음 (전체 클래스) ================= */
   // 무료강의 = 무료 VOD + 두잉고 강사 무료 LIVE(#/free) · 프리미엄강의 = LIVE · 오프라인 상품 + 두잉고 기수 강의(#/p) · VOD강의 = 유료 VOD · 전자책
@@ -3166,12 +3166,53 @@
     return '<div class="vd-modal-b vd-share"><p class="vd-share-t"><b>' + esc(p.title) + "</b>" + (p.creator ? "<small>" + esc(p.creator) + "</small>" : "") + "</p>" +
       '<div class="vd-share-btns"><button type="button" class="vd-share-kk" data-v="share-kakao" data-id="' + esc(p.id) + '"><i>' + KAKAO + "</i><span>카카오톡</span></button>" +
       '<button type="button" class="vd-share-ln" data-v="share-copy" data-id="' + esc(p.id) + '"><i>' + icon("link") + "</i><span>링크 복사</span></button></div>" +
-      '<div class="vd-share-url"><input type="text" readonly value="' + esc(u) + '" aria-label="클래스 주소" data-share-url><button type="button" data-v="share-copy" data-id="' + esc(p.id) + '">복사</button></div></div>';
+      '<div class="vd-share-url"><input type="text" readonly value="' + esc(u) + '" aria-label="클래스 주소" data-share-url><button type="button" data-v="share-copy" data-id="' + esc(p.id) + '">복사</button></div>' +
+      shareShortRow(p) + "</div>";
+  }
+  /* ---------- 짧은 링크 (2027-01-01 · 대표님 요청 — 클래스 주소 · 온드미디어 홍보 링크를 doogoclass.com/s/<코드> 로 줄여서 공유) ----------
+   *  · 서버 /api/short make (class/api/short.js) — 같은 클래스(같은 RS 코드)는 누가 몇 번 만들어도 늘 같은 짧은 링크 · 누른 수는 마스터 › 짧은 링크
+   *  · 운영 주소에서는 www 를 뺀 https://doogoclass.com/s/<코드> (doogoclass.com 은 www 로 넘어가요) · 미리보기 · 로컬은 지금 주소 그대로
+   *  · 서버 없이 도는 화면(이 브라우저 저장 모드)에서는 버튼을 보이지 않아요 · 만든 링크는 이 창에서 기억해요(다시 열면 바로 보여요) */
+  //  (내보내는 것은 함수 선언으로 — 위쪽 window.VOD 내보내기가 이 줄보다 먼저 돌아요)
+  const SHORT = {};
+  function shortOn() { return !!(window.DB && DB.remote && DB.remote.on); }
+  function shortUrl(path) { return (/(^|\.)doogoclass\.com$|^doogo-class\.vercel\.app$/.test(location.hostname) ? "https://doogoclass.com" : location.origin) + path; }
+  const shortKey = (pid, rs) => pid + "|" + (rs ? rsCode(rs) : "");
+  function shortHave(pid, rs) { return SHORT[shortKey(pid, rs)] || ""; }
+  /** 짧은 링크 만들기 → Promise<주소> (이미 만든 건 서버에 다시 묻지 않아요) · 실패하면 error.code = notfound · rs · locked · server */
+  function shortMake(pid, rs) {
+    const k = shortKey(pid, rs);
+    if (SHORT[k]) return Promise.resolve(SHORT[k]);
+    if (!shortOn()) return Promise.reject(Object.assign(new Error("offline"), { code: "offline" }));
+    return DB.remote.call("short", rs ? { action: "make", pid: pid, rs: rsCode(rs) } : { action: "make", pid: pid }).then((r) => {
+      if (!r || !r.ok || !r.path) throw Object.assign(new Error((r && r.error) || "short"), { code: (r && r.error) || "server" });
+      return (SHORT[k] = shortUrl(r.path));
+    }, (e) => { throw Object.assign(e || new Error("server"), { code: (e && e.readonly) ? "readonly" : "server" }); });
+  }
+  function shortErr(e) { return ({ locked: "짧은 링크를 너무 많이 만들었어요. 15분 뒤에 다시 해 주세요.", notfound: "지금 판매하지 않는 클래스는 짧은 링크를 만들 수 없어요.", rs: "이 홍보 링크는 짧은 링크로 만들 수 없어요.", readonly: "서버 점검 중이에요. 잠시 뒤에 다시 해 주세요." })[e && e.code] || "짧은 링크를 만들지 못했어요. 잠시 뒤에 다시 해 주세요."; }
+  /** 공유 창의 짧은 링크 줄 — 만들기 전엔 버튼, 만든 뒤엔 주소 칸 + 복사 */
+  function shareShortRow(p) {
+    if (!shortOn()) return "";
+    const s = shortHave(p.id);
+    return '<div class="vd-share-short" data-share-short="' + esc(p.id) + '">' + (s
+      ? '<span class="vd-share-sl">' + icon("link", "sm") + '짧은 링크</span><div class="vd-share-url is-short"><input type="text" readonly value="' + esc(s) + '" aria-label="짧은 링크" data-share-short-url><button type="button" data-v="share-short" data-id="' + esc(p.id) + '">복사</button></div>'
+      : '<button type="button" class="vd-share-mk" data-v="share-short" data-id="' + esc(p.id) + '"><i>' + icon("link", "sm") + "</i><span><b>짧은 링크 만들기</b><small>doogoclass.com/s/… 처럼 짧게 줄여서 복사해요</small></span></button>") + "</div>";
+  }
+  /** 짧은 링크 버튼 (공유 창): 만들고(처음 한 번) → 줄을 주소 칸으로 바꾸고 → 복사 */
+  function shareShort(p, btn) {
+    if (btn && btn.disabled) return;
+    const row = btn && btn.closest ? btn.closest("[data-share-short]") : null;
+    const had = shortHave(p.id);
+    if (btn) btn.disabled = true;
+    shortMake(p.id).then((u) => {
+      if (row && !had) { const tmp = document.createElement("div"); tmp.innerHTML = shareShortRow(p); const nw = tmp.firstElementChild; if (nw) row.replaceWith(nw); }
+      shareCopyText(u, had ? "짧은 링크를 복사했어요." : "짧은 링크를 만들어 복사했어요.", "[data-share-short-url]");
+    }, (e) => toast(shortErr(e), "warn")).then(() => { if (btn && btn.isConnected) btn.disabled = false; });
   }
   /** 글을 복사하고 알림 (클립보드가 안 되면 창 안 주소 칸을 골라 복사 · 그것도 안 되면 주소를 알림으로) */
-  function shareCopyText(u, msg) {
+  function shareCopyText(u, msg, sel) {
     const fallback = () => {
-      const inp = document.querySelector("#modal-root [data-share-url]");
+      const q = sel || "[data-share-url]", inp = document.querySelector("#modal-root " + q) || document.querySelector(q);
       try { if (inp) { inp.focus(); inp.select(); if (document.execCommand("copy")) { toast(msg); return; } } } catch (e) { /* 아래로 */ }
       toast("주소: " + u);
     };
@@ -5364,6 +5405,7 @@
     // 공유하기 (2026-12-01): 카카오톡 · 링크 복사 창 — 클래스를 못 찾으면 예전처럼 지금 주소 복사
     if (v === "share") { const sp = product(t.dataset.id || ""); if (sp) modal("공유하기", shareBody(sp), "vd-modal-share"); else shareCopyText(location.href, "주소를 복사했어요."); return; }
     if (v === "share-kakao" || v === "share-copy") { const sp = product(t.dataset.id || ""); if (sp) (v === "share-kakao" ? shareKakao : shareCopy)(sp); return; }
+    if (v === "share-short") { const sp = product(t.dataset.id || ""); if (sp) shareShort(sp, t); return; }
     if (v === "refund") { modal("환불 규정", '<div class="vd-modal-b">' + refundHtml() + "</div>"); return; }
     if (v === "legal") { const lg = legalDoc(t.dataset.k); if (lg.href) { window.open(lg.href, "_blank", "noopener"); return; } modal(lg.title, '<div class="vd-modal-b vd-legal">' + lg.html + "</div>"); return; }
     if (v === "pl-ex") { const f = t.closest("[data-vd-pledge]"); if (f && f.text) { f.text.value = t.dataset.t || ""; plPaint(f); f.text.focus(); } return; }
