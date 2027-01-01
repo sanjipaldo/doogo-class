@@ -108,12 +108,14 @@ function Hero({ bs }) {
           return <a key={j} className={"vd-slide img" + (b.fit === "contain" ? " fit" : "") + (on ? " on" : "")} href={href} target={b.newTab ? "_blank" : undefined} rel={b.newTab ? "noopener" : undefined} style={{ "--a": b.bg || (b.color || [])[0] || "#111" }} data-i={clone ? "" : i} tabIndex={on ? 0 : -1} aria-hidden={clone ? "true" : undefined}>
             <picture>{m && m !== pc ? <source media="(max-width: 639px)" {...imgP(m, "srcSet")} /> : null}<img {...imgP(pc, "src")} fetchPriority={hi} alt={clone ? "" : b.alt || String(b.title || "").replace(/\n/g, " ")} draggable="false" /></picture></a>;
         }
-        const sk = String(b.sticker || "").split("\n"), art = X.heroArtOf ? X.heroArtOf(b) : null, yr = X.heroYear ? X.heroYear(b) : null;
+        const sk = String(b.sticker || "").split("\n"), art = X.heroArtOf ? X.heroArtOf(b) : null, yr = X.heroYear ? X.heroYear(b) : null, op = X.slideOpen ? X.slideOpen(b, p) : null;
         return (
-          <a key={j} className={"vd-slide" + (b.dark && b.art !== "recruit" ? " dark" : "") + (art ? " art art-" + b.art : "") + (on ? " on" : "")} href={href} style={{ "--a": (b.color || [])[0] || "#111", "--b": (b.color || [])[1] || (b.color || [])[0] || "#333" }} data-i={clone ? "" : i} tabIndex={on ? 0 : -1} aria-hidden={clone ? "true" : undefined}>
+          <a key={j} className={"vd-slide" + (b.dark && b.art !== "recruit" ? " dark" : "") + (art ? " art art-" + b.art : "") + (op ? " has-open" : "") + (on ? " on" : "")} href={href} style={{ "--a": (b.color || [])[0] || "#111", "--b": (b.color || [])[1] || (b.color || [])[0] || "#333" }} data-i={clone ? "" : i} tabIndex={on ? 0 : -1} aria-hidden={clone ? "true" : undefined}>
             <div className="vd-slide-t">{b.eyebrow ? <small>{b.eyebrow}</small> : null}<b>{yr ? <><i className="vd-yr">{yr[0]}</i><br />{lines(yr[1])}</> : lines(b.title)}</b>{b.sub ? <p>{b.sub} <Icon n="arrowRight" c="xs" /></p> : null}</div>
             {art ? <><span className="vd-art" aria-hidden="true">{art.items.map((x) => <img key={x[0]} className={"vd-art-" + x[0]} src={"assets/vod/hero3d/" + x[1] + ".webp"} alt="" draggable="false" decoding="async" />)}</span>{b.art !== "recruit" && ph ? <img className="vd-slide-ph" src={ph} fetchPriority={hi} alt="" /> : null}</>
               : b.sticker ? <span className="vd-burst"><b>{sk.map((l, k) => <span key={k} style={{ "--k": k }}>{l}</span>)}</b></span> : ph ? <img className="vd-slide-ph" src={ph} fetchPriority={hi} alt="" /> : null}
+            {/* 오픈 별 스티커 (2027-01-01 부알남 정식 오픈 · 예전 openStk 와 같은 모양) — 배너 클래스가 오픈 당일 ‘오늘 / 오픈!’ · 13일 동안 ‘NEW / OPEN’ */}
+            {op ? <span className={"vd-slide-open vd-slide-open-" + op.k} aria-hidden="true"><b>{op.lines.map((l, k) => <span key={k}>{l}</span>)}</b></span> : null}
           </a>
         );
       })}

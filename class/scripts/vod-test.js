@@ -7752,6 +7752,89 @@ const hookDeposit = (oid, secret) => hook({ createdAt: new Date().toISOString(),
       !/부업을 배워 볼까요/.test(vjB) && /placeholder="어떤 직업이나 기술이 궁금하세요\?"/.test(shB) && /const TITLE = "두고클래스 DOOGO CLASS \| 세상의 모든 직업, 배움이 되다";/.test(hpB) &&
       !/돈 되는|돈되는/.test(homeB + brandB) && !/돈 되는 클래스|돈되는 클래스/.test(vjB),
       "검색 제목 · 탭 제목 ‘두고클래스 DOOGO CLASS | 세상의 모든 직업, 배움이 되다’ (index.html = 예전 화면 = React · 상세는 ‘제목 | 두고클래스 DOOGO CLASS’) · 검색창 ‘어떤 직업이나 기술이 궁금하세요?’(머리 · 휴대폰 전체 메뉴 둘 다) · 첫 화면에 ‘돈 되는’ 문구 없음");
+    // 8) 부알남 ‘블로그 수익화 공식’ 오늘 정식 오픈 (2027-01-01 대표님 ‘오늘 정식 오픈했다고 아이콘 하나 · 결제할 수 있게 · 메인 배너’)
+    {
+      // 8-1) 오픈 아이콘 규칙 (vod.js openTag — 한국 날짜 today() · 오픈일 openAt · 판매 중만)
+      const DTo = require(path.join(ROOT, "shared/dates.js"));
+      const otSrc = cutB(vjB, "  const OPEN_DAYS = 14;", "  function badgesOf(p) {"), slSrc = cutB(vjB, "  const slideOpen = ", "  const heroArt = ");
+      const otMk = (td) => { const sb = { DB: { date: { diffDays: DTo.diffDays } }, today: () => td, esc: escB, heroArtOf: (b) => (b && b.art ? { items: [] } : null) }; vmB.createContext(sb); vmB.runInContext(otSrc + slSrc + "\n;this.out = { openTag, openOv, slideOpen, openStk, OPEN_DAYS };", sb); return sb.out; };
+      const v4o = { id: "v4", status: "on", openAt: "2027-01-01" }, w4 = (o) => Object.assign({}, v4o, o);
+      const tg = (td, p) => { const r = otMk(td).openTag(p === undefined ? v4o : p); return r ? r.k + ":" + r.t + ":" + r.d : "-"; };
+      const O1 = otMk("2027-01-01"), O5 = otMk("2027-01-05");
+      ok(!!otSrc && !!slSrc && O1.OPEN_DAYS === 14 &&
+        tg("2027-01-01") === "today:오늘 오픈:0" && tg("2027-01-02") === "new:NEW OPEN:1" && tg("2027-01-14") === "new:NEW OPEN:13" && tg("2027-01-15") === "-" && tg("2026-12-31") === "-" &&
+        tg("2027-01-01", w4({ status: "soon" })) === "-" && tg("2027-01-01", w4({ status: "hidden" })) === "-" && tg("2027-01-01", w4({ openAt: "" })) === "-" && tg("2027-01-01", w4({ openAt: "1월 1일" })) === "-" &&
+        tg("2027-01-03", w4({ openAt: "2027-01-01T09:00" })) === "new:NEW OPEN:2" && tg("2027-01-01", null) === "-" &&
+        JB(O1.openTag(v4o).lines) === '["오늘","오픈!"]' && JB(O5.openTag(v4o).lines) === '["NEW","OPEN"]' &&
+        O1.openOv(O1.openTag(v4o)) === '<span class="vd-ov vd-ov-open vd-ov-open-today">오늘 오픈</span>' && O5.openOv(O5.openTag(v4o)) === '<span class="vd-ov vd-ov-open vd-ov-open-new">NEW OPEN</span>' &&
+        O1.openOv({ k: "new", t: "<b>" }) === '<span class="vd-ov vd-ov-open vd-ov-open-new">&lt;b&gt;</span>',
+        "오픈 아이콘: 판매 중 클래스의 오픈일 당일(한국 날짜) ‘오늘 오픈’ · 다음 날부터 13일(1/2~1/14) ‘NEW OPEN’ · 1/15부터 · 오픈 전 · 오픈일 빈칸 · 날짜 아님 · 판매 중 아님(오픈 예정 · 숨김) = 없음 · 시간이 붙어도 날짜만 봄 · 글자는 esc",
+        [tg("2027-01-01"), tg("2027-01-14"), tg("2027-01-15")]);
+      // 8-2) 첫 화면 배너 별 스티커 (slideOpen · openStk)
+      const bV = { id: "vb-v4open", pid: "v4", title: "x" }, wb = (o) => Object.assign({}, bV, o);
+      ok(!!O1.slideOpen(bV, v4o) && O1.slideOpen(bV, v4o).k === "today" && O5.slideOpen(bV, v4o).k === "new" && O1.slideOpen(bV, null) === null && otMk("2027-01-15").slideOpen(bV, v4o) === null &&
+        O1.slideOpen(wb({ sticker: "NEW\n오픈" }), v4o) === null && O1.slideOpen(wb({ art: "farm" }), v4o) === null && O1.slideOpen(wb({ kind: "img" }), v4o) === null &&
+        O1.openStk(O1.openTag(v4o)) === '<span class="vd-slide-open vd-slide-open-today" aria-hidden="true"><b><span>오늘</span><span>오픈!</span></b></span>' &&
+        O5.openStk(O5.openTag(v4o)) === '<span class="vd-slide-open vd-slide-open-new" aria-hidden="true"><b><span>NEW</span><span>OPEN</span></b></span>',
+        "배너 별 스티커: 배너가 가리키는 클래스(pid)에 오픈 아이콘이 있을 때만 ‘오늘 / 오픈!’ · ‘NEW / OPEN’ · 사진 배너만 (별 문구 · 3D 꾸밈 · 이미지 배너는 자리가 겹쳐서 없음) · 1/15부터 없음");
+      // 8-3) 화면 연결 (예전 화면 = React) · 모양 · 마스터 안내
+      const cardO = cutB(vjB, "  function card(p, o) {", "\n  }\n"), cdJ = fs.readFileSync(path.join(ROOT, "../ui/store/Card.jsx"), "utf8"), veJ = fs.readFileSync(path.join(ROOT, "../ui/center/VdEditor.jsx"), "utf8");
+      const csO = fs.readFileSync(path.join(ROOT, "vod.css"), "utf8"), adO = fs.readFileSync(path.join(ROOT, "admin.js"), "utf8"), mobO = (csO.match(/@media \(max-width: 639px\) \{\n  \.vd-slide-open \{[^\n]*\n/) || [""])[0];
+      const lblO = "오픈일 <small>(‘오픈 예정’이면 썸네일 · 카드에 날짜 · 판매 중이면 이 날부터 14일 동안 ‘오늘 오픈’ · ‘NEW OPEN’ 아이콘)</small>";
+      ok(/, op = openTag\(p\);/.test(cardO) && /stockLeft\(p\) === 0 \? '<span class="vd-ov">품절<\/span>' : op \? openOv\(op\) : eb \?/.test(cardO) &&
+        /return \(op \? \[\[op\.t, "open"\]\] : \[\]\)\.concat\(ebOf\(p\)/.test(vjB) && /bs: badgesOf\(p\)/.test(vjB) &&
+        /op = slideOpen\(b, p\);/.test(homeB) && /\(op \? " has-open" : ""\)/.test(homeB) && /\(op \? openStk\(op\) : ""\) \+ "<\/a>"/.test(homeB) && /openTag, slideOpen, OPEN_DAYS/.test(vjB) &&
+        /op = X\.openTag \? X\.openTag\(p\) : null;/.test(cdJ) && /X\.stockLeft\(p\) === 0 \? <span className="vd-ov">품절<\/span> : op \? <span className=\{"vd-ov vd-ov-open vd-ov-open-" \+ op\.k\}>\{op\.t\}<\/span> : eb \?/.test(cdJ) &&
+        /op = X\.slideOpen \? X\.slideOpen\(b, p\) : null;/.test(hpB) && /\(op \? " has-open" : ""\)/.test(hpB) &&
+        hpB.includes('{op ? <span className={"vd-slide-open vd-slide-open-" + op.k} aria-hidden="true"><b>{op.lines.map((l, k) => <span key={k}>{l}</span>)}</b></span> : null}') &&
+        /\.vd-ov\.vd-ov-open, \.vd-badge\.vd-b-open \{ --vd-spark: url\("data:image\/svg\+xml,/.test(csO) && /\.vd-slide\.has-open \{ container-type: inline-size; \}/.test(csO) &&
+        /\.vd-slide-open \{ position: absolute; right: 3\.2%; top: 8%; z-index: 3; width: 13\.5%;/.test(csO) && /\.vd-slide\.on \.vd-slide-open \{ animation: vd-open-pop /.test(csO) &&
+        /right: 4%; top: auto; bottom: 7%; width: clamp\(64px, 20%, 128px\);/.test(mobO) && /\.vd-ov\.vd-ov-open::after, \.vd-badge\.vd-b-open::after \{ animation: none; opacity: 0; \}/.test(csO) &&
+        adO.includes('f("openAt", "' + lblO + '"') && veJ.includes("label={<>" + lblO + "</>}"),
+        "화면: 카드 썸네일 왼쪽 위(마감 · 품절 다음 · 얼리버드 · 할인 D-day 보다 먼저) · 상세 배지 줄 맨 앞(예전 상세 = React 상세 headView) · 첫 화면 배너 별 스티커(예전 pageHome = React HomePage) · 빨강→주황 알약 + 반짝이 · 스티커는 PC 사진 오른쪽 위 · 휴대폰 사진 오른쪽 아래(글 · 얼굴 피해서 — 320~1440px 재 봄) · 움직임 줄이기 설정이면 빛 지나가기 없음 · 마스터 ‘오픈일’ 안내(예전 = React)", mobO.length);
+      // 8-4) 운영 반영: 일회성 2027-01-01-bual-open (오픈일 · 결제 가격표 · 첫 화면 배너)
+      const OBp = OOb.BUAL_OPEN, v4s = (o) => Object.assign({ id: "v4", type: "vod", status: "on", iid: "logic", creator: "부알남", title: N.title, price: 590000, sale: 390000, saleEnd: "", plans: CLb(N.plans), accessDays: 365, openAt: "" }, o || {});
+      const mO = (v4, bs) => ({ vod: { products: [{ id: "v1", type: "vod", status: "on", title: "다른 클래스", price: 100000 }].concat(v4 ? [v4] : []), banners: bs || [{ id: "vb1", title: "x" }, { id: "vb-v3", pid: "v3", title: "y" }], settings: { coach: { n: 5, days: 180, price: 150000 } } }, other: { keep: 1 } });
+      const rowO = (o) => Object.assign({ id: "v4", title: N.title, type: "vod", status: "on", price: 590000, sale: 390000, saleEnd: "", plans: CLb(N.plans), accessDays: 365, iid: "logic", dg: true }, o || {});
+      const cO = (row) => ({ products: [{ id: "v1", title: "다른 클래스", type: "vod", status: "on", price: 100000, dg: true }].concat(row ? [row] : []), settings: { coach: { n: 5, days: 180, price: 150000 } }, at: 1 });
+      const mA = mO(v4s()), cA = cO(rowO()), sA = JB([mA, cA]), rA = OOb.bualOpen(getB({ meta: mA, vcat: cA })), wA = rA.writes.meta, pA = wA && wA.vod.products.find((x) => x.id === "v4");
+      const dgY = " · 두잉고 강의실 · 1:1 코칭권 열림";
+      ok(OBp.day === "2027-01-01" && JB(OBp.banner) === JB({ id: "vb-v4open", pid: "v4", eyebrow: "NEW · 부알남", title: "블로그 수익화 공식,\n새롭게 오픈했어요", sub: "개설부터 첫 수익까지 21강 · 1·2강 무료", color: ["#111614", "#0f5a42"], on: true, from: "2027-01-01", to: "2027-01-31" }) &&
+        !!pA && pA.openAt === "2027-01-01" && JB(Object.assign({}, pA, { openAt: "" })) === JB(v4s()) && JB(wA.vod.banners[0]) === JB(OBp.banner) && JB(wA.vod.banners.slice(1)) === JB(mA.vod.banners) &&
+        JB(wA.vod.products[0]) === JB(mA.vod.products[0]) && JB(wA.vod.settings) === JB(mA.vod.settings) && JB(wA.other) === JB(mA.other) && JB([mA, cA]) === sA && !rA.writes.vcat &&
+        rA.result.icon === "오픈일 2027-01-01 (카드 · 상세 ‘오늘 오픈’ → 1/2~1/14 ‘NEW OPEN’)" && rA.result.banner === "새로 넣음 · vb-v4open · 맨 앞(새해 인사 · 정식 오픈 배너 다음) · 2027-01-01~2027-01-31 · 배너 2 → 3개" &&
+        rA.result.pay === "가격표 v4 이미 같음 · 판매 중 · 180일 390000 · 365일 490000" + dgY,
+        "운영 반영(일회성 2027-01-01-bual-open · 지금 운영과 같은 모양): 판매 중 v4 오픈일이 비어 있으면 1/1 · 배너 vb-v4open 맨 앞(1/1~1/31 · 사진 배너라 별 스티커) · 결제 가격표 v4 가 이미 같으면 그대로(두잉고 강의실 · 1:1 코칭권 열림) · 다른 클래스 · 배너 · 설정 · 원본 그대로", rA.result);
+      const rowB = rowO({ status: "soon", sale: null, plans: { 180: { on: true, price: 590000 }, 365: { on: true, price: 790000 } } }), cB = cO(rowB);
+      const rB = OOb.bualOpen(getB({ meta: mO(v4s()), vcat: cB })), qB = rB.writes.vcat && rB.writes.vcat.products.find((x) => x.id === "v4");
+      const XO = VPb.pricer(rB.writes.vcat || { products: [] }, Date.now()), pO = XO.product("v4"), XOld = VPb.pricer(cB, Date.now());
+      ok(!!qB && qB.status === "on" && qB.sale === 390000 && JC(qB.plans) === JC(N.plans) && qB.dg === true && JB(Object.keys(qB).sort()) === JB(Object.keys(rowB).sort()) &&
+        JB(rB.writes.vcat.products[0]) === JB(cB.products[0]) && JB(rB.writes.vcat.settings) === JB(cB.settings) && rB.writes.vcat.at === 1 &&
+        rB.result.pay === "가격표 v4 맞춤 (바뀐 칸: status · sale · plans) · 판매 중 · 180일 390000 · 365일 490000" + dgY &&
+        XOld.product("v4").status === "soon" && !!pO && pO.status === "on" && XO.planOf(pO, 180).sale === 390000 && XO.planOf(pO, 365).sale === 490000 && !!XO.coachOf(pO) && XO.coachOf(pO).price === 150000 &&
+        XO.coachOf(Object.assign({}, pO, { dg: undefined })) === null,
+        "결제 열기: 가격표 v4 가 예전 값(오픈 예정 · 590,000 / 790,000)이면 판매 중 · 6개월 390,000 · 12개월 490,000 으로 맞추고 화면이 넣는 dg 칸(두잉고 강의실 열림)은 그대로 → 서버 결제 금액 390,000 / 490,000 · 1:1 코칭권 150,000 (dg 가 빠지면 코칭권이 사라져서 꼭 남겨요)", rB.result);
+      const rC = OOb.bualOpen(getB({ meta: mO(v4s()), vcat: cO(rowO({ status: "hidden", sale: null })) })), qC = rC.writes.vcat && rC.writes.vcat.products.find((x) => x.id === "v4");
+      const rD = OOb.bualOpen(getB({ meta: mO(v4s()), vcat: cO(null) })), qD = rD.writes.vcat && rD.writes.vcat.products.find((x) => x.id === "v4"), rD2 = OOb.bualOpen(getB({ meta: mO(v4s()), vcat: null }));
+      ok(!!qC && qC.status === "hidden" && qC.sale === 390000 && qC.dg === true && rC.result.pay === "가격표 v4 맞춤 (바뀐 칸: sale) · 결제 안 됨: 강사 스토어 노출이 꺼져 있어요 (마스터 › VOD 클래스 관리 ‘강사 스토어 노출’에서 켜요)" &&
+        !!qD && !("dg" in qD) && qD.status === "on" && qD.sale === 390000 && Object.keys(qD).every((k) => OOb.VCAT_KEYS.includes(k)) && rD.writes.vcat.products.length === 2 &&
+        rD.result.pay === "가격표 v4 줄 새로 넣음 · 판매 중 · 180일 390000 · 365일 490000 · 두잉고 강의실 · 1:1 코칭권 닫힘 (마스터 › 클래스 편집에서 한 번 저장하면 강사 정보로 다시 맞춰요)" &&
+        !rD2.writes.vcat && !!rD2.writes.meta && rD2.result.pay === "가격표 없음 (마스터가 저장하면 만들어져요)" && OOb.VCAT_KEYS.includes("dg"),
+        "가격표 예외: 강사 스토어 노출을 끈 강사(hidden)는 몰래 열지 않고 알려만 줌 · v4 줄이 없으면 결제 칸만 새로(dg 는 마스터 저장 때 · 코칭권 닫힘이라고 알려 줌) · 가격표가 아직 없으면 데이터만", [rC.result.pay, rD.result.pay]);
+      const rE = OOb.bualOpen(getB({ meta: mO(v4s({ openAt: "2026-12-20" }), [{ id: "vbX", pid: "v4", title: "부알남 클래스\n오픈 기념", on: false }]), vcat: cO(rowO()) }));
+      const rE2 = OOb.bualOpen(getB({ meta: mO(v4s({ openAt: "2027-01-01" }), [{ id: "vbI", pid: "v4", kind: "img", title: "오픈", img: "assets/x.webp" }]), vcat: cO(rowO()) }));
+      const rG = OOb.bualOpen(getB({ meta: wA, vcat: cA }));
+      ok(!Object.keys(rE.writes).length && rE.result.icon === "오픈일이 이미 2026-12-20 (그대로 · 마스터 › 클래스 편집 ‘오픈일’에서 바꿔요)" && rE.result.banner === "이미 있음 (vbX · 그대로)" &&
+        rE2.result.icon === "이미 오픈일 2027-01-01" && !!rE2.writes.meta && rE2.writes.meta.vod.banners.length === 2 && rE2.writes.meta.vod.banners[0].id === "vb-v4open" && rE2.writes.meta.vod.banners[1].id === "vbI" &&
+        !Object.keys(rG.writes).length && rG.result.icon === "이미 오픈일 2027-01-01" && rG.result.banner === "이미 있음 (vb-v4open · 그대로)" && rG.result.pay === "가격표 v4 이미 같음 · 판매 중 · 180일 390000 · 365일 490000" + dgY,
+        "마스터가 정한 값은 그대로: 이미 적은 오픈일 · v4 로 가는 ‘오픈’ 배너(꺼 둔 것도) → 아무것도 안 바꿈 · 이미지 배너는 따로 세지 않음 · 다시 돌려도 바꿀 것 없음", [rE.result, rG.result]);
+      const skO = [OOb.bualOpen(getB({ meta: null })), OOb.bualOpen(getB({ meta: mO(null) })), OOb.bualOpen(getB({ meta: mO(v4s({ iid: "other", creator: "다른 강사" })) })), OOb.bualOpen(getB({ meta: mO(v4s({ status: "soon" })), vcat: cO(rowO()) }))];
+      const idsO = OOb.OPS.map((o) => o.id), iOp = idsO.indexOf("2027-01-01-bual-open");
+      ok(skO.every((x) => !Object.keys(x.writes).length) && skO[0].result.skipped === "두고클래스 데이터 없음" && skO[1].result.skipped === "v4 클래스 없음" && skO[2].result.skipped === "v4 가 부알남 클래스가 아님 (그대로)" &&
+        /^v4 가 판매 중이 아님 \(상태 soon · /.test(skO[3].result.skipped) &&
+        iOp > 0 && iOp === idsO.indexOf("2027-01-01-store-copy") + 1 && OOb.OPS[iOp].run === OOb.bualOpen && /오늘 정식 오픈/.test(OOb.OPS[iOp].note) && new Set(idsO).size === idsO.length,
+        "건너뜀: 데이터 없음 · v4 없음 · 다른 강사 클래스 · 판매 중이 아님(오픈 예정이면 손대지 않고 알려 줌) · 작업 목록: 첫 화면 기본 배너 문구 다음 → 부알남 정식 오픈");
+    }
   }
   console.log("\n결과: " + pass + "개 통과 · " + failN + "개 실패");
   fs.rmSync(TMP, { recursive: true, force: true });

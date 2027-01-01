@@ -2033,9 +2033,20 @@
   // 강사 이름은 사진 + 진한 글씨로 (회색이면 안 보여서)
   const crName = (p) => { const ph = phOf(p); return '<span class="vd-crn">' + (ph ? '<img src="' + esc(ph) + '" alt="" loading="lazy">' : '<i>' + esc((p.creator || "D").slice(0, 1)) + "</i>") + "<b>" + esc(p.creator || "") + "</b></span>"; };
   const BADGE = { BEST: ["BEST", "best"], NEW: ["NEW", "new"], UPDATE: ["업데이트", "upd"], HOT: ["HOT", "hot"], NICE: ["추천", "nice"] };
+  /* 오픈 아이콘 (2027-01-01 · 대표님 요청 ‘부알남 강의 오늘 정식 오픈했다고 아이콘 하나’)
+   *  판매 중(status on) 클래스의 오픈일(openAt — 마스터 › 클래스 편집 ‘오픈일’ 칸 · 오픈 예정일 때 쓰던 칸과 같아요) 기준
+   *  · 오픈 당일(한국 날짜) ‘오늘 오픈’ · 다음 날부터 13일 동안 ‘NEW OPEN’ · 그 뒤에는 저절로 사라져요 (오픈일이 비었거나 앞날이면 없음)
+   *  · 보이는 곳: 카드 썸네일 왼쪽 위(예전 card · React Card) · 클래스 상세 배지 줄(badgesOf) · 그 클래스로 가는 첫 화면 배너의 별 스티커 */
+  const OPEN_DAYS = 14;
+  function openTag(p) {
+    if (!p || p.status !== "on" || !/^\d{4}-\d{2}-\d{2}/.test(String(p.openAt || ""))) return null;
+    const d = DB.date.diffDays(today(), String(p.openAt).slice(0, 10));
+    return d === 0 ? { t: "오늘 오픈", k: "today", d, lines: ["오늘", "오픈!"] } : d > 0 && d < OPEN_DAYS ? { t: "NEW OPEN", k: "new", d, lines: ["NEW", "OPEN"] } : null;
+  }
+  const openOv = (o) => '<span class="vd-ov vd-ov-open vd-ov-open-' + o.k + '">' + esc(o.t) + "</span>";
   function badgesOf(p) {
-    const list = ["BEST", "NEW", "UPDATE", "HOT", "NICE"].filter((b) => (p.badges || []).indexOf(b) >= 0 || (b === "UPDATE" && isUpd(p))).map((b) => BADGE[b]);
-    return (ebOf(p) ? [["얼리버드", "eb"]] : []).concat(list, [priceOf(p) === 0 && p.status !== "soon" ? ["무료", "free"] : [TYPE[typeOf(p)][1], "type"]]);
+    const list = ["BEST", "NEW", "UPDATE", "HOT", "NICE"].filter((b) => (p.badges || []).indexOf(b) >= 0 || (b === "UPDATE" && isUpd(p))).map((b) => BADGE[b]), op = openTag(p);
+    return (op ? [[op.t, "open"]] : []).concat(ebOf(p) ? [["얼리버드", "eb"]] : [], list, [priceOf(p) === 0 && p.status !== "soon" ? ["무료", "free"] : [TYPE[typeOf(p)][1], "type"]]);
   }
   const badgeHtml = (list) => (list.length ? '<div class="vd-badges">' + list.map((b) => '<span class="vd-badge vd-b-' + b[1] + '">' + esc(b[0]) + "</span>").join("") + "</div>" : "");
   const priceHtml = (p) => { const pr = priceOf(p), pct = pctOf(p); return p.status === "soon" ? '<span class="vd-p-soon">오픈 예정</span>' + (pr ? "<s>" + won(pr) + "</s>" : "") : pr === 0 ? '<span class="vd-p-free">무료</span>' : (pct ? "<em>" + pct + "%</em>" : "") + "<strong>" + won(pr) + "</strong>"; };
@@ -2080,8 +2091,8 @@
   //  2026-11-08: 찜 수는 패스트캠퍼스처럼 썸네일 위로 · 별점 · 후기 수는 카드에서 뺐어요 (막 시작한 스토어라 ‘후기 0’ 이 오히려 망설이게 해서 — 후기 · 다짐은 클래스 상세에서)
   function card(p, o) {
     o = o || {}; const m = me(), lk = likersOf(p), left = seatsLeft(p), x = cardInfo(p);
-    const se = saleEndOf(p), eb = ebOf(p), dleft = se ? DB.date.diffDays(se.slice(0, 10), today()) : null;
-    const ov = o.rank ? '<span class="vd-rank">BEST ' + o.rank + "</span>" : left === 0 ? '<span class="vd-ov">마감</span>' : stockLeft(p) === 0 ? '<span class="vd-ov">품절</span>' : eb ? '<span class="vd-ov vd-ov-eb">얼리버드 ' + (dleft ? "D-" + dleft : "오늘 마감") + "</span>" : dleft != null && dleft >= 0 && dleft <= 7 ? '<span class="vd-ov vd-ov-dd">할인 ' + (dleft ? "D-" + dleft : "오늘 마감") + "</span>" : "";
+    const se = saleEndOf(p), eb = ebOf(p), dleft = se ? DB.date.diffDays(se.slice(0, 10), today()) : null, op = openTag(p);
+    const ov = o.rank ? '<span class="vd-rank">BEST ' + o.rank + "</span>" : left === 0 ? '<span class="vd-ov">마감</span>' : stockLeft(p) === 0 ? '<span class="vd-ov">품절</span>' : op ? openOv(op) : eb ? '<span class="vd-ov vd-ov-eb">얼리버드 ' + (dleft ? "D-" + dleft : "오늘 마감") + "</span>" : dleft != null && dleft >= 0 && dleft <= 7 ? '<span class="vd-ov vd-ov-dd">할인 ' + (dleft ? "D-" + dleft : "오늘 마감") + "</span>" : "";
     const cnt = o.rank && soldOf(p) >= 100 ? '<span class="vd-cnt">' + icon("users", "xs") + '<b><i data-count="' + soldOf(p) + '" data-cid="' + esc(p.id) + '">' + soldOf(p).toLocaleString() + "</i>+</b></span>" : "";
     return '<a class="vd-card" href="#/vod/p/' + esc(p.id) + '"><div class="vd-thumb vd-th-' + typeOf(p) + (ov ? " has-ov" : "") + '">' + thumbArt(p) + (ov || cnt ? '<span class="vd-ovs">' + ov + cnt + "</span>" : "") + likeBtn(p, m) + "</div>" +
       '<div class="vd-card-b">' + ctagsHtml(x) + '<b class="vd-title">' + esc(p.title) + "</b>" +
@@ -2222,6 +2233,10 @@
     goods: { label: "AI 굿즈 (스티커 · 키링 · 붓)", items: [["back", "stickers"], ["a", "keyring"], ["front", "brush"]] }
   };
   const heroArtOf = (b) => (b && b.art && HERO_ART[b.art]) || null;
+  /* 배너 오픈 스티커 (2027-01-01 부알남 정식 오픈) — 배너가 가리키는 클래스(pid)에 오픈 아이콘(openTag)이 있을 때 사진 옆에 별 스티커
+   *  ‘오늘 / 오픈!’(오픈 당일) · ‘NEW / OPEN’(13일 동안) — 사진 배너만 (3D 꾸밈 · 별 문구 배너는 자리가 겹쳐서 안 붙여요) · React HomePage 도 같게 */
+  const slideOpen = (b, p) => (p && !b.sticker && !heroArtOf(b) && b.kind !== "img" ? openTag(p) : null);
+  const openStk = (o) => '<span class="vd-slide-open vd-slide-open-' + o.k + '" aria-hidden="true"><b>' + o.lines.map((l) => "<span>" + esc(l) + "</span>").join("") + "</b></span>";
   const heroArt = (b) => { const a = heroArtOf(b); return a ? '<span class="vd-art" aria-hidden="true">' + a.items.map((x) => '<img class="vd-art-' + x[0] + '" src="assets/vod/hero3d/' + x[1] + '.webp" alt="" draggable="false" decoding="async">').join("") + "</span>" : ""; };
   /* 첫 화면 맨 위 브랜드 줄 (2027-01-01 · 대표님 방향성 문서 ‘세상의 모든 직업, 배움이 되다.’) — 돌아가는 배너와 따로 늘 보여요
    *  큰 제목(H1) · 한 줄 소개 · ‘클래스 둘러보기’ · ‘강사진 보기’ — React 는 ui/store/HomePage.jsx Brand 가 같은 글 */
@@ -2237,9 +2252,9 @@
         if (b.kind === "ny") return nySlide(b, i, clone);
         if (b.kind === "cd") return cdSlide(b, i, clone);
         if (b.kind === "img") return imgSlide(b, i, clone, href);
-        const st = String(b.sticker || "").split("\n"), art = heroArtOf(b);
-        return '<a class="vd-slide' + (b.dark && b.art !== "recruit" ? " dark" : "") + (art ? " art art-" + b.art : "") + (i === ui.slide ? " on" : "") + '" href="' + esc(href) + '" style="--a:' + esc((b.color || [])[0] || "#111") + ";--b:" + esc((b.color || [])[1] || (b.color || [])[0] || "#333") + '" data-i="' + (clone ? "" : i) + '" tabindex="' + (i === ui.slide ? 0 : -1) + '"' + (clone ? ' aria-hidden="true"' : "") + '><div class="vd-slide-t">' + (b.eyebrow ? "<small>" + esc(b.eyebrow) + "</small>" : "") + "<b>" + heroTitle(b) + "</b>" + (b.sub ? "<p>" + esc(b.sub) + " " + icon("arrowRight", "xs") + "</p>" : "") + "</div>" +
-          (art ? heroArt(b) + (b.art !== "recruit" && ph ? '<img class="vd-slide-ph" src="' + esc(ph) + '"' + (!clone && i === ui.slide ? ' fetchpriority="high"' : "") + ' alt="">' : "") : b.sticker ? '<span class="vd-burst"><b>' + st.map((l, k) => '<span style="--k:' + k + '">' + esc(l) + "</span>").join("") + "</b></span>" : ph ? '<img class="vd-slide-ph" src="' + esc(ph) + '"' + (!clone && i === ui.slide ? ' fetchpriority="high"' : "") + ' alt="">' : "") + "</a>"; }).join("") +
+        const st = String(b.sticker || "").split("\n"), art = heroArtOf(b), op = slideOpen(b, p);
+        return '<a class="vd-slide' + (b.dark && b.art !== "recruit" ? " dark" : "") + (art ? " art art-" + b.art : "") + (op ? " has-open" : "") + (i === ui.slide ? " on" : "") + '" href="' + esc(href) + '" style="--a:' + esc((b.color || [])[0] || "#111") + ";--b:" + esc((b.color || [])[1] || (b.color || [])[0] || "#333") + '" data-i="' + (clone ? "" : i) + '" tabindex="' + (i === ui.slide ? 0 : -1) + '"' + (clone ? ' aria-hidden="true"' : "") + '><div class="vd-slide-t">' + (b.eyebrow ? "<small>" + esc(b.eyebrow) + "</small>" : "") + "<b>" + heroTitle(b) + "</b>" + (b.sub ? "<p>" + esc(b.sub) + " " + icon("arrowRight", "xs") + "</p>" : "") + "</div>" +
+          (art ? heroArt(b) + (b.art !== "recruit" && ph ? '<img class="vd-slide-ph" src="' + esc(ph) + '"' + (!clone && i === ui.slide ? ' fetchpriority="high"' : "") + ' alt="">' : "") : b.sticker ? '<span class="vd-burst"><b>' + st.map((l, k) => '<span style="--k:' + k + '">' + esc(l) + "</span>").join("") + "</b></span>" : ph ? '<img class="vd-slide-ph" src="' + esc(ph) + '"' + (!clone && i === ui.slide ? ' fetchpriority="high"' : "") + ' alt="">' : "") + (op ? openStk(op) : "") + "</a>"; }).join("") +
       '</div></div><div class="vd-wrap vd-hero-ctl"><div class="vd-dots">' + bs.map((b, i) => '<button type="button" class="' + (i === ui.slide ? "on" : "") + '" data-v="slide-to" data-i="' + i + '" aria-label="' + (i + 1) + '번째 배너"></button>').join("") + '</div><button type="button" class="vd-ctl" data-v="pause" aria-label="' + (ui.paused ? "자동 넘김 켜기" : "자동 넘김 멈추기") + '">' + (ui.paused ? icon("play", "xs") : PAUSE) + '</button><span class="vd-hero-cnt"><b>' + (ui.slide + 1) + "</b> / " + bs.length + '</span><button type="button" class="vd-ctl" data-v="slide" data-d="-1" aria-label="이전 배너">' + icon("chevLeft", "sm") + '</button><button type="button" class="vd-ctl" data-v="slide" data-d="1" aria-label="다음 배너">' + icon("chevRight", "sm") + "</button></div></section>" : "";
     const tl = (V().tiles || []).filter((t) => t.on !== false && t.label && tileBiz(t));
     const tiles = '<nav class="vd-tiles" aria-label="카테고리 바로가기" style="--n:' + Math.min(12, Math.max(6, tl.length)) + ";--c:" + Math.max(4, Math.ceil(tl.length / 2)) + '">' + tl.map((t, i) => '<a class="vd-tile" href="' + esc(t.href || "#/vod/c/all") + '" style="--d:' + (i * 0.035).toFixed(3) + 's"><span class="vd-tile-ic">' + (t.img ? "<img " + imgAttr(t.img, "src") + ' alt="" width="56" height="56" draggable="false">' : icon("grid")) + (t.badge ? "<em>" + esc(t.badge) + "</em>" : "") + "</span><b>" + esc(t.label) + "</b></a>").join("") + "</nav>";
@@ -5800,7 +5815,7 @@
   // 약관 탭 줄이 휴대폰 폭을 넘으면 지금 탭이 보이게 가운데로 (2026-12-16 · 4번째 ‘계정 삭제’ 탭이 오른쪽 밖에 숨던 것) — React LegalPage.jsx 도 같게
   function lgTabFocus() { const n = root.querySelector(".vd-lg-tabs"), on = n && n.querySelector("a.on"); if (!on || n.scrollWidth <= n.clientWidth + 1) return; const nr = n.getBoundingClientRect(), or = on.getBoundingClientRect(); if (or.left < nr.left || or.right > nr.right) n.scrollLeft += or.left - nr.left - (nr.width - or.width) / 2; }
   // React 화면(ui/store/…)이 쓰는 계산 · 데이터 — 화면 그리기는 React 가 해요 (Next.js 전환 4-4 · 화면을 다 옮기면 공용 모듈로)
-  Object.assign(window.VOD, { me, myData, MYNAV, MYT, BADGES, myTopics, setTopics, streakOf, myCoupons, DOWK, today, now, liked, likersOf, saleEndOf, y365, aboutTxt, placeShort, shipFeeTxt, fmtLive, fmtOpen, cardInfo, xcardInfo, NAV, opsKk, cats, listed, sortList, mgKind, MG_KINDS, MG_IMG, tileImg, drawerSecs, heroOf, heroPh, heroWire, heroSnd, heroPause, heroToggle, tStart, bestOf, rvPlN, likeNum, STORE_TITLE, STORE_TAG, SITE_NAME, BRAND, headView, hiParts, pcPerks, askRow, cmtHtml, plgView, plPct, plHint, plKeep, SW_KEY, ss, ls, KEY_TOPIC, devTopics, isMyPath: isMy, likeFlip, topicFlip, logoutAll, legalDoc, LEGAL_TABS, acctCounts: (m) => ({ d: myData(m), cps: myCoupons(m.id).filter((x) => x.st === "ok").length }), likeTxt, crPhoto: phOf, liveBanners, avOf: (nick) => ({ c: AV_C[hash(String(nick)) % AV_C.length], t: String(nick).split(" ").pop().slice(0, 1) }), lSec, shipStOf, claimOf, SHIP_ST, CHIP, ownOrder, download, stars, doCoupon, doInquiry, doAcct, kakaoLink, kakaoUnlink, kakaoPic, kakaoPicOff, kpicOn, avPic, myDevices, devId, DEV_MAX,
+  Object.assign(window.VOD, { me, myData, MYNAV, MYT, BADGES, myTopics, setTopics, streakOf, myCoupons, DOWK, today, now, liked, likersOf, saleEndOf, y365, aboutTxt, placeShort, shipFeeTxt, fmtLive, fmtOpen, cardInfo, xcardInfo, NAV, opsKk, cats, listed, sortList, mgKind, MG_KINDS, MG_IMG, tileImg, drawerSecs, heroOf, heroPh, heroWire, heroSnd, heroPause, heroToggle, tStart, bestOf, rvPlN, likeNum, STORE_TITLE, STORE_TAG, SITE_NAME, BRAND, headView, openTag, slideOpen, OPEN_DAYS, hiParts, pcPerks, askRow, cmtHtml, plgView, plPct, plHint, plKeep, SW_KEY, ss, ls, KEY_TOPIC, devTopics, isMyPath: isMy, likeFlip, topicFlip, logoutAll, legalDoc, LEGAL_TABS, acctCounts: (m) => ({ d: myData(m), cps: myCoupons(m.id).filter((x) => x.st === "ok").length }), likeTxt, crPhoto: phOf, liveBanners, avOf: (nick) => ({ c: AV_C[hash(String(nick)) % AV_C.length], t: String(nick).split(" ").pop().slice(0, 1) }), lSec, shipStOf, claimOf, SHIP_ST, CHIP, ownOrder, download, stars, doCoupon, doInquiry, doAcct, kakaoLink, kakaoUnlink, kakaoPic, kakaoPicOff, kpicOn, avPic, myDevices, devId, DEV_MAX,
     // React 화면이 처음 그리기 전에 한 번: 예전 VodApp.mount 와 같은 일 (결제 · 로그인 설정 받기 → 카카오 · 결제에서 돌아온 것 처리 · 봇 막기)
     //  — 설정(CFG)을 받기 전에는 쿠폰 받기 · 결제가 서버를 거치지 않는 시안 방식으로 처리돼요 (4-4 시험에서 찾음 · 11/4 마스터 환불 버그와 같은 종류)
     reactBoot: () => loadCfg().then(() => { kkReturn(); pgReturn(); tsMount(); }),

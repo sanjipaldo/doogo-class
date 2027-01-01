@@ -33,8 +33,9 @@ export function LikeBtn({ p, m, onLike }) {
 export default function Card({ p, o, onLike }) {
   o = o || {};
   const X = VOD(), m = X.me(), lk = X.likersOf(p), left = X.seatsLeft(p), x = X.cardInfo(p);
-  const se = X.saleEndOf(p), eb = X.ebOf(p), dleft = se ? DB().date.diffDays(se.slice(0, 10), today()) : null;
-  const ov = o.rank ? <span className="vd-rank">BEST {o.rank}</span> : left === 0 ? <span className="vd-ov">마감</span> : X.stockLeft(p) === 0 ? <span className="vd-ov">품절</span> : eb ? <span className="vd-ov vd-ov-eb">얼리버드 {dleft ? "D-" + dleft : "오늘 마감"}</span> : dleft != null && dleft >= 0 && dleft <= 7 ? <span className="vd-ov vd-ov-dd">할인 {dleft ? "D-" + dleft : "오늘 마감"}</span> : null;
+  const se = X.saleEndOf(p), eb = X.ebOf(p), dleft = se ? DB().date.diffDays(se.slice(0, 10), today()) : null, op = X.openTag ? X.openTag(p) : null;
+  // 오픈 아이콘 ‘오늘 오픈’ · ‘NEW OPEN’ (2027-01-01 · 예전 card 와 같은 순서: 순위 > 마감 > 품절 > 오픈 > 얼리버드 > 할인 D-n)
+  const ov = o.rank ? <span className="vd-rank">BEST {o.rank}</span> : left === 0 ? <span className="vd-ov">마감</span> : X.stockLeft(p) === 0 ? <span className="vd-ov">품절</span> : op ? <span className={"vd-ov vd-ov-open vd-ov-open-" + op.k}>{op.t}</span> : eb ? <span className="vd-ov vd-ov-eb">얼리버드 {dleft ? "D-" + dleft : "오늘 마감"}</span> : dleft != null && dleft >= 0 && dleft <= 7 ? <span className="vd-ov vd-ov-dd">할인 {dleft ? "D-" + dleft : "오늘 마감"}</span> : null;
   const sold = X.soldOf(p), cnt = o.rank && sold >= 100 ? <span className="vd-cnt"><Icon n="users" c="xs" /><b><i data-count={sold} data-cid={p.id}>{sold.toLocaleString()}</i>+</b></span> : null;
   return (
     <a className="vd-card" href={"#/vod/p/" + p.id}>

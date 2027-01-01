@@ -125,7 +125,7 @@ export function VdEditor({ r, n }) {
         <div className="a-field vda-cph vda-tph"><label htmlFor="vda-tph-file">강사진 · 두잉고 카드 사진 <small>선택 · 스토어 강사진 · 두잉고 소개 강사 카드에만 나와요(배경 없는 PNG 권장). 비우면 위 강사 사진을 같이 써요</small></label><div className="vda-cph-row"><span className="vda-cph-prev">{d.teachPhoto ? <img src={d.teachPhoto} alt="" /> : <em>위 사진과 같음</em>}</span><input className="a-input" id="vda-tph-file" type="file" accept="image/jpeg,image/png,image/webp" data-vda-img="teachPhoto" />
           {d.teachPhoto ? <Btn action="vda-tph-del" cls="a-btn-ghost a-btn-sm"><Icon n="trash" c="sm" />사진 지우기</Btn> : null}</div></div>
         <div className="a-field"><span className="a-label">판매 상태</span><Radios name="status" opts={STATUS} cur={d.status} /></div>
-        <Fd n="openAt" label={<>오픈 예정일 <small>(‘오픈 예정’일 때 썸네일 · 카드에 보여요)</small></>} val={d.openAt} at={{ type: "date" }} />
+        <Fd n="openAt" label={<>오픈일 <small>(‘오픈 예정’이면 썸네일 · 카드에 날짜 · 판매 중이면 이 날부터 14일 동안 ‘오늘 오픈’ · ‘NEW OPEN’ 아이콘)</small></>} val={d.openAt} at={{ type: "date" }} />
         <div className="a-field"><span className="a-label">배지 <small>(카드 · 상세 가격 아래 · BEST 파랑 · NEW 주황 · 업데이트 레드)</small></span><div className="vda-checks">{BADGES.map((b) => <label key={b[0]} className="a-check"><input type="checkbox" name="badge" value={b[0]} defaultChecked={(d.badges || []).indexOf(b[0]) >= 0} /><span>{b[1]}</span></label>)}</div></div>
         <Fd n="updatedAt" label={<>최근 업데이트일 <small>(30일 동안 ‘업데이트’ 배지가 자동으로 붙어요)</small></>} val={d.updatedAt} at={{ type: "date" }} />
       </Sec>

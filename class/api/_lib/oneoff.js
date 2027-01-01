@@ -3288,6 +3288,59 @@ function storeCopy2027(get) {
   return { writes: { meta: Object.assign({}, meta, { vod: v }) }, result: Object.assign({ vb1: "‘돈 되는 노하우,’ → ‘배우고 싶은 직업,’" + (b.on === false ? " · 지금 꺼져 있어요" : "") }, result) };
 }
 
+/* ---------- 부알남 ‘블로그 수익화 공식’ 오늘 정식 오픈 (대표님 요청 2027-01-01 · ‘오늘 정식 오픈했다고 아이콘 · 결제 · 메인 배너’) ----------
+ * 1) 오픈 아이콘: v4 오픈일(openAt) = 2027-01-01 — 판매 중 · 부알남 클래스 · 오픈일이 비어 있을 때만
+ *    → 카드 · 상세 ‘오늘 오픈’(1/1) · ‘NEW OPEN’(1/2~1/14) · 1/15부터 저절로 사라져요 (vod.js openTag · 마스터 › 클래스 편집 ‘오픈일’)
+ * 2) 결제: 서버 가격표(vcat)의 v4 줄을 클래스 값(어제 세팅한 6개월 390,000원 · 12개월 490,000원 · 1:1 코칭권)과 똑같이 — 마스터가 저장할 때와 같은 칸(VCAT_KEYS · dg 칸만 그대로)
+ *    이미 같으면 그대로 · 다르면 바뀐 칸 이름만 결과에 (서버는 이 표에서 ‘판매 중’이어야 결제를 받아요 · api/_lib/vod.js quote)
+ * 3) 첫 화면 배너 vb-v4open 새로 — 맨 앞(새해 인사 · 정식 오픈 배너 다음) · 1/1~1/31 · 사진은 부알남(pid v4) · 별 스티커는 코드가 오픈 아이콘 기간에만
+ *    v4 로 가는 ‘오픈’ 배너가 이미 있으면 그대로 (마스터 › 첫 화면 배너에서 문구 · 기간 · 켜고 끔) */
+const BUAL_OPEN = {
+  day: "2027-01-01",
+  banner: { id: "vb-v4open", pid: "v4", eyebrow: "NEW · 부알남", title: "블로그 수익화 공식,\n새롭게 오픈했어요", sub: "개설부터 첫 수익까지 21강 · 1·2강 무료", color: ["#111614", "#0f5a42"], on: true, from: "2027-01-01", to: "2027-01-31" }
+};
+function bualOpen(get) {
+  const meta = get("meta");
+  if (!isObj(meta) || !isObj(meta.vod) || !Array.isArray(meta.vod.products)) return { writes: {}, result: { skipped: "두고클래스 데이터 없음" } };
+  const v = clone(meta.vod), p = v.products.find((x) => isObj(x) && x.id === "v4");
+  if (!p) return { writes: {}, result: { skipped: "v4 클래스 없음" } };
+  if (p.iid !== "logic" && String(p.creator || "").trim() !== "부알남") return { writes: {}, result: { skipped: "v4 가 부알남 클래스가 아님 (그대로)" } };
+  if (p.status !== "on") return { writes: {}, result: { skipped: "v4 가 판매 중이 아님 (상태 " + (p.status || "-") + " · 마스터 › 클래스 편집에서 ‘판매 중’으로 바꾸면 결제돼요 · 아이콘 · 배너는 그대로)" } };
+  const result = {}, writes = {};
+  let metaChanged = false;
+  const oa = String(p.openAt || "").trim();
+  if (!oa) { p.openAt = BUAL_OPEN.day; metaChanged = true; result.icon = "오픈일 " + BUAL_OPEN.day + " (카드 · 상세 ‘오늘 오픈’ → 1/2~1/14 ‘NEW OPEN’)"; }
+  else result.icon = oa.slice(0, 10) === BUAL_OPEN.day ? "이미 오픈일 " + BUAL_OPEN.day : "오픈일이 이미 " + oa.slice(0, 10) + " (그대로 · 마스터 › 클래스 편집 ‘오픈일’에서 바꿔요)";
+  if (!Array.isArray(v.banners)) v.banners = [];
+  const bs = v.banners, has = bs.find((b) => isObj(b) && (b.id === BUAL_OPEN.banner.id || (b.pid === "v4" && b.kind !== "img" && /오픈/.test(String(b.title || "")))));
+  if (has) result.banner = "이미 있음 (" + has.id + " · 그대로)";
+  else { bs.unshift(clone(BUAL_OPEN.banner)); metaChanged = true; result.banner = "새로 넣음 · " + BUAL_OPEN.banner.id + " · 맨 앞(새해 인사 · 정식 오픈 배너 다음) · " + BUAL_OPEN.banner.from + "~" + BUAL_OPEN.banner.to + " · 배너 " + (bs.length - 1) + " → " + bs.length + "개"; }
+  if (metaChanged) writes.meta = Object.assign({}, meta, { vod: v });
+  // dg(두잉고 강의실 열림)는 마스터 화면이 강사 정보로 계산해 넣는 칸(vod.js 가격표 · 클래스 데이터에는 없어요) — 그대로 둬요
+  //  (서버는 이 칸으로 1:1 코칭권 · TEA TIME 을 팔고 두잉고 강의실에 들여보내요 · 지우면 코칭권이 빠져요 — 시험 DB 에서 확인)
+  const cat = get("vcat"), KEYS = VCAT_KEYS.filter((k) => k !== "dg"), want = {};
+  KEYS.forEach((k) => { if (p[k] !== undefined) want[k] = clone(p[k]); });
+  const pl = (x) => { const o = isObj(x) && isObj(x.plans) ? x.plans : {}; return ["180", "365"].map((d) => (isObj(o[d]) && o[d].on !== false ? d + "일 " + o[d].price : "")).filter(Boolean).join(" · "); };
+  const dgTxt = (x) => " · 두잉고 강의실 · 1:1 코칭권 " + (x && x.dg ? "열림" : "닫힘 (마스터 › 클래스 편집에서 한 번 저장하면 강사 정보로 다시 맞춰요)");
+  if (isObj(cat) && Array.isArray(cat.products)) {
+    const j = cat.products.findIndex((x) => isObj(x) && x.id === "v4"), row = j >= 0 ? cat.products[j] : null;
+    // 상태 ‘hidden’도 화면이 넣는 값(마스터 › VOD 클래스 관리 ‘강사 스토어 노출’을 끈 강사) — 일회성 작업이 몰래 열지 않고 알려만 줘요
+    const hid = !!row && row.status === "hidden";
+    if (hid) want.status = "hidden";
+    const diff = KEYS.filter((k) => JSON.stringify(row ? row[k] : undefined) !== JSON.stringify(want[k]));
+    const sell = (x) => (hid ? " · 결제 안 됨: 강사 스토어 노출이 꺼져 있어요 (마스터 › VOD 클래스 관리 ‘강사 스토어 노출’에서 켜요)" : " · 판매 중 · " + pl(x) + dgTxt(x));
+    if (row && !diff.length) result.pay = "가격표 v4 이미 같음" + sell(row);
+    else {
+      const list = cat.products.slice(), nr = Object.assign({}, row || {});
+      KEYS.forEach((k) => { if (want[k] === undefined) delete nr[k]; else nr[k] = want[k]; });
+      if (j >= 0) list[j] = nr; else list.push(nr);
+      writes.vcat = Object.assign({}, cat, { products: list });
+      result.pay = (row ? "가격표 v4 맞춤 (바뀐 칸: " + diff.join(" · ") + ")" : "가격표 v4 줄 새로 넣음") + sell(nr);
+    }
+  } else result.pay = "가격표 없음 (마스터가 저장하면 만들어져요)";
+  return { writes, result };
+}
+
 const OPS = [
   { id: "2026-10-08-docs-guide-6", note: "문대표 서류 준비 가이드를 6단계로", run: docsGuideSix },
   { id: "2026-10-08-motivation-videos", note: "문대표 동기부여 채널에 유튜브 영상 6개", run: motivationVideos },
@@ -3383,7 +3436,8 @@ const OPS = [
   { id: "2026-12-26-moon-4th-notice", note: "문대표 4기 안내 공지 (대표님 ‘좋아 이렇게 최종 배포 진행해줘’ · 12-26 초안 그대로 — 강의장 주소 · 이용 기간 빈칸 대신 ‘3층 강의장’ · 학생증 안내): 4기 수강생에게만 · 상단 고정(필독) · 게시일 오늘 · 목록 맨 앞 · 넣기 전에 4기 주차 일정 · 특별 일정 · 졸업식 · 수강생 메뉴 이름이 글과 같은지 확인(다르면 넣지 않고 다른 곳을 적어요) · ‘4기 입학 안내’ 공지가 이미 있으면 그대로", run: moon4Notice },
   { id: "2026-12-29-recruit-2027-banner", note: "첫 화면 ‘강사 모집’ 배너 → ‘2027 강사 공개 모집’ (대표님 요청 12-28): 3D 강사 모집 배너 한 장의 문구(TEACHER · 2027 / 강사 공개 모집 · 지금 바로 지원하기) · 링크 #/vod/recruit(지원서) — 자리 · 색 · 3D 꾸밈 · 켜고 끔 그대로 · 이미 바꿨으면 그대로 · 없으면 맨 뒤에 새로", run: recruit2027Banner },
   { id: "2027-01-01-bual-formula", note: "부알남 클래스(v4) → ‘부알남의 블로그 수익화 공식’ 정식 오픈 (대표님 요청 2027-01-01): 상세 이미지 16장(이미지만 · 비어 있을 때만) · 상세 맨 위 영상(공개 홍보 영상) · 수강권 6개월 390,000원(정가 590,000원) · 12개월 490,000원(정가 790,000원) · 커리큘럼 21강(1강 · 2강 무료 미리보기 · 예전 43강에 영상이 없을 때만) · 제목 · 부제 · 카드 글씨 · 자주 묻는 질문 8개 · 강사 소개(예전 값 그대로일 때만) · 결제 가격표 v4 줄", run: bualFormula },
-  { id: "2027-01-01-store-copy", note: "첫 화면 기본 배너(vb1) 문구 → ‘배우고 싶은 직업, / 먼저 들어 보고 시작해요’ (처음 문구 그대로일 때만 · 대표님 방향성 문서 ‘세상의 모든 직업, 배움이 되다’) · 저장된 섹션 제목이 있으면 결과에 남겨요", run: storeCopy2027 }
+  { id: "2027-01-01-store-copy", note: "첫 화면 기본 배너(vb1) 문구 → ‘배우고 싶은 직업, / 먼저 들어 보고 시작해요’ (처음 문구 그대로일 때만 · 대표님 방향성 문서 ‘세상의 모든 직업, 배움이 되다’) · 저장된 섹션 제목이 있으면 결과에 남겨요", run: storeCopy2027 },
+  { id: "2027-01-01-bual-open", note: "부알남 ‘블로그 수익화 공식’ 오늘 정식 오픈 (대표님 요청 2027-01-01): v4 오픈일 1/1(카드 · 상세 ‘오늘 오픈’ · 13일 동안 ‘NEW OPEN’) · 결제 가격표 v4 줄을 클래스 값(6개월 390,000 · 12개월 490,000 · 1:1 코칭권)과 같게 · 첫 화면 배너 vb-v4open 맨 앞(1/1~1/31)", run: bualOpen }
 ];
 
-module.exports = { OPS, bualFormula, VCAT_KEYS, storeCopy2027, VB1_OLD, VB1_NEW, recruit2027Banner, RC27, moon4Notice, moon4NoticeCheck, MOON4_NOTICE, moonGradThu, MOON_GRAD_THU, moonGradCeremony, MOON_GRAD, moon3Close, MOON3_CLOSE, moonFree0127, MOON_FREE0127,moon4Open, MOON4, bualMerge, BUAL, careerOff, SELF_TILE, selfCat, SELF_CAT, thArtOld, moonTprof, MOON_TPROF, ludensVod, ludensTeachPhoto, ludensAi, ludensCopy, planRateAll, PLAN_RATE, lcPlanB, LC_PLAN_B, moonCard, MOON_CARD, vbankBookOnly, vbankFix, livePhotos, LIVE_PH, liveSoon, moonLinks, MOON_LINKS, liveCommerce, farmerEbookOff, heroArt3d, HERO_ART_BY, farmer2eok, FARM_RE, bestShiba, bualBlog, BUAL_KEYS, shibaCopy, SSAM_COPY, shibaSsam, SHIBA_RE, sellerToShiba, SHIBA, moonDesignChannel, MOON_DESIGN_CH, moonPtInqClear, progRestore, progDiag, progDiag2, storePopOn, storeHomeOrder, STORE_PINS, choiHomeOff, choiStoreOff, choiStoreOn,moonSeniorCats, moonSeniorDropBb, SENIOR_CATS, launchOrdersClean, TEST_NOS, moonLibItems, moonLibFiles, LIB_FILES, pgFee75, partnersTabLinks, familyDemo, bookCoupon, moon3W5Online, MOON3_W5, moonBookFinal, BOOK_OLD_TXT, moonW2Title3, demoResetNow, moonW2Benchmark, W2B_DESC, W2B_FILE, moonAciPartners, MOON_ACI_CH, MOON_PARTNERS_1109, menuOrder, menuSeq, moon3CurMain, v2Teaser, V2_TEASER, liveLectures, MOON3_LEC, moonCalV2, moonCohortDates, launchTestClean, demoPartnerClear, demoInqClear, moonCoachesLive, plans612, demoStaffStop, mediaDoogomd, mediaDoogomdChannel, storeChoiToYuna, fullProgress, docsGuideSix, motivationVideos, moonDemoAccounts, moonProfile, billingVatIncluded, menuNamesV15, logicToBualnam, foodQuickLinkDesc, farmerToGodFarmer, vodDemoMember, hanaSecondCourse, moonBook, storeBank, STORE_BANK, launchReset, moon4th, moonApplyLink, MOON_APPLY, moonFree1117, MOON_FREE, moonFreeMission, MOON_MISSION };
+module.exports = { OPS, bualFormula, bualOpen, BUAL_OPEN, VCAT_KEYS, storeCopy2027, VB1_OLD, VB1_NEW, recruit2027Banner, RC27, moon4Notice, moon4NoticeCheck, MOON4_NOTICE, moonGradThu, MOON_GRAD_THU, moonGradCeremony, MOON_GRAD, moon3Close, MOON3_CLOSE, moonFree0127, MOON_FREE0127,moon4Open, MOON4, bualMerge, BUAL, careerOff, SELF_TILE, selfCat, SELF_CAT, thArtOld, moonTprof, MOON_TPROF, ludensVod, ludensTeachPhoto, ludensAi, ludensCopy, planRateAll, PLAN_RATE, lcPlanB, LC_PLAN_B, moonCard, MOON_CARD, vbankBookOnly, vbankFix, livePhotos, LIVE_PH, liveSoon, moonLinks, MOON_LINKS, liveCommerce, farmerEbookOff, heroArt3d, HERO_ART_BY, farmer2eok, FARM_RE, bestShiba, bualBlog, BUAL_KEYS, shibaCopy, SSAM_COPY, shibaSsam, SHIBA_RE, sellerToShiba, SHIBA, moonDesignChannel, MOON_DESIGN_CH, moonPtInqClear, progRestore, progDiag, progDiag2, storePopOn, storeHomeOrder, STORE_PINS, choiHomeOff, choiStoreOff, choiStoreOn,moonSeniorCats, moonSeniorDropBb, SENIOR_CATS, launchOrdersClean, TEST_NOS, moonLibItems, moonLibFiles, LIB_FILES, pgFee75, partnersTabLinks, familyDemo, bookCoupon, moon3W5Online, MOON3_W5, moonBookFinal, BOOK_OLD_TXT, moonW2Title3, demoResetNow, moonW2Benchmark, W2B_DESC, W2B_FILE, moonAciPartners, MOON_ACI_CH, MOON_PARTNERS_1109, menuOrder, menuSeq, moon3CurMain, v2Teaser, V2_TEASER, liveLectures, MOON3_LEC, moonCalV2, moonCohortDates, launchTestClean, demoPartnerClear, demoInqClear, moonCoachesLive, plans612, demoStaffStop, mediaDoogomd, mediaDoogomdChannel, storeChoiToYuna, fullProgress, docsGuideSix, motivationVideos, moonDemoAccounts, moonProfile, billingVatIncluded, menuNamesV15, logicToBualnam, foodQuickLinkDesc, farmerToGodFarmer, vodDemoMember, hanaSecondCourse, moonBook, storeBank, STORE_BANK, launchReset, moon4th, moonApplyLink, MOON_APPLY, moonFree1117, MOON_FREE, moonFreeMission, MOON_MISSION };
