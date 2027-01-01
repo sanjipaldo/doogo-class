@@ -336,7 +336,7 @@ function moonBook(get) {
   if (!isObj(v.settings.ship)) v.settings.ship = clone(SHIP_DEF);
   v.v21 = 1;
   writes.meta = Object.assign({}, meta, { vod: v });
-  const cat = get("vcat"), P_KEYS = ["id", "title", "type", "status", "price", "sale", "saleEnd", "plans", "accessDays", "eventAt", "eventMin", "seats", "next", "ebPrice", "ebDays", "coach", "tea", "dg", "iid", "share", "shipFee", "stock"];
+  const cat = get("vcat"), P_KEYS = ["id", "title", "type", "status", "price", "sale", "saleEnd", "plans", "tiers", "accessDays", "eventAt", "eventMin", "seats", "next", "ebPrice", "ebDays", "coach", "tea", "dg", "iid", "share", "shipFee", "stock"];
   if (isObj(cat) && Array.isArray(cat.products) && !cat.products.some((p) => p && p.id === MOON_BOOK.id)) {
     const row = {}; P_KEYS.forEach((k) => { if (MOON_BOOK[k] !== undefined) row[k] = MOON_BOOK[k]; }); row.dg = false;
     writes.vcat = Object.assign({}, cat, { products: cat.products.concat([row]) });
@@ -2177,7 +2177,7 @@ function liveCommerce(get, keys, ctx, env) {
     if (Array.isArray(v.insOff) && v.insOff.indexOf(key) >= 0) { v.insOff = v.insOff.filter((x) => x !== key); n++; result.insOff = "숨김 목록에서 뺌"; }
   }
   if (n) writes.meta = Object.assign({}, meta, { vod: v });
-  const cat = get("vcat"), P_KEYS = ["id", "title", "type", "status", "price", "sale", "saleEnd", "plans", "accessDays", "eventAt", "eventMin", "seats", "next", "ebPrice", "ebDays", "coach", "tea", "dg", "iid", "share", "shipFee", "stock"];
+  const cat = get("vcat"), P_KEYS = ["id", "title", "type", "status", "price", "sale", "saleEnd", "plans", "tiers", "accessDays", "eventAt", "eventMin", "seats", "next", "ebPrice", "ebDays", "coach", "tea", "dg", "iid", "share", "shipFee", "stock"];
   if (isObj(cat) && Array.isArray(cat.products) && !cat.products.some((x) => isObj(x) && x.id === ID) && p.title === LC.LIVE_CLASS.title) {
     const row = {}; P_KEYS.forEach((k) => { if (p[k] !== undefined) row[k] = clone(p[k]); }); row.dg = false;
     writes.vcat = Object.assign({}, cat, { products: cat.products.concat([row]) }); result.vcat = "결제 가격표에 추가";
@@ -2396,7 +2396,7 @@ function ludensVod(get, keys) {
     if (!String(b.field || "").trim()) { b.field = LD.LUDENS.field; did.push("분야"); }
     if (did.length) { writes[ck] = Object.assign({}, c, { brand: b }); result.brand = did.join(" · ") + " 넣음"; } else result.brand = "이미 있음 (그대로)";
   } else result.brand = isObj(c) ? "그대로" : "강사 콘텐츠 없음";
-  const cat = get("vcat"), P_KEYS = ["id", "title", "type", "status", "price", "sale", "saleEnd", "plans", "accessDays", "eventAt", "eventMin", "seats", "next", "ebPrice", "ebDays", "coach", "tea", "dg", "iid", "share", "shipFee", "stock"];
+  const cat = get("vcat"), P_KEYS = ["id", "title", "type", "status", "price", "sale", "saleEnd", "plans", "tiers", "accessDays", "eventAt", "eventMin", "seats", "next", "ebPrice", "ebDays", "coach", "tea", "dg", "iid", "share", "shipFee", "stock"];
   if (mine && isObj(cat) && Array.isArray(cat.products) && !cat.products.some((x) => isObj(x) && x.id === ID)) {
     const row = {}; P_KEYS.forEach((k) => { if (p[k] !== undefined) row[k] = clone(p[k]); }); row.dg = true; // 사용 중인 VOD 강사 계정 클래스 — 마스터 저장 때와 같게 (vod.js dgOpen)
     writes.vcat = Object.assign({}, cat, { products: cat.products.concat([row]) }); result.vcat = "결제 가격표에 추가 (오픈 예정 · 결제 막힘)";
@@ -3233,7 +3233,8 @@ function recruit2027Banner(get) {
  * 글은 2026-11-30 값(bualblog.js) 그대로일 때만 바꿔요 (마스터가 고친 글은 그대로) · 가격 · 수강권 · 영상은 대표님이 정한 값으로
  * 커리큘럼은 예전 43강(v4b-)이고 영상이 하나도 없을 때만 21강으로 (영상이 붙어 있으면 그대로 두고 결과에 남겨요)
  * 결제 가격표(vcat)의 v4 줄(제목 · 가격 · 수강권)도 같이 맞춰요 — 서버가 이 표로 결제 금액을 다시 계산해요 (줄이 없으면 새로 넣어요) */
-const VCAT_KEYS = ["id", "title", "type", "status", "price", "sale", "saleEnd", "plans", "accessDays", "eventAt", "eventMin", "seats", "next", "ebPrice", "ebDays", "coach", "tea", "dg", "iid", "share", "shipFee", "stock"];
+// 칸 목록은 마스터 저장(vod-pay.js P_KEYS)과 같아요 — 2027-01-01 얼리버드 단계(tiers)를 다시 넣으면서 여기도 같이 (이미 돈 일회성 작업은 다시 돌지 않아요)
+const VCAT_KEYS = ["id", "title", "type", "status", "price", "sale", "saleEnd", "plans", "tiers", "accessDays", "eventAt", "eventMin", "seats", "next", "ebPrice", "ebDays", "coach", "tea", "dg", "iid", "share", "shipFee", "stock"];
 function bualFormula(get) {
   const { BUAL_FORMULA: N, BUAL_FORMULA_TEXT } = require("./bualformula"), { BUAL_BLOG: O } = require("./bualblog");
   const meta = get("meta");

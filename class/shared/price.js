@@ -17,6 +17,9 @@
   /** 수강권: 6개월(180일) · 12개월(365일 · 판매가 × 1.1) — [일, 이름, 배수, 개월] (예전 3년 수강권은 팔지 않아요) */
   const PLAN_DAYS = [[180, "6개월", 1, 6], [365, "12개월", 1.1, 12]];
   const PLAN_OLD = { 1095: "3년" };
+  /** 얼리버드 단계 (2026-12-29 대표님 요청 · 2027-01-01 다시 · 격차 상세처럼): [키, 이름] — 마감이 빠른 단계부터 하이퍼 얼리버드 → 슈퍼 얼리버드 → 얼리버드 → 정상가(판매가)
+   *  상품 칸 tiers: { hyper: { price, end }, super: { price, end }, early: { price, end } } · end = 마지막 날 "YYYY-MM-DD" (한국 시간 그날 밤 12시까지) · 비우면 그 단계 없음 (한 단계만 써도 돼요) */
+  const TIERS = [["hyper", "하이퍼 얼리버드"], ["super", "슈퍼 얼리버드"], ["early", "얼리버드"]];
   /** 천 원 단위 반올림 */
   const r1k = (n) => Math.round(n / 1000) * 1000;
   /** 월 가격 (100원 올림) */
@@ -65,15 +68,52 @@
     }
     /** 할인가(마감일 전까지) → 정가 */
     const basePrice = (p) => (p.sale != null && p.sale !== "" && (!p.saleEnd || ctx.today() <= p.saleEnd) ? Number(p.sale) : Number(p.price) || 0);
-    function ebOf(p) { const fn = funnelTo(p); return fn && fn.phase === "eb" && fn.ebPrice > 0 && fn.ebPrice < basePrice(p) ? Object.assign({ price: fn.ebPrice }, fn) : null; }
-    /** 지금 파는 가격 (얼리버드 중이면 얼리버드 가격) */
-    const priceOf = (p) => { const e = ebOf(p); return e ? e.price : basePrice(p); };
-    /** VOD 유료 강의의 수강권 목록 — 클래스마다 정한 가격, 비우면 6개월 = 판매가 · 12개월 = × 1.1 (천 원 단위) */
-    /*  정가(줄긋기) = 수강권마다 정한 정가(plans[d].list · 2027-01-01 부알남 6개월 590,000 → 390,000 · 12개월 790,000 → 490,000), 비우면 클래스 정가 × 배수 */
-    function plansOf(p) {
-      if (!p || typeOf(p) !== "vod" || priceOf(p) === 0) return [];
-      const cfg = p.plans || {}, base = priceOf(p), list0 = Number(p.price) || base, eb = ebOf(p), er = eb ? eb.price / basePrice(p) : 1;
-      return PLAN_DAYS.map((x) => { const c = cfg[x[0]] || {}; if (c.on === false) return null; const sale = c.price != null && c.price !== "" ? (eb ? r1k(Number(c.price) * er) : Number(c.price)) : r1k(base * x[2]); const lc = Number(c.list) > 0 ? Number(c.list) : 0; return { d: x[0], label: x[1], mo: x[3], sale, list: Math.max(sale, lc || r1k(list0 * x[2])), day: Math.round(sale / x[0]), month: perMonth(sale, x[3]) }; }).filter(Boolean);
+    /** 얼리버드 단계 목록 (위 TIERS · 2026-12-29 · 2027-01-01 하이퍼 얼리버드 추가) — 판매가보다 싼 단계만 · 마감이 빠른 순 · 종이책(도서정가제)은 없음
+     *  [{ k, name, price, end }] — price 는 판매가 자리 가격이에요 (VOD 수강권은 아래 plansOf 가 같은 비율로 내려요)
+     *  단계끼리 순서가 어긋나면(먼저 끝나는 단계가 더 비싸지 않음) 그 단계는 빼요 — 마스터 저장이 먼저 막지만, 서버 · 화면이 이상한 값으로 돈을 더 받지 않게 */
+    function tiersOf(p) {
+      const t = p && p.tiers; if (!t || typeof t !== "object" || isBook(p)) return [];
+      const reg = basePrice(p); if (!(reg > 0)) return [];
+      const rs = TIERS.map((x) => { const v = t[x[0]] || {}, price = Math.round(Number(v.price)) || 0, end = String(v.end || ""); return price > 0 && price < reg && /^\d{4}-\d\d-\d\d$/.test(end) ? { k: x[0], name: x[1], price, end } : null; })
+        .filter(Boolean).sort((a, b) => (a.end < b.end ? -1 : a.end > b.end ? 1 : 0));
+      return rs.filter((r, i) => !rs.slice(i + 1).some((n) => n.end === r.end || n.price <= r.price));
+    }
+    /** 지금 단계 — 마지막 날이 지나지 않은 첫 단계 (한국 날짜) | null */
+    const tierOf = (p) => tiersOf(p).find((x) => ctx.today() <= x.end) || null;
+    /** 얼리버드 단계까지 반영한 판매가 */
+    const tierBase = (p) => { const t = tierOf(p); return t ? t.price : basePrice(p); };
+    function ebOf(p) { const fn = funnelTo(p); return fn && fn.phase === "eb" && fn.ebPrice > 0 && fn.ebPrice < tierBase(p) ? Object.assign({ price: fn.ebPrice }, fn) : null; }
+    /** 지금 파는 가격 (얼리버드 단계 · 무료 LIVE 얼리버드 중이면 그 가격) */
+    const priceOf = (p) => { const e = ebOf(p); return e ? e.price : tierBase(p); };
+    /** 수강권 목록을 판매가 자리 가격 base 로 계산 — 클래스마다 정한 가격, 비우면 6개월 = 판매가 · 12개월 = × 1.1 (천 원 단위)
+     *  얼리버드면 정한 가격도 같은 비율(base ÷ 판매가)로 내려요 · reg = 얼리버드가 아닐 때 가격 (결제 화면 ‘얼리버드 혜택’ · 상세 단계 표)
+     *  정가(줄긋기) = 수강권마다 정한 정가(plans[d].list · 2027-01-01 부알남 6개월 590,000 → 390,000 · 12개월 790,000 → 490,000), 비우면 클래스 정가 × 배수 */
+    function plansAt(p, base) {
+      const cfg = p.plans || {}, reg0 = basePrice(p), list0 = Number(p.price) || reg0, er = reg0 > 0 ? base / reg0 : 1;
+      return PLAN_DAYS.map((x) => {
+        const c = cfg[x[0]] || {}; if (c.on === false) return null;
+        const own = c.price != null && c.price !== "", reg = own ? Number(c.price) : r1k(reg0 * x[2]), sale = base === reg0 ? reg : own ? r1k(Number(c.price) * er) : r1k(base * x[2]);
+        const lc = Number(c.list) > 0 ? Number(c.list) : 0;
+        return { d: x[0], label: x[1], mo: x[3], sale, reg, list: Math.max(reg, lc || r1k(list0 * x[2])), day: Math.round(sale / x[0]), month: perMonth(sale, x[3]) };
+      }).filter(Boolean);
+    }
+    /** VOD 유료 강의의 수강권 목록 (지금 가격) */
+    const plansOf = (p) => (!p || typeOf(p) !== "vod" || priceOf(p) === 0 ? [] : plansAt(p, priceOf(p)));
+    /** 상세 얼리버드 표 (2026-12-29 · 2027-01-01 격차 상세처럼 혜택 금액): 단계마다 { k, name, end, price, off(혜택), on(지금), past(끝남) } + 마지막 정상가 줄 { k: "reg", from(시작 날), off: 0 }
+     *  price = 그 단계에 내는 금액 · off = 정상가보다 싼 만큼 — VOD 수강권은 12개월(없으면 첫) 수강권 기준 */
+    function tierRows(p) {
+      const ts = tiersOf(p), today = ctx.today(), cur = ts.find((x) => today <= x.end); if (!cur || p.status === "hidden") return []; // 얼리버드가 모두 끝나면 표도 없어요
+      const at = (base) => { if (typeOf(p) !== "vod") return base; const ps = plansAt(p, base), y = ps.find((x) => x.d === 365) || ps[0]; return y ? y.sale : base; };
+      const reg = at(basePrice(p));
+      return ts.map((t) => { const pr = at(t.price); return { k: t.k, name: t.name, end: t.end, price: pr, off: Math.max(0, reg - pr), on: t === cur, past: today > t.end }; })
+        .concat([{ k: "reg", name: "정상가", from: ctx.addDays(ts[ts.length - 1].end, 1), price: reg, off: 0, on: false, past: false }]);
+    }
+    /** 얼리버드 요약 (2027-01-01 · 격차 상세 ‘1년 수강 최대 혜택 · ○월 ○일부터 혜택이 ○원 줄어요’): 지금 단계가 없으면 null
+     *  { cur, next, off(지금 혜택), drop(다음 날부터 줄어드는 혜택), from(다음 단계 시작 날), end(지금 단계 마지막 날), plan(기준 수강권 이름 | "") } */
+    function tierSum(p) {
+      const rs = tierRows(p), i = rs.findIndex((r) => r.on); if (i < 0) return null;
+      const cur = rs[i], next = rs[i + 1], y = typeOf(p) === "vod" ? (plansAt(p, basePrice(p)).find((x) => x.d === 365) || plansAt(p, basePrice(p))[0]) : null;
+      return { cur, next, off: cur.off, drop: Math.max(0, cur.off - next.off), from: ctx.addDays(cur.end, 1), end: cur.end, plan: y ? y.label : "" };
     }
     const defPlan = (p) => { const ps = plansOf(p); return ps.find((x) => x.d === 365) || ps[0] || null; };
     const planOf = (p, d) => plansOf(p).find((x) => x.d === Number(d)) || defPlan(p);
@@ -127,7 +167,7 @@
       const v = Math.min(amount, c.kind === "pct" && c.max ? Math.min(off, c.max) : off);
       return isBook(p) ? Math.min(v, bookCap(p, amount)) : v;
     }
-    return { bizOn, evEnd, funnelOf, funnelTo, basePrice, ebOf, priceOf, plansOf, defPlan, planOf, y365, coachOf, teaOf, extendPct, extendOf, rebuySet, rebuyPct, shipOf, couponOff, bookCap, payOffSet, payOff };
+    return { bizOn, evEnd, funnelOf, funnelTo, basePrice, tiersOf, tierOf, tierBase, tierRows, tierSum, ebOf, priceOf, plansAt, plansOf, defPlan, planOf, y365, coachOf, teaOf, extendPct, extendOf, rebuySet, rebuyPct, shipOf, couponOff, bookCap, payOffSet, payOff };
   }
   /* 다짐 쿠폰 (2026-11-08): 클래스 상세 ‘나의 다짐 한마디’를 20자 이상 남기면 그 강의에만 쓰는 5,000원 할인 쿠폰
    *  · 서버가 클래스마다 한 번 회원 쿠폰으로 넣어요 (api/_lib/vodaccess.js after) — { cid: "cp-pledge", pid, value, exp … }
@@ -142,5 +182,5 @@
   const pledgeDef = (mc) => ({ id: PLEDGE.id, name: "다짐 쿠폰", kind: "amt", value: Number(mc && mc.value) || PLEDGE.value, pid: String((mc && mc.pid) || ""), pledge: true, on: true });
   /** 이 강의가 다짐 쿠폰을 주는 강의인지 (판매 중 · 유료 · 종이책 아님) */
   const pledgeable = (p) => !!p && p.status === "on" && !isBook(p) && (Number(p.sale != null && p.sale !== "" ? p.sale : p.price) || 0) > 0;
-  return { make, TYPES, PAY_KEYS, PAY_OFF_DEF, VBANK_ON, BIZ_DEF, PLAN_DAYS, PLAN_OLD, r1k, perMonth, rbPrice, typeOf, isEvent, isBook, isFreeEv, KST, PLEDGE, BOOK_CP, pledgeLen, pledgeDef, pledgeable };
+  return { make, TYPES, PAY_KEYS, PAY_OFF_DEF, VBANK_ON, BIZ_DEF, PLAN_DAYS, PLAN_OLD, TIERS, r1k, perMonth, rbPrice, typeOf, isEvent, isBook, isFreeEv, KST, PLEDGE, BOOK_CP, pledgeLen, pledgeDef, pledgeable };
 });

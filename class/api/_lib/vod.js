@@ -106,12 +106,14 @@ async function quote(m, req, orders) {
   }
   // 예전 1년 연장권은 2026-11부터 팔지 않아요 → 기간이 끝난 강의는 수강권을 재수강 할인가로 다시 사요
   if (kind === "extend") return { ok: false, message: "1년 연장권은 재수강 할인으로 바뀌었어요. 강의 페이지에서 수강권을 다시 골라 주세요." };
-  let pr = 0, list = 0, days = null, coach = 0, c = null, rb = null;
+  let pr = 0, list = 0, days = null, coach = 0, c = null, rb = null, tier = null;
   if (book) { pr = X.priceOf(p) * qty; list = Math.max(Number(p.price) || 0, X.priceOf(p)) * qty; }
   else if (kind === "course") {
     if (X.isEvent(p) && p.seats) { const sold = await soldCount(p.id); if (sold >= Number(p.seats)) return { ok: false, message: "자리가 모두 찼어요." }; }
     const plan = X.plansOf(p).length ? X.planOf(p, req.plan) : null;
     pr = plan ? plan.sale : X.priceOf(p); list = plan ? plan.list : Number(p.price) || pr; days = plan ? plan.d : null;
+    // 얼리버드 단계 (2026-12-29): 주문에 단계 이름 · 얼리버드가 아닐 때 가격(reg)을 같이 남겨요 — 금액은 위 공용 규칙(오늘 한국 날짜)이 이미 정했어요
+    const tr = X.tierOf(p); if (tr) tier = { tier: tr.name, reg: plan ? plan.reg : X.basePrice(p) };
     // 재수강 할인: 이 회원의 결제 완료 주문으로 ‘예전에 수강했고 지금은 기간이 끝났는지’ 서버가 다시 확인 → 할인가가 그대로 정산 기준액(sale)
     const rp = plan ? X.rebuyFor(p, mine) : 0;
     if (rp) { rb = { pct: rp, was: plan.sale }; pr = rbPrice(plan.sale, rp); }
@@ -134,7 +136,7 @@ async function quote(m, req, orders) {
   const sum = pr + coach + fee, pt = Math.max(0, Math.min(Math.floor(Number(req.points) || 0), Number(m.points) || 0, sum - cp)), ptMain = Math.min(pt, pr + fee - cp), ptC = pt - ptMain;
   const total = Math.max(0, sum - cp - pt);
   if (req.expect != null && Number(req.expect) !== total) return { ok: false, message: "가격이 방금 바뀌었어요. 새로고침한 뒤 다시 결제해 주세요.", total };
-  const items = [Object.assign({ kind, pid: p.id, title: p.title, list, sale: pr, amount: pr + fee - cp - ptMain, days, couponOff: cp || 0, mcid: mc ? mc.id : "", pointOff: ptMain || 0, iid: p.iid || "", share: p.share }, rb ? { rebuy: rb } : {}, book ? { qty, unit: X.priceOf(p), shipFee: fee, ship: Object.assign(ship, { st: "ready" }) } : {})];
+  const items = [Object.assign({ kind, pid: p.id, title: p.title, list, sale: pr, amount: pr + fee - cp - ptMain, days, couponOff: cp || 0, mcid: mc ? mc.id : "", pointOff: ptMain || 0, iid: p.iid || "", share: p.share }, rb ? { rebuy: rb } : {}, tier || {}, book ? { qty, unit: X.priceOf(p), shipFee: fee, ship: Object.assign(ship, { st: "ready" }) } : {})];
   if (coach) items.push({ kind: "coach", pid: p.id, title: p.title, list: coach, sale: coach, amount: coach - ptC, days: null, couponOff: 0, mcid: "", pointOff: ptC || 0, coach: { n: c.n, days: c.days, price: c.price, used: 0 }, iid: p.iid || "" });
   if (kind === "coach" && c) items[0].coach = { n: c.n, days: c.days, price: c.price, used: 0 };
   return { ok: true, items, total, points: pt, off: X.payOff(p), orderName: (p.title.length > 40 ? p.title.slice(0, 40) + "…" : p.title) + (book && qty > 1 ? " " + qty + "권" : "") + (days && kind === "course" ? " · " + planLabel(days) + " 수강권" + (rb ? " (재수강 " + rb.pct + "%)" : "") : "") + (coach ? " + 1:1 코칭권" : "") };

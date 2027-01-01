@@ -646,13 +646,18 @@ div.vd-co-bank { padding: 16px 18px; }
 .vd-co-agree { padding: 4px 4px 0; }
 .vd-co-side { position: sticky; top: calc(var(--vd-top) + 16px); }
 .vd-co-sum { padding: 24px; border-radius: 4px; box-shadow: inset 0 0 0 1px var(--ln10); display: grid; gap: 12px; }
-.vd-co-sum h2 { font-size: 18px; font-weight: 700; }
-.vd-co-sum dl { display: grid; gap: 10px; }
-.vd-co-sum dl > div { display: flex; justify-content: space-between; font-size: 14px; color: var(--on3); }
-.vd-co-sum dd { color: var(--on1); }
+.vd-co-sum h2 { font-size: 20px; font-weight: 700; letter-spacing: -0.02em; }
+/* 금액 내역 (2026-12-29 · 격차 결제 화면처럼): 16px 줄 · 이름은 회색 보통 굵기 · 금액은 검정 굵게 · 숫자 폭 고정 · 자간은 거의 그대로 */
+.vd-co-sum dl { display: grid; gap: 12px; font-variant-numeric: tabular-nums; }
+.vd-co-sum dl > div { display: flex; justify-content: space-between; gap: 12px; font-size: 16px; line-height: 1.45; color: #4f4f4f; letter-spacing: -0.01em; }
+.vd-co-sum dd { color: var(--on1); font-weight: 600; white-space: nowrap; }
 .vd-co-sum dd.minus { color: var(--vd-pri); }
-.vd-co-sum .tot { padding-top: 14px; border-top: 1px solid var(--ln10); color: var(--on1); font-weight: 700; align-items: baseline; }
-.vd-co-sum .tot dd { font-size: 26px; font-weight: 700; color: var(--vd-pri); letter-spacing: -0.03em; }
+.vd-co-sum .tot { padding-top: 16px; border-top: 1px solid #e8e8e8; color: var(--on1); font-weight: 700; align-items: baseline; }
+.vd-co-sum .tot dd { font-size: 28px; font-weight: 800; color: var(--vd-pri); letter-spacing: -0.02em; }
+.vd-co-inst { display: flex; align-items: flex-start; gap: 7px; margin: -2px 0 0; padding: 11px 12px; border-radius: 8px; background: #f6f7f9; font-size: 14px; line-height: 1.45; color: #4f4f4f; font-variant-numeric: tabular-nums; }
+.vd-co-inst .icon { flex: none; margin-top: 2px; color: #8b8f99; }
+.vd-co-inst b { color: #111; font-weight: 700; }
+.vd-co-inst small { display: block; margin-top: 1px; font-size: 12px; color: #8b8f99; }
 .vd-co-test { display: flex; gap: 6px; font-size: 12px; line-height: 1.55; color: var(--on3); }
 .vd-co-test .icon { margin-top: 2px; }
 .vd-err { font-size: 14px; font-weight: 500; color: #c5213b; }
@@ -1811,6 +1816,21 @@ body[data-mode="vod"]:has(.vd-player) { background: #0c0c0c; }
 .vd-fbar.open .vd-fbar-cta .icon { transform: rotate(180deg); }
 .vd-fbar-panel { display: none; }
 .vd-fbar.open .vd-fbar-panel { display: block; animation: vd-up .3s cubic-bezier(.2, .8, .2, 1); }
+/* 얼리버드 단계 (2027-01-01 격차식 · 휴대폰만): 막대 위 ‘얼리버드 마감까지 · 빨간 남은 시간 ›’ 줄(누르면 단계 상자로) + 가격 자리에 ‘얼리버드 적용 중 / 1월 28일까지’
+ *  PC 는 예전 그대로 (가격 밑 작은 마감 시계) · 수강 옵션 창이 열리면 위 줄은 숨겨요 */
+.vd-fbar-eb, .vd-fbar-ebt { display: none; }
+@media (max-width: 860px) {
+  .vd-fbar-eb { display: flex; align-items: center; gap: 8px; width: 100%; min-height: 50px; margin: 0; padding: 0 16px; border: 0; border-top: 1px solid var(--ln10); background: #fff; color: #111; font: inherit; text-align: left; cursor: pointer; }
+  .vd-fbar-eb span { flex: 1; min-width: 0; font-size: 16px; font-weight: 700; letter-spacing: -0.03em; }
+  .vd-fbar-eb b { font-size: 19px; font-weight: 800; color: var(--vd-pri, #fc1c49); font-variant-numeric: tabular-nums; letter-spacing: -0.02em; white-space: nowrap; }
+  .vd-fbar-eb .icon { flex: none; width: 16px !important; height: 16px !important; color: #9a9a9a; }
+  .vd-fbar.open .vd-fbar-eb { display: none; }
+  .vd-fbar.has-eb .vd-fbar-p { display: none; }
+  .vd-fbar-ebt { display: grid; gap: 1px; flex: none; min-width: 0; }
+  .vd-fbar-ebt small { font-size: 13px; font-weight: 500; color: #6b6b6b; letter-spacing: -0.02em; }
+  .vd-fbar-ebt b { font-size: 17px; font-weight: 800; color: #0a0a0a; letter-spacing: -0.03em; white-space: nowrap; }
+  .vd-has-mbuy:has(.vd-fbar.has-eb) .vd-main { padding-bottom: 128px; }
+}
 .vd-fbp { display: grid; gap: 14px; margin-bottom: -18px; padding: 22px 24px 36px; border-radius: 18px 18px 0 0; background: #fff; box-shadow: 0 -14px 40px -14px rgba(0, 0, 0, .32), 0 0 0 1px var(--ln10); }
 .vd-fbp-h { display: flex; align-items: center; justify-content: space-between; }
 .vd-fbp-h b { font-size: 17px; font-weight: 700; }
@@ -4775,6 +4795,53 @@ a.vd-fln:not(.is-after):hover { border-color: #e2c050; }
 .vd-hi li { display: flex; align-items: flex-start; gap: 9px; font-size: 16px; line-height: 1.55; color: #1f1f1f; font-weight: 400; letter-spacing: -0.02em; word-break: keep-all; }
 .vd-hi li b { color: var(--vd-pri, #fc1c49); font-weight: 700; }
 .vd-pd8 .vd-hi .icon { width: 17px !important; height: 17px !important; margin-top: 4px; color: #1f1f1f; stroke-width: 2.2; flex: none; }
+/*  얼리버드 단계 (2026-12-29 · 2027-01-01 다시 · 격차 상세를 보고 맞춤): 위에 얇은 선 → ‘얼리버드 마감 | 1월 28일 (목)’ 18px 800
+ *  → 큰 검정 카운트다운(숫자 36px 800 흰색 · 단위 작게) → ‘12개월 수강권 최대 혜택 N원’(혜택만 빨강) · 회색 정상가 → 얇은 선
+ *  → ‘M월 D일부터 혜택이 N원 줄어요’ → 사다리: 이름 | 막대(혜택 크기만큼) | 오른쪽 값 — 끝난 단계는 회색 줄긋기 · 마감 / 지금 단계는 검정 막대 · 빨간 혜택 / 정상가는 ‘혜택 종료’ */
+.vd-tier { display: grid; padding-top: 20px; border-top: 1px solid #ececec; font-variant-numeric: tabular-nums; letter-spacing: -0.02em; }
+.vd-tier-h { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; margin-bottom: 12px; }
+.vd-tier-h > b, .vd-tier-h > span { font-size: 18px; line-height: 1.3; font-weight: 800; color: #0a0a0a; letter-spacing: -0.03em; white-space: nowrap; }
+.vd-tier-cd { display: flex; align-items: baseline; justify-content: center; flex-wrap: wrap; gap: 4px 12px; padding: 20px 12px; border-radius: 14px; background: #0a0a0a; color: #fff; }
+.vd-tier-cd span { display: inline-flex; align-items: baseline; gap: 3px; }
+.vd-tier-cd b { font-size: 36px; line-height: 1; font-weight: 800; letter-spacing: -0.02em; }
+.vd-tier-cd small { font-size: 14px; font-weight: 600; color: rgba(255, 255, 255, .7); }
+.vd-tier-max { display: grid; gap: 4px; margin-top: 24px; padding-bottom: 20px; border-bottom: 1px solid #ececec; }
+.vd-tier-max b { font-size: 23px; line-height: 1.32; font-weight: 800; color: #0a0a0a; letter-spacing: -0.04em; word-break: keep-all; }
+.vd-tier-max b em { font-style: normal; color: var(--vd-pri, #fc1c49); }
+.vd-tier-max small { font-size: 15px; line-height: 1.45; font-weight: 400; color: #6b6b6b; }
+.vd-tier-drop { margin: 20px 0 4px; font-size: 17px; line-height: 1.45; font-weight: 500; color: #1f1f1f; letter-spacing: -0.03em; word-break: keep-all; }
+.vd-tier-drop b { font-weight: 800; color: #0a0a0a; }
+.vd-tier-max + .vd-tier-l { margin-top: 12px; }
+.vd-tier-l { display: grid; margin: 4px 0 0; padding: 0; list-style: none; }
+.vd-tier-l li { display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr) auto; align-items: center; gap: 14px; min-height: 46px; padding: 5px 0; }
+.vd-tier-n { display: grid; gap: 1px; min-width: 0; }
+.vd-tier-n b, .vd-tier-n s { font-size: 16px; line-height: 1.35; font-weight: 500; color: #1f1f1f; word-break: keep-all; }
+.vd-tier-n small { font-size: 13.5px; line-height: 1.35; font-weight: 600; color: #8b8f99; }
+.vd-tier-l i { display: block; height: 8px; }
+.vd-tier-l i u { display: block; height: 100%; border-radius: 999px; background: #e6e6e8; }
+.vd-tier-l strong { font-size: 16px; font-weight: 700; color: #1f1f1f; text-align: right; white-space: nowrap; }
+.vd-tier-l li.past .vd-tier-n s { color: #a9a9ad; text-decoration: line-through; }
+.vd-tier-l li.past strong { font-weight: 500; color: #a9a9ad; }
+.vd-tier-l li.on .vd-tier-n b { font-size: 17px; font-weight: 800; color: #0a0a0a; }
+.vd-tier-l li.on .vd-tier-n small { color: var(--vd-pri, #fc1c49); font-weight: 700; }
+.vd-tier-l li.on i u { background: #0a0a0a; }
+.vd-tier-l li.on strong { font-size: 18px; font-weight: 800; color: var(--vd-pri, #fc1c49); }
+.vd-tier-l li.next i u { background: #c4c4c9; }
+.vd-tier-l li.reg .vd-tier-n b { color: #6b6b6b; }
+.vd-tier-l li.reg strong { font-weight: 700; color: #3a3a3a; }
+/* 줄마다 칸 너비가 달라 막대 시작점이 어긋나지 않게 — 모든 줄이 같은 세 칸(이름 · 막대 · 금액)을 나눠 써요 (subgrid 못 쓰는 브라우저는 위 줄별 칸 그대로) */
+@supports (grid-template-columns: subgrid) {
+  .vd-tier-l { grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr) auto; column-gap: 14px; }
+  .vd-tier-l li { grid-column: 1 / -1; grid-template-columns: subgrid; }
+}
+@media (max-width: 480px) {
+  .vd-tier-cd { gap: 4px 9px; padding: 17px 8px; }
+  .vd-tier-cd b { font-size: 31px; }
+  .vd-tier-cd small { font-size: 13px; }
+  .vd-tier-max b { font-size: 21px; }
+  .vd-tier-l li { gap: 10px; }
+  .vd-tier-l { column-gap: 10px; }
+}
 .vd-hi li.dg { color: #111; font-weight: 700; }
 .vd-pd8 .vd-hi li.dg .icon { color: var(--vd-pri, #fc1c49); stroke-width: 2; }
 .vd-pd8 .vd-pc .vd-fresh-band { margin: 0; }
