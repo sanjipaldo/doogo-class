@@ -5794,7 +5794,11 @@ body:has(.vd-fbar.on) .xm-snowbtn { bottom: 100px; }
 .vd-join-t { position: relative; z-index: 2; display: grid; gap: 12px; max-width: 58%; }
 .vd-join-k { justify-self: start; padding: 4px 10px; border-radius: 4px; background: #ff0037; font-size: 12px; font-weight: 800; letter-spacing: .04em; }
 .vd-join-t h2 { margin: 0; font-size: clamp(24px, 2.8vw, 34px); line-height: 1.28; font-weight: 800; letter-spacing: -.045em; color: #fff; }
-.vd-join-t h2 [data-accent] { color: #ff2d58; }
+.vd-join-t h2 [data-accent], .vd-join [data-eg] .eg-accent { color: #ff2d58; }
+/* 글자가 하나씩 나타나는 제목 효과: 다 나타난 뒤 색이 기본(짙은 회색)이라 검정 카드에선 안 보여요 → 흰색 · 포인트는 빨강 */
+.vd.mo .vd-join [data-eg].is-split.is-in .eg-c { color: #fff; }
+.vd.mo .vd-join [data-eg].is-split.is-in .eg-accent .eg-c { color: #ff2d58; }
+.vd-join [data-eg] .eg-accent::after { background: #ff2d58; }
 .vd-join-t p { margin: 0; font-size: 15px; line-height: 1.65; color: rgba(255, 255, 255, .76); letter-spacing: -.02em; }
 .vd-join-cta { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 6px; }
 .vd-join-cta .vd-btn { height: 46px; padding: 0 20px; border-radius: 999px; font-size: 14.5px; font-weight: 700; }

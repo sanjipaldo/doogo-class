@@ -7942,7 +7942,7 @@ const hookDeposit = (oid, secret) => hook({ createdAt: new Date().toISOString(),
         railB.indexOf('{ k: "join"') > railB.indexOf('{ k: "teach"') && /r\.k === "join" \? joinBand\(r\)/.test(homeB) && /r\.k === "join" \? <Join key=\{r\.k\} r=\{r\} \/>/.test(hpB) &&
         /a: \["강사 지원하기", "#\/vod\/recruit"\], b: \["두고 파트너스 알아보기", "#\/vod\/partners"\]/.test(jnB) && /강의 경험이 없는 현직자도 지원할 수 있어요\./.test(jnB) && /SITE_NAME, BRAND, JOIN, headView/.test(vjB) &&
         /function Join\(\{ r \}\)/.test(hpB) && /VOD\(\)\.JOIN/.test(hpB) && /assets\/vod\/hero3d\/mic\.webp/.test(jnB) && /assets\/vod\/hero3d\/cam\.webp/.test(jnB) &&
-        fs.existsSync(path.join(ROOT, "assets/vod/hero3d/mic.webp")) && fs.existsSync(path.join(ROOT, "assets/vod/hero3d/cam.webp")) && /\.vd-join-in \{ position: relative;/.test(cssB) &&
+        fs.existsSync(path.join(ROOT, "assets/vod/hero3d/mic.webp")) && fs.existsSync(path.join(ROOT, "assets/vod/hero3d/cam.webp")) && /\.vd-join-in \{ position: relative;/.test(cssB) && /\.vd\.mo \.vd-join \[data-eg\]\.is-split\.is-in \.eg-c \{ color: #fff; \}/.test(cssB) &&
         /r\.k === "why" \|\| r\.k === "topics" \|\| r\.k === "join"\) body/.test(adB) && /r\.k === "why" \|\| r\.k === "topics" \|\| r\.k === "join"\) body/.test(msB) &&
         /const resettable = r\.k !== "why" && r\.k !== "topics" && r\.k !== "join";/.test(adB) && /const resettable = r\.k !== "why" && r\.k !== "topics" && r\.k !== "join";/.test(msB) &&
         !/수입|수익|돈 되는|보장/.test(jnB),
