@@ -2472,8 +2472,8 @@ const hookDeposit = (oid, secret) => hook({ createdAt: new Date().toISOString(),
       { id: "s1", type: "vod", status: "soon", title: "오픈 예정 강의", iid: "choi", price: 50000, thumb: "idb:abc" }
     ] };
     const h1 = PM.vodDetail(html, vod, "a1", now28);
-    // 2027-01-01 방향성 문서: 제목 뒤 ‘| 두고클래스 DOOGO CLASS’ (예전 ‘| DOOGO CLASS — 돈 되는 클래스’)
-    ok(h1 && /<title>AI 굿즈 &lt;만들기&gt; &amp; &quot;판매&quot; \| 두고클래스 DOOGO CLASS<\/title>/.test(h1) && !/돈 되는 클래스/.test(h1) &&/<meta property="og:url" content="https:\/\/www\.doogoclass\.com\/vod\/p\/a1" \/>/.test(h1) && /<link rel="canonical" href="https:\/\/www\.doogoclass\.com\/vod\/p\/a1" \/>/.test(h1) && /<meta property="og:image" content="https:\/\/www\.doogoclass\.com\/assets\/vod\/a1\.jpg" \/>/.test(h1) && !/og:image:width/.test(h1),
+    // 2027-01 리브랜딩(마스터플랜 9.2): 검색 제목 ‘<클래스> | <강사> | 두고클래스’ · 카톡 공유 제목(og:title)은 클래스 제목만 (예전 ‘| DOOGO CLASS — 돈 되는 클래스’)
+    ok(h1 && /<title>AI 굿즈 &lt;만들기&gt; &amp; &quot;판매&quot; \| 초이 \| 두고클래스<\/title>/.test(h1) && /<meta property="og:title" content="AI 굿즈 &lt;만들기&gt; &amp; &quot;판매&quot;" \/>/.test(h1) && !/돈 되는 클래스/.test(h1) &&/<meta property="og:url" content="https:\/\/www\.doogoclass\.com\/vod\/p\/a1" \/>/.test(h1) && /<link rel="canonical" href="https:\/\/www\.doogoclass\.com\/vod\/p\/a1" \/>/.test(h1) && /<meta property="og:image" content="https:\/\/www\.doogoclass\.com\/assets\/vod\/a1\.jpg" \/>/.test(h1) && !/og:image:width/.test(h1),
       "보이는 클래스: 제목(글자 이스케이프) · 주소 · 클래스 사진(전체 주소 · 기본 사진 크기 칸은 빼요)");
     ok(/<meta name="description" content="그림 실력 없이 AI로 · 0원 시작 — 초이" \/>/.test(h1) && /"@type":"AggregateOffer","lowPrice":139000,"highPrice":153000,"priceCurrency":"KRW"/.test(h1) && /<h1>AI 굿즈 &lt;만들기&gt;/.test(h1) && /<li>&lt;b&gt;인쇄&lt;\/b&gt;<\/li>/.test(h1) && !/<\/script><script>/.test(h1) && (h1.match(/application\/ld\+json/g) || []).length === 2,
       "설명 · 가격(결제와 같은 규칙: 6개월 139,000 ~ 12개월 153,000) · 로봇용 안내 글(이스케이프) · 구조화 데이터 추가");
@@ -2511,11 +2511,12 @@ const hookDeposit = (oid, secret) => hook({ createdAt: new Date().toISOString(),
     process.env.DC_SSR_OFF = "vod-detail, landing free";
     const offs = [await PM.render("/vod/p/a1", html), await PM.render("/p/moon", html), await PM.render("/free/moon", html)];
     delete process.env.DC_SSR_OFF;
-    ok(offs.every((x) => x === html) && (await PM.render("/vod/c/all", html)) === html && (await PM.render("/vod/p/%E0%A4%A", html)) === html && (await PM.render("/p/../x", html)) === html && (await PM.render("/free/a%2Fb", html)) === html && PM.SWITCHES.slice(0, 3).join() === "vod-detail,landing,free",
+    // 다른 주소: 두잉고 강의실(/center/x) · 상세 뒤에 칸이 더 붙은 주소 — /vod/c/… 같은 스토어 화면은 2027-01 부터 그 화면 정보를 넣어요 (아래 ‘스토어 화면’ 시험)
+    ok(offs.every((x) => x === html) && (await PM.render("/center/x", html)) === html && (await PM.render("/vod/p/a1/x", html)) === html && (await PM.render("/vod/p/%E0%A4%A", html)) === html && (await PM.render("/p/../x", html)) === html && (await PM.render("/free/a%2Fb", html)) === html && PM.SWITCHES.slice(0, 3).join() === "vod-detail,landing,free",
       "끄기(DC_SSR_OFF=vod-detail · landing · free) · 다른 주소 · 이상한 주소 → 예전 index.html 그대로");
     const rt = fs.readFileSync(path.join(ROOT, "..", "nextlib/page-route.js"), "utf8"), ds = fs.readFileSync(path.join(ROOT, "scripts/dev-server.js"), "utf8"), nc28 = fs.readFileSync(path.join(ROOT, "..", "next.config.js"), "utf8"), st28 = fs.readFileSync(path.join(ROOT, "scripts/site.js"), "utf8");
     const routes28 = ["vod/p", "p", "free"].map((d) => fs.readFileSync(path.join(ROOT, "..", "app", d, "[id]", "route.js"), "utf8"));
-    ok(/legacyLib\("api\/_lib\/pagemeta\.js"\)\.render\(url\.pathname, tpl\)/.test(rt) && /s-maxage=60/.test(rt) && /fetch\(new URL\("\/index\.html", url\)\)/.test(rt) && routes28.every((r) => /export const GET = pageGET;/.test(r) && /force-dynamic/.test(r)) && /pagemeta"\)\.render\(u\.pathname/.test(ds) && /\(vod\\\/p\|p\|free\)/.test(ds) && /"\/": PAGE/.test(nc28) && /\.\/public\/og-images\.json/.test(nc28) && /og-images\.json/.test(st28),
+    ok(/legacyLib\("api\/_lib\/pagemeta\.js"\)\.render\(url\.pathname, tpl, out\)/.test(rt) && /s-maxage=60/.test(rt) && /fetch\(new URL\("\/index\.html", url\)\)/.test(rt) && routes28.every((r) => /export const GET = pageGET;/.test(r) && /force-dynamic/.test(r)) && /pagemeta"\)\.render\(u\.pathname/.test(ds) && /\(vod\\\/p\|p\|free\)/.test(ds) && /"\/": PAGE/.test(nc28) && /\.\/public\/og-images\.json/.test(nc28) && /og-images\.json/.test(st28),
       "배포(Next.js app/vod/p · app/p · app/free) · 로컬 개발 서버 모두 같은 규칙 · 1분 캐시 · 오류면 정적 index.html · 배포 함수에 index.html · 공유 사진 목록");
   }
 
@@ -2548,7 +2549,7 @@ const hookDeposit = (oid, secret) => hook({ createdAt: new Date().toISOString(),
       "두잉고 소개 /doinggo: 화면과 같은 제목 · 대표 주소 /doinggo(예전엔 / 로 겹침) · 두잉고 소개 배너 · 로봇용 소개 글 · 화면 쪽 그대로");
     // 약관: 화면(vod.js LEGAL_TABS)과 같은 이름 · 제목 · 주소 · 시행일 · 목차 — 마스터 설정으로 바뀌는 표 · 분석 도구 목록 자리는 넣지 않아요
     const vj29 = fs.readFileSync(path.join(ROOT, "vod.js"), "utf8"), tabs = (vj29.match(/const LEGAL_TABS = (\[\[[^;]+\]\]);/) || [])[1], L29 = PM.legalText();
-    const tabOk = tabs && JSON.parse(tabs).every((x) => PM.LEGAL[x[0]] === x[1]) && Object.keys(PM.LEGAL).length === 4 &&/\[1\] \+ " \| 두고클래스 DOOGO CLASS"\)/.test(vj29);
+    const tabOk = tabs && JSON.parse(tabs).every((x) => PM.LEGAL[x[0]] === x[1]) && Object.keys(PM.LEGAL).length === 4 && /tb\[1\] \+ " \| 두고클래스 DOOGO CLASS"/.test(vj29); // 화면 제목은 seoOf(2027-01)가 같은 식으로
     const lp = ["terms", "privacy", "refund"].map((k) => [k, PM.legalPage(html, k, L29)]);
     ok(tabOk && lp.every(([k, h]) => h && h.indexOf("<title>" + PM.LEGAL[k] + " | 두고클래스 DOOGO CLASS</title>") >= 0 && h.indexOf('<link rel="canonical" href="https://www.doogoclass.com/' + k + '" />') >= 0 && h.indexOf('<meta property="og:url" content="https://www.doogoclass.com/' + k + '" />') >= 0 && noMain(h) === app0),
       "약관 /terms · /privacy · /refund: 화면과 같은 이름 · 제목 · 탭마다 대표 주소(예전엔 / 로 겹침) · 화면 쪽 그대로");
@@ -2561,13 +2562,14 @@ const hookDeposit = (oid, secret) => hook({ createdAt: new Date().toISOString(),
     // 주소 → 규칙 (끝 빗금 하나 · 아래 주소는 예전 그대로) · 끄기 스위치
     const r29 = {};
     for (const u of ["/doinggo", "/doinggo/", "/terms", "/privacy/", "/refund", "/doinggo/guide", "/terms/x", "/vod/legal/terms", "/termsx"]) r29[u] = await PM.render(u, html);
-    ok(r29["/doinggo"] === hd && r29["/doinggo/"] === hd && r29["/terms"] === lp[0][1] && r29["/privacy/"] === lp[1][1] && r29["/refund"] === lp[2][1] && ["/doinggo/guide", "/terms/x", "/vod/legal/terms", "/termsx"].every((u) => r29[u] === html),
-      "주소 → 규칙: /doinggo · /terms · /privacy · /refund (끝 빗금 하나 같은 주소) · 사용법 영상 /doinggo/guide · 다른 주소는 예전 그대로");
+    // 2027-01: 스토어 예전 약관 주소 /vod/legal/terms 는 같은 약관 글이라 /terms 와 같은 정보(대표 주소 /terms) — 검색에 같은 글이 두 주소로 잡히지 않게
+    ok(r29["/doinggo"] === hd && r29["/doinggo/"] === hd && r29["/terms"] === lp[0][1] && r29["/privacy/"] === lp[1][1] && r29["/refund"] === lp[2][1] && r29["/vod/legal/terms"] === lp[0][1] && ["/doinggo/guide", "/terms/x", "/termsx"].every((u) => r29[u] === html),
+      "주소 → 규칙: /doinggo · /terms · /privacy · /refund (끝 빗금 하나 같은 주소 · 예전 /vod/legal/terms 도 대표 주소 /terms) · 사용법 영상 /doinggo/guide · 다른 주소는 예전 그대로");
     process.env.DC_SSR_OFF = "store-home doinggo,legal";
     const off29 = [await PM.render("/", html), await PM.render("/doinggo", html), await PM.render("/terms", html)];
     delete process.env.DC_SSR_OFF;
     const home29 = await PM.render("/", html);
-    ok(off29.every((x) => x === html) && typeof home29 === "string" && home29.slice(0, home29.indexOf("<body>")) === html.slice(0, html.indexOf("<body>")) && PM.SWITCHES.join() === "vod-detail,landing,free,store-home,doinggo,legal,sitemap",
+    ok(off29.every((x) => x === html) && typeof home29 === "string" && home29.slice(0, home29.indexOf("<body>")) === html.slice(0, html.indexOf("<body>")) && PM.SWITCHES.join() === "vod-detail,landing,free,store-home,doinggo,legal,sitemap,store-pages,not-found",
       "끄기(DC_SSR_OFF=store-home · doinggo · legal) → 예전 index.html 그대로 · 스토어 홈 / 는 DB 에서 읽어도 <head> 는 그대로");
     // 사이트맵: 고정 주소 + 보이는 클래스 · 공개한 강사 소개 · 무료강의 (화면과 같은 기준)
     const SD29 = require(path.join(TMP, "class/api/_lib/seed.js")).seedDocs(), base29 = PM.sitemapBase();
@@ -2601,8 +2603,8 @@ const hookDeposit = (oid, secret) => hook({ createdAt: new Date().toISOString(),
       const r93 = {};
       for (const u of ["/delete-account", "/delete-account/", "/delete-accountx", "/vod/legal/delete-account"]) r93[u] = await PM.render(u, html);
       ok(da && da.indexOf("<title>계정 삭제 | 두고클래스 DOOGO CLASS</title>") >= 0 && da.indexOf('<link rel="canonical" href="https://www.doogoclass.com/delete-account" />') >= 0 && noMain(da) === app0 &&
-        r93["/delete-account"] === da && r93["/delete-account/"] === da && r93["/delete-accountx"] === html && r93["/vod/legal/delete-account"] === html,
-        "계정 삭제 안내 /delete-account: 화면과 같은 제목 · 대표 주소 · 화면 쪽 그대로 (끝 빗금 하나 같은 주소 · 비슷한 다른 주소는 예전 그대로)");
+        r93["/delete-account"] === da && r93["/delete-account/"] === da && r93["/delete-accountx"] === html && r93["/vod/legal/delete-account"] === da,
+        "계정 삭제 안내 /delete-account: 화면과 같은 제목 · 대표 주소 · 화면 쪽 그대로 (끝 빗금 하나 같은 주소 · 예전 /vod/legal/delete-account 도 같은 정보 · 비슷한 다른 주소는 예전 그대로)");
       ok(/<h2>1\. 앱 · 웹사이트에서 직접 삭제하기 \(회원 탈퇴\)<\/h2>/.test(daB) && /<h2>3\. 바로 삭제되는 데이터<\/h2>/.test(daB) && /<h2>4\. 법에 따라 보관한 뒤 삭제하는 데이터<\/h2>/.test(daB) &&
         daB.indexOf('<a href="https://www.doogoclass.com/vod/my/withdraw">회원 탈퇴 화면으로 가기 (로그인 필요)</a>') > 0 && daB.indexOf("[[") < 0 && daB.indexOf("<h2>목차</h2>") < 0 && /두고클래스\(DOOGO CLASS\) 앱과 웹사이트/.test(daB) &&
         (daB.match(/<h2>/g) || []).length === daT.split("\n").filter((x) => x.indexOf("## ") === 0).length && /<li>[^<]*수강 진도/.test(daB) && /<li>[^<]*1:1 문의[^<]*3년/.test(daB) && /<li>[^<]*5년/.test(daB),
@@ -2831,7 +2833,7 @@ const hookDeposit = (oid, secret) => hook({ createdAt: new Date().toISOString(),
       "React 화면 틀(<body data-react>)에서는 예전 스토어 화면 이벤트가 돌지 않아요 · 빌드가 스위치 값을 <html data-next> 로");
     const app35 = fs.readFileSync(path.join(ROOT, "../ui/App.jsx"), "utf8");
     ok(/reactBoot: \(\) => loadCfg\(\)\.then\(\(\) => \{ kkReturn\(\); pgReturn\(\); tsMount\(\); \}\)/.test(vj35) && /X\.reactBoot \? X\.reactBoot\(\)/.test(app35) && /Screen && ready \?/.test(app35) &&
-      /if \(document\.body\.dataset\.react\) \{ if \(window\.ReactApp && window\.ReactApp\.redraw\) window\.ReactApp\.redraw\(\); return; \}/.test(vj35) && /sessionStorage\.setItem\("dc:toasts"/.test(mj) && /function carryToasts\(\)/.test(mj),
+      /if \(document\.body\.dataset\.react\) \{ if \(window\.ReactApp && window\.ReactApp\.redraw\) window\.ReactApp\.redraw\(\); applyMeta\(\); return; \}/.test(vj35) && /sessionStorage\.setItem\("dc:toasts"/.test(mj) && /function carryToasts\(\)/.test(mj),
       "React 화면: 결제 · 로그인 설정(vod-config)을 받은 뒤 처음 그려요(안 받으면 쿠폰 · 결제가 서버를 안 거쳐요) · 예전 처리 함수의 ‘다시 그리기’는 React 로 · 새로 불러도 알림이 이어져요");
   }
 
@@ -3681,7 +3683,7 @@ const hookDeposit = (oid, secret) => hook({ createdAt: new Date().toISOString(),
     ok(fmEndL && ptEndL && fmEndR && ptEndR && !kk40(ptEndL + ptEndR) && kk40(fmEndL) === 1 && kk40(fmEndR) === 1 && !/체험 계정으로 둘러보기|fm-end-demo|F\.demo/.test(fmEndL + fmEndR) &&
       /deckBtn\("media", "vd-btn vd-btn-xl fm-end-deck fm-end-md", "온드미디어 소개서"\) \+ deckBtn\("sales", "vd-btn vd-btn-xl fm-end-deck fm-end-sl", "두잉고 소개서"\) \+\s*kkBtn\("vd-btn vd-btn-xl pt-end-kk", "카카오톡 패밀리 문의하기"\)/.test(fmEndL) && /ptCta\("vd-btn-xl"\) \+ "<\/div><\/div><\/section>";/.test(ptEndL) &&
       /deck\("media", "vd-btn vd-btn-xl fm-end-deck fm-end-md", "온드미디어 소개서"\)/.test(fmEndR) && /deck\("sales", "vd-btn vd-btn-xl fm-end-deck fm-end-sl", "두잉고 소개서"\)/.test(fmEndR) && /<KakaoBtn cls="vd-btn vd-btn-xl pt-end-kk" label="카카오톡 패밀리 문의하기" \/>/.test(fmEndR) &&
-      (ptEndR.match(/<a /g) || []).length === 1 && /href="#\/vod\/partners\/apply">두고 파트너스 지원하기/.test(ptEndR),
+      (ptEndR.match(/<a /g) || []).length === 1 && /href="#\/vod\/partners\/apply">\{CTA\}/.test(ptEndR),
       "마지막 안내: 패밀리 = 온드미디어 · 두잉고 소개서(새 창) + 노란 ‘카카오톡 패밀리 문의하기’ · 파트너스 = 지원하기 버튼 하나 (소개서 · 카카오 없음) (예전 화면 = React)");
     // 서로 다른 화면: 예전 화면 #/vod/partners → pagePartners · #/vod/family → pageFamilyLp · ?tab=family → #/vod/family / React 도 같게 (위 탭 줄은 없어요)
     const lk40 = ["../ui/store/AboutPage.jsx", "../ui/store/PartnerApply.jsx", "../ui/center/MasterInq.jsx"].map((f) => fs.readFileSync(path.join(ROOT, f), "utf8")).join("\n") + sh40 + aj40;
@@ -3731,8 +3733,10 @@ const hookDeposit = (oid, secret) => hook({ createdAt: new Date().toISOString(),
     // 패밀리는 검색 제외 (noindex) — 파트너스 · 다른 화면은 그대로
     const PM40 = require(path.join(TMP, "class/api/_lib/pagemeta.js")), tpl40 = fs.readFileSync(path.join(ROOT, "index.html"), "utf8");
     const hf40 = await PM40.render("/vod/family", tpl40), hp40 = await PM40.render("/vod/partners", tpl40);
-    ok(/<meta name="robots" content="noindex, nofollow" \/>/.test(hf40) && !/content="index, follow"/.test(hf40) && hp40 === tpl40 && /content="index, follow"/.test(hp40) && /noindex, nofollow/.test(PM40.noindex("<head></head>")),
-      "패밀리(/vod/family)만 검색 제외(noindex, nofollow) · 파트너스는 그대로 검색에 보여요");
+    // 2027-01: 파트너스는 그 화면 검색 제목 · 대표 주소(/vod/partners)로 검색에 보이고 · 패밀리는 대표 주소(첫 화면)도 빼요
+    ok(/<meta name="robots" content="noindex, nofollow" \/>/.test(hf40) && !/content="index, follow"/.test(hf40) && !/rel="canonical"/.test(hf40) &&
+      /<title>현직 전문가·강사 입점 지원 \| 두고클래스<\/title>/.test(hp40) && /<link rel="canonical" href="https:\/\/www\.doogoclass\.com\/vod\/partners" \/>/.test(hp40) && /content="index, follow"/.test(hp40) && /noindex, nofollow/.test(PM40.noindex("<head></head>")),
+      "패밀리(/vod/family)만 검색 제외(noindex, nofollow · 대표 주소 없음) · 파트너스는 그 화면 제목 · 대표 주소로 검색에 보여요");
     // 일회성: 저장된 첫 화면 배너 링크가 예전 주소(#/vod/partners — 그땐 강사 지원 소개뿐)면 파트너스 탭으로 · 다른 링크 · 칸은 그대로 · 다시 돌려도 그대로
     const OF40 = require(path.join(TMP, "class/api/_lib/oneoff.js"));
     const bn40 = [{ id: "vb3", title: "강사 모집", href: "#/vod/partners" }, { id: "vb9", href: "https://www.doogoclass.com/vod/partners/" }, { id: "vb1", href: "#/vod/c/all" }, { id: "vb4", href: "#/vod/partners?tab=partners" }, { id: "vb5", href: "#/vod/partners/apply" }];
@@ -7511,8 +7515,8 @@ const hookDeposit = (oid, secret) => hook({ createdAt: new Date().toISOString(),
     const SCr = require(path.join(ROOT, "shared/screens.js"));
     ok(SCr.match("/vod/recruit") === "vod-recruit" && SCr.match("/vod/recruit/") === "vod-recruit" && SCr.match("/vod/recruitx") === null && SCr.isPublic("vod-recruit") &&
       /"vod-recruit": RecruitPage/.test(apR) && /import RecruitPage from "\.\/store\/RecruitPage(\.jsx)?";/.test(apR) && /<loc>https:\/\/www\.doogoclass\.com\/vod\/recruit<\/loc>/.test(fs.readFileSync(path.join(ROOT, "sitemap.xml"), "utf8")) &&
-      /a === "recruit"/.test(vjR) && /RC_TITLE = "2027 강사 공개 모집 \| 두고클래스 DOOGO CLASS"/.test(vjR),
-      "지원서 주소 /vod/recruit: 예전 화면(pageRecruit) · React(RecruitPage) · 누구나 볼 수 있는 화면 · 사이트맵");
+      /a === "recruit"/.test(vjR) && /RC_TITLE = \(window\.DC_SEO && window\.DC_SEO\.RECRUIT_T\) \|\| "2027 강사 공개 모집 \| 두고클래스"/.test(vjR) && require(path.join(ROOT, "shared/seo.js")).RECRUIT_T === "2027 강사 공개 모집 | 두고클래스",
+      "지원서 주소 /vod/recruit: 예전 화면(pageRecruit) · React(RecruitPage) · 누구나 볼 수 있는 화면 · 사이트맵 · 제목 ‘2027 강사 공개 모집 | 두고클래스’(서버와 같은 shared/seo.js)");
     const qR = (vjR.slice(vjR.indexOf("const RC_Q = ["), vjR.indexOf("];", vjR.indexOf("const RC_Q = [")) + 2).match(/\["(\w+)", "([^"]+)"/g) || []).map((x) => x.split('"')[1]);
     ok(qR.join() === "name,phone,gb,field,career,link,income,reason" && /\["income", "본인의 부업 아이템으로 낸 최대 수익과 최근 3개월 평균 수익"/.test(vjR) && /\["link", "기존에 강의하셨던 상세 페이지 또는 링크", "없다면 X 라고 적어 주세요\."/.test(vjR) &&
       /const rcBirthOk = \(v\) => \{ const y = Number\(v\); return \/\^\\d\{4\}\$\/\.test\(String\(v \|\| ""\)\) && y >= 1930 && y <= new Date\(\)\.getUTCFullYear\(\) - 14; \};/.test(vjR) &&
@@ -7848,7 +7852,7 @@ const hookDeposit = (oid, secret) => hook({ createdAt: new Date().toISOString(),
       /^v4f-01 ~ 21 21강 커리큘럼이 아님 \(지금 20강/.test(skP[3].result.skipped) && /^v4f-01 ~ 21 21강 커리큘럼이 아님 \(지금 21강/.test(skP[4].result.skipped) &&
       Object.keys(skP[5].writes).join() === "meta" && skP[5].writes.meta.vod.products.find((x) => x.id === "v4").curriculum.length === 4 &&
       JB(w1.vod.products.find((x) => x.id === "v4").curriculum) === JB(BF.CURRICULUM) && !Object.keys(rF.writes).length && rF.result.skipped === "이미 4개 파트 (그대로)" &&
-      iPP === idsP.length - 1 && idsP[iPP - 1] === "2027-01-01-choi-store-clean" && OOb.OPS[iPP].run === OOb.bualParts && !!OOb.OPS[iPP].note && new Set(idsP).size === idsP.length,
+      iPP >= 0 && idsP[iPP + 1] === "2027-01-01-topics-jobs" && idsP[iPP - 1] === "2027-01-01-choi-store-clean" && OOb.OPS[iPP].run === OOb.bualParts && !!OOb.OPS[iPP].note && new Set(idsP).size === idsP.length,
       "건너뜀: 데이터 없음 · v4 없음 · 다른 강사 클래스 · v4f-01 ~ 21 이 아닌 커리큘럼(마스터가 바꾼 것)은 그대로 · 두 파트로 나뉘어 있어도 같은 21강이면 4개 파트로 · 새 DB 는 bual-formula 가 바로 4개 파트로 넣어 이 작업은 그대로 · 작업 목록 맨 끝(가상 강사 정리 다음)", skP.map((x) => x.result));
     // 5-3) 안 산 사람 데이터: 잠긴 강의는 영상 주소와 함께 영상 키(durKey = "yt:영상ID")도 빼요 (키로 영상 주소를 알 수 있어서 · 2027-01-01) — 길이(durSec)는 그대로
     const VAb = require(path.join(TMP, "class/api/_lib/vodaccess.js")), lkB = VAb.lockedProduct(pP), lkL = lkB.curriculum.reduce((a, c) => a.concat(c.lessons), []);
@@ -7909,12 +7913,15 @@ const hookDeposit = (oid, secret) => hook({ createdAt: new Date().toISOString(),
       /<p data-rv="fade">현장에서 쌓은 경험을 나누는 전문가<\/p>/.test(vjB) && /<p data-rv="fade">현장에서 쌓은 경험을 나누는 전문가<\/p>/.test(hpB),
       "첫 화면 섹션 제목: 지금 시작할 수 있는 클래스(‘인기’ 대신 ‘추천’ · 확인된 숫자 없이 인기라고 하지 않음) · 관심 있는 분야를 찾아보세요 · 새로 열린 클래스 · 무료로 먼저 배워보기 · 배움이 이어지는 나만의 강의실 · 배우고 싶은 직업과 기술 · 강사진 ‘현장에서 쌓은 경험을 나누는 전문가’");
     ok(/STORE_TITLE = "두고클래스 DOOGO CLASS \| 세상의 모든 직업, 배움이 되다", STORE_TAG = "세상의 모든 직업, 배움이 되다\.", SITE_NAME = "두고클래스 DOOGO CLASS"/.test(vjB) &&
-      ixB.includes("<title>두고클래스 DOOGO CLASS | 세상의 모든 직업, 배움이 되다</title>") && !/돈 되는/.test(ixB) && /docTitle: title \+ " \| 두고클래스 DOOGO CLASS"/.test(pmB) && !/돈 되는/.test(JB(mfB)) &&
+      ixB.includes("<title>두고클래스 DOOGO CLASS | 세상의 모든 직업, 배움이 되다</title>") && !/돈 되는/.test(ixB) && !/돈 되는/.test(JB(mfB)) &&
+      // 2027-01 리브랜딩: 상세 검색 제목은 ‘<클래스> | <강사> | 두고클래스’ (서버 · 화면 같은 shared/seo.js) · 첫 화면 제목 · 설명 = 공용 규칙 HOME (index.html · 화면 STORE_TITLE 과 같은 글)
+      /docTitle: SEO\.productTitle\(p\)/.test(pmB) && ((S) => S.productTitle({ title: " 블로그 \n 공식 ", creator: "부알남" }) === "블로그 공식 | 부알남 | 두고클래스" && S.productTitle({ title: "혼자" }) === "혼자 | 두고클래스" && S.HOME.t === "두고클래스 DOOGO CLASS | 세상의 모든 직업, 배움이 되다" &&
+        ixB.includes('<meta name="description" content="' + S.HOME.desc + '"'))(require(path.join(ROOT, "shared/seo.js"))) &&
       // 머리 검색 · 휴대폰 전체 메뉴 검색(role="search" 두 곳) 모두 새 문구 (2027-01-01 e2e react 가 전체 메뉴 검색 칸에서 예전 문구를 찾아냄)
       ((s) => s.length === 2 && s.every((x) => /placeholder="어떤 직업이나 기술이 궁금하세요\?"/.test(x)))(vjB.match(/<form class="vd-search[^"]*" data-vd-search role="search"><input [^>]*placeholder="[^"]*"/g) || []) &&
       !/부업을 배워 볼까요/.test(vjB) && /placeholder="어떤 직업이나 기술이 궁금하세요\?"/.test(shB) && /const TITLE = "두고클래스 DOOGO CLASS \| 세상의 모든 직업, 배움이 되다";/.test(hpB) &&
       !/돈 되는|돈되는/.test(homeB + brandB) && !/돈 되는 클래스|돈되는 클래스/.test(vjB),
-      "검색 제목 · 탭 제목 ‘두고클래스 DOOGO CLASS | 세상의 모든 직업, 배움이 되다’ (index.html = 예전 화면 = React · 상세는 ‘제목 | 두고클래스 DOOGO CLASS’) · 검색창 ‘어떤 직업이나 기술이 궁금하세요?’(머리 · 휴대폰 전체 메뉴 둘 다) · 첫 화면에 ‘돈 되는’ 문구 없음");
+      "검색 제목 · 탭 제목 ‘두고클래스 DOOGO CLASS | 세상의 모든 직업, 배움이 되다’ (index.html = 예전 화면 = React = 공용 규칙 HOME · 상세는 ‘클래스 | 강사 | 두고클래스’) · 검색창 ‘어떤 직업이나 기술이 궁금하세요?’(머리 · 휴대폰 전체 메뉴 둘 다) · 첫 화면에 ‘돈 되는’ 문구 없음");
     // 8) 부알남 ‘블로그 수익화 공식’ 오늘 정식 오픈 (2027-01-01 대표님 ‘오늘 정식 오픈했다고 아이콘 하나 · 결제할 수 있게 · 메인 배너’)
     {
       // 8-1) 오픈 아이콘 규칙 (vod.js openTag — 한국 날짜 today() · 오픈일 openAt · 판매 중만)
@@ -8469,6 +8476,194 @@ const hookDeposit = (oid, secret) => hook({ createdAt: new Date().toISOString(),
       /else if \(X\.testOnly\(m\.id, p\.id\)\) return back\("테스트 계정으로 연 강의는 1:1 코칭권 · TEA TIME을 살 수 없어요\."\);/.test(coT) &&
       /case "crm-tester": \{/.test(adT) && /if \(on\) m\.tester = \{ at: Date\.now\(\), by: whoAmI\(\) \}; else delete m\.tester;/.test(adT) && /"crm-tester", "a-btn-ghost a-btn-sm"/.test(adT) && /<Btn action="crm-tester"/.test(crT),
       "화면: 예전 화면 · React 같은 규칙 (두잉고 대신 스토어 강의 화면 · 코칭권 · TEA TIME 결제 막기) · 마스터 회원 DB 상세 ‘테스트 계정 켜기 · 끄기’ (예전 · React)");
+  }
+  // 리브랜딩 P0 (2027-01 · 마스터플랜 9.2 · 2차 점검 지시서): 스토어 화면마다 자기 검색 제목 · 설명 · 대표 주소(canonical) — 예전엔 모든 화면이 첫 화면을 가리켰어요 ·
+  //  없는 주소는 ‘페이지를 찾을 수 없어요’ 진짜 404(가짜 200 아님) · 개인 화면(마이페이지 · 결제 · 강의실 · 로그인)은 검색 제외 · 사이트맵은 검색에 넣을 주소만
+  {
+    console.log("\n리브랜딩 P0 (2027-01) — 화면별 검색 제목 · 대표 주소 · 없는 주소 404 · 개인 화면 검색 제외 · 사이트맵");
+    const PMr = require(path.join(TMP, "class/api/_lib/pagemeta.js")), SEOr = require(path.join(ROOT, "shared/seo.js"));
+    const tplR = require(path.join(ROOT, "scripts/index-abs.js"))(fs.readFileSync(path.join(ROOT, "index.html"), "utf8"));
+    const nowR = Date.parse("2027-01-02T12:00:00+09:00"), OR = "https://www.doogoclass.com", extR = encodeURIComponent("ext:외부강사");
+    // 가짜 강의: 시험강사 = VOD 1개(AI) + 종이책 2개(자기계발) · 뷰티강사 = 오픈 예정 1개 · 숨긴 강사 · 강사 계정 없는 외부강사 · 꺼진 분야
+    const vodR = { settings: {}, biz: {}, insOff: ["hid"], cats: [{ key: "ai", label: "AI · 자동화" }, { key: "beauty", label: "뷰티" }, { key: "self", label: "자기계발" }, { key: "gone", label: "꺼진 분야", on: false }], products: [
+      { id: "r1", type: "vod", status: "on", title: "시험 AI 클래스", creator: "시험강사", iid: "tA", cat: "ai", price: 100000, tagline: "현장 10년 차 시험 강사" },
+      { id: "r2", type: "book", status: "on", title: "시험 책 1", creator: "시험강사", iid: "tA", cat: "self", price: 15000 },
+      { id: "r3", type: "book", status: "on", title: "시험 책 2", creator: "시험강사", iid: "tA", cat: "self", price: 15000 },
+      { id: "r4", type: "vod", status: "soon", title: "오픈 예정 뷰티", creator: "뷰티강사", iid: "tB", cat: "beauty", price: 90000 },
+      { id: "r5", type: "vod", status: "on", title: "숨긴 강사 강의", creator: "숨긴강사", iid: "hid", cat: "ai", price: 1000 },
+      { id: "r6", type: "vod", status: "on", title: "외부 강사 강의", creator: "외부강사", cat: "ai", price: 2000 }
+    ] };
+    const tOf = (h) => (String(h).match(/<title>([^<]*)<\/title>/) || [])[1], cOf = (h) => (String(h).match(/<link rel="canonical" href="([^"]*)"/) || [])[1] || "";
+    const rOf = (h) => (String(h).match(/<meta name="robots" content="([^"]*)"/) || [])[1] || "", dOf = (h) => (String(h).match(/<meta name="description" content="([^"]*)"/) || [])[1] || "";
+    const uOf = (h) => (String(h).match(/<meta property="og:url" content="([^"]*)"/) || [])[1] || "", mOf = (h) => (String(h).match(/<div class="seo-static">[\s\S]*?<\/main>/) || [""])[0];
+    const spR = (u, v) => { const out = {}, h = PMr.storePage(tplR, v || vodR, u, nowR, out); return { h, st: out.status || 200 }; };
+    // [주소, 검색 제목, 대표 주소, 검색에 넣을지]
+    const rowsR = [
+      ["/vod/c/all", "전체 온라인 클래스 | 두고클래스", "/vod/c/all", true], ["/vod/c/all/", "전체 온라인 클래스 | 두고클래스", "/vod/c/all", true], ["/vod/c", "전체 온라인 클래스 | 두고클래스", "/vod/c/all", true],
+      ["/vod/c/ai", "AI · 자동화 온라인 강의·클래스 | 두고클래스", "/vod/c/ai", true],
+      ["/vod/c/beauty", "뷰티 온라인 강의·클래스 | 두고클래스", "/vod/c/beauty", false], // 판매 중인 클래스가 없는 분야(오픈 예정만)는 검색 제외
+      ["/vod/c/best", "BEST 클래스 | 두고클래스", "/vod/c/best", false], ["/vod/search", "클래스 검색 | 두고클래스", "/vod/search", false],
+      ["/vod/teachers", "현직 전문가 강사진 | 두고클래스", "/vod/teachers", true],
+      ["/vod/teachers/tA", "시험강사 — AI · 자동화 전문가 | 두고클래스", "/vod/teachers/tA", true], // 종이책(자기계발 2개)은 전문 분야로 안 써요
+      ["/vod/teachers/tB", "뷰티강사 — 뷰티 전문가 | 두고클래스", "/vod/teachers/tB", true],
+      ["/vod/teachers/" + extR, "외부강사 — AI · 자동화 전문가 | 두고클래스", "/vod/teachers/" + extR, true],
+      ["/vod/about", "두고클래스 소개 | 세상의 모든 직업, 배움이 되다", "/vod/about", true],
+      ["/vod/partners", "현직 전문가·강사 입점 지원 | 두고클래스", "/vod/partners", true], ["/vod/partners/apply", "강사·클래스 입점 지원서 | 두고클래스", "/vod/partners/apply", true],
+      ["/vod/recruit", "2027 강사 공개 모집 | 두고클래스", "/vod/recruit", true]
+    ];
+    const badR = rowsR.map(([u, t, c, idx]) => {
+      const { h, st } = spR(u);
+      return h && st === 200 && tOf(h) === t && cOf(h) === OR + c && uOf(h) === OR + c && rOf(h) === (idx ? "index, follow" : "noindex, follow") && !/data-nf/.test(h) ? null : { u, st, t: h && tOf(h), c: h && cOf(h), r: h && rOf(h) };
+    }).filter(Boolean);
+    ok(!badR.length, "화면별 검색 제목 · 대표 주소(자기 주소) · 공유 주소: 전체 클래스 · 분야 · 강사진 · 강사(‘<이름> — <분야> 전문가’) · 소개 · 파트너스 · 지원서 · 강사 모집 (모아 보기 · 검색 · 판매 중인 클래스 없는 분야는 검색 제외)", badR);
+    const allR = spR("/vod/c/all").h, aiR = spR("/vod/c/ai").h, tsR = spR("/vod/teachers").h, taR = spR("/vod/teachers/tA").h, abR = spR("/vod/about").h;
+    ok(dOf(aiR) === "현직 전문가에게 배우는 AI · 자동화 온라인 클래스를 두고클래스에서 만나 보세요." && dOf(taR) === "현장 10년 차 시험 강사 시험강사 강사님이 두고클래스에서 여는 클래스를 만나 보세요." &&
+      dOf(allR) === SEOr.DESC.all && dOf(abR) === SEOr.DESC.about && dOf(spR("/vod/partners").h) === SEOr.DESC.partners && /강의 경험이 없어도 지원할 수 있어요/.test(dOf(spR("/vod/partners/apply").h)),
+      "화면별 설명: 분야 · 강사(한 줄 소개 + 안내) · 전체 · 소개 · 파트너스 · 지원서(강의 경험 없어도 지원 가능) — 화면과 같은 shared/seo.js 글", [dOf(aiR), dOf(taR)]);
+    ok(/\/vod\/p\/r1"/.test(mOf(allR)) && /\/vod\/p\/r6"/.test(mOf(allR)) && !/\/vod\/p\/r4"/.test(mOf(allR)) && !/\/vod\/p\/r5"/.test(mOf(allR)) &&
+      /\/vod\/c\/ai"/.test(mOf(allR)) && /\/vod\/c\/self"/.test(mOf(allR)) && !/\/vod\/c\/beauty"/.test(mOf(allR)) && !/\/vod\/c\/gone"/.test(mOf(allR)) &&
+      /\/vod\/teachers\/tA"/.test(mOf(tsR)) && /\/vod\/teachers\/tB"/.test(mOf(tsR)) && mOf(tsR).indexOf("/vod/teachers/" + extR + '"') >= 0 && !/\/vod\/teachers\/hid"/.test(mOf(tsR)) &&
+      /<h1>시험강사 강사<\/h1>/.test(mOf(taR)) && /\/vod\/p\/r1"/.test(mOf(taR)) && /<h1>두고클래스 소개<\/h1>/.test(mOf(abR)) && /누군가의 경험이 당신의 새로운 시작이 되는 곳\./.test(mOf(abR)),
+      "검색 로봇용 본문: 판매 중인 클래스 링크(오픈 예정 · 숨긴 강사 빼고) · 클래스가 있는 분야 링크만(없는 분야를 있는 것처럼 안 보여요) · 강사진 링크(숨긴 강사 빼고) · 강사 클래스 · 소개 문구");
+    const nfR = ["/vod/xyz", "/vod/mypage", "/vod/c/nope", "/vod/c/gone", "/vod/teachers/nobody", "/vod/teachers/hid", "/vod/teachers/" + encodeURIComponent("ext:없는사람")];
+    const badNf = nfR.map((u) => {
+      const { h, st } = spR(u);
+      return st === 404 && tOf(h) === "페이지를 찾을 수 없어요 | 두고클래스" && rOf(h) === "noindex, follow" && !cOf(h) && /<html data-nf="1"[ >]/.test(h) && /<h1>페이지를 찾을 수 없어요<\/h1>/.test(h) && dOf(h) === SEOr.DESC.nf ? null : { u, st, t: tOf(h), r: rOf(h) };
+    }).filter(Boolean);
+    ok(!badNf.length, "없는 주소(모르는 스토어 화면 · 없는 · 꺼진 분야 · 없는 · 숨긴 강사) → ‘페이지를 찾을 수 없어요’ 404 · 검색 제외(링크는 따라감) · 대표 주소 없음 · <html data-nf> (화면도 같은 안내)", badNf);
+    const c0R = spR("/vod/c/ai", Object.assign({}, vodR, { cats: undefined })), t0R = spR("/vod/teachers/nobody", { products: [] });
+    ok(c0R.st === 200 && tOf(c0R.h) === "전체 온라인 클래스 | 두고클래스" && cOf(c0R.h) === OR + "/vod/c/all" && rOf(c0R.h) === "noindex, follow" &&
+      t0R.st === 200 && tOf(t0R.h) === "강사 소개 | 두고클래스" && rOf(t0R.h) === "noindex, follow",
+      "분야 · 강사 목록을 모를 때(데이터 없음)는 ‘없는 주소’로 보지 않아요 — 이름 없는 제목 · 검색 제외 (잘못된 404 막기 · 화면 seoLook 과 같게)", [c0R.st, t0R.st, tOf(t0R.h)]);
+    // 개인 화면 · 패밀리: DB 를 읽지 않고 검색 제외 · 대표 주소 없음 (제목은 index.html 그대로)
+    const badPv = [];
+    for (const u of ["/vod/my", "/vod/my/orders", "/vod/checkout/r1", "/vod/order/o1", "/vod/learn/r1/l1", "/vod/login", "/vod/signup", "/vod/dg", "/vod/family"]) {
+      const o = {}, h = await PMr.render(u, tplR, o);
+      if (!(rOf(h) === "noindex, nofollow" && !cOf(h) && !o.status && tOf(h) === tOf(tplR))) badPv.push({ u, r: rOf(h), c: cOf(h), st: o.status });
+    }
+    ok(!badPv.length && ["checkout", "order", "learn", "login", "signup", "my", "dg"].every((k) => new RegExp('const SEO_PRIVATE = \\[[^\\]]*"' + k + '"').test(fs.readFileSync(path.join(ROOT, "vod.js"), "utf8"))),
+      "개인 화면(마이페이지 · 결제 · 주문 · 강의실 · 로그인 · 가입 · 두잉고 연결) · 패밀리 → 검색 제외(noindex, nofollow) · 대표 주소 없음 · 화면(SEO_PRIVATE)도 같은 목록", badPv);
+    // 응답 헤더 X-Robots-Tag (next.config.js) — 개인 화면만
+    const ncR = fs.readFileSync(path.join(ROOT, "..", "next.config.js"), "utf8"), ppR = (ncR.match(/const PRIVATE_PATHS = "([^"]+)";/) || [])[1] || "";
+    const reR = new RegExp("^/" + ppR.replace(/^\/:p\(/, "").replace(/\)$/, "") + "$");
+    ok(!!ppR && ["/vod/my", "/vod/my/orders", "/vod/checkout/r1", "/vod/order/o1", "/vod/learn/r1", "/vod/login", "/vod/signup", "/vod/dg", "/center", "/center/master/x", "/login"].every((u) => reR.test(u)) &&
+      !["/", "/vod", "/vod/c/all", "/vod/mypage", "/vod/p/r1", "/vod/teachers/tA", "/vod/about", "/vod/partners", "/terms", "/doinggo", "/centerx"].some((u) => reR.test(u)) &&
+      /\{ source: PRIVATE_PATHS, headers: \[\{ key: "X-Robots-Tag", value: "noindex, nofollow" \}\] \}/.test(ncR),
+      "응답 헤더 X-Robots-Tag: noindex, nofollow — 개인 화면(스토어 마이페이지 · 결제 · 강의실 · 로그인 · 강사센터 · 두잉고 강의실)만 · 공개 화면은 그대로 (next.config.js)");
+    // DB 를 읽는 주소 (시험 강의를 잠깐 넣었다가 되돌려요)
+    const m0R = await store.getDoc("meta");
+    await store.writeDoc("meta", Object.assign({}, m0R.v, { vod: vodR }), m0R.ver);
+    const o1 = {}, h1 = await PMr.render("/vod/p/none-such", tplR, o1), o2 = {}, h2 = await PMr.render("/vod/p/r5", tplR, o2), o3 = {}, h3 = await PMr.render("/vod/c/nope/", tplR, o3);
+    const o4 = {}, h4 = await PMr.render("/vod/teachers/tA", tplR, o4), o5 = {}, h5 = await PMr.render("/vod/legal/privacy", tplR, o5), o6 = {}, h6 = await PMr.render("/vod", tplR, o6);
+    process.env.DC_SSR_OFF = "not-found";
+    const o7 = {}, h7 = await PMr.render("/vod/xyz", tplR, o7), o8 = {}, h8 = await PMr.render("/vod/p/none-such", tplR, o8), h8b = await PMr.render("/vod/p/r5", tplR);
+    process.env.DC_SSR_OFF = "store-pages";
+    const h9 = await PMr.render("/vod/c/ai", tplR), h10 = await PMr.render("/vod/my", tplR), h11 = await PMr.render("/vod/xyz", tplR), h12 = await PMr.render("/vod/p/r1", tplR);
+    delete process.env.DC_SSR_OFF;
+    const smR = PMr.sitemapXml(PMr.sitemapBase(), vodR, [], {}, nowR);
+    { const m1R = await store.getDoc("meta"); await store.writeDoc("meta", m0R.v, m1R.ver); }
+    ok(o1.status === 404 && /<html data-nf="1"/.test(h1) && rOf(h1) === "noindex, follow" && !o2.status && rOf(h2) === "noindex, nofollow" && !cOf(h2) && o3.status === 404 &&
+      !o4.status && tOf(h4) === "시험강사 — AI · 자동화 전문가 | 두고클래스" && !o5.status && cOf(h5) === OR + "/privacy" && !o6.status && cOf(h6) === OR + "/",
+      "주소 → 규칙(DB 읽기): 아예 없는 클래스 · 분야는 404 · 숨긴 강사 클래스는 화면은 그대로 열고 검색에서만 빼요(대표 주소도 빼요) · 강사 · 예전 약관 주소(대표 주소 /privacy) · /vod(대표 주소 /)", { o1: o1.status, o2: o2.status, r2: rOf(h2), o3: o3.status });
+    ok(!o7.status && h7 === tplR && !o8.status && h8 === tplR && h8b === tplR && h9 === tplR && h10 === tplR && h11 === tplR && /<title>시험 AI 클래스 \| 시험강사 \| 두고클래스<\/title>/.test(h12),
+      "끄기: DC_SSR_OFF=not-found → 없는 주소 · 숨긴 클래스도 예전처럼 index.html 그대로(200) · store-pages → /vod/<화면> 모두 예전 index.html 그대로 (클래스 상세는 따로 · vod-detail)");
+    ok(smR.indexOf("<loc>" + OR + "/vod/c/ai</loc>") >= 0 && smR.indexOf("<loc>" + OR + "/vod/c/self</loc>") >= 0 && smR.indexOf("/vod/c/beauty<") < 0 && smR.indexOf("/vod/c/gone<") < 0 &&
+      smR.indexOf("<loc>" + OR + "/vod/teachers/tA</loc>") >= 0 && smR.indexOf("<loc>" + OR + "/vod/teachers/tB</loc>") >= 0 && smR.indexOf("<loc>" + OR + "/vod/teachers/" + extR + "</loc>") >= 0 && smR.indexOf("/vod/teachers/hid<") < 0 &&
+      smR.indexOf("/vod/p/r5<") < 0 && !/\/vod\/(my|checkout|order|learn|login|signup|dg|family|search)[/<]/.test(smR) && !/<loc>[^<]*\/center/.test(smR) &&
+      ["/", "/vod/c/all", "/vod/teachers", "/vod/about", "/vod/partners", "/vod/recruit", "/terms"].every((u) => smR.indexOf("<loc>" + OR + u + "</loc>") >= 0),
+      "사이트맵: 고정 주소 + 판매 중인 클래스가 있는 분야 · 보이는 클래스가 있는 강사(숨긴 강사 · 빈 분야 · 꺼진 분야 빼고) · 개인 화면 · 검색 · 강사센터는 없음");
+    // 배포(Next.js) · 로컬 개발 서버 · 화면이 같은 규칙
+    const prR = fs.readFileSync(path.join(ROOT, "..", "nextlib/page-route.js"), "utf8"), dsR = fs.readFileSync(path.join(ROOT, "scripts/dev-server.js"), "utf8");
+    const vrR = [fs.readFileSync(path.join(ROOT, "..", "app/vod/route.js"), "utf8"), fs.readFileSync(path.join(ROOT, "..", "app/vod/[...x]/route.js"), "utf8")];
+    ok(/const NF_HEAD = \{ "Content-Type": "text\/html; charset=utf-8", "Cache-Control": "public, max-age=0, s-maxage=60", "X-Robots-Tag": "noindex" \};/.test(prR) &&
+      /return out\.status === 404 \? new Response\(html, \{ status: 404, headers: NF_HEAD \}\) : new Response\(html, \{ headers: HEAD \}\);/.test(prR) &&
+      vrR.every((s) => /import \{ pageGET \} from "(\.\.\/)+nextlib\/page-route\.js";/.test(s) && /export const GET = pageGET;/.test(s) && /export const dynamic = "force-dynamic";/.test(s)) &&
+      dsR.includes('render(u.pathname, buf.toString("utf8"), out).then((h) => { if (out.status === 404) { res.statusCode = 404; res.setHeader("X-Robots-Tag", "noindex"); } res.end(h); })') && /vod\(\\\/\|\$\)/.test(dsR),
+      "배포(Next.js): /vod · /vod/<화면> 도 같은 처리(app/vod/route.js · app/vod/[...x]/route.js) · 없는 주소는 진짜 404 + X-Robots-Tag: noindex · 로컬 개발 서버도 같게");
+    const ixR = fs.readFileSync(path.join(ROOT, "index.html"), "utf8"), vjR2 = fs.readFileSync(path.join(ROOT, "vod.js"), "utf8");
+    const pgR = ["AboutPage", "AuthPage", "CheckoutPage", "HomePage", "LearnPage", "LegalPage", "ListPage", "MyPage", "OrderPage", "PartnersPage", "ProductPage", "RecruitPage", "TeachersPage"];
+    const noMetaR = pgR.filter((n) => !/if \(VOD\(\)\.applyMeta\) VOD\(\)\.applyMeta\(\); else document\.title = /.test(fs.readFileSync(path.join(ROOT, "../ui/store/" + n + ".jsx"), "utf8")));
+    ok(ixR.indexOf('<script src="shared/screens.js"></script>\n  <script src="shared/seo.js"></script>') > 0 && ixR.indexOf('<script src="shared/seo.js"></script>') < ixR.indexOf('<script src="db.js"></script>') &&
+      /Object\.assign\(window\.VOD, \{ applyMeta, seoOf, pageNotFound, nfNow,/.test(vjR2) && /const sp = S\.storePage\("\/vod\/" \+ r\.path\.join\("\/"\), seoLook\(\)\);/.test(vjR2) &&
+      /if \(nfNow\(\)\) html = pageNotFound\(\);/.test(vjR2) && /else html = pageNotFound\(\); \/\/ 없는 스토어 주소/.test(vjR2) && /if \(!seoMoved\) \{ if \(location\.pathname \+ location\.search === SEO_FIRST\) return; seoMoved = true; \}/.test(vjR2) && !noMetaR.length,
+      "화면: 서버와 같은 규칙(shared/seo.js · index.html 이 db.js 앞에서 읽음) · 화면 안에서 옮기면 제목 · 설명 · 대표 주소를 그 화면 것으로(처음 연 주소는 서버 것 그대로) · 없는 주소 안내 · React 13개 화면 모두 VOD.applyMeta", noMetaR);
+    // 없는 주소 화면: React 도 예전 화면과 같은 ‘페이지를 찾을 수 없어요’ (서버가 <html data-nf="1"> 로 알려 줘요)
+    const nfZ = fs.readFileSync(path.join(ROOT, "../ui/store/NotFoundPage.jsx"), "utf8"), apZ = fs.readFileSync(path.join(ROOT, "../ui/App.jsx"), "utf8"), lyZ = fs.readFileSync(path.join(ROOT, "../app/(react)/layout.js"), "utf8");
+    ok(/t="페이지를 찾을 수 없어요"/.test(nfZ) && /emptyBox\("search", "페이지를 찾을 수 없어요"/.test(vjR2) && /href="#\/vod">두고클래스 홈<\/a>/.test(nfZ) && /href="#\/vod\/c\/all">전체 클래스 보기<\/a>/.test(nfZ) &&
+      /const Screen = st\.k \? \(nf \? NotFoundPage : SCREENS\[st\.k\]\) : null;/.test(apZ) && /window\.VOD\.nfNow && window\.VOD\.nfNow\(\)/.test(apZ) &&
+      /nf: out\.status === 404,/.test(lyZ) && /data-nf=\{pub && pub\.nf \? "1" : undefined\}/.test(lyZ),
+      "없는 주소: React 화면도 NotFoundPage(예전 pageNotFound 와 같은 글 · 홈 · 전체 클래스 버튼) · layout 이 data-nf 를 넣고 App 이 VOD.nfNow() 로 골라요");
+    // 회사 소개 (2차 점검 지시서 §2 권장 문구) — 예전 화면 · React 같은 히어로
+    const abZ = fs.readFileSync(path.join(ROOT, "../ui/store/AboutPage.jsx"), "utf8");
+    ok(/dot\("현장의 경험을, 누구에게나 배움으로"\) \+ '<h1 data-eg>세상의 모든 직업,<br>배움이 되다\.<\/h1>/.test(vjR2) && /<i \/>현장의 경험을, 누구에게나 배움으로<\/p><Eg as="h1">세상의 모든 직업,<br \/>배움이 되다\.<\/Eg>/.test(abZ),
+      "회사 소개 히어로: ‘세상의 모든 직업, 배움이 되다.’ (예전 화면 = React)");
+    // 파트너스 · 입점 지원서 (2차 점검 지시서 §4): 현직 경험 중심 · 모집 분야 = 지시서 12개 + 기존 재테크 · 칸 이름 · 서버 규칙은 그대로
+    const ppZ = fs.readFileSync(path.join(ROOT, "../ui/store/PartnersPage.jsx"), "utf8"), paZ = fs.readFileSync(path.join(ROOT, "../ui/store/PartnerApply.jsx"), "utf8"), pbZ = fs.readFileSync(path.join(ROOT, "api/public.js"), "utf8");
+    const cutZ = (s, a, b) => { const i = s.indexOf(a); return i < 0 ? "" : s.slice(i, s.indexOf(b, i + a.length)); };
+    const ptZ = cutZ(vjR2, "function ptBody() {", "\n  }\n"), paLZ = cutZ(vjR2, "function pagePartnerApply() {", "\n  }\n");
+    const fldMZ = /const PT_FIELDS = \[(.+?)\]\s*\.map/.exec(vjR2), fldZ = fldMZ ? JSON.parse("[" + fldMZ[1] + "]") : [];
+    const AUDZ = ["뷰티 · 미용", "연기 · 공연", "음악 · 보컬", "요리 · 외식", "공예 · 기술", "디자인 · 영상 · 콘텐츠", "IT · AI", "창업 · 부업", "쇼핑몰 · 유통", "마케팅 · 브랜딩", "직무 · 커리어", "생활 · 서비스"];
+    const oldPtZ = /직접 해서 번|직접 해서 결과를 낸|직접 낸 결과|노하우만|클래스101|갓농부, ○○스토어|월매출 3,000만|두고 파트너스 지원하기|두고 파트너스 지원서|매출 · 수익 · 성장/;
+    ok(ptZ && paLZ && fldZ.length === 13 && AUDZ.every((l, i) => fldZ[i] && fldZ[i][1] === l) && fldZ[12][0] === "money" && fldZ[12][1] === "재테크" &&
+      fldZ.every((x) => fs.existsSync(path.join(ROOT, "assets/vod/cat/" + x[0] + ".webp"))) && !oldPtZ.test([ptZ, paLZ, ppZ, paZ].join("\n").replace(/\/\*[\s\S]*?\*\//g, "").replace(/^\s*\/\/.*$/gm, "")),
+      "모집 분야 13개(지시서 12개 순서 그대로 + 재테크) · 분야 그림 모두 있음 · 예전 ‘돈 번 노하우’ · 다른 회사 이름 문구 없음 (예전 화면 · React)", fldZ.map((x) => x[1]).join(" / "));
+    ok(/const PT_CTA = "강사 · 클래스 입점 지원하기";/.test(vjR2) && /PT_SECS, PT_FIELDS, PT_CTA, PT_EXP,/.test(vjR2) &&
+      ptZ.includes("당신의 경험을,<br><span data-accent>세상의 배움</span>으로.") && ppZ.includes('당신의 경험을,<br /><span data-accent="">세상의 배움</span>으로.') &&
+      ptZ.includes("두고클래스는 각 분야의 현직 전문가와 함께 직업 · 기술 · 실무 교육 콘텐츠를 만들어갑니다.<br>현장에서 쌓아 온 경험을 온라인 클래스로 나눠 보세요.") &&
+      ppZ.includes("두고클래스는 각 분야의 현직 전문가와 함께 직업 · 기술 · 실무 교육 콘텐츠를 만들어갑니다.<br />현장에서 쌓아 온 경험을 온라인 클래스로 나눠 보세요.") &&
+      /ptCatRows\(fields\)/.test(ptZ) && /<CatRow list=\{fields\} \/><CatRow list=\{fields\.slice\(\)\.reverse\(\)\} rev \/>/.test(ppZ) && /\{ ts, p0, kinds, fields \} = X\.partnersView\(\), CTA = X\.PT_CTA;/.test(ppZ) &&
+      (ppZ.match(/\{CTA\}/g) || []).length === 4 && /aria-label=\{CTA\}/.test(ppZ) && /<b>\{CTA\}<\/b>/.test(ppZ) && /aria-label="' \+ PT_CTA \+ '"/.test(ptZ) &&
+      /c\.img \|\| MG_IMG\[c\.key\] \? '<img src="' \+ \(c\.img \|\| tileImg\(c\.key\)\) \+ '"/.test(vjR2) && /\{c\.img \|\| X\.MG_IMG\[c\.key\] \? <img src=\{c\.img \|\| X\.tileImg\(c\.key\)\}/.test(ppZ) &&
+      ["강의 경험이나 채널이 없는 현직자도 지원할 수 있어요. 승인 · 제작 조건은 한 분씩 검토해요.", "실제 업무 경험 · 기술 · 전문성이 있는 현직자 · 실무자라면 분야를 가리지 않아요."].every((t) => ptZ.includes(t) && ppZ.includes(t)),
+      "파트너스 소개: 지시서 권장 히어로 · 버튼 ‘강사 · 클래스 입점 지원하기’(히어로 · 마지막 · 떠 있는 버튼) · 모집 기준(현직 경험 · 강의 경험 없어도 지원) · 분야 줄 = 모집 분야 그림 (예전 화면 = React)");
+    ok(/cs = PT_FIELDS\.map\(\(c\) => c\.label\)\.concat\(\["기타"\]\)/.test(paLZ) && /const cs = X\.PT_FIELDS\.map\(\(c\) => c\.label\)\.concat\(\["기타"\]\);/.test(paZ) &&
+      paLZ.includes("<h1>강사 · 클래스 입점 지원서</h1>") && paZ.includes("<h1>강사 · 클래스 입점 지원서</h1>") &&
+      paLZ.includes("강의 경험이 없는 현직자도 지원할 수 있어요.") && paZ.includes("강의 경험이 없는 현직자도 지원할 수 있어요.") &&
+      /inp\("result", "대표 경력 · 성과", 0, 'maxlength="160"/.test(paLZ) && /inp\("result", "대표 경력 · 성과", 0, \{ maxLength: 160,/.test(paZ) &&
+      /opts\("cat", "강의 분야", 1, cs, false, "가장 가까운 분야를 골라 주세요/.test(paLZ) && /opts\("cat", "강의 분야", 1, cs, false, "가장 가까운 분야를 골라 주세요/.test(paZ) &&
+      /const FORM_TXT = \{ nick: 40, cat: 40, topic: 80, result: 160,/.test(pbZ) && /const FORM_LONG = \{ career: 1500, curri: 1500 \};/.test(pbZ) && AUDZ.concat(["재테크", "기타"]).every((l) => l.length <= 40),
+      "입점 지원서: 분야 = 모집 분야 + 기타 (서버는 글자 40자까지만 봐요 → 그대로 받아요) · 제목 ‘강사 · 클래스 입점 지원서’ · 칸 이름(result 등) · 길이 · 필수 · 서버 규칙 그대로 (예전 화면 = React)");
+    // 지난 오픈 예정일 (2차 점검 지시서 §8: 1월 1일에 ‘12월 31일 오픈 예정’이 보였어요 → 지난 날짜는 ‘오픈 준비 중’ · 판매는 자동으로 시작하지 않아요)
+    const foSrc = (/  function fmtOpen\(d\) \{[^\n]+\}/.exec(vjR2) || [""])[0];
+    const foZ = foSrc ? new Function("today", "DB", "DOWK", foSrc + "; return fmtOpen;")(() => "2027-01-01", { date: { parseDate: (s) => new Date(String(s).slice(0, 10) + "T00:00:00") } }, ["일", "월", "화", "수", "목", "금", "토"]) : () => "";
+    ok(foZ("2026-12-31") === "오픈 준비 중" && foZ("2026-11-20") === "오픈 준비 중" && foZ("2027-01-01") === "1월 1일(금) 오픈" && foZ("2027-01-31") === "1월 31일(일) 오픈" &&
+      /fmtOpen, cardInfo, xcardInfo, NAV/.test(vjR2) && !/p\.status = "on"|status: "on"[^\n]*openAt < today/.test(foSrc),
+      "오픈 예정일이 지난 오픈 예정 클래스: 날짜 대신 ‘오픈 준비 중’(오늘 · 앞날은 ‘1월 31일(일) 오픈’ 그대로) · 판매 상태는 바꾸지 않아요 · React 도 같은 글(VOD.fmtOpen)", [foZ("2026-12-31"), foZ("2027-01-31")]);
+    // ‘새로 열린 클래스’ = 판매 중(status on)만 (지시서 §3: 미개설 상품과 분리) — 오픈 예정은 따로 ‘오픈 예정’ 목록
+    ok(/const onSale = \(\) => V\(\)\.products\.filter\(\(p\) => p\.status === "on" && !eventPast\(p\)\);/.test(vjR2) && /const listed = \(\) => onSale\(\)\.filter\(bizShow\);/.test(vjR2) &&
+      /if \(k === "new"\) return listed\(\)\.filter\(/.test(vjR2) && /let list = listed\(\), title = ""/.test(vjR2) && /else if \(key === "new"\) title = "새로 열린 클래스";/.test(vjR2) &&
+      /else if \(key === "soon"\) \{ title = "오픈 예정";[^\n]*p\.status === "soon"/.test(vjR2),
+      "‘새로 열린 클래스’(첫 화면 줄 · 목록 화면)는 판매 중 클래스만 · 오픈 예정은 ‘오픈 예정’ 목록에만 (예전 화면 = React · 같은 계산)");
+    // 첫 화면 관심 분야 칩 (지시서 §3: 기존 찜 유지 + 검수된 직업 · 기술 항목 추가 · 관심 제안 때 개설 · 가격 약속 안 함)
+    const hpZ = fs.readFileSync(path.join(ROOT, "../ui/store/HomePage.jsx"), "utf8"), mtZ = fs.readFileSync(path.join(ROOT, "../ui/store/MyTabs.jsx"), "utf8"), OOz = require(path.join(TMP, "class/api/_lib/oneoff.js"));
+    const NEWZ = "찜이 많은 분야부터 강사님을 먼저 찾아요", cntZ = (s, t) => s.split(t).length - 1;
+    ok(!/클래스를 열어요|클래스를 열고, 열리면/.test(vjR2 + hpZ + mtZ) && cntZ(vjR2, NEWZ) === 4 && cntZ(hpZ, NEWZ) === 1 && cntZ(mtZ, NEWZ) === 2 &&
+      cntZ(vjR2, "찜이 모이면 그 분야부터 강사님을 먼저 찾아요.") === 1 && cntZ(mtZ, "찜이 모이면 그 분야부터 강사님을 먼저 찾아요.") === 1,
+      "관심 분야 칩 문구: ‘클래스를 열어요’(개설 약속) 대신 ‘찜이 많은 분야부터 강사님을 먼저 찾아요’ — 첫 화면 · 마이페이지 찜 · 빈 화면 · 마스터 설명 (예전 화면 = React)", [cntZ(vjR2, NEWZ), cntZ(hpZ, NEWZ), cntZ(mtZ, NEWZ)]);
+    const tpSrcZ = (/  const TOPICS = \[([^\]]+)\];/.exec(vjR2) || ["", ""])[1], tpZ = JSON.parse("[" + tpSrcZ.replace(/\n\s*/g, " ") + "]");
+    const JOBZ = ["헤어커트", "네일", "피부미용", "카메라 연기", "보컬", "요리", "바리스타", "목공", "영상 촬영"];
+    ok(JSON.stringify(OOz.TOPICS_JOBS) === JSON.stringify(JOBZ) && JSON.stringify(tpZ.slice(0, 9)) === JSON.stringify(JOBZ) && tpZ.length === 45 && new Set(tpZ).size === 45 &&
+      tpZ.slice(9, 12).join("|") === "해외 건기식 브랜드|스마트스토어 위탁판매|쿠팡 로켓그로스" && tpZ[44] === "1:1 컨설팅",
+      "기본 칩(vod.js TOPICS): 맨 앞에 직업 · 기술 9개(일회성 작업과 같은 목록) + 기존 36개 그대로 (겹침 없음)", [tpZ.length]);
+    const mkZ = (topics, votes) => ({ meta: { site: 1, vod: Object.assign({ products: [{ id: "v1" }], topicVotes: votes || { "쿠팡 로켓그로스": 14 } }, topics === undefined ? {} : { topics }) } });
+    const gZ = (d) => (k) => (d[k] === undefined ? null : d[k]), runZ = (d) => OOz.topicsJobs(gZ(d));
+    const t1Z = runZ(mkZ(["쿠팡 로켓그로스", "AI 그림 굿즈"])), t1m = t1Z.writes.meta, t2Z = runZ({ meta: t1m });
+    const t3Z = runZ(mkZ(["보컬", "쿠팡 로켓그로스", "요리"])), t4Z = runZ(mkZ(undefined)), t5Z = runZ(mkZ(Array.from({ length: 85 }, (_, i) => "칩" + i))), t6Z = runZ({ meta: { site: 1 } });
+    ok(!!t1m && JSON.stringify(t1m.vod.topics) === JSON.stringify(JOBZ.concat(["쿠팡 로켓그로스", "AI 그림 굿즈"])) && t1m.vod.topicVotes["쿠팡 로켓그로스"] === 14 && t1m.site === 1 && t1m.vod.products.length === 1 &&
+      Object.keys(t2Z.writes).length === 0 && /이미 있어요/.test(t2Z.result.topics) &&
+      JSON.stringify(t3Z.writes.meta.vod.topics) === JSON.stringify(["헤어커트", "네일", "피부미용", "카메라 연기", "바리스타", "목공", "영상 촬영", "보컬", "쿠팡 로켓그로스", "요리"]) &&
+      Object.keys(t4Z.writes).length === 0 && /저장된 칩 목록 없음/.test(t4Z.result.topics) && Object.keys(t5Z.writes).length === 0 && /90개 한도/.test(t5Z.result.topics) && Object.keys(t6Z.writes).length === 0,
+      "일회성 작업 topics-jobs: 저장된 칩 맨 앞에 없는 것만 9개까지 · 기존 칩 순서 · 찜 수 · 다른 칸 그대로 · 두 번째는 그대로 · 칩 목록 없음 / 90개 넘음 / 데이터 없음은 건드리지 않아요", [t1Z.result.topics, t3Z.result.topics]);
+    const opsZ = OOz.OPS.map((o) => o.id), lastZ = OOz.OPS[OOz.OPS.length - 1];
+    ok(lastZ.id === "2027-01-01-topics-jobs" && lastZ.run === OOz.topicsJobs && !!lastZ.note && new Set(opsZ).size === opsZ.length,
+      "일회성 작업 목록 맨 끝에 2027-01-01-topics-jobs (이름 겹침 없음 · 배포 때 한 번만 · 실행 전 배포 백업)");
+    // 검색 로봇용 강사 목록(/vod/teachers 본문 · 사이트맵) 순서 = 화면 teacherList 순서 — React 화면은 이 목록을 숨긴 채 화면 앞에 두어요
+    const nowT = Date.parse("2027-01-02T12:00:00+09:00");
+    const pT = (id, iid, nm, base) => ({ id, type: "vod", status: "on", title: "시험 클래스 " + id, creator: nm, iid, cat: "ai", price: 100000, base });
+    const vodT = (rails) => ({ settings: {}, biz: {}, cats: [{ key: "ai", label: "AI · 자동화" }], homeRails: rails, products: [pT("q1", "tD", "시험D", 10), pT("q2", "tC", "시험C", 50), pT("q3", "tB", "시험B", 0), pT("q4", "tB", "시험B", 0), pT("q5", "moon", "시험대표", 0)] });
+    const ordT = (rails) => PMr.storeCtx(vodT(rails), nowT).teachers().map((t) => t.iid).join(",");
+    ok(ordT(undefined) === "moon,tB,tC,tD" && ordT([{ k: "teach", picks: ["tD", "없는강사", 3] }]) === "tD,moon,tB,tC" && ordT([{ k: "teach" }]) === "moon,tB,tC,tD",
+      "검색 로봇용 강사 목록 순서 = 화면 강사진 순서 (문대표 먼저 · 클래스 많은 순 · 기본 수강생 수 · 첫 화면 강사진에서 고른 강사가 맨 앞 · 없는 강사 · 잘못된 값은 건너뜀)", [ordT(undefined), ordT([{ k: "teach", picks: ["tD"] }])]);
   }
   console.log("\n결과: " + pass + "개 통과 · " + failN + "개 실패");
   fs.rmSync(TMP, { recursive: true, force: true });

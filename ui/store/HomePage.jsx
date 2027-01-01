@@ -181,7 +181,7 @@ function Topics({ r, onTopic }) {
   if (!tp.length) return null;
   const chip = (t, dup, key) => { const on = mine.indexOf(t) >= 0; return <button key={key} type="button" className={"vd-tchip" + (on ? " on" : "")} data-v="topic" data-t={t} aria-pressed={String(on)} tabIndex={dup ? -1 : undefined} aria-hidden={dup ? "true" : undefined} onClick={() => onTopic(t)}>{t}<Icon n="heart" c="xs" /></button>; };
   return (
-    <section className="vd-sec vd-topics"><div className="vd-topics-h"><Eg as="h2" t={r.t} /><p data-rv="">배우고 싶은 직업 · 기술을 찜해 주세요. <b>찜이 많은 분야부터 클래스를 열어요.</b><small>마우스를 올리면 멈춰요 · <a href="#/vod/my/likes?t=topics">내가 찜한 분야 보기 ›</a></small></p></div>
+    <section className="vd-sec vd-topics"><div className="vd-topics-h"><Eg as="h2" t={r.t} /><p data-rv="">배우고 싶은 직업 · 기술을 찜해 주세요. <b>찜이 많은 분야부터 강사님을 먼저 찾아요.</b><small>마우스를 올리면 멈춰요 · <a href="#/vod/my/likes?t=topics">내가 찜한 분야 보기 ›</a></small></p></div>
       {rows.map((x, ri) => <div key={ri} className={"vd-chiprow" + (ri % 2 ? " rev" : "")} data-rv="fade" style={{ "--d": ri * 0.12 + "s" }}><div className="vd-chipmq" style={{ "--dur": 48 + ri * 8 + "s" }}>{x.map((t, k) => chip(t, false, "a" + k))}{x.map((t, k) => chip(t, true, "b" + k))}</div></div>)}</section>
   );
 }
@@ -199,7 +199,7 @@ export default function HomePage({ n, moved }) {
   const onTopic = useCallback((k) => { const on = VOD().topicFlip(k); window.ReactApp.redraw(); toast(!on ? "‘" + k + "’ 찜을 풀었어요." : "‘" + k + "’ 클래스가 열리면 알려 드릴게요."); }, []);
   useMotion(n, moved);
   useEffect(() => {
-    document.title = VOD().STORE_TITLE || TITLE;
+    if (VOD().applyMeta) VOD().applyMeta(); else document.title = VOD().STORE_TITLE || TITLE; // 제목 · 설명 · 대표 주소 (shared/seo.js · 2027-01)
     if (window.applyStudentTheme) window.applyStudentTheme(null);
     try { sessionStorage.setItem("dc:last", window.ROUTE.hash); } catch (e) { /* 기억만 못 해요 */ }
     if (moved) window.scrollTo(0, 0);

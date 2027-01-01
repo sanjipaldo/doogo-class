@@ -58,11 +58,15 @@ module.exports = {
     for (const p of detail.slice(0, 3)) {
       const h = await raw("/vod/p/" + p.id + "?rs=e2e");
       const t = (h.match(/<title>([^<]*)<\/title>/) || [])[1] || "", og = (h.match(/<meta property="og:url" content="([^"]*)"/) || [])[1] || "";
-      await run.check(t.indexOf(p.title.replace(/&/g, "&amp;").replace(/</g, "&lt;").slice(0, 10)) === 0 && /\| 두고클래스 DOOGO CLASS$/.test(t) && og === "https://www.doogoclass.com/vod/p/" + encodeURIComponent(p.id), "공유 미리보기: /vod/p/" + p.id + " 에 그 클래스 제목 · 주소", { t, og });
+      await run.check(t.indexOf(p.title.replace(/&/g, "&amp;").replace(/</g, "&lt;").slice(0, 10)) === 0 && / \| 두고클래스$/.test(t) && (!p.creator || t.indexOf(" | " + p.creator.replace(/&/g, "&amp;").replace(/</g, "&lt;") + " | ") > 0) && og === "https://www.doogoclass.com/vod/p/" + encodeURIComponent(p.id), "공유 미리보기: /vod/p/" + p.id + " 에 그 클래스 제목 · 강사 · 주소 (‘클래스 제목 | 강사 | 두고클래스’ · 2027-01 리브랜딩)", { t, og });
     }
     const hidden = (vod.products || []).find((p) => p && p.status === "on" && p.title && off.indexOf(p.iid) >= 0 && !p.showOff);
-    const hNo = await raw("/vod/p/no-such-class"), hHid = hidden ? await raw("/vod/p/" + hidden.id) : "";
-    await run.check(hNo.indexOf("<title>" + T0 + "</title>") >= 0 && (!hidden || hHid.indexOf("<title>" + T0 + "</title>") >= 0), "없는 클래스 · 숨긴 강사 클래스는 예전 기본 미리보기 그대로", { hidden: hidden && hidden.id });
+    // 없는 클래스 = 진짜 404 ‘페이지를 찾을 수 없어요’ · 검색 제외 · 대표 주소 없음 / 숨긴 강사 클래스 = 기본 미리보기 그대로 + 검색 제외 · 대표 주소 없음 (2027-01 리브랜딩)
+    const rNo = await fetch(base + "/vod/p/no-such-class"), hNo = await rNo.text(), hHid = hidden ? await raw("/vod/p/" + hidden.id) : "";
+    const canonOf = (h) => (h.match(/<link rel="canonical" href="([^"]*)"/) || [])[1] || "", robotsOf = (h) => (h.match(/<meta name="robots" content="([^"]*)"/) || [])[1] || "";
+    const nfOk = rNo.status === 404 && /noindex/.test(rNo.headers.get("x-robots-tag") || "") && hNo.indexOf("<title>페이지를 찾을 수 없어요 | 두고클래스</title>") >= 0 && /noindex/.test(robotsOf(hNo)) && !canonOf(hNo);
+    const hidOk = !hidden || (hHid.indexOf("<title>" + T0 + "</title>") >= 0 && /noindex/.test(robotsOf(hHid)) && !canonOf(hHid));
+    await run.check(nfOk && hidOk, "없는 클래스는 404 ‘페이지를 찾을 수 없어요’ · 검색 제외 / 숨긴 강사 클래스는 기본 미리보기 그대로 · 검색 제외 · 대표 주소 없음", { status: rNo.status, xrt: rNo.headers.get("x-robots-tag"), nfTitle: (hNo.match(/<title>([^<]*)<\/title>/) || [])[1], nfRobots: robotsOf(hNo), nfCanon: canonOf(hNo), hidden: hidden && hidden.id, hidRobots: robotsOf(hHid), hidCanon: canonOf(hHid) });
     // 1-2) 강사 소개 · 무료강의 (3단계): 서버가 넣은 제목 = 화면이 그린 뒤 제목 (같은 규칙) · 주소
     const dec = (t) => t.replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&quot;/g, '"').replace(/&#39;/g, "'").replace(/&amp;/g, "&");
     for (const u of ["/p/" + info.instructor.iid, "/free/" + info.instructor.iid]) {

@@ -42,7 +42,8 @@ http.createServer(async (req, res) => {
     }, () => go("/"));
   }
   let p = decodeURIComponent(u.pathname);
-  if (p.endsWith("/")) p += "index.html";
+  // 끝 빗금 주소(/vod/c/all/)도 배포처럼 같은 화면으로 — 그 폴더에 index.html 이 있을 때만 그 파일 (2027-01)
+  if (p.endsWith("/")) p = fs.existsSync(path.join(ROOT, p, "index.html")) ? p + "index.html" : "/index.html";
   // vercel.json 처럼: 점(.)이 없는 경로(/vod/p/v5 · /doinggo · /terms)는 화면(index.html)으로 — 깨끗한 주소 시험용
   else if (!/\.[^/]*$/.test(p) && !fs.existsSync(path.join(ROOT, p))) p = "/index.html";
   const file = path.join(ROOT, p);
@@ -52,7 +53,11 @@ http.createServer(async (req, res) => {
     if (p === "/index.html") buf = Buffer.from(require("./index-abs")(buf.toString("utf8"))); // 배포(site.js)와 같게
     res.setHeader("Content-Type", TYPES[path.extname(file)] || "application/octet-stream");
     // 클래스 상세 /vod/p/<클래스> · 강사 소개 /p/<강사> · 무료강의 /free/<강사> · 스토어 홈 / · /doinggo · 약관: 배포(Next.js app/…/route.js)처럼 미리보기 정보를 넣어요 (3단계)
-    if (p === "/index.html" && /^\/((vod\/p|p|free)\/|(doinggo|terms|privacy|refund|delete-account)?\/?$)/.test(u.pathname)) return require("../api/_lib/pagemeta").render(u.pathname, buf.toString("utf8")).then((h) => res.end(h));
+    //  + 스토어 화면 /vod · /vod/<화면> (2027-01 리브랜딩 · 배포 app/vod/[...x]) — 없는 주소는 404 · 검색 제외 (배포 nextlib/page-route.js 와 같게)
+    if (p === "/index.html" && /^\/((vod\/p|p|free)\/|vod(\/|$)|(doinggo|terms|privacy|refund|delete-account)?\/?$)/.test(u.pathname)) {
+      const out = {};
+      return require("../api/_lib/pagemeta").render(u.pathname, buf.toString("utf8"), out).then((h) => { if (out.status === 404) { res.statusCode = 404; res.setHeader("X-Robots-Tag", "noindex"); } res.end(h); });
+    }
     res.end(buf);
   });
 }).listen(PORT, () => console.log("doogo class dev server → http://localhost:" + PORT + " (" + (process.env.CLASS_SQLITE ? "SQLite " + process.env.CLASS_SQLITE : "Supabase") + ")"));

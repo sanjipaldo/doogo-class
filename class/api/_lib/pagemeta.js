@@ -6,13 +6,16 @@
  *   /                 스토어 홈 — 제목 · 설명은 index.html 그대로, 로봇용 안내 글에 지금 보이는 클래스 목록(상세 주소 링크)
  *   /doinggo          두잉고 소개 — 두잉고 제목 · 설명 · 소개 배너(og-doinggo.jpg) · 대표 주소
  *   /terms · /privacy · /refund  약관 — 화면과 같은 제목 · 대표 주소 · 시행일 · 목차 (바뀌는 표 · 분석 도구 목록은 화면에서만) · /delete-account 계정 삭제 안내는 목차 대신 글 전체
- *   /sitemap.xml      검색 로봇용 주소 목록 — class/sitemap.xml 에 보이는 클래스 · 공개한 강사 소개 · 무료강의 주소를 더해요
+ *   /sitemap.xml      검색 로봇용 주소 목록 — class/sitemap.xml 에 보이는 클래스 · 공개한 강사 소개 · 무료강의 · 분야 · 강사 페이지 주소를 더해요
+ *   /vod/c/… · /vod/teachers/… · /vod/about · /vod/partners/… · /vod/recruit · /vod/search · /vod/legal/…  스토어 화면 (리브랜딩 P0 · 2027-01)
+ *                     — 화면마다 제목 · 설명 · 대표 주소 · 로봇용 안내 글 (제목 규칙은 화면과 같은 shared/seo.js) · /vod 는 스토어 홈과 같게
  *  · 화면(그리는 것)은 그대로예요 — 들어온 뒤에는 예전과 같은 화면(vod.js · landing.js)이 그려요. 바뀌는 건 <head> 의 미리보기 정보와
  *    자바스크립트를 못 읽는 로봇용 안내 글(.seo-static)뿐이에요.
- *  · 보이지 않는 페이지(판매 중이 아님 · 숨긴 강사 · 비공개 페이지 · 이용 중지 강사)나 오류가 나면 예전 index.html 그대로 보내요.
+ *  · 보이지 않는 페이지(판매 중이 아님 · 숨긴 강사 · 비공개 페이지 · 이용 중지 강사)는 예전 index.html 에 ‘검색 제외’(noindex)만 · 오류가 나면 예전 index.html 그대로 보내요.
+ *  · 없는 주소(아예 없는 클래스 · 분야 · 강사 · 스토어 주소)는 ‘페이지를 찾을 수 없어요’ 제목 · 검색 제외 · 404 (render 의 세 번째 값 out.status)
  *  · 공유 사진은 JPG · PNG · GIF 만 써요 (카카오톡이 webp 를 못 읽어요) — webp 사진은 빌드 때 만든 JPG(public/og-images.json)로, 없으면 기본 공유 사진.
- *  · 끄기: 환경 변수 DC_SSR_OFF 에 vod-detail · landing · free · store-home · doinggo · legal · sitemap 을 넣고 다시 배포하면
- *    그 주소는 예전처럼 index.html(사이트맵은 class/sitemap.xml) 그대로 (SWITCHES) */
+ *  · 끄기: 환경 변수 DC_SSR_OFF 에 vod-detail · landing · free · store-home · doinggo · legal · sitemap · store-pages · not-found 를 넣고 다시 배포하면
+ *    그 주소는 예전처럼 index.html(사이트맵은 class/sitemap.xml) 그대로 (SWITCHES · not-found 는 404 · 검색 제외만 끄기) */
 "use strict";
 const fs = require("fs");
 const path = require("path");
@@ -21,7 +24,7 @@ const store = require("./store");
 const { pricer } = require("./vodprice");
 
 const ORIGIN = "https://www.doogoclass.com";
-const SWITCHES = ["vod-detail", "landing", "free", "store-home", "doinggo", "legal", "sitemap"];
+const SWITCHES = ["vod-detail", "landing", "free", "store-home", "doinggo", "legal", "sitemap", "store-pages", "not-found"];
 const CLASS_DIR = path.join(__dirname, "..", ".."); // class/
 const off = (k) => String(process.env.DC_SSR_OFF || "").split(/[\s,]+/).indexOf(k) >= 0;
 
@@ -130,7 +133,7 @@ function vodDetail(html, vod, id, now, map, brandPhoto) {
   if (!shown(vod, p)) return null;
   const url = ORIGIN + "/vod/p/" + encodeURIComponent(p.id);
   const title = flat(p.title), who = flat(p.creator || ""), kind = TYPE_TXT[p.type] || TYPE_TXT.vod;
-  const desc = cut(joinUniq([p.sub, p.hook], " · ") || p.pitch || p.intro || title, 150) + (who ? " — " + who : "");
+  const desc = SEO.productDesc(p); // 화면(vod.js · React)과 같은 식 (shared/seo.js)
   const vi = vodImage(vod, p, map, brandPhoto, now || Date.now()), img = vi.img, pr = priceOf(vod, p, now || Date.now());
   const ld = { "@context": "https://schema.org", "@type": "Product", name: title, description: desc, url, brand: { "@type": "Brand", name: "두고클래스" }, category: kind };
   if (img) ld.image = img;
@@ -140,7 +143,7 @@ function vodDetail(html, vod, id, now, map, brandPhoto) {
     para(p.sub) + para(p.pitch, 600) +
     (Array.isArray(p.learn) && p.learn.length ? "        <h2>이 클래스에서 배우는 것</h2>" + li(p.learn) + "\n" : "") + (Array.isArray(p.who) && p.who.length ? "        <h2>이런 분께 추천해요</h2>" + li(p.who) + "\n" : "") +
     links(url, title, ' · <a href="' + ORIGIN + '/vod/c/all">클래스 둘러보기</a>');
-  return inject(html, { docTitle: title + " | 두고클래스 DOOGO CLASS", title, desc, url, img, imgMeta: vi.meta, ld, body }); // 제목은 화면(vod.js)이 쓰는 제목과 같게
+  return inject(html, { docTitle: SEO.productTitle(p), title, desc, url, img, imgMeta: vi.meta, ld, body }); // 검색 제목 "<클래스> | <강사> | 두고클래스" — 화면과 같은 shared/seo.js (마스터플랜 9.2) · 카톡 미리보기 제목은 클래스 제목
 }
 
 /* ---------- 강사 소개 /p/<강사> · 무료강의 /free/<강사> ---------- */
@@ -207,6 +210,102 @@ function storeHome(html, vod) {
   let done = false;
   const out = String(html).replace(/(<div class="seo-static">[\s\S]*?)(\n\s*<\/main>)/, (m, a, b) => { done = true; return a + "\n        <h2>지금 만날 수 있는 클래스</h2>\n        <ul>" + items + "</ul>" + b; });
   return done ? out : null;
+}
+
+/* ---------- 스토어 화면 (리브랜딩 P0 · 2027-01) — 전체 클래스 · 분야 · 강사진 · 강사 · 소개 · 파트너스 · 지원서 · 강사 모집 · 검색 ----------
+ * 제목 · 없는 주소 규칙은 화면과 같은 shared/seo.js · 설명은 화면에 있는 말과 새 방향 문구(‘세상의 모든 직업, 배움이 되다’)로 — 수입 · 취업 약속 없이
+ * 없는 분야 · 강사 · 스토어 주소는 404(‘페이지를 찾을 수 없어요’), 클래스가 없는 분야 · 모아 보기 · 검색 화면은 검색에서만 빼요 */
+const SEO = require("../../shared/seo");
+const PR = require("../../shared/price");
+const STORE_DESC = SEO.DESC; // 설명 글은 화면(vod.js · React)과 같은 shared/seo.js 한 곳에서
+const typeKey = (p) => (p && TYPE_TXT[p.type] ? p.type : "vod");
+const tkey = (p) => (p ? p.iid || (p.creator ? "ext:" + p.creator : "") : "");
+/** 목록에 보이는 클래스인지 — 화면 vod.js 와 같은 기준: 판매 중(soonOk 면 오픈 예정도) · 강사 노출 · 판매 영역(전자책 · LIVE · 무료 …) 켜짐 ·
+ *  무료 LIVE 가 끝날 때까지 숨긴 클래스 아님 · 끝난 LIVE 아님 (bizShow · onSale · teacherList) */
+function listedOn(vod, p, X, now, soonOk) {
+  if (!shown(vod, p) || (p.status === "soon" && !soonOk)) return false;
+  if (PR.isEvent(p) && p.status === "on" && X.eventTime(p) > 0 && now > X.evEnd(p)) return false; // 끝난 LIVE · 오프라인 (화면 eventPast)
+  const key = PR.isFreeEv(p) ? "flive" : PR.isEvent(p) ? "live" : PR.typeOf(p) === "ebook" || PR.isBook(p) ? "ebook" : p.status !== "soon" && X.basePrice(p) === 0 ? "free" : "";
+  if (key && !X.bizOn(key)) return false;
+  const fn = X.funnelTo(p);
+  return !(fn && fn.phase === "before" && fn.f && fn.f.gate);
+}
+/** 스토어 데이터 → 분야 · 강사 찾아보기 (화면 cats() · teacherList() · tFromSlug 와 같은 기준) */
+function storeCtx(vod, now) {
+  vod = vod || {};
+  const ps = (vod.products || []).filter((p) => p && p.id);
+  // 판매 영역 켜짐 · 무료 LIVE 흐름은 화면과 같은 공용 규칙(shared/price.js) — 스토어 데이터(meta.vod)로 계산해요 (결제 금액 계산은 건드리지 않아요)
+  let X = null;
+  try {
+    const K = PR.KST, M = PR.make({ products: () => ps, settings: () => vod.settings || {}, biz: () => vod.biz || {}, now: () => now, today: () => K.day(now), time: K.time, dayOf: K.day, addDays: K.addDays, endOfDay: K.endOfDay, dgOpen: (p) => !!p.dg });
+    X = { bizOn: M.bizOn, basePrice: M.basePrice, funnelTo: M.funnelTo, evEnd: M.evEnd, eventTime: (p) => K.time(p && p.eventAt) || 0 };
+  } catch (e) { X = null; }
+  const on = (p, soonOk) => (X ? listedOn(vod, p, X, now, soonOk) : shown(vod, p) && (soonOk || p.status === "on"));
+  const cats = Array.isArray(vod.cats) ? vod.cats.filter((c) => c && c.key && c.on !== false) : null;
+  const catLabel = (k) => { if (!cats) return null; const c = cats.find((x) => x.key === k); return c ? flat(c.label || c.key) : undefined; };
+  const teacher = (slug) => {
+    let k = String(slug || "");
+    if (/^ext:/.test(k) && !ps.some((p) => tkey(p) === k)) { const nm = k.slice(4), p = ps.find((x) => x.iid && x.creator === nm); if (p) k = p.iid; }
+    const mine = k ? ps.filter((p) => tkey(p) === k && on(p, true)) : [];
+    return mine.length ? { iid: k, name: flat(mine[0].creator) || k, ps: mine } : null;
+  };
+  // 강사 순서도 화면 teacherList 와 같게: 문대표 → choi → 나머지(클래스 많은 순 → 수강생 많은 순) · 마스터가 첫 화면 강사진에서 고른 순서(picks)가 먼저
+  //  (수강생 수는 서버 통계 없이 클래스에 적어 둔 기본 수(base)로만 봐요 — 앞 기준이 같을 때만 쓰는 순서)
+  const teachers = () => {
+    const seen = []; ps.forEach((p) => { const k = tkey(p); if (k && seen.indexOf(k) < 0 && on(p, true)) seen.push(k); });
+    const pri = (t) => { const i = ["moon", "choi"].indexOf(t.iid); return i < 0 ? 9 : i; }, sold = (t) => t.ps.reduce((a, p) => a + (Number(p.base) || 0), 0);
+    const list = seen.map(teacher).filter(Boolean).sort((a, b) => pri(a) - pri(b) || b.ps.length - a.ps.length || sold(b) - sold(a));
+    const rail = (Array.isArray(vod.homeRails) ? vod.homeRails : []).find((x) => x && x.k === "teach") || {};
+    const pk = Array.isArray(rail.picks) ? rail.picks.filter((x) => typeof x === "string" && x) : [];
+    return pk.map((k) => list.find((t) => t.iid === k)).filter(Boolean).concat(list.filter((t) => pk.indexOf(t.iid) < 0));
+  };
+  // 강사: 이름 · 분야(검색 제목 "<이름> — <분야> 전문가") · 한 줄 소개(설명) — 화면 teacherList 와 같은 값 (shared/seo.js teacherField)
+  //  · 클래스 목록이 아예 없으면(데이터 없음) 강사를 ‘모름’(null — 이름 없이 검색 제외)으로 — 잘못된 ‘페이지 없음’을 막아요 (화면 seoLook 과 같게)
+  const look = { cat: catLabel, teacher: ps.length ? (s) => { const t = teacher(s); return t ? { name: t.name, field: SEO.teacherField(t.ps, catLabel), tagline: flat((t.ps.find((p) => p.tagline) || {}).tagline) } : undefined; } : null };
+  return { ps, on, cats, catLabel, teacher, teachers, look };
+}
+const classItem = (p) => '<li><a href="' + ORIGIN + "/vod/p/" + encodeURIComponent(p.id) + '">' + esc(flat(p.title)) + "</a> · " + esc(TYPE_TXT[typeKey(p)]) + (flat(p.creator) ? " · " + esc(flat(p.creator)) : "") + (p.status === "soon" ? " · 오픈 예정" : "") + "</li>";
+const classList = (list) => (list.length ? "        <ul>" + list.slice(0, 80).map(classItem).join("") + "</ul>\n" : "");
+// 소개 페이지 검색 로봇용 본문 — 화면 소개 문구(2차 점검 권장 문구)와 같은 말 (설명 DESC.about 에 없는 뒷부분)
+const ABOUT_BODY = para("세상의 모든 직업, 배움이 되다.") +
+  para("궁금했던 직업을 탐색하고, 배우고 싶었던 기술을 익히며, 각자의 속도로 새로운 도전을 시작할 수 있도록 돕습니다.") +
+  para("미용·연기·음악·요리·공예부터 비즈니스·마케팅·AI까지, 현장에서 쌓은 경험을 가진 전문가가 가르치고 기초부터 실전 적용까지 단계별로 배워요.") +
+  para("누군가의 경험이 당신의 새로운 시작이 되는 곳.");
+const STORE_LINKS = '        <p><a href="' + ORIGIN + '/vod/c/all">전체 클래스</a> · <a href="' + ORIGIN + '/vod/teachers">강사진</a> · <a href="' + ORIGIN + '/">두고클래스</a></p>\n';
+// 개인 화면 주소 (화면 vod.js SEO_PRIVATE · next.config.js X-Robots-Tag 와 같은 목록)
+const PRIVATE_VOD = /^\/vod\/(my|checkout|order|learn|login|signup|dg)(\/|$)/;
+/** 대표 주소(canonical) 줄 빼기 — 검색에서 빼는 화면이 첫 화면을 대표 주소로 가리키지 않게 */
+const noCanon = (html) => String(html).replace(/\n\s*<link rel="canonical" href="[^"]*"\s*\/?>/, "");
+/** 없는 주소: ‘페이지를 찾을 수 없어요’ 제목 · 검색 제외 · 대표 주소 없음 · 404(out.status) · <html data-nf> — 화면(vod.js pageNotFound)도 같은 안내를 그려요 */
+function notFound(html, out) {
+  if (out) out.status = 404;
+  const t = SEO.full(SEO.NF);
+  const s = inject(html, { docTitle: t, title: t, desc: STORE_DESC.nf, url: ORIGIN + "/", body: "        <h1>" + esc(SEO.NF) + "</h1>\n" + para(STORE_DESC.nf) + '        <p><a href="' + ORIGIN + '/">두고클래스 홈</a> · <a href="' + ORIGIN + '/vod/c/all">전체 클래스</a></p>\n' });
+  return noindex(noCanon(s).replace(/<html(?![^>]*data-nf)/, '<html data-nf="1"'), "noindex, follow");
+}
+/** 스토어 화면 → 그 화면 미리보기 정보를 넣은 html · 없는 주소면 notFound · 이 규칙의 화면이 아니면 null */
+function storePage(html, vod, pathname, now, out) {
+  const C = storeCtx(vod, now || Date.now());
+  const sp = SEO.storePage(pathname, C.look);
+  if (!sp) return null;
+  if (sp.nf) return off("not-found") ? html : notFound(html, out);
+  const parts = String(pathname).split("/").filter(Boolean), a = parts[1];
+  let b = parts[2] || "";
+  try { b = decodeURIComponent(b); } catch (e) { /* 그대로 */ }
+  const desc = sp.desc; // 제목 · 설명 = 화면과 같은 글 (shared/seo.js) · 아래는 검색 로봇용 본문(목록 · 링크)만 만들어요
+  let body = "", idx = sp.idx;
+  // 분야 링크는 지금 클래스가 있는 분야만 (없는 분야를 있는 것처럼 보이지 않게)
+  const full = C.cats ? C.cats.filter((c) => C.ps.some((x) => x.cat === c.key && C.on(x, false))) : [];
+  const catLinks = () => (full.length ? "        <p>분야: " + full.map((c) => '<a href="' + ORIGIN + "/vod/c/" + encodeURIComponent(c.key) + '">' + esc(flat(c.label || c.key)) + "</a>").join(" · ") + "</p>\n" : "");
+  if (sp.key === "all" && a === "c") body = classList(C.ps.filter((p) => C.on(p, false))) + catLinks();
+  else if (sp.key === "cat") { const list = C.ps.filter((p) => p.cat === b && C.on(p, false)); body = classList(list) + catLinks(); if (!list.length) idx = false; }
+  else if (sp.key === "teachers") {
+    const ts = C.teachers();
+    body = ts.length ? "        <ul>" + ts.map((t) => '<li><a href="' + ORIGIN + "/vod/teachers/" + encodeURIComponent(t.iid) + '">' + esc(t.name) + "</a> · 클래스 " + t.ps.length + "개</li>").join("") + "</ul>\n" : "";
+  } else if (sp.key === "teacher") { const t = C.teacher(b); if (t) body = classList(t.ps); }
+  else if (sp.key === "about") body = ABOUT_BODY;
+  const res = inject(html, { docTitle: sp.t, title: sp.t, desc, url: ORIGIN + sp.canon, body: "        <h1>" + esc(sp.name) + "</h1>\n" + para(desc) + body + STORE_LINKS });
+  return idx ? res : noindex(res, "noindex, follow");
 }
 
 /* ---------- 두잉고 소개 /doinggo ---------- */
@@ -302,11 +401,15 @@ function legalPage(html, k, L) {
 
 /* ---------- 사이트맵 /sitemap.xml ---------- */
 /** 고정 주소 목록(class/sitemap.xml) + 보이는 클래스 · 공개한 강사 소개 · 무료강의 주소 (화면에 보이는 것과 같은 기준) */
-function sitemapXml(base, vod, insDocs, contents) {
+function sitemapXml(base, vod, insDocs, contents, now) {
   const urls = [], seen = new Set(String(base).match(/<loc>[^<]*<\/loc>/g) || []);
   const add = (u, freq, pri) => { const loc = "<loc>" + esc(u) + "</loc>"; if (seen.has(loc)) return; seen.add(loc); urls.push("  <url>\n    " + loc + "\n    <changefreq>" + freq + "</changefreq>\n    <priority>" + pri + "</priority>\n  </url>"); };
   vod = vod || {};
   (vod.products || []).filter((p) => shown(vod, p)).forEach((p) => add(ORIGIN + "/vod/p/" + encodeURIComponent(p.id), "weekly", "0.8"));
+  // 분야(판매 중인 클래스가 있는 분야만) · 강사 페이지(보이는 클래스가 있는 강사만) — 리브랜딩 P0 · 화면에 보이는 것과 같은 기준
+  const C = storeCtx(vod, now || Date.now());
+  (C.cats || []).forEach((c) => { if (C.ps.some((p) => p.cat === c.key && C.on(p, false))) add(ORIGIN + "/vod/c/" + encodeURIComponent(c.key), "weekly", "0.6"); });
+  C.teachers().forEach((t) => add(ORIGIN + "/vod/teachers/" + encodeURIComponent(t.iid), "weekly", "0.6"));
   const act = (insDocs || []).filter((x) => x && x.id && x.status === "active" && !x.homeOff && /^[a-z0-9_-]{1,40}$/i.test(x.id) && contents && contents[x.id] && contents[x.id].brand); // homeOff 강사의 소개 · 무료강의 주소는 빼요
   if (act.length) {
     const X = rulesForAll(act, contents);
@@ -335,8 +438,8 @@ async function sitemap() {
 /* ---------- 검색에서 빼는 공개 화면 ---------- */
 // 패밀리(/vod/family · 온드미디어팀 · 두잉고 세일즈팀)는 수강생도 보는 스토어에서 숨긴 화면이라 주소를 아는 사람만 — 검색 · 사이트맵에서 빼요 (2026-11-15)
 const HIDDEN = /^\/vod\/family\/?$/;
-function noindex(html) {
-  const tag = '<meta name="robots" content="noindex, nofollow" />';
+function noindex(html, content) {
+  const tag = '<meta name="robots" content="' + (content || "noindex, nofollow") + '" />'; // 모아 보기 · 검색 · 없는 주소는 "noindex, follow" (클래스 링크는 따라가게)
   const s = String(html);
   return /<meta name="robots" content="[^"]*"\s*\/?>/.test(s) ? s.replace(/<meta name="robots" content="[^"]*"\s*\/?>/, tag) : s.replace("</head>", "  " + tag + "\n</head>");
 }
@@ -359,10 +462,12 @@ async function vodOg(id) {
   const OG = require("./ogvod"), view = OG.view(vod, p, await brandPhotoOf(vod, id), Date.now());
   return { view, ver: OG.ver(view) };
 }
-async function render(pathname, html) {
+/** 주소 → 그 페이지 미리보기 정보를 넣은 html (규칙이 없는 주소 · 오류면 html 그대로)
+ *  out (선택): { status } — 없는 주소(아예 없는 클래스 · 분야 · 강사 · 스토어 주소)면 404 를 적어요 (nextlib/page-route.js 가 응답 상태로 써요) */
+async function render(pathname, html, out) {
   try {
     const p = String(pathname || "");
-    if (HIDDEN.test(p)) return noindex(html);
+    if (HIDDEN.test(p)) return noindex(noCanon(html)); // 패밀리: 검색 제외 · 대표 주소(첫 화면)도 빼요 (2027-01 · 개인 화면과 같게)
     // 스토어 홈 · 두잉고 소개 · 약관 (끝 빗금 하나는 같은 주소로)
     const one = /^\/(doinggo|terms|privacy|refund|delete-account)?\/?$/.exec(p);
     if (one) {
@@ -375,23 +480,44 @@ async function render(pathname, html) {
       if (k === "doinggo") return off("doinggo") ? html : doinggoPage(html) || html;
       return off("legal") ? html : legalPage(html, k) || html;
     }
+    // 스토어 예전 주소: /vod = 스토어 홈(대표 주소 /) · /vod/legal/<탭> = 약관(대표 주소 /<탭> · 모르는 탭은 화면처럼 이용약관)
+    if (/^\/vod\/?$/.test(p)) {
+      if (off("store-pages") || off("store-home")) return html;
+      const meta = ((await store.getDoc("meta")) || {}).v || {};
+      return storeHome(html, meta.vod) || html;
+    }
+    const lg = /^\/vod\/legal(?:\/([^/?#]*))?(?:\/[^?#]*)?$/.exec(p);
+    if (lg) return off("store-pages") || off("legal") ? html : legalPage(html, LEGAL[lg[1]] ? lg[1] : "terms") || html;
+    // 스토어 화면 (전체 클래스 · 분야 · 강사진 · 강사 · 소개 · 파트너스 · 지원서 · 강사 모집 · 검색) · 없는 스토어 주소
+    if (/^\/vod\//.test(p) && !/^\/vod\/p\//.test(p)) {
+      if (off("store-pages")) return html;
+      // 개인 화면(마이페이지 · 결제 · 주문 · 강의실 · 로그인 · 가입 · 두잉고 연결)은 검색에서 빼고 대표 주소(첫 화면)도 빼요 — 데이터는 읽지 않아요
+      if (PRIVATE_VOD.test(p)) return noindex(noCanon(html), "noindex, nofollow");
+      const meta = ((await store.getDoc("meta")) || {}).v || {};
+      return storePage(html, meta.vod, p, Date.now(), out) || html;
+    }
     const m = /^\/(vod\/p|p|free)\/([^/?#]+)\/?$/.exec(p);
     if (!m) return html;
     const kind = m[1] === "vod/p" ? "vod-detail" : m[1] === "p" ? "landing" : "free";
     if (off(kind)) return html;
     const id = decodeURIComponent(m[2]);
     if (kind === "vod-detail") {
-      const meta = ((await store.getDoc("meta")) || {}).v || {};
-      return vodDetail(html, meta.vod, id, Date.now(), undefined, await brandPhotoOf(meta.vod, id)) || html;
+      const meta = ((await store.getDoc("meta")) || {}).v || {}, vod = meta.vod || {};
+      const r = vodDetail(html, vod, id, Date.now(), undefined, await brandPhotoOf(vod, id));
+      if (r) return r;
+      if (off("not-found")) return html;
+      // 판매 중이 아님 · 숨긴 강사 → 화면은 그대로 열되 검색에서만 빼요(대표 주소도 빼요 — 첫 화면을 가리키지 않게) · 아예 없는 클래스 → ‘페이지를 찾을 수 없어요’(404)
+      const ps = Array.isArray(vod.products) ? vod.products : null;
+      return ps && !ps.some((x) => x && x.id === id) ? notFound(html, out) : noindex(noCanon(html));
     }
     if (!/^[a-z0-9_-]{1,40}$/i.test(id)) return html;
     const d = await store.getDocs(["ins:" + id, "content:" + id]);
     const ins = (d["ins:" + id] || {}).v, c = (d["content:" + id] || {}).v;
-    return (kind === "landing" ? landingPage(html, ins, c) : freePage(html, ins, c)) || html;
+    // 비공개 · 이용 중지 · 없는 강사 소개 → 검색에서만 빼요 · 대표 주소(첫 화면)도 빼요 (화면이 안내해요)
+    return (kind === "landing" ? landingPage(html, ins, c) : freePage(html, ins, c)) || (off("not-found") ? html : noindex(noCanon(html)));
   } catch (e) {
     console.error("[pagemeta]", pathname, e && e.message);
     return html;
   }
 }
-
-module.exports = { render, noindex, HIDDEN, vodDetail, vodImage, brandPhotoOf, vodOg, landingPage, freePage, storeHome, doinggoPage, dgHead, DG_ICON_V, DG_KEYWORDS, legalPage, legalText, sitemap, sitemapXml, sitemapBase, shown, imageOf, whenTxt, joinUniq, SWITCHES, LEGAL, ORIGIN };
+module.exports = { render, notFound, storePage, storeCtx, STORE_DESC, noindex, HIDDEN, vodDetail, vodImage, brandPhotoOf, vodOg, landingPage, freePage, storeHome, doinggoPage, dgHead, DG_ICON_V, DG_KEYWORDS, legalPage, legalText, sitemap, sitemapXml, sitemapBase, shown, imageOf, whenTxt, joinUniq, SWITCHES, LEGAL, ORIGIN };

@@ -17,6 +17,7 @@ import PartnersPage from "./store/PartnersPage.jsx";
 import RecruitPage from "./store/RecruitPage.jsx";
 import HomePage from "./store/HomePage.jsx";
 import ProductPage from "./store/ProductPage.jsx";
+import NotFoundPage from "./store/NotFoundPage.jsx";
 import Classroom from "./dg/Classroom.jsx";
 import DgLogin from "./dg/Login.jsx";
 import Center from "./center/Center.jsx";
@@ -87,6 +88,8 @@ export default function App({ boot }) {
     };
     if (window.__dcReactReady) window.__dcReactReady();
   }, []);
-  const Screen = st.k ? SCREENS[st.k] : null;
+  // 서버가 ‘없는 주소’(404)로 본 스토어 주소를 처음 연 동안은 ‘페이지를 찾을 수 없어요’ (예전 render() 의 nfNow 와 같음 · 2027-01)
+  const nf = /^vod-/.test(st.k || "") && typeof window !== "undefined" && window.VOD && window.VOD.nfNow && window.VOD.nfNow();
+  const Screen = st.k ? (nf ? NotFoundPage : SCREENS[st.k]) : null;
   return <div id="root">{st.fail ? <BootFail b={bt.b} /> : Screen && ready ? <Screen n={st.n} h={st.h} moved={st.moved} keep={st.keep} /> : <Boot b={bt.b} m={bt.m} />}</div>;
 }

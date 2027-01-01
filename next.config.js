@@ -16,6 +16,10 @@ const SECURITY = [
   { key: "Content-Security-Policy", value: "frame-ancestors 'self'; base-uri 'self'; object-src 'none'" }
 ];
 
+// 검색 제외(X-Robots-Tag) 개인 화면 — 강사센터 · 두잉고 강의실(홈 · 로그인 · 커리큘럼 · 과제 …) · 두고클래스 마이페이지 · 결제 · 주문 · 강의실 · 로그인 · 가입 · 두잉고 연결
+//  공개 화면(스토어 · 클래스 상세 · 강사 소개 /p · 무료강의 /free · 두잉고 소개 · 약관 · 파트너스 /vod/partners)은 빼지 않아요 — /partners(강의실 제휴 혜택)와 /vod/partners 는 달라요
+const PRIVATE_PATHS = "/:p((?:center|home|login|vodclass|curriculum|replays|showcase|notes|glossary|missions|schedule|notices|qna|docs|bot|library|motivation|channels|certificate|page|partners|vod/(?:my|checkout|order|learn|login|signup|dg))(?:/.*)?)";
+
 // 서버 코드가 파일 이름을 만들어서 읽는 것 (처음 데이터 data.js · AI 조교 자료) + 공용 규칙 — 화면 파일 db.js 는 서버가 이제 쓰지 않아요 (2단계)
 const INCLUDE = ["class/data.js", "class/coach-perms.js", "class/shared/*.js", "class/api/_lib/tutor/*.md", "class/api/_lib/tutor/*.json", "class/api/_lib/tutor/*/*.md", "class/api/_lib/tutor/*/*/*.md"];
 
@@ -49,7 +53,9 @@ module.exports = async (phase) => {
     async headers() {
       return [
         { source: "/:path*", headers: SECURITY },
-        { source: "/api/:path*", headers: [{ key: "Cache-Control", value: "no-store" }] }
+        { source: "/api/:path*", headers: [{ key: "Cache-Control", value: "no-store" }] },
+        // 개인 화면은 검색에서 빼요 (2027-01 리브랜딩) — 예전 화면 · React 화면 모두 (화면 안 meta 와 같은 뜻)
+        { source: PRIVATE_PATHS, headers: [{ key: "X-Robots-Tag", value: "noindex, nofollow" }] }
       ];
     },
     async redirects() {
@@ -62,3 +68,4 @@ module.exports = async (phase) => {
   };
 };
 module.exports.INCLUDE = INCLUDE; // 서버 시험(class/scripts/vod-test.js)이 확인해요
+module.exports.PRIVATE_PATHS = PRIVATE_PATHS; // 검색 제외 개인 화면 규칙 — 서버 시험이 확인해요

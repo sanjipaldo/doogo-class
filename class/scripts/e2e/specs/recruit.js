@@ -79,7 +79,7 @@ module.exports = {
           xfer: main ? /FormSubmit \(formsubmit\.co\) · 미국/.test(main.textContent) : false, mailto: !!(main && main.querySelector('a[href^="mailto:"]')), hp: !!(f && f.querySelector(".rc-hp input[name=_honey]")),
           claim: main ? /포브스|Forbes|타이탄|TITAN|수상|최고|1위|수익 보장/.test(main.textContent) : true, h1: ((document.querySelector("#rc-main h1") || {}).textContent || ""), react: !!window.DC_REACT_PAGE, path: location.pathname + location.hash };
       });
-      await run.check(pg1.ok && pg1.title === "2027 강사 공개 모집 | 두고클래스 DOOGO CLASS" && pg1.qs === "name,phone,gb,field,career,link,income,reason,agree,agreeX" && pg1.req === 10 && pg1.xfer && pg1.mailto && pg1.hp && !pg1.claim &&
+      await run.check(pg1.ok && pg1.title === "2027 강사 공개 모집 | 두고클래스" /* 2027-01 리브랜딩: 제목 끝 ‘| 두고클래스’ (shared/seo.js) */ && pg1.qs === "name,phone,gb,field,career,link,income,reason,agree,agreeX" && pg1.req === 10 && pg1.xfer && pg1.mailto && pg1.hp && !pg1.claim &&
         pg1.h1 === "2027 강사 공개 모집" && pg1.react === (mode === "all") && /\/vod\/recruit/.test(pg1.path),
         tag + ": 배너를 누르면 지원서 화면 — 질문 8개(성함 · 연락처 · 성별 및 출생년도 · 분야 · 경력 · 링크 · 수익 · 이유) + 동의 2개(수집 · 이용 / 국외 이전 FormSubmit · 미국) 모두 필수 · 회사 메일로 직접 보내는 길", pg1, page);
       if (!pg1.ok) { await page.context().close(); continue; }

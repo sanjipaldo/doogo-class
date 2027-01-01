@@ -30,7 +30,7 @@ export default function LegalPage({ n, moved }) {
   }, [k, n]);
   const jump = (id) => { const s = document.getElementById(id); if (s) window.scrollTo({ top: s.getBoundingClientRect().top + window.scrollY - 130, behavior: "smooth" }); };
   useEffect(() => {
-    document.title = (tab[1] || "약관") + " | 두고클래스 DOOGO CLASS";
+    if (VOD().applyMeta) VOD().applyMeta(); else document.title = (tab[1] || "약관") + " | 두고클래스 DOOGO CLASS"; // 제목 · 대표 주소 (shared/seo.js · 2027-01)
     if (window.applyStudentTheme) window.applyStudentTheme(null);
     try { sessionStorage.setItem("dc:last", hash()); } catch (e) { /* 기억만 못 해요 */ }
     if (moved) window.scrollTo(0, 0);

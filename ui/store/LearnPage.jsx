@@ -103,7 +103,7 @@ export default function LearnPage({ n, moved }) {
   useEffect(() => { if (toDg) { const t = setTimeout(() => X.enterDg(pid, lid), 30); return () => clearTimeout(t); } return undefined; }, [toDg, pid, lid, X]);
   useEffect(() => {
     if (away) return;
-    document.title = TITLE;
+    if (VOD().applyMeta) VOD().applyMeta(); else document.title = TITLE; // 제목 · 검색 제외 (shared/seo.js · 2027-01)
     if (window.applyStudentTheme) window.applyStudentTheme(null);
     try { sessionStorage.setItem("dc:last", hash()); } catch (e) { /* 기억만 못 해요 */ }
     if (moved) window.scrollTo(0, 0);

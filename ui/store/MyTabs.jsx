@@ -101,12 +101,12 @@ export function Alarm({ d, act }) {
 
 function TopicsBody({ tps, act }) {
   const X = VOD();
-  if (!tps.length) return <div className="vd-wempty"><Icon n="heart" /><b>찜한 분야가 아직 없어요</b><p>홈 › ‘배우고 싶은 직업과 기술’에서 ♡를 누르면 여기에 모여요.<br />찜이 많은 분야부터 클래스를 열어요.</p><a className="vd-btn vd-btn-o" href="#/vod">분야 고르러 가기</a></div>;
+  if (!tps.length) return <div className="vd-wempty"><Icon n="heart" /><b>찜한 분야가 아직 없어요</b><p>홈 › ‘배우고 싶은 직업과 기술’에서 ♡를 누르면 여기에 모여요.<br />찜이 많은 분야부터 강사님을 먼저 찾아요.</p><a className="vd-btn vd-btn-o" href="#/vod">분야 고르러 가기</a></div>;
   const words = tps.join(" ").split(/[\s·,]+/).filter((w) => w.length >= 2), hit = X.listed().filter((p) => { const t = (p.title + " " + (p.sub || "") + " " + (p.hook || "") + " " + (p.tags || []).join(" ")).toLowerCase(); return words.some((w) => t.indexOf(w.toLowerCase()) >= 0); });
   return (
-    <div className="vd-mytp"><p className="vd-mytp-lead"><Icon n="heart" c="xs" /> 찜한 분야 <b>{tps.length}개</b> · 칩을 다시 누르면 찜이 풀려요. 찜이 많은 분야부터 클래스를 열고, 열리면 알려 드려요.</p>
+    <div className="vd-mytp"><p className="vd-mytp-lead"><Icon n="heart" c="xs" /> 찜한 분야 <b>{tps.length}개</b> · 칩을 다시 누르면 찜이 풀려요. 찜이 많은 분야부터 강사님을 먼저 찾아요.</p>
       <div className="vd-mytp-chips">{tps.map((k) => <TopicChip key={k} t={k} onTopic={act.topic} />)}</div>
-      {hit.length ? <><h3 className="vd-my-sub">관심 분야와 이어지는 클래스</h3><div className="vd-grid vd-grid-3">{hit.slice(0, 6).map((p) => <Card key={p.id} p={p} onLike={act.like} />)}</div></> : <p className="vd-muted vd-my-note">아직 찜한 분야와 딱 맞는 클래스는 없어요. 찜이 모이면 그 분야부터 클래스를 열어요.</p>}</div>
+      {hit.length ? <><h3 className="vd-my-sub">관심 분야와 이어지는 클래스</h3><div className="vd-grid vd-grid-3">{hit.slice(0, 6).map((p) => <Card key={p.id} p={p} onLike={act.like} />)}</div></> : <p className="vd-muted vd-my-note">아직 찜한 분야와 딱 맞는 클래스는 없어요. 찜이 모이면 그 분야부터 강사님을 먼저 찾아요.</p>}</div>
   );
 }
 export function Likes({ d, act }) {

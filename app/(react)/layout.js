@@ -42,7 +42,7 @@ const META_SKIP = { viewport: 1, "theme-color": 1 };
 async function publicMeta(p) {
   try {
     const tpl = fs.readFileSync(path.join(repoRoot(), "public", "index.html"), "utf8");
-    const html = await legacyLib("api/_lib/pagemeta.js").render(p.split("?")[0], tpl);
+    const out = {}, html = await legacyLib("api/_lib/pagemeta.js").render(p.split("?")[0], tpl, out); // out.status 404 = 없는 주소 (2027-01)
     const i = html.indexOf("</head>"), head = html.slice(0, i), body = html.slice(i);
     const metas = [];
     head.replace(/<meta\s+(name|property)="([^"]+)"\s+content="([^"]*)"\s*\/?>/g, (m0, kind, k, v) => { if (!META_SKIP[k]) metas.push([kind, k, v.replace(/&amp;/g, "&").replace(/&quot;/g, '"').replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&#39;/g, "'")]); return m0; });
@@ -52,6 +52,7 @@ async function publicMeta(p) {
     return {
       title: pick(/<title>([\s\S]*?)<\/title>/).replace(/&amp;/g, "&").replace(/&quot;/g, '"').replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&#39;/g, "'"),
       // 구조화 데이터는 여러 개일 수 있어요 (사이트 정보 + 클래스 상세의 상품 정보 등) — 모두 그대로
+      nf: out.status === 404, // 없는 주소: <html data-nf="1"> → 예전 vod.js NF_PATH · React 화면 NotFoundPage (상태는 200 그대로 · 검색 제외)
       metas, canonical: pick(/<link rel="canonical" href="([^"]+)"/), ld: all(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/g), style: pick(/<style>([\s\S]*?)<\/style>/),
       seo: s0 >= 0 && s1 > s0 ? body.slice(s0 + '<div class="seo-static">'.length, s1).replace(/<\/div>\s*$/, "") : ""
     };
@@ -74,7 +75,7 @@ export default async function ReactLayout({ children }) {
   const L = legacy();
   const p = (await headers()).get("x-dc-path") || "", key = SCREENS.match(p), pub = key && SCREENS.isPublic(key) ? await publicMeta(p) : null;
   return (
-    <html lang="ko" className="js" data-split={L.split || undefined} data-next={L.next || undefined} data-next-off={L.nextOff || undefined} suppressHydrationWarning>
+    <html lang="ko" className="js" data-nf={pub && pub.nf ? "1" : undefined} data-split={L.split || undefined} data-next={L.next || undefined} data-next-off={L.nextOff || undefined} suppressHydrationWarning>
       <head>
         <base href="/" />
         <script dangerouslySetInnerHTML={{ __html: HEAD_JS }} />

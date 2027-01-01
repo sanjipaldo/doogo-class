@@ -25,7 +25,7 @@ const DeckNote = () => <p className="pt-deck-note" data-rv=""><Icon n="mail" c="
 function CatRow({ list, rev }) {
   const X = VOD();
   let a = list.slice(); while (a.length && a.length < 10) a = a.concat(list);
-  return <div className={"vd-chiprow pt-catrow" + (rev ? " rev" : "")} aria-hidden="true"><div className="vd-chipmq" style={{ "--dur": a.length * 4 + "s" }}>{a.concat(a).map((c, i) => <span key={i} className="pt-cat">{X.MG_IMG[c.key] ? <img src={X.tileImg(c.key)} alt="" loading="lazy" /> : <Icon n={c.icon || "layers"} c="xs" />}{c.label}</span>)}</div></div>;
+  return <div className={"vd-chiprow pt-catrow" + (rev ? " rev" : "")} aria-hidden="true"><div className="vd-chipmq" style={{ "--dur": a.length * 4 + "s" }}>{a.concat(a).map((c, i) => <span key={i} className="pt-cat">{c.img || X.MG_IMG[c.key] ? <img src={c.img || X.tileImg(c.key)} alt="" loading="lazy" /> : <Icon n={c.icon || "layers"} c="xs" />}{c.label}</span>)}</div></div>;
 }
 
 /** /vod/partners (파트너스 · 강사 입점) · /vod/partners/apply (지원서) · /vod/family (패밀리 · 주소로만) */
@@ -38,7 +38,7 @@ export default function PartnersPage({ n, moved }) {
   const prev = useRef(key), keyMoved = prev.current !== key;
   useMotion(n, moved || keyMoved);
   useEffect(() => {
-    document.title = TITLE;
+    if (VOD().applyMeta) VOD().applyMeta(); else document.title = TITLE; // 제목 · 설명 · 대표 주소 (shared/seo.js · 2027-01)
     if (window.applyStudentTheme) window.applyStudentTheme(null);
     try { sessionStorage.setItem("dc:last", window.ROUTE.hash); } catch (e) { /* 기억만 못 해요 */ }
     if (moved) window.scrollTo(0, 0);
@@ -51,7 +51,7 @@ export default function PartnersPage({ n, moved }) {
 
 /** 파트너스 (강사 입점) — 예전 ptBody */
 function Partners() {
-  const X = VOD(), { ts, cs, p0, kinds } = X.partnersView();
+  const X = VOD(), { ts, p0, kinds, fields } = X.partnersView(), CTA = X.PT_CTA; // 모집 분야 · 지원 버튼 이름 (2027-01 · 예전 화면과 같은 값)
   const phT = (t) => t.ph || X.insPhoto(t.iid), vcTx = (t) => t.tag || ((t.ps || [])[0] || {}).title || "";
   // 떠 있는 지원 상자: 첫 화면 · 마지막 안내 · 바닥 중 하나라도 보이면 숨겨요
   const flt = useFloat();
@@ -62,10 +62,11 @@ function Partners() {
           <div className="vd-wrap pt-hero-in">
             <div className="pt-hero-tx">
               <span className="pt-eyebrow"><Icon n="handshake" c="xs" />DOOGO PARTNERS</span>
-              <Eg as="h1">직접 해서 번 노하우,<br /><span data-accent="">클래스</span>로 만들어 드려요.</Eg>
-              <p data-rv="">기획 · 촬영 · 편집 · 상세페이지 · 판매 · 정산까지.<br />강사님은 노하우만 준비하세요. 나머지는 DOOGO CLASS가 함께해요.</p>
+              {/* 2027-01 리브랜딩: 2차 점검 지시서 권장 히어로 (예전 화면 ptBody 와 같은 글) */}
+              <Eg as="h1">당신의 경험을,<br /><span data-accent="">세상의 배움</span>으로.</Eg>
+              <p data-rv="">두고클래스는 각 분야의 현직 전문가와 함께 직업 · 기술 · 실무 교육 콘텐츠를 만들어갑니다.<br />현장에서 쌓아 온 경험을 온라인 클래스로 나눠 보세요.</p>
               <div className="pt-hero-btns" data-rv="">
-                <a className="vd-btn vd-btn-p vd-btn-xl pt-btn-w" href="#/vod/partners/apply">두고 파트너스 지원하기<Icon n="arrowRight" c="sm" /></a>
+                <a className="vd-btn vd-btn-p vd-btn-xl pt-btn-w" href="#/vod/partners/apply">{CTA}<Icon n="arrowRight" c="sm" /></a>
                 <button type="button" className="vd-btn vd-btn-xl pt-btn-line" data-v="jump" data-to="pt-flow" onClick={() => jump("pt-flow")}>진행 과정 보기</button>
               </div>
               <small className="pt-hero-note" data-rv=""><Icon n="clock" c="xs" />지원서 작성 3분 · 강의 경험이 없어도 괜찮아요</small>
@@ -103,13 +104,13 @@ function Partners() {
             <div className="pt-cheer">
               <img className="pt-cheer-img" data-rv="pop" src="assets/partners/mascot-cheer.webp" alt="" width="420" height="454" loading="lazy" />
               <Eg as="h2">처음이라 막막해도 괜찮아요.<br /><span data-accent="">두고 파트너스</span>가 끝까지 함께해요.</Eg>
-              <span className="pt-cheer-pill" data-rv="">노하우만 있으면 충분해요</span>
+              <span className="pt-cheer-pill" data-rv="">현장의 경험이면 충분해요</span>
             </div>
           </div>
         </section>
         <section className="pt-sec pt-why">
           <div className="vd-wrap">
-            <div className="pt-sec-h" data-rv=""><small>WHY DOOGO CLASS</small><h2>강사님은 노하우만,<br />나머지는 DOOGO CLASS가 함께해요.</h2></div>
+            <div className="pt-sec-h" data-rv=""><small>WHY DOOGO CLASS</small><h2>강사님은 경험을 나누고,<br />나머지는 DOOGO CLASS가 함께해요.</h2></div>
             <div className="pt-fts">
               <div className="pt-ft">
                 <div className="pt-ft-tx" data-rv=""><small>01 · 제작</small><h3>강의 자료(PPT)만<br />준비하세요.</h3><p>기획 회의부터 스튜디오 촬영 · 편집 · 썸네일 · 상세페이지까지 DOOGO CLASS 제작팀이 함께 만들어요. 처음 강의하는 분도 말하는 순서와 자료 구성을 함께 잡아 드려요.</p></div>
@@ -188,15 +189,16 @@ function Partners() {
           <div className="vd-wrap">
             <div className="pt-sec-h" data-rv=""><small>WHO WE LOOK FOR</small><h2>이런 분을 찾고 있어요</h2></div>
             <div className="pt-who" data-rv-kids="">
-              <div className="pt-who-c"><span><Icon n="trophy" c="sm" /></span><b>직접 해서 결과를 낸 분</b><p>매출 · 수익 · 성장처럼 숫자로 보여 줄 수 있는 경험이 있어요.</p></div>
-              <div className="pt-who-c"><span><Icon n="users" c="sm" /></span><b>알려 주는 게 즐거운 분</b><p>내가 걸어온 길을 처음 시작하는 사람에게 차근차근 알려 줄 수 있어요.</p></div>
-              <div className="pt-who-c"><span><Icon n="refresh" c="sm" /></span><b>꾸준히 다듬어 갈 분</b><p>시장이 바뀌면 강의도 바뀌어요. 최신 내용으로 업데이트할 수 있어요.</p></div>
-              <div className="pt-who-c"><span><Icon n="sparkles" c="sm" /></span><b>채널이 없어도 괜찮아요</b><p>유튜브 · 블로그 · 인스타가 있으면 좋지만, 없어도 지원할 수 있어요.</p></div>
+              {/* 모집 기준 (2027-01 리브랜딩 · 2차 점검 지시서): 매출 · 수익 숫자 대신 현직 경험 · 기술 · 커리큘럼 · 강의 경험 없어도 지원 */}
+              <div className="pt-who-c"><span><Icon n="award" c="sm" /></span><b>현장에서 경험을 쌓은 분</b><p>실제 업무 경험 · 기술 · 전문성이 있는 현직자 · 실무자라면 분야를 가리지 않아요.</p></div>
+              <div className="pt-who-c"><span><Icon n="users" c="sm" /></span><b>알려 주는 게 즐거운 분</b><p>배우는 사람이 그대로 따라 할 수 있도록, 단계별 커리큘럼으로 차근차근 알려 줄 수 있어요.</p></div>
+              <div className="pt-who-c"><span><Icon n="refresh" c="sm" /></span><b>꾸준히 다듬어 갈 분</b><p>현장이 바뀌면 강의도 바뀌어요. 최신 내용으로 업데이트할 수 있어요.</p></div>
+              <div className="pt-who-c"><span><Icon n="sparkles" c="sm" /></span><b>강의가 처음이어도 괜찮아요</b><p>강의 경험이나 채널이 없는 현직자도 지원할 수 있어요. 승인 · 제작 조건은 한 분씩 검토해요.</p></div>
             </div>
             <div className="pt-cats" data-rv="">
               <b>이런 분야를 찾고 있어요</b>
-              <span className="vd-sr">{cs.map((c) => c.label).join(", ")}</span>
-              <CatRow list={cs} /><CatRow list={cs.slice().reverse()} rev />
+              <span className="vd-sr">{fields.map((c) => c.label).join(", ")}</span>
+              <CatRow list={fields} /><CatRow list={fields.slice().reverse()} rev />
               <span className="pt-cat pt-cat-etc"><Icon n="plus" c="xs" />그 밖의 분야도 환영해요</span>
             </div>
           </div>
@@ -211,7 +213,7 @@ function Partners() {
           <div className="vd-wrap">
             <div className="pt-sec-h" data-rv=""><small>HOW IT WORKS</small><h2>지원부터 오픈까지, 이렇게 진행돼요</h2></div>
             <ol className="pt-flow" data-rv-kids="">
-              <li><span className="pt-fl-n">01</span><span className="pt-fl-ic"><Icon n="pen" c="sm" /></span><b>지원서 작성</b><p>3분이면 충분해요. 어떤 노하우로 어떤 결과를 냈는지 편하게 적어 주세요.</p></li>
+              <li><span className="pt-fl-n">01</span><span className="pt-fl-ic"><Icon n="pen" c="sm" /></span><b>지원서 작성</b><p>3분이면 충분해요. 어떤 현장 경험과 기술을 나누고 싶은지 편하게 적어 주세요.</p></li>
               <li>
                 <span className="pt-fl-n">02</span>
                 <span className="pt-fl-ic"><Icon n="message" c="sm" /></span>
@@ -238,7 +240,7 @@ function Partners() {
             <div className="pt-faq" data-rv-kids="">
               <details className="pt-faq-it" open onToggle={faqOne}>
                 <summary><span>Q. 강의를 해 본 적이 없어도 지원할 수 있나요?</span><Icon n="chevDown" c="sm" /></summary>
-                <div className="pt-faq-a"><p>네. 직접 해서 낸 결과가 있다면 충분해요. 커리큘럼 · 말하는 순서 · 자료 구성은 기획 단계에서 함께 잡아 드려요.</p></div>
+                <div className="pt-faq-a"><p>네. 강의 경험이 없는 현직자도 지원할 수 있어요. 승인 · 제작 조건은 지원서를 보고 한 분씩 검토하고, 커리큘럼 · 말하는 순서 · 자료 구성은 기획 단계에서 함께 잡아 드려요.</p></div>
               </details>
               <details className="pt-faq-it" onToggle={faqOne}>
                 <summary><span>Q. 촬영 장비나 편집은 제가 준비해야 하나요?</span><Icon n="chevDown" c="sm" /></summary>
@@ -270,15 +272,15 @@ function Partners() {
         <section className="pt-end">
           <div className="vd-wrap">
             <small data-rv="">DOOGO PARTNERS</small>
-            <h2 data-rv="">노하우는 이미 충분해요.<br />{"이제 "}<em>클래스</em>로 만들 차례예요.</h2>
+            <h2 data-rv="">현장에서 쌓은 경험,<br />{"이제 "}<em>클래스</em>로 나눌 차례예요.</h2>
             <div className="pt-end-btns" data-rv="">
-              <a className="vd-btn vd-btn-p vd-btn-xl" href="#/vod/partners/apply">두고 파트너스 지원하기<Icon n="arrowRight" c="sm" /></a>
+              <a className="vd-btn vd-btn-p vd-btn-xl" href="#/vod/partners/apply">{CTA}<Icon n="arrowRight" c="sm" /></a>
             </div>
           </div>
         </section>
-        <a className={"pt-float" + (flt ? " on" : "")} href="#/vod/partners/apply" aria-label="두고 파트너스 지원하기">
+        <a className={"pt-float" + (flt ? " on" : "")} href="#/vod/partners/apply" aria-label={CTA}>
           <img src="assets/partners/mascot-hero.webp" alt="" width="48" height="42" />
-          <span><small>노하우를 클래스로, 첫걸음</small><b>두고 파트너스 지원하기</b></span>
+          <span><small>당신의 경험을, 세상의 배움으로</small><b>{CTA}</b></span>
           <Icon n="arrowRight" c="sm" />
         </a>
     </>

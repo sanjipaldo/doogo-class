@@ -23,6 +23,8 @@ const PUB = ["/terms", "/privacy", "/refund", "/vod/legal/privacy", "/vod/teache
   // 클래스 상세: VOD(수강권 · 코칭) · 오픈 예정 · 전자책 · LIVE · 무료 LIVE · 강사 없는 VOD · 종이책 · 숨긴 클래스 · 없는 클래스
   //   (오픈 예정 e2e-soon · 유료 LIVE e2e-live 는 아래 0) 에서 이 시험 안에서만 만들어요 — 2027-01-01 가상 강사 정리로 시험 DB 에 없어요)
   "/vod/p/v3", "/vod/p/v4", "/vod/p/v8", "/vod/p/e2e-soon", "/vod/p/v11", "/vod/p/e2e-live", "/vod/p/fl-farmer-0", "/vod/p/v14", "/vod/p/b1", "/vod/p/v1", "/vod/p/nope"];
+// 검색 제외가 맞는 공개 화면 (위 PUB 중 · 주소의 ? 앞부분으로 봐요)
+const NOIDX = /^\/vod\/(family|teachers\/nobody|c\/(nothing|soon|best|new|free|teacher|ai|money)|search|p\/(nope|v11|v1))\/?$/;
 module.exports = {
   title: "React 화면 · 스위치 · 예전 화면과 같은 모양 · 오가기",
   async run({ base, info, browser, run, L }) {
@@ -300,8 +302,10 @@ module.exports = {
       for (const u of PUB) {
         const a = meta(await (await fetch(base + u, { headers: { cookie: "dc_next=off" } })).text()), b = meta(await (await fetch(base + u, { headers: { cookie: "dc_next=all" } })).text());
         const diff = ["title", "canon", "robots", "metas", "ld", "seoText"].filter((k) => a[k] !== b[k]);
-        // 패밀리(/vod/family · 2026-11-15 주소로만)는 예전 화면 · React 모두 검색 제외(noindex) · 나머지는 검색 허용
-        const hide = /^\/vod\/family\/?$/.test(u.split("?")[0]), rbOk = hide ? /noindex/.test(b.robots || "") : /index/.test(b.robots || "") && !/noindex/.test(b.robots || "");
+        // 검색 제외(noindex)가 맞는 화면 (2027-01 리브랜딩 규칙 · shared/seo.js · pagemeta — 예전 화면 · React 같게):
+        //   패밀리(주소로만) · 없는 주소(강사 · 분야 · 클래스) · 목록 화면(오픈 예정 · BEST · 새로 열린 · 무료 · 강사별) · 검색 ·
+        //   판매 중인 클래스가 없는 분야(시험 DB: ai · money) · 판매 중이 아닌 클래스(시험 DB: v11 · v1) — 나머지는 검색 허용
+        const hide = NOIDX.test(u.split("?")[0]), rbOk = hide ? /noindex/.test(b.robots || "") : /index/.test(b.robots || "") && !/noindex/.test(b.robots || "");
         if (a.react || !b.react || diff.length || !b.seo || !rbOk) seoBad.push({ u, diff, a: diff.map((k) => [k, String(a[k]).slice(0, 300)]), b: diff.map((k) => [k, String(b[k]).slice(0, 300)]) });
       }
       const priv = meta(await (await fetch(base + "/vod/my", { headers: { cookie: "dc_next=all" } })).text());

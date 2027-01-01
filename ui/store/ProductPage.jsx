@@ -464,7 +464,7 @@ export default function ProductPage({ n, moved }) {
   const X = VOD(), id = decodeURIComponent(storeRoute().path[1] || ""), p = X.product(id), ok = !!(p && p.status !== "hidden" && X.insShown(p));
   useMotion(n, moved);
   useEffect(() => {
-    document.title = (ok ? p.title + " | " : "") + TITLE;
+    if (VOD().applyMeta) VOD().applyMeta(); else document.title = (ok ? p.title + " | " : "") + TITLE; // 제목 · 설명 · 대표 주소 (shared/seo.js · 2027-01)
     if (window.applyStudentTheme) window.applyStudentTheme(null);
     try { sessionStorage.setItem("dc:last", hash()); } catch (e) { /* 기억만 못 해요 */ }
     if (moved) window.scrollTo(0, 0);
