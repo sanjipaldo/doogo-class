@@ -59,10 +59,17 @@ function PlanFields({ d }) {
 /** 예전 vdTierFields(d, f) — 얼리버드 단계 (하이퍼 얼리버드 → 슈퍼 얼리버드 → 얼리버드 → 판매가 · 2026-12-29 · 2027-01-01 하이퍼 추가 · 칸 목록은 예전 VD_TIERS 그대로) · 미리보기는 예전 HTML 조각(적는 동안 예전 코드가 바꿔요) */
 function TierFields({ d }) {
   const A = ADM(), t = d.tiers || {};
-  return <div className="vda-tiers vda-paid"><b className="vda-tf-h"><Icon n="sparkles" c="sm" /> 얼리버드 단계 <small>선택 · 종이책은 빼고 · 날짜가 지나면 다음 가격으로 저절로 바뀌어요</small></b>
-    {A.VD_TIERS.map((x) => { const v = t[x[0]] || {};
-      return <Row key={x[0]} cls="vda-tier-row"><Fd n={"tr-" + x[0] + "-price"} label={x[1] + " 가격 (원)"} val={v.price || ""} at={num({ min: 0, step: 1000, placeholder: "비우면 이 단계 없음" })} /><Fd n={"tr-" + x[0] + "-end"} label={x[1] + " 마지막 날"} val={v.end || ""} at={{ type: "date" }} /></Row>; })}
+  //  + 선착순 수량 · 다른 곳에서 실제로 판 수량 · 판매처 메모(마스터만) · 이 사이트 결제 완료 수 (2027-01-01 · 와디즈식 · 예전 vdTierFields 와 같은 칸 이름 — 저장은 예전 vdSync)
+  return <div className="vda-tiers vda-paid"><b className="vda-tf-h"><Icon n="sparkles" c="sm" /> 얼리버드 단계 <small>선택 · 종이책은 빼고 · 마지막 날이 지나거나 선착순 수량이 다 팔리면 다음 가격으로 저절로 바뀌어요</small></b>
+    {A.VD_TIERS.map((x) => { const v = t[x[0]] || {}, k = "tr-" + x[0];
+      return <Fragment key={x[0]}>
+        <Row cls="vda-tier-row"><Fd n={k + "-price"} label={x[1] + " 가격 (원)"} val={v.price || ""} at={num({ min: 0, step: 1000, placeholder: "비우면 이 단계 없음" })} /><Fd n={k + "-end"} label={x[1] + " 마지막 날"} val={v.end || ""} at={{ type: "date" }} />
+          <Fd n={k + "-qty"} label="선착순 수량 (명)" val={v.qty || ""} at={num({ min: 1, max: 100000, step: 1, placeholder: "비우면 날짜로만" })} /></Row>
+        <Row cls="vda-tier-row vda-tier-ext"><Fd n={k + "-ext"} label="다른 곳에서 실제로 판 수량" val={v.ext || ""} at={num({ min: 0, step: 1, placeholder: "없으면 비워 두기" })} />
+          <Fd n={k + "-why"} label="어디서 팔았나요 (마스터만 봐요)" val={v.extWhy || ""} at={{ maxLength: 80, placeholder: "예: 와디즈 펀딩 12명 · 현장 결제 6명" }} />
+          <Isl html={A.vdTierSold(d, x[0])} /></Row></Fragment>; })}
     <small className="a-muted">{A.TIER_HELP}</small>
+    <p className="vda-tier-law"><Icon n="alert" c="xs" /> {A.TIER_LAW}</p>
     <Isl html={'<p class="vda-tier-prev" id="vda-tier-prev">' + A.vdTierPrev(d) + "</p>"} /></div>;
 }
 /** 예전 vdFunnelFields(d, f) — 무료 LIVE → 이어 팔기 (얼리버드) */

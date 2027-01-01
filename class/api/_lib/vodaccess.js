@@ -86,7 +86,10 @@ function publicVod(v, ids) {
   const owns = new Set((ids.vod && ids.vod.owns) || []);
   // 최신성 업데이트 기록은 보여 주되, 알림을 몇 명에게 보냈는지(notify)는 관리자만
   const noNotify = (p) => (p && Array.isArray(p.upds) && p.upds.some((u) => u && u.notify) ? Object.assign({}, p, { upds: p.upds.map((u) => { const x = Object.assign({}, u); delete x.notify; return x; }) }) : p);
-  o.products = (v.products || []).map((p) => noNotify(p && owns.has(p.id) ? p : lockedProduct(p)));
+  // 얼리버드 ‘다른 곳에서 실제로 판 수량’(2027-01-01)의 메모(어디서 팔았는지 · extWhy)는 운영자만 — 수량(ext)은 남은 자리 계산에 필요해서 그대로
+  const noExtWhy = (p) => (p && p.tiers && typeof p.tiers === "object" && Object.keys(p.tiers).some((k) => p.tiers[k] && p.tiers[k].extWhy != null)
+    ? Object.assign({}, p, { tiers: Object.keys(p.tiers).reduce((a, k) => { const t = Object.assign({}, p.tiers[k]); delete t.extWhy; a[k] = t; return a; }, {}) }) : p);
+  o.products = (v.products || []).map((p) => noExtWhy(noNotify(p && owns.has(p.id) ? p : lockedProduct(p))));
   return o;
 }
 const M_HIDE = ["pwHash", "paidPays"];
@@ -194,6 +197,23 @@ function fixStaffTea(o, n, canCancel) {
   return out;
 }
 const REVIEW_STAFF = ["reply", "replyAt", "replyBy", "hidden", "best", "pin"];
+/* 마스터의 후기 저장 (2027-01-01 · 후기 옮겨 오기)
+ *  · 회원이 쓴 후기: 숨기기 · 베스트 · 답변(REVIEW_STAFF)만 바뀌어요 — 글 · 별점 · 이름 · 날짜는 마스터도 못 고쳐요
+ *  · 새 후기 · 옮겨 온 후기 고치기: ‘다른 곳에서 실제로 받은 후기’ 모양만 (받은 곳 · 실제로 받음 확인 · 이름 · 아이디 가리기 — shared/price.js impReview)
+ *    모양이 틀리면 새 후기는 만들지 않고 · 고치기는 예전 그대로 · 지우기(n 없음)는 그대로 돼요 */
+function fixMasterReview(K, o, n) {
+  if (n == null) return null;
+  if (o && !o.imp) {
+    const out = clone(o);
+    REVIEW_STAFF.forEach((k) => { if (n[k] === undefined) delete out[k]; else out[k] = clone(n[k]); });
+    return out;
+  }
+  const r = PR.impReview(n, Date.now());
+  if (!r.v) return o ? clone(o) : null;
+  const out = Object.assign(r.v, { id: K.id, impAt: (o && Number(o.impAt)) || Date.now() });
+  REVIEW_STAFF.forEach((k) => { if (n[k] !== undefined) out[k] = clone(n[k]); });
+  return out;
+}
 /* PG(토스페이먼츠 · 예전 포트원 시절 시험 결제 포함)로 결제한 주문(카드 · 계좌이체 · 가상계좌): 결제 · 환불 상태는 토스를 거치는 /api/vod-pay(환불 · 바로 취소 · 입금 전 취소)로만 바뀌어요.
  * 화면 저장(sync)으로는 상태 · 결제수단 · 금액 · 환불 금액 · 결제 정보가 바뀌지 않아요 — 메모 · 배송 · 클레임 같은 다른 칸은 그대로 저장돼요.
  * (2026-11-04 시험 결제에서 찾음: 결제 설정을 아직 못 받은 마스터 화면이 카드 결제를 PG 취소 없이 ‘환불’로 저장했어요 · 4단계) */
@@ -206,6 +226,7 @@ function writer(K, ids, creating, ctx) {
     if (K.type === "vstat") return null;
     if (K.type === "vm") return { fix: (o, n) => keepServer(o, n, ["pwHash", "paidPays", "orderNos", "kakaoId", "tossCk"]) };
     if (K.type === "vo") return { fix: (o, n) => keepServer(o, n, isPgOrder(o) ? PG_LOCK : ["paymentId"]) };
+    if (K.type === "vr") return { fix: (o, n) => fixMasterReview(K, o, n) };
     return { fix: (o, n) => n };
   }
   switch (K.type) {
@@ -338,16 +359,17 @@ async function updateDoc(k, fn) {
 }
 const isCourse = (o) => !!o && (o.kind || "course") === "course";
 /** 수강생 수 · 찜 수 · 관심 부업 표를 바뀐 만큼만 */
-async function bumpStat(fn) { return updateDoc("vstat", (s) => { const v = s || { likes: {}, topics: {}, sold: {} }; ["likes", "topics", "sold"].forEach((k) => { v[k] = v[k] || {}; }); return fn(v) === false ? undefined : v; }); }
+//  tier: { 상품ID: { 단계 키: 결제 완료 수 } } — 얼리버드 선착순 수량 단계의 ‘남은 자리’ (2027-01-01 · 화면 shared/price.js ctx.sold)
+async function bumpStat(fn) { return updateDoc("vstat", (s) => { const v = s || { likes: {}, topics: {}, sold: {}, tier: {} }; ["likes", "topics", "sold", "tier"].forEach((k) => { v[k] = v[k] || {}; }); return fn(v) === false ? undefined : v; }); }
 const inc = (map, k, d) => { map[k] = Math.max(0, (Number(map[k]) || 0) + d); };
 function soldDelta(prev, next) {
   const was = isCourse(prev) && prev.status === "paid", now = isCourse(next) && next.status === "paid";
-  // 종이책은 권수만큼 (재고 · ‘N권 판매’ 표시)
-  return was === now ? null : { pid: (next || prev).pid, d: (now ? 1 : -1) * Math.max(1, Number((next || prev).qty) || 1) };
+  // 종이책은 권수만큼 (재고 · ‘N권 판매’ 표시) · 얼리버드 단계로 산 주문은 그 단계 키(tk)도
+  return was === now ? null : { pid: (next || prev).pid, d: (now ? 1 : -1) * Math.max(1, Number((next || prev).qty) || 1), tk: PR.tierKey(next) || PR.tierKey(prev) };
 }
 async function afterOrder(prev, next) {
   const s = soldDelta(prev, next);
-  if (s) await bumpStat((v) => { inc(v.sold, s.pid, s.d); });
+  if (s) await bumpStat((v) => { inc(v.sold, s.pid, s.d); if (s.tk) inc(v.tier[s.pid] = v.tier[s.pid] || {}, s.tk, s.d > 0 ? 1 : -1); });
   // 앱 푸시 (2026-12-16 · push.js): 입금 확인(가상계좌 · 무통장) · 종이책 발송 · TEA TIME 일정 확정 — 열쇠(FIREBASE_SA)가 없으면 아무것도 안 해요
   await PUSH.onOrder(prev, next).catch((e) => console.error("[push] order", e && e.message));
 }

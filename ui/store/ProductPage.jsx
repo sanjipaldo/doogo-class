@@ -44,11 +44,14 @@ function TierCd({ end, name }) {
   return <div className="vd-tier-cd" role="timer" aria-label={name + " 마감까지 남은 시간"}>{VOD().tierLeft(end).map((n, k) => <span key={k}><b>{k ? String(n).padStart(2, "0") : n}</b><small>{TIER_UNITS[k]}</small></span>)}</div>;
 }
 /** 얼리버드 단계 (예전 tierBox · 2026-12-29 · 2027-01-01 격차 상세처럼): ‘얼리버드 마감 · 날짜’ + 큰 카운트다운 → 최대 혜택 → ‘○월 ○일부터 혜택이 ○원 줄어요’ → 단계 사다리 */
+//  선착순 수량 단계 (2027-01-01 · 와디즈식 · 예전 tierSeatHtml): 날짜가 없으면 카운트다운 대신 ‘남은 자리 2 / 20’ 막대 · 날짜 + 수량이면 둘 다
 function TierBox({ tb }) {
-  return <div className="vd-tier" id="vd-tier"><div className="vd-tier-h"><b>{tb.name + " 마감"}</b><span>{tb.day}</span></div>
-    <TierCd end={tb.end} name={tb.name} />
+  return <div className="vd-tier" id="vd-tier"><div className="vd-tier-h"><b>{tb.name + (tb.end ? " 마감" : " 선착순")}</b><span>{tb.end ? tb.day : tb.qty + "명 한정"}</span></div>
+    {tb.end ? <TierCd end={tb.end} name={tb.name} /> : null}
+    {tb.qty ? <div className="vd-tier-seat"><p><span>남은 자리</span><b>{tb.left}</b><small>{"/ " + tb.qty}</small></p><i aria-hidden="true"><u style={{ width: VOD().tierSeatPct(tb) + "%" }} /></i></div> : null}
     <div className="vd-tier-max"><b>{tb.plan ? tb.plan + " 수강권 " : ""}<em>{(tb.plan ? "최대 혜택 " : tb.name + " 혜택 ") + won(tb.off)}</em></b><small>{"정상가 " + won(tb.reg) + " → 지금 " + won(tb.now)}</small></div>
-    {tb.drop ? <p className="vd-tier-drop">{tb.drop.from + "부터 혜택이 "}<b>{won(tb.drop.amt)}</b>{" 줄어요"}</p> : null}
+    {tb.drop ? <p className="vd-tier-drop">{tb.drop.from ? <>{tb.drop.from + "부터 혜택이 "}<b>{won(tb.drop.amt)}</b>{" 줄어요"}{tb.qty ? <small>{"남은 " + tb.left + "자리가 먼저 팔리면 그때 바로 줄어요"}</small> : null}</>
+      : <>{"남은 "}<b>{tb.left + "자리"}</b>{"가 다 팔리면 혜택이 "}<b>{won(tb.drop.amt)}</b>{" 줄어요"}</>}</p> : null}
     <ol className="vd-tier-l">{tb.rows.map((r) => <li key={r.k} className={r.cls}><span className="vd-tier-n">{r.cls === "past" ? <s>{r.name}</s> : <b>{r.name}</b>}{r.sub ? <small>{r.sub}</small> : null}</span><i aria-hidden="true">{r.w ? <u style={{ width: r.w + "%" }} /> : null}</i><strong>{r.val}</strong></li>)}</ol></div>;
 }
 /** 수강신청 · 알림 · 마감 버튼 (예전 ctaHtml) */
@@ -194,7 +197,7 @@ function Best({ p }) {
   return (
     <section className="vd-best" aria-label="베스트 후기"><div className="vd-best-h"><h2>베스트 후기</h2><RailArrows id="vd-r-best" what="후기" /></div>
       <div className="vd-best-rail" id="vd-r-best" data-drag="">{bs.map((x) => { const to = "vd-s-" + (x.k === "pl" ? "pledge" : "reviews"); return (
-        <button key={x.k + x.id} type="button" className={"vd-best-c" + (x.k === "pl" ? " is-pl" : "")} data-v="jump" data-to={to} onClick={() => jump(to)}><span className="vd-best-ch">{x.k === "pl" ? <em className="vd-best-tag">다짐 한마디</em> : <span className="vd-stars sm"><Stars v={x.rating} /></span>}<b>{x.name}</b></span><span className="vd-best-t">{x.text}</span></button>); })}</div></section>
+        <button key={x.k + x.id} type="button" className={"vd-best-c" + (x.k === "pl" ? " is-pl" : "")} data-v="jump" data-to={to} onClick={() => jump(to)}><span className="vd-best-ch">{x.k === "pl" ? <em className="vd-best-tag">다짐 한마디</em> : <span className="vd-stars sm"><Stars v={x.rating} /></span>}<b>{x.name}</b></span><span className="vd-best-t">{x.text}</span>{x.src ? <small className="vd-best-src">{x.src}</small> : null}</button>); })}</div></section>
   );
 }
 /** 강사 코멘트 (강사 소개 칸 아래 — 예전 cmtHtml) */
@@ -266,11 +269,11 @@ function Reviews({ p, v }) {
   const send = (e) => { e.preventDefault(); X.doReview(e.currentTarget); };
   return (
     <Sec k="reviews" ttl={bk ? "독자 후기" : "수강 후기"}>
-      {rs.length ? <div className="vd-rv-sum"><div className="vd-rv-big"><b>{rt.avg.toFixed(1)}</b><span className="vd-stars"><Stars v={rt.avg} /></span><small>후기 {rs.length}개</small></div><ul>{v.dist.map((n, i) => <li key={i}><span>{5 - i}점</span><i><u style={{ width: Math.round(n / rs.length * 100) + "%" }} /></i><small>{n}</small></li>)}</ul></div> : null}
+      {rs.length ? <div className="vd-rv-sum"><div className="vd-rv-big"><b>{rt.avg.toFixed(1)}</b><span className="vd-stars"><Stars v={rt.avg} /></span><small>후기 {rs.length}개</small>{X.impN(rs) ? <small className="vd-rv-impn">다른 곳에서 받은 후기 {X.impN(rs)}개 포함</small> : null}</div><ul>{v.dist.map((n, i) => <li key={i}><span>{5 - i}점</span><i><u style={{ width: Math.round(n / rs.length * 100) + "%" }} /></i><small>{n}</small></li>)}</ul></div> : null}
       {v.canReview ? <form className="vd-rv-form" data-vd-review={p.id} onSubmit={send}><b>후기를 남겨 주세요 <small>후기를 쓰면 {(Number(X.V().settings.reviewPoint) || 0).toLocaleString()}P를 드려요</small></b>
         <div className="vd-rate" role="radiogroup" aria-label="별점">{[5, 4, 3, 2, 1].map((s) => <label key={s}><input type="radio" name="rating" value={s} defaultChecked={s === 5} /><Icon n="star" c="sm" /></label>)}</div>
         <textarea name="text" rows="3" maxLength="500" placeholder="강의를 듣고 좋았던 점을 적어 주세요 (10자 이상)" /><button className="vd-btn vd-btn-p" type="submit">후기 등록</button></form> : null}
-      {rs.length ? <ul className="vd-rv-list">{rs.map((r, i) => <li key={r.id || i}><div className="vd-rv-h"><Av nick={r.name} /><b>{r.name}</b><span className="vd-stars sm"><Stars v={r.rating} /></span><time>{fmtDay(r.at)}</time><RepLink k="rv" x={r} m={m} /></div><p>{r.text}</p></li>)}</ul> : <p className="vd-muted">아직 후기가 없어요. {bk ? "구매한" : "수강한"} 분만 남길 수 있어요.</p>}
+      {rs.length ? <ul className="vd-rv-list">{rs.map((r, i) => <li key={r.id || i}><div className="vd-rv-h"><Av nick={r.name} /><b>{r.name}</b>{r.imp && r.handle ? <small className="vd-rv-id">{r.handle}</small> : null}<span className="vd-stars sm"><Stars v={r.rating} /></span><time>{fmtDay(r.at)}</time><RepLink k="rv" x={r} m={m} /></div>{r.imp ? <em className="vd-rv-src">{X.impSrcTxt(r)}</em> : null}<p>{r.text}</p></li>)}</ul> : <p className="vd-muted">아직 후기가 없어요. {bk ? "구매한" : "수강한"} 분만 남길 수 있어요.</p>}
     </Sec>
   );
 }
@@ -321,9 +324,9 @@ function Fbar({ p, st, setSt, act }) {
         {many ? null : <div className="vd-fbp-tot"><span>총 상품 금액</span>{pct ? <em>{pct}%</em> : null}<strong>{won(pr)}</strong></div>}
         <div className="vd-fbp-btns"><button type="button" className="vd-btn vd-btn-o vd-btn-xl" data-v="fbar" onClick={tog}>닫기</button><a className="vd-btn vd-btn-p vd-btn-xl" href={c.href} data-co-link={c.co ? p.id : undefined}>{pr === 0 ? (X.isEvent(p) ? "무료 LIVE 신청하기" : "무료로 수강 시작") : "결제하기"}</a></div></div></div> : null}
       {/* 얼리버드 단계 (예전 fbarHtml · 2027-01-01 격차식 · 휴대폰): 막대 위 ‘얼리버드 마감까지 27일 06:47:48 ›’ + 가격 자리에 ‘얼리버드 적용 중 · 1월 28일까지’ */}
-      {eb ? <button type="button" className="vd-fbar-eb" data-v="jump" data-to="vd-tier" onClick={() => jump("vd-tier")}><span>{eb.name + " 마감까지"}</span><Cd end={eb.end} /><Icon n="chevRight" c="xs" /></button> : null}
+      {eb ? <button type="button" className="vd-fbar-eb" data-v="jump" data-to="vd-tier" onClick={() => jump("vd-tier")}><span>{eb.name + (eb.end ? " 마감까지" + (eb.qty ? " · " + eb.left + "자리 남음" : "") : " 남은 자리")}</span>{eb.end ? <Cd end={eb.end} /> : <b>{eb.left + "자리"}</b>}<Icon n="chevRight" c="xs" /></button> : null}
       <div className="vd-wrap vd-fbar-in"><span className="vd-fbar-th"><RawOne html={X.thumbArt(p)} /></span><div className="vd-fbar-t"><b>{p.title}</b><small>{X.TYPE[X.typeOf(p)][0] + " · " + X.accessTxt(p)}</small></div>
-        {eb ? <span className="vd-fbar-ebt"><small>{eb.name + " 적용 중"}</small><b>{eb.day + "까지"}</b></span> : null}
+        {eb ? <span className="vd-fbar-ebt"><small>{eb.name + " 적용 중"}</small><b>{eb.day ? eb.day + "까지" : "선착순 " + eb.qty + "명"}</b></span> : null}
         <div className="vd-fbar-p">{p.status === "soon" ? <strong>오픈 예정</strong> : pr === 0 ? <strong className="free">무료</strong> : fy ? <><small className="vd-fbar-from">{(fy.rb ? "재수강 " + fy.rb + "% · " : "") + fy.label + " · 총 " + won(fy.sale)}</small><strong>월 {won(fy.month)}</strong></> : <>{pct ? <em>{pct}%</em> : null}<strong>{won(pr)}</strong></>}{end ? <small><Icon n="clock" c="xs" /><Cd end={end} /> 남음</small> : null}</div>
         <button type="button" className={"vd-likebtn" + (X.liked(m && m.id, p.id) ? " on" : "")} data-v="like" data-id={p.id} aria-label="찜하기" onClick={() => act.like(p.id)}><Icon n="heart" c="sm" /><small>{X.likeNum(X.likeCount(p))}</small></button>
         {pvs.length && !own ? <button type="button" className="vd-btn vd-btn-o vd-fbar-pv" data-v="pv-open" data-p={p.id} data-l={pvs[0].id} onClick={() => act.pv(pvs[0].id)}><Icon n="play" c="sm" /><span>미리보기</span></button> : null}

@@ -1954,6 +1954,27 @@ body:not([data-mode="admin"]) .a-split { display: none; }
 .vda-tier-prev b.red { color: #d61f3c; }
 .vda-tier-prev s { color: #9aa0a6; }
 .vda-tier-now { display: inline-flex; align-items: center; height: 18px; padding: 0 6px; border-radius: 9px; background: #e0103a; color: #fff; font-size: 11px; font-weight: 800; font-style: normal; vertical-align: 1px; }
+/* 얼리버드 선착순 수량 (2027-01-01 · 와디즈식): 단계 칸 바로 밑에 붙는 ‘다른 곳에서 실제로 판 수량 · 판매처 메모 · 이 사이트 결제 완료’ 줄 · 표시광고 안내 */
+.vda-tier-row:has(+ .vda-tier-ext) { border-bottom-left-radius: 0; border-bottom-right-radius: 0; }
+.vda-tier-ext { margin-top: -12px; border-top: 0; border-top-left-radius: 0; border-top-right-radius: 0; background: #fcfcfd; align-items: end; }
+.vda-tier-sold { grid-column: 1 / -1; margin: 0; align-self: center; font-size: 12.5px; line-height: 1.5; color: #4b5563; word-break: keep-all; font-variant-numeric: tabular-nums; }
+.vda-tier-sold b { color: #171b1f; }
+.vda-tier-sold svg { vertical-align: -2px; }
+.vda-tier-law { margin: 0; padding: 10px 12px; border-radius: 10px; background: #fff4e5; color: #7a4a00; font-size: 12.5px; line-height: 1.65; word-break: keep-all; }
+.vda-tier-law svg { vertical-align: -2px; color: #d97706; }
+/* 후기 옮겨 오기 (2027-01-01) — 후기 탭 안내 줄 · 작성자 칸 표시 · 입력 창 미리보기 */
+.vda-rv-imp-bar { display: flex; gap: 12px; align-items: center; justify-content: space-between; margin: 0 0 12px; padding: 12px 14px; border-radius: 10px; background: var(--m-info-soft); color: #0a3a75; font-size: 13.5px; line-height: 1.6; word-break: keep-all; }
+.vda-rv-imp-bar p { display: flex; gap: 8px; align-items: flex-start; margin: 0; }
+.vda-rv-imp-bar p svg { flex: 0 0 auto; margin-top: 3px; }
+.vda-rv-imp-bar .a-btn { flex: 0 0 auto; white-space: nowrap; }
+.vda-rv-imp-tag { display: block; margin-top: 4px; }
+.vda-rv-src { color: #0a3a75; }
+.vda-rv-imp-real { margin: 4px 0 10px; padding: 10px 12px; border-radius: 10px; background: #f6f7f9; }
+.vda-rv-imp-prev { display: flex; flex-wrap: wrap; gap: 6px 10px; align-items: center; margin: 10px 0 0; padding: 10px 12px; border: 1px dashed #d7dbe0; border-radius: 10px; font-size: 13px; line-height: 1.5; }
+.vda-rv-imp-prev .a-muted { flex: 0 0 100%; font-size: 12px; }
+.vda-rv-imp-prev small { color: #6b7280; font-variant-numeric: tabular-nums; }
+.vda-rv-imp-prev em { font-style: normal; font-size: 12px; font-weight: 600; color: #0a3a75; background: var(--m-info-soft); padding: 1px 8px; border-radius: 999px; }
+@media (max-width: 720px) { .vda-rv-imp-bar { flex-direction: column; align-items: stretch; } }
 .vda-set-h { margin: 18px 0 4px; font-size: 15px; font-weight: 800; }
 .vda-set-h small { font-weight: 600; font-size: 12px; color: var(--m-muted, #6b7280); margin-left: 6px; }
 .a-memo-red { color: #d61f3c !important; font-weight: 700; }

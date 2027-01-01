@@ -88,7 +88,7 @@ export function InsVod() {
         {list.slice(0, 40).map((o) => <OrdRow key={o.no} o={o} extra={<td>{X.typeOf(P(o.pid)) !== "vod" ? <span className="a-muted">-</span> : sts.some((s) => s.vodMid === o.mid) ? <Pill cls="ok">입장</Pill> : o.status === "paid" ? <Pill cls="mute">아직</Pill> : <span className="a-muted">-</span>}</td>} />)}
       </tbody></table></div> : <Empty ic="inbox">주문이 없어요.</Empty>}</section>
     <section className="a-card"><div className="a-card-head"><h2>수강생 후기</h2><span className="a-muted">{rs.length}개</span></div>{rs.length ? <ul className="vda-reviews">{rs.slice(0, 10).map((r, i) => (
-      <li key={i}><div><b>{r.name}</b><span className="vda-stars">{"★".repeat(r.rating)}<i>{"★".repeat(5 - r.rating)}</i></span><small>{((P(r.pid) || {}).title || "") + " · " + DB.date.toStr(new Date(r.at))}</small></div><p>{r.text}</p></li>
+      <li key={i}><div><b>{r.name}</b><span className="vda-stars">{"★".repeat(r.rating)}<i>{"★".repeat(5 - r.rating)}</i></span><small>{((P(r.pid) || {}).title || "") + " · " + DB.date.toStr(new Date(r.at)) + (r.imp && r.src ? " · " + r.src + "에서 받은 후기" : "")}</small></div><p>{r.text}</p></li>
     ))}</ul> : <Empty ic="star">아직 후기가 없어요.</Empty>}</section>
   </>;
 }

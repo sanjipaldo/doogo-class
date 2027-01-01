@@ -88,8 +88,10 @@ const rfSet = (cat) => RF.rfSet(cat && cat.settings);
 async function quote(m, req, orders) {
   const cat = await catalog();
   if (!cat) return { ok: false, message: "판매 정보가 아직 서버에 없어요. 운영팀에 알려 주세요." };
-  const X = pricer(cat), p = X.product(String(req.pid || ""));
+  let X = pricer(cat), p = X.product(String(req.pid || ""));
   if (!p || p.status !== "on") return { ok: false, message: "지금 살 수 없는 클래스예요." };
+  // 얼리버드 선착순 수량 (2027-01-01 · 와디즈식): 단계마다 잡힌 주문(결제 완료 · 입금 대기 · 15분 안의 결제 대기 · 내 결제 대기는 빼고)을 세어 지금 단계 · 가격을 정해요
+  if (PR.tierQty(p)) { X = pricer(cat, 0, { [p.id]: await tierSold(p.id, m && m.id) }); p = X.product(p.id); }
   const kind = ["course", "extend", "coach", "tea"].indexOf(req.kind) >= 0 ? req.kind : "course";
   const mine = (orders || []).filter((o) => o.pid === p.id && o.status === "paid");
   const hasCourse = mine.some((o) => (o.kind || "course") === "course");
@@ -113,7 +115,8 @@ async function quote(m, req, orders) {
     const plan = X.plansOf(p).length ? X.planOf(p, req.plan) : null;
     pr = plan ? plan.sale : X.priceOf(p); list = plan ? plan.list : Number(p.price) || pr; days = plan ? plan.d : null;
     // 얼리버드 단계 (2026-12-29): 주문에 단계 이름 · 얼리버드가 아닐 때 가격(reg)을 같이 남겨요 — 금액은 위 공용 규칙(오늘 한국 날짜)이 이미 정했어요
-    const tr = X.tierOf(p); if (tr) tier = { tier: tr.name, reg: plan ? plan.reg : X.basePrice(p) };
+    //  + 단계 키(tk · 2027-01-01): 선착순 수량을 셀 때 써요 — 무료 LIVE 얼리버드 가격(ebOf)으로 산 주문은 단계 자리를 쓰지 않아요
+    const tr = X.tierOf(p); if (tr) tier = Object.assign({ tier: tr.name, reg: plan ? plan.reg : X.basePrice(p) }, X.ebOf(p) ? {} : { tk: tr.k });
     // 재수강 할인: 이 회원의 결제 완료 주문으로 ‘예전에 수강했고 지금은 기간이 끝났는지’ 서버가 다시 확인 → 할인가가 그대로 정산 기준액(sale)
     const rp = plan ? X.rebuyFor(p, mine) : 0;
     if (rp) { rb = { pct: rp, was: plan.sale }; pr = rbPrice(plan.sale, rp); }
@@ -135,7 +138,11 @@ async function quote(m, req, orders) {
   const fee = book ? X.shipOf(p) : 0;
   const sum = pr + coach + fee, pt = Math.max(0, Math.min(Math.floor(Number(req.points) || 0), Number(m.points) || 0, sum - cp)), ptMain = Math.min(pt, pr + fee - cp), ptC = pt - ptMain;
   const total = Math.max(0, sum - cp - pt);
-  if (req.expect != null && Number(req.expect) !== total) return { ok: false, message: "가격이 방금 바뀌었어요. 새로고침한 뒤 다시 결제해 주세요.", total };
+  if (req.expect != null && Number(req.expect) !== total) {
+    // 화면이 보던 단계(tk)가 선착순 수량이 다 차서 닫혔으면 그렇게 알려 줘요 (날짜가 지나 바뀐 건 예전 안내 그대로)
+    const was = kind === "course" && req.tk ? X.tiersOf(p).find((x) => x.k === String(req.tk)) : null, full = !!was && was.qty > 0 && was.used >= was.qty && !(tier && tier.tk === was.k);
+    return { ok: false, message: full ? tierFullMsg(was.name) : "가격이 방금 바뀌었어요. 새로고침한 뒤 다시 결제해 주세요.", total };
+  }
   const items = [Object.assign({ kind, pid: p.id, title: p.title, list, sale: pr, amount: pr + fee - cp - ptMain, days, couponOff: cp || 0, mcid: mc ? mc.id : "", pointOff: ptMain || 0, iid: p.iid || "", share: p.share }, rb ? { rebuy: rb } : {}, tier || {}, book ? { qty, unit: X.priceOf(p), shipFee: fee, ship: Object.assign(ship, { st: "ready" }) } : {})];
   if (coach) items.push({ kind: "coach", pid: p.id, title: p.title, list: coach, sale: coach, amount: coach - ptC, days: null, couponOff: 0, mcid: "", pointOff: ptC || 0, coach: { n: c.n, days: c.days, price: c.price, used: 0 }, iid: p.iid || "" });
   if (kind === "coach" && c) items[0].coach = { n: c.n, days: c.days, price: c.price, used: 0 };
@@ -157,6 +164,28 @@ async function soldQty(pid) {
 async function soldCount(pid) {
   const rows = await store.listDocs({ prefixes: ["vo:%"] });
   return rows.filter((r) => r.v && r.v.pid === pid && (r.v.kind || "course") === "course" && (r.v.status === "paid" || r.v.status === "pending" || (r.v.status === "ready" && Date.now() - r.v.createdAt < 15 * 6e4))).length;
+}
+/* ---------------- 얼리버드 선착순 수량 (2027-01-01 · 와디즈식 ‘선착순 N명’) ----------------
+ *  단계 자리를 잡은 주문 = 단계 키(tk)가 있는 수강권 주문 중 결제 완료 · 입금 대기 · 15분 안의 결제 대기
+ *  mid(지금 결제하는 회원)의 결제 대기 주문은 빼요 — 결제창을 닫고 다시 누른 회원이 자기 주문 때문에 막히지 않게 */
+const tierHeld = (o, pid, mid, keep) => !!o && o.pid === pid && !!PR.tierKey(o) && (o.kind || "course") === "course" &&
+  (o.status === "paid" || o.status === "pending" || (o.status === "ready" && Date.now() - o.createdAt < 15 * 6e4 && (!mid || o.mid !== mid || o.no === keep)));
+/** 단계마다 잡힌 주문 수 { hyper: n, super: n, early: n } */
+async function tierSold(pid, mid) {
+  const rows = await store.listDocs({ prefixes: ["vo:%"] }), out = {};
+  rows.forEach((r) => { if (tierHeld(r.v, pid, mid)) out[r.v.tk] = (out[r.v.tk] || 0) + 1; });
+  return out;
+}
+const tierFullMsg = (name) => "‘" + name + "’ 선착순 자리가 방금 모두 찼어요. 새로고침하면 바뀐 가격으로 결제할 수 있어요.";
+/** 방금 만든 주문(no)이 남은 자리 안에 드는지 — 같은 순간 두 사람이 마지막 자리를 잡으면 먼저 만든 주문만(같은 시각이면 주문 번호 순)
+ *  → 자리가 없으면 안내 글 · 있으면 "" (결제 화면 prepare 가 주문을 만든 바로 뒤에 한 번 더 확인해요) */
+async function tierFull(pid, tk, no, mid) {
+  const cat = await catalog(), p = ((cat && cat.products) || []).find((x) => x && x.id === pid), v = p && p.tiers && p.tiers[tk], qty = PR.qtyN(v && v.qty);
+  if (!qty) return "";
+  const rows = await store.listDocs({ prefixes: ["vo:%"] }), seats = Math.max(0, qty - PR.qtyN(v.ext));
+  const os = rows.map((r) => r.v).filter((o) => tierHeld(o, pid, mid, no) && o.tk === tk).sort((a, b) => (a.createdAt || 0) - (b.createdAt || 0) || (String(a.no) < String(b.no) ? -1 : String(a.no) > String(b.no) ? 1 : 0));
+  const i = os.findIndex((o) => o.no === no);
+  return i < 0 || i < seats ? "" : tierFullMsg((PR.TIERS.find((x) => x[0] === tk) || [tk, tk])[1]);
 }
 /** 회원의 주문 — 회원 문서의 orderNos(서버가 주문을 만들 때 적어 둠)로 찾아요 */
 async function ordersOf(mid) {
@@ -185,4 +214,4 @@ async function instantOf(o) {
   return RF.instant({ o, type: X.typeOf(p), event: ev, eventAt: ev ? X.kst(p.eventAt) : 0, shipSt: o.ship ? (o.ship.st || "ready") : "", used: await usedOf(o.mid, o.pid, rf), now: Date.now(), srv: true }, rf);
 }
 
-module.exports = { K, get, update, create, uid, clone, current, login, logout, setCookie, cookies, hashPw, checkPw, pub, newMember, consentOf, catalog, rfSet, quote, shipAddr, soldQty, ordersOf, addOrderNos, newNo, instantOf, usedOf };
+module.exports = { K, get, update, create, uid, clone, current, login, logout, setCookie, cookies, hashPw, checkPw, pub, newMember, consentOf, catalog, rfSet, quote, shipAddr, soldQty, tierSold, tierFull, ordersOf, addOrderNos, newNo, instantOf, usedOf };

@@ -5374,29 +5374,56 @@
   /* 얼리버드 단계 (2026-12-29 대표님 요청 · 2027-01-01 다시 · 격차 상세처럼 · 상품 tiers): 하이퍼 얼리버드 → 슈퍼 얼리버드 → 얼리버드 → 판매가(정상가)
    * 단계마다 가격 + 마지막 날 · 그날 밤 12시(KST)가 지나면 다음 단계 · 한 단계만 써도 돼요 · 종이책(도서정가제) · 0원은 없음 — 스토어 · 서버 규칙은 shared/price.js tiersOf */
   const VD_TIERS = [["hyper", "하이퍼 얼리버드"], ["super", "슈퍼 얼리버드"], ["early", "얼리버드"]];
-  const TIER_HELP = "하이퍼 → 슈퍼 → 얼리버드 순서로 더 싸고 먼저 끝나요. 쓰고 싶은 단계만 적으면 돼요(얼리버드 하나만도 돼요). 단계마다 마지막 날 밤 12시가 지나면 다음 단계로, 다 끝나면 위 판매가(정상가)로 팔려요. VOD는 6개월 수강권 가격으로 적어요(12개월도 같은 비율로 내려가요). 상세 페이지에 ‘○○ 마감’ 큰 남은 시간 · 단계별 혜택 막대가, 휴대폰 아래 막대에 ‘○○ 마감까지’ 줄이, 결제 화면에 ‘얼리버드 혜택’ 줄이 보여요.";
+  const TIER_HELP = "하이퍼 → 슈퍼 → 얼리버드 순서로 더 싸고 먼저 끝나요. 쓰고 싶은 단계만 적으면 돼요(얼리버드 하나만도 돼요). 단계마다 마지막 날 밤 12시가 지나거나 선착순 수량이 다 팔리면(둘 중 먼저) 다음 단계로, 다 끝나면 위 판매가(정상가)로 팔려요. 와디즈처럼 날짜 없이 ‘선착순 수량’만 정해도 돼요(날짜 없는 단계 뒤에는 수량 단계만). VOD는 6개월 수강권 가격으로 적어요(12개월도 같은 비율로 내려가요). 상세 페이지에 ‘○○ 마감’ 큰 남은 시간(수량 단계는 ‘남은 자리’ 막대) · 단계별 혜택 막대가, 휴대폰 아래 막대에 ‘○○ 마감까지’(수량 단계는 ‘남은 자리’) 줄이, 결제 화면에 ‘얼리버드 혜택’ 줄이 보여요.";
+  /* 얼리버드 선착순 수량 (2027-01-01 · 대표님 요청 · 와디즈식): 남은 자리 = 수량 − (이 사이트 결제 완료 + 다른 곳에서 실제로 판 수량)
+   *  ‘다른 곳 판매 수량’은 실제 판매만 — 안 팔린 수량을 적어 ‘몇 자리 안 남은 것처럼’ 보이게 하면 표시광고법 위반이 될 수 있어서 판매처 메모를 꼭 받아요 (메모는 마스터만 봐요) */
+  const TIER_LAW = "‘다른 곳에서 실제로 판 수량’에는 와디즈 펀딩 · 현장 결제처럼 이 사이트 밖에서 실제로 판 수량만 적어 주세요(판매처 메모는 마스터만 봐요). 팔리지 않은 수량을 적어 ‘몇 자리 안 남은 것처럼’ 보이게 하면 표시광고법의 거짓 · 기만 광고(공정위 다크패턴 ‘거짓 낮은 재고 알림’)가 될 수 있어요. 적게 팔고 싶으면 선착순 수량 자체를 작게(예: 5명) 정하면 돼요.";
+  /** 선착순 수량 읽기 (1 ~ 100,000 · 아니면 0 — 공용 규칙 shared/price.js qtyN 과 같아요) */
+  const tierN = (v) => { const n = Math.floor(Number(v)); return n >= 1 && n <= 100000 && String(v).trim() !== "" ? n : 0; };
   function vdTierFields(d, f) {
     const t = d.tiers || {};
-    return '<div class="vda-tiers vda-paid"><b class="vda-tf-h">' + icon("sparkles", "sm") + " 얼리버드 단계 <small>선택 · 종이책은 빼고 · 날짜가 지나면 다음 가격으로 저절로 바뀌어요</small></b>" +
-      VD_TIERS.map((x) => { const v = t[x[0]] || {}; return '<div class="a-form-row vda-tier-row">' + f("tr-" + x[0] + "-price", x[1] + " 가격 (원)", v.price || "", ' type="number" min="0" step="1000" inputmode="numeric" placeholder="비우면 이 단계 없음"') + f("tr-" + x[0] + "-end", x[1] + " 마지막 날", v.end || "", ' type="date"') + "</div>"; }).join("") +
+    return '<div class="vda-tiers vda-paid"><b class="vda-tf-h">' + icon("sparkles", "sm") + " 얼리버드 단계 <small>선택 · 종이책은 빼고 · 마지막 날이 지나거나 선착순 수량이 다 팔리면 다음 가격으로 저절로 바뀌어요</small></b>" +
+      VD_TIERS.map((x) => { const v = t[x[0]] || {}; return '<div class="a-form-row vda-tier-row">' + f("tr-" + x[0] + "-price", x[1] + " 가격 (원)", v.price || "", ' type="number" min="0" step="1000" inputmode="numeric" placeholder="비우면 이 단계 없음"') + f("tr-" + x[0] + "-end", x[1] + " 마지막 날", v.end || "", ' type="date"') +
+        f("tr-" + x[0] + "-qty", "선착순 수량 (명)", v.qty || "", ' type="number" min="1" max="100000" step="1" inputmode="numeric" placeholder="비우면 날짜로만"') + "</div>" +
+        '<div class="a-form-row vda-tier-row vda-tier-ext">' + f("tr-" + x[0] + "-ext", "다른 곳에서 실제로 판 수량", v.ext || "", ' type="number" min="0" step="1" inputmode="numeric" placeholder="없으면 비워 두기"') +
+        f("tr-" + x[0] + "-why", "어디서 팔았나요 (마스터만 봐요)", v.extWhy || "", ' maxlength="80" placeholder="예: 와디즈 펀딩 12명 · 현장 결제 6명"') + vdTierSold(d, x[0]) + "</div>"; }).join("") +
       '<small class="a-muted">' + TIER_HELP + "</small>" +
+      '<p class="vda-tier-law">' + icon("alert", "xs") + " " + TIER_LAW + "</p>" +
       '<p class="vda-tier-prev" id="vda-tier-prev">' + vdTierPrev(d) + "</p></div>";
+  }
+  /** 지금 판매 수: 이 사이트 결제 완료(공개 판매 수 vstat.tier) · 수량 단계면 남은 자리
+   *  data-tk: 칸을 고치는 동안 아래 입력 처리(vdSync 뒤)가 이 줄 안쪽(vdTierSoldIn)을 적는 값으로 다시 그려요 — 예전 화면 · React 같은 줄 */
+  function vdTierSoldIn(d, k) {
+    const X = VX(), v = (d.tiers || {})[k] || {}, n = X.tierSold ? X.tierSold(d, k) : 0, q = tierN(v.qty), e = Math.max(0, Math.floor(Number(v.ext) || 0));
+    return icon("users", "xs") + " 이 사이트 결제 완료 <b>" + n + "명</b>" + (q ? " · 다른 곳 " + e + "명 · 남은 자리 <b>" + Math.max(0, q - n - e) + "</b> / " + q : "");
+  }
+  function vdTierSold(d, k) {
+    return '<p class="vda-tier-sold" data-tk="' + esc(k) + '">' + vdTierSoldIn(d, k) + "</p>";
   }
   /** 저장 전 확인: 고칠 것이 있으면 [안내, 칸] · 없으면 null (종이책 · 0원은 확인하지 않고 저장할 때 비워요) */
   function vdTierBad(d) {
     const X = VX(), t = (d && d.tiers) || {}, reg = d ? X.basePrice(d) : 0;
     if (!d || d.type === "book" || !(reg > 0)) return null;
-    const rs = VD_TIERS.map((x) => { const v = t[x[0]] || {}; return { k: x[0], name: x[1], price: Number(v.price) || 0, end: String(v.end || "") }; }).filter((r) => r.price || r.end);
+    const rs = VD_TIERS.map((x) => { const v = t[x[0]] || {}; return { k: x[0], name: x[1], price: Number(v.price) || 0, end: String(v.end || ""), qty: v.qty == null ? "" : String(v.qty).trim(), ext: v.ext == null ? "" : String(v.ext).trim(), why: String(v.extWhy || "").trim() }; }).filter((r) => r.price || r.end || r.qty || (r.ext && r.ext !== "0"));
     for (const r of rs) {
-      if (!r.price) return ["‘" + r.name + "’ 가격을 적어 주세요. 이 단계를 안 쓰려면 마지막 날도 지워 주세요.", "[name=tr-" + r.k + "-price]"];
-      if (!/^\d{4}-\d\d-\d\d$/.test(r.end)) return ["‘" + r.name + "’ 마지막 날을 정해 주세요.", "[name=tr-" + r.k + "-end]"];
+      const q = tierN(r.qty), e = r.ext === "" ? 0 : Number(r.ext);
+      if (!r.price) return ["‘" + r.name + "’ 가격을 적어 주세요. 이 단계를 안 쓰려면 마지막 날 · 수량도 지워 주세요.", "[name=tr-" + r.k + "-price]"];
+      if (r.qty && !q) return ["‘" + r.name + "’ 선착순 수량은 1 ~ 100,000 사이 숫자로 적어 주세요.", "[name=tr-" + r.k + "-qty]"];
+      if (!q && !/^\d{4}-\d\d-\d\d$/.test(r.end)) return ["‘" + r.name + "’ 마지막 날을 정해 주세요. 날짜 없이 팔려면 선착순 수량을 적어 주세요.", "[name=tr-" + r.k + "-end]"];
+      if (r.end && !/^\d{4}-\d\d-\d\d$/.test(r.end)) return ["‘" + r.name + "’ 마지막 날을 다시 골라 주세요.", "[name=tr-" + r.k + "-end]"];
       if (r.price >= reg) return ["‘" + r.name + "’ 가격은 판매가(" + won(reg) + ")보다 낮아야 해요.", "[name=tr-" + r.k + "-price]"];
+      if (!(e >= 0) || Math.floor(e) !== e) return ["‘" + r.name + "’ 다른 곳에서 판 수량은 0 이상 숫자로 적어 주세요.", "[name=tr-" + r.k + "-ext]"];
+      if (e && !q) return ["‘" + r.name + "’ 다른 곳에서 판 수량은 선착순 수량이 있을 때만 적어요.", "[name=tr-" + r.k + "-ext]"];
+      if (e > q) return ["‘" + r.name + "’ 다른 곳에서 판 수량(" + e + ")이 선착순 수량(" + q + ")보다 많아요.", "[name=tr-" + r.k + "-ext]"];
+      if (e && !r.why) return ["‘" + r.name + "’ 다른 곳에서 판 수량이 있으면 어디서 팔았는지 꼭 적어 주세요 (예: 와디즈 펀딩 · 현장 결제).", "[name=tr-" + r.k + "-why]"];
     }
     // 적은 단계끼리 (하이퍼 → 슈퍼 → 얼리버드 순서): 앞 단계가 더 싸고 더 먼저 끝나야 해요 — 바로 다음 단계와만 견줘도 전체 순서가 맞아요
     for (let i = 0; i + 1 < rs.length; i++) {
       const a = rs[i], b = rs[i + 1];
       if (a.price >= b.price) return ["‘" + a.name + "’ 가격은 ‘" + b.name + "’(" + won(b.price) + ")보다 낮아야 해요.", "[name=tr-" + a.k + "-price]"];
-      if (a.end >= b.end) return ["‘" + a.name + "’ 마지막 날은 ‘" + b.name + "’ 마지막 날보다 빨라야 해요.", "[name=tr-" + a.k + "-end]"];
+      if (a.end && b.end && a.end >= b.end) return ["‘" + a.name + "’ 마지막 날은 ‘" + b.name + "’ 마지막 날보다 빨라야 해요.", "[name=tr-" + a.k + "-end]"];
+      // 날짜 없이 수량으로만 끝나는 단계가 뒤 날짜 단계보다 늦게 끝나면 안 돼요 (공용 규칙 shared/price.js tiersOf 도 같은 단계는 빼요)
+      if (!a.end && b.end) return ["‘" + a.name + "’처럼 날짜 없이 수량으로만 끝나는 단계 뒤에는 마지막 날이 있는 단계를 둘 수 없어요. ‘" + b.name + "’ 마지막 날을 지우거나 ‘" + a.name + "’에도 마지막 날을 넣어 주세요.", "[name=tr-" + b.k + "-end]"];
     }
     return null;
   }
@@ -5405,15 +5432,17 @@
   function vdTierPrev(d) {
     const X = VX(); if (!d || d.type === "book") return "";
     const t = d.tiers || {}, reg = X.basePrice(d);
-    if (!VD_TIERS.some((x) => (t[x[0]] || {}).price || (t[x[0]] || {}).end)) return icon("minus", "xs") + " 얼리버드 단계 없음 · 위 판매가 그대로 팔려요.";
+    if (!VD_TIERS.some((x) => (t[x[0]] || {}).price || (t[x[0]] || {}).end || (t[x[0]] || {}).qty)) return icon("minus", "xs") + " 얼리버드 단계 없음 · 위 판매가 그대로 팔려요.";
     if (!(reg > 0)) return icon("alert", "xs") + " 판매가(정가)를 먼저 적어 주세요.";
     const bad = vdTierBad(d); if (bad) return icon("alert", "xs") + ' <b class="red">' + esc(bad[0]) + "</b>";
-    const ts = X.tiersOf(d), today = X.today(), cur = ts.find((x) => today <= x.end), vod = X.typeOf(d) === "vod";
+    //  열린 단계 = 마지막 날이 안 지났고 · 선착순 자리가 남았어요 (공용 규칙 tierOpen 과 같아요)
+    const ts = X.tiersOf(d), today = X.today(), open = (x) => (!x.end || today <= x.end) && (!x.qty || x.used < x.qty), cur = ts.find(open), vod = X.typeOf(d) === "vod", last = ts[ts.length - 1];
+    if (!last) return icon("alert", "xs") + ' <b class="red">단계를 읽지 못했어요. 가격 · 마지막 날 · 수량을 다시 확인해 주세요.</b>';
     // 혜택 = 정상가 − 단계 가격 (VOD는 상세 페이지처럼 12개월(없으면 첫) 수강권 기준)
     const at = (b) => { const ps = vod ? X.plansAt(d, b) : [], p = ps.find((x) => x.d === 365) || ps[0]; return p ? { sale: p.sale, label: p.label } : { sale: b, label: "" }; };
     const r0 = at(reg), y = (b) => { const p = at(b); return p.label ? " (" + p.label + " " + won(p.sale) + ")" : ""; };
-    return icon("sparkles", "xs") + " " + ts.map((x) => { const past = today > x.end; return "<b>" + x.name + "</b> " + (past ? "<s>" : "") + "~ " + esc(X.ebDayTxt(x.end)) + " " + won(x.price) + y(x.price) + " · 혜택 " + won(Math.max(0, r0.sale - at(x.price).sale)) + (past ? "</s>" : "") + (x === cur ? ' <em class="vda-tier-now">지금</em>' : ""); }).join(" → ") +
-      " → <b>" + esc(X.ebDayTxt(dayAfter(ts[ts.length - 1].end))) + "부터</b> 판매가 " + won(reg) + y(reg) + (cur ? "" : " · 단계가 모두 끝나 지금은 판매가로 팔려요");
+    return icon("sparkles", "xs") + " " + ts.map((x) => { const past = !open(x); return "<b>" + x.name + "</b> " + (past ? "<s>" : "") + (x.end ? "~ " + esc(X.ebDayTxt(x.end)) + " " : "") + (x.qty ? "선착순 " + x.qty + "명(남은 " + x.left + ") " : "") + won(x.price) + y(x.price) + " · 혜택 " + won(Math.max(0, r0.sale - at(x.price).sale)) + (past ? "</s>" : "") + (x === cur ? ' <em class="vda-tier-now">지금</em>' : ""); }).join(" → ") +
+      " → <b>" + (last.end ? esc(X.ebDayTxt(dayAfter(last.end))) + "부터" + (last.qty ? "(수량이 먼저 다 팔리면 그때부터)" : "") : "수량이 다 팔리면") + "</b> 판매가 " + won(reg) + y(reg) + (cur ? "" : " · 단계가 모두 끝나 지금은 판매가로 팔려요");
   }
   function vdSync(f) {
     const d = ui.vdDraft; if (!d || !f) return d;
@@ -5430,7 +5459,11 @@
       if (kind === "onoff" && where === "online") d.via = "zoom"; }
     if (f.next) Object.assign(d, { next: v("next"), ebPrice: num("ebPrice") || "", ebDays: Math.max(1, Math.min(60, num("ebDays") || 3)), gate: !!(f.gate && f.gate.checked) });
     // 얼리버드 단계: 가격이나 날짜를 적은 단계만 담아요 (둘 다 비우면 그 단계 없음 · 모두 비우면 tiers 를 지워요)
-    if (VD_TIERS.some((x) => f["tr-" + x[0] + "-price"])) { const tr = {}; VD_TIERS.forEach((x) => { if (!f["tr-" + x[0] + "-price"]) { const o = (d.tiers || {})[x[0]]; if (o) tr[x[0]] = o; return; } const pr = num("tr-" + x[0] + "-price"), end = v("tr-" + x[0] + "-end"); if (pr || end) tr[x[0]] = { price: pr || 0, end }; }); d.tiers = Object.keys(tr).length ? tr : undefined; }
+    //  + 선착순 수량(qty) · 다른 곳에서 실제로 판 수량(ext) · 판매처 메모(extWhy · 마스터만) — 2027-01-01 · 칸이 없는 화면이면 저장돼 있던 값 그대로
+    if (VD_TIERS.some((x) => f["tr-" + x[0] + "-price"])) { const tr = {}; VD_TIERS.forEach((x) => { const o = (d.tiers || {})[x[0]], k = "tr-" + x[0]; if (!f[k + "-price"]) { if (o) tr[x[0]] = o; return; }
+      const pr = num(k + "-price"), end = v(k + "-end"), q = f[k + "-qty"] ? v(k + "-qty") : String((o && o.qty) || ""), ext = f[k + "-ext"] ? v(k + "-ext") : String((o && o.ext) || ""), why = f[k + "-why"] ? v(k + "-why").slice(0, 80) : String((o && o.extWhy) || "");
+      if (pr || end || q || (ext && ext !== "0")) tr[x[0]] = Object.assign({ price: pr || 0, end }, q ? { qty: tierN(q) || q } : {}, ext && ext !== "0" ? { ext: Number(ext) >= 0 && Math.floor(Number(ext)) === Number(ext) ? Number(ext) : ext, extWhy: why } : {}); });
+      d.tiers = Object.keys(tr).length ? tr : undefined; }
     if (f["pl-180"]) { const pl = {}, pl0 = d.plans || {}; VX().PLAN_DAYS.forEach((x) => { const o = { on: !!f["pl-" + x[0] + "-on"].checked, price: v("pl-" + x[0]) === "" ? null : num("pl-" + x[0]) }, lk = "pl-" + x[0] + "-list";
       // 정가(줄긋기): 칸이 있으면 그 값(비우면 지움) · 칸이 없는 예전 화면이면 저장돼 있던 값 그대로
       const lv = f[lk] ? (v(lk) === "" ? 0 : num(lk)) : Number((pl0[x[0]] || {}).list) || 0; if (lv > 0) o.list = lv; pl[x[0]] = o; }); d.plans = pl; }
@@ -5571,6 +5604,101 @@
   }
 
   /* ---------- 3) VOD 회원 · 후기 ---------- */
+  /* ---------- 후기 옮겨 오기 (2027-01-01 · 대표님 요청: 아이디 · 작성자 이름 · 날짜를 적어 마스터에서 후기를 세팅) ----------
+   * 다른 곳(와디즈 · 스마트스토어 · 카카오톡 · 오프라인 설문 등)에서 ‘실제로 받은’ 후기만 옮겨 와요 — 지어낸 후기는 올릴 수 없어요.
+   *  · 상세 페이지 후기 목록에 ‘○○에서 받은 후기’가 붙고 · 이름은 김OO · 아이디는 앞 몇 글자만 보여요 · 별점 요약에 ‘옮겨 온 후기 N개 포함’
+   *  · 회원이 직접 쓴 후기는 지금처럼 숨기기 · 베스트만 (글 · 별점 · 이름 · 날짜는 마스터도 못 고쳐요 — 서버가 막아요)
+   *  · 규칙은 화면 · 서버 같은 공용 모듈(shared/price.js impReview) · 서버가 한 번 더 확인해요 (api/_lib/vodaccess.js fixMasterReview)
+   *  · 예전 화면 · React(MasterDc.jsx)가 같은 창 · 같은 HTML(vdRvWho · vdRvImpBar)을 써요 */
+  const RV_IMP_LAW = "받은 글을 그대로 옮겨 주세요. 지어낸 후기 · 내용을 고친 후기 · 직원이나 지인이 쓴 후기를 올리면 표시광고법 위반(거짓 · 기만 광고)이 될 수 있어요. 상세 페이지에는 ‘○○에서 받은 후기’로 보여요.";
+  const PRL = () => window.DCS.price;
+  /** 후기 표의 작성자 칸 — 옮겨 온 후기는 아이디 · ‘옮겨 온 후기’ · 받은 곳까지 */
+  function vdRvWho(r) {
+    if (!r) return "";
+    if (!r.imp) return esc(r.name || "");
+    return "<b>" + esc(r.name || "") + "</b>" + (r.handle ? '<small class="a-memo">' + esc(r.handle) + "</small>" : "") +
+      '<span class="vda-rv-imp-tag">' + pill("옮겨 온 후기", "info") + '</span><small class="a-memo vda-rv-src">' + esc(PRL().impSrcTxt(r)) + "</small>";
+  }
+  /** 후기 표의 관리 칸 — 옮겨 온 후기만 고치기 · 지우기 */
+  function vdRvActs(r) {
+    const id = ' data-id="' + esc(r.id) + '"';
+    return btn(r.best ? "베스트 빼기" : "베스트로", "vda-rv-best", "a-btn-ghost a-btn-sm", id) + btn(r.hidden ? "다시 보이기" : "숨기기", "vda-rv-hide", "a-btn-ghost a-btn-sm", id) +
+      (r.imp ? btn("고치기", "vda-rv-imp-edit", "a-btn-ghost a-btn-sm", id) + btn("지우기", "vda-rv-imp-del", "a-btn-ghost a-btn-sm a-btn-danger", id) : "");
+  }
+  /** 후기 탭 위 안내 줄 + ‘후기 옮겨 오기’ 버튼 */
+  function vdRvImpBar() {
+    const n = VD().reviews.filter((r) => r.imp).length;
+    return '<div class="vda-rv-imp-bar"><p>' + icon("shield", "sm") + "<span>와디즈 · 스마트스토어 · 카카오톡 · 오프라인 설문처럼 <b>다른 곳에서 실제로 받은 후기</b>를 옮겨 올 수 있어요. 상세 페이지에 ‘○○에서 받은 후기’로 보이고, 이름 · 아이디는 가려져요." +
+      (n ? " <b>지금 옮겨 온 후기 " + n + "개</b>" : "") + "</span></p>" + btn(icon("upload", "sm") + "후기 옮겨 오기", "vda-rv-imp", "a-btn-primary a-btn-sm") + "</div>";
+  }
+  function vdRvImpForm(id) {
+    const v = VD(), r = id ? v.reviews.find((x) => x.id === id && x.imp) : null;
+    if (id && !r) return;
+    const P = PRL(), srcs = P.IMP_SRC, custom = !!(r && r.src) && srcs.indexOf(r.src) < 0, today = P.KST.today();
+    const pid0 = r ? r.pid : (ui.vdRvPid || ""), rt0 = r ? r.rating : 5;
+    const fd = (lab, inner, hint) => '<div class="a-field"><label>' + lab + "</label>" + inner + (hint ? '<small class="a-hint">' + hint + "</small>" : "") + "</div>";
+    openModal(r ? "옮겨 온 후기 고치기" : "후기 옮겨 오기",
+      '<form id="vda-rv-imp-form" class="a-form vda-rv-imp-form" data-id="' + esc(id || "") + '" novalidate>' +
+        fd("후기를 붙일 클래스", '<select class="a-input" name="rpid"><option value="">클래스 고르기</option>' + v.products.map((p) => '<option value="' + esc(p.id) + '"' + (p.id === pid0 ? " selected" : "") + ">" + esc(p.title) + (p.creator ? " · " + esc(p.creator) : "") + "</option>").join("") + "</select>") +
+        '<div class="a-form-row">' +
+          fd("작성자 이름", '<input class="a-input" name="rname" maxlength="20" autocomplete="off" placeholder="예: 김민지" value="' + esc(r ? r.name : "") + '">', "김OO처럼 첫 글자만 남기고 가려서 저장해요.") +
+          fd("아이디 <small>(선택)</small>", '<input class="a-input" name="rhandle" maxlength="30" autocomplete="off" placeholder="받은 곳에 보이던 아이디" value="' + esc(r ? r.handle || "" : "") + '">', "앞 몇 글자만 남기고 가려서 저장해요. 원래 아이디는 저장하지 않아요.") +
+        "</div>" +
+        '<div class="a-form-row">' +
+          fd("후기를 받은 날짜", '<input class="a-input" type="date" name="rday" max="' + today + '" min="2015-01-01" value="' + esc(r ? P.KST.day(r.at) : "") + '">', "받은 곳에 적힌 날짜 그대로 · 오늘 뒤 날짜는 안 돼요.") +
+          fd("별점", '<select class="a-input" name="rrating">' + [5, 4, 3, 2, 1].map((n) => '<option value="' + n + '"' + (n === rt0 ? " selected" : "") + ">" + "★".repeat(n) + "☆".repeat(5 - n) + " " + n + "점</option>").join("") + "</select>") +
+        "</div>" +
+        fd("받은 후기 내용", '<textarea class="a-input" name="rtext" rows="6" maxlength="2000" placeholder="받은 글을 그대로 붙여 넣어 주세요. (10자 이상)">' + esc(r ? r.text : "") + "</textarea>") +
+        '<div class="a-form-row">' +
+          fd("어디서 받은 후기인가요", '<select class="a-input" name="rsrc">' + srcs.map((x) => '<option value="' + esc(x) + '"' + (r && r.src === x ? " selected" : "") + ">" + esc(x) + "</option>").join("") + '<option value="_etc"' + (custom ? " selected" : "") + ">직접 입력</option></select>", "상세 페이지에 ‘○○에서 받은 후기’로 보여요.") +
+          '<div class="a-field" id="vda-rv-imp-srcx"' + (custom ? "" : " hidden") + '><label>받은 곳 직접 입력</label><input class="a-input" name="rsrcx" maxlength="30" placeholder="예: 인스타그램 DM" value="' + esc(custom ? r.src : "") + '"></div>' +
+        "</div>" +
+        '<label class="a-check vda-rv-imp-real"><input type="checkbox" name="rreal"><span><b>다른 곳에서 실제로 받은 후기예요</b> · 지어낸 후기 · 고친 후기는 올릴 수 없어요</span></label>' +
+        '<p class="vda-tier-law">' + icon("alert", "xs") + " " + esc(RV_IMP_LAW) + "</p>" +
+        '<p class="vda-rv-imp-prev" id="vda-rv-imp-prev"></p>' +
+        '<p class="a-error" id="vda-rv-imp-err" role="alert"></p>' +
+      "</form>",
+      btn("취소", "modal-close") + '<button class="a-btn a-btn-primary" type="submit" form="vda-rv-imp-form">' + (r ? "고친 내용 저장" : "후기 옮겨 오기") + "</button>", "md");
+    const f = document.getElementById("vda-rv-imp-form"); if (f) vdRvImpPrev(f);
+  }
+  /** 창 아래 ‘상세 페이지에는 이렇게 보여요’ 미리보기 (가린 이름 · 아이디 그대로) */
+  function vdRvImpPrev(f) {
+    const P = PRL(), el = (n) => f.elements.namedItem(n), box = document.getElementById("vda-rv-imp-prev"), sx = document.getElementById("vda-rv-imp-srcx");
+    const etc = el("rsrc").value === "_etc"; if (sx) sx.hidden = !etc;
+    const s1 = (etc ? el("rsrcx").value : el("rsrc").value).trim(), nm = P.maskName(el("rname").value), hd = P.maskHandle(el("rhandle").value), day = el("rday").value, rt = Number(el("rrating").value) || 5;
+    if (!box) return;
+    box.innerHTML = '<span class="a-muted">상세 페이지에는 이렇게 보여요</span><b>' + esc(nm || "김OO") + "</b>" + (hd ? "<small>" + esc(hd) + "</small>" : "") + '<span class="vda-stars">' + "★".repeat(rt) + "<i>" + "★".repeat(5 - rt) + "</i></span>" + (day ? "<small>" + esc(day.replace(/-/g, ".")) + "</small>" : "") + (s1 ? "<em>" + esc(s1) + "에서 받은 후기</em>" : "");
+  }
+  function saveVodRvImp(f) {
+    const v = VD(), id = f.dataset.id || "", old = id ? v.reviews.find((x) => x.id === id && x.imp) : null;
+    if (id && !old) return;
+    const el = (n) => f.elements.namedItem(n), etc = el("rsrc").value === "_etc", err = document.getElementById("vda-rv-imp-err");
+    const r = PRL().impReview({ pid: el("rpid").value, name: el("rname").value, handle: el("rhandle").value, day: el("rday").value, rating: Number(el("rrating").value), text: el("rtext").value, src: etc ? el("rsrcx").value : el("rsrc").value, real: el("rreal").checked }, Date.now());
+    if (!r.v) {
+      if (err) err.textContent = r.err;
+      const fn = { pid: "rpid", name: "rname", day: "rday", rating: "rrating", text: "rtext", src: etc ? "rsrcx" : "rsrc", real: "rreal" }[r.f], x = fn && el(fn); if (x && x.focus) x.focus();
+      return;
+    }
+    if (!v.products.some((p) => p.id === r.v.pid)) { if (err) err.textContent = "후기를 붙일 클래스를 골라 주세요."; return; }
+    ui.vdRvPid = r.v.pid;
+    if (old) {
+      const KEEP = ["id", "impAt", "best", "hidden", "pin", "reply", "replyAt", "replyBy"];
+      Object.keys(old).forEach((k) => { if (KEEP.indexOf(k) < 0) delete old[k]; });
+      Object.assign(old, r.v);
+      commit("옮겨 온 후기를 고쳤어요.");
+    } else {
+      v.reviews.push(Object.assign({ id: DB.uid("vr") }, r.v, { impAt: Date.now() }));
+      commit("후기를 옮겨 왔어요. 상세 페이지에 ‘" + r.v.src + "에서 받은 후기’로 보여요.");
+    }
+  }
+  function vdRvImpDel(id) {
+    const v = VD(), i = v.reviews.findIndex((x) => x.id === id && x.imp); if (i < 0) return;
+    if (!window.confirm("옮겨 온 후기를 지울까요? 상세 페이지에서도 바로 사라져요.")) return;
+    v.reviews.splice(i, 1); commit("옮겨 온 후기를 지웠어요.");
+  }
+  document.addEventListener("input", (e) => { const f = e.target.closest && e.target.closest("#vda-rv-imp-form"); if (f) vdRvImpPrev(f); });
+  document.addEventListener("change", (e) => { const f = e.target.closest && e.target.closest("#vda-rv-imp-form"); if (f) vdRvImpPrev(f); });
+
   function pageMasterVodMembers() {
     const v = VD(), tab = ui.vdMt || "reviews", q = (ui.vdMq || "").trim().toLowerCase();
     const buys = (m) => v.orders.filter((o) => o.mid === m.id && o.status === "paid");
@@ -5583,8 +5711,8 @@
       ? (pl.length ? '<div class="a-table-wrap"><table class="a-table vda-table"><thead><tr><th>작성일</th><th>클래스</th><th>별명</th><th>다짐 한마디</th><th>공감</th><th>상태</th><th class="right">관리</th></tr></thead><tbody>' +
           pl.map((x) => { const p = vdP(x.pid) || {}; return "<tr" + (x.hidden ? ' class="a-dim"' : "") + '><td class="vda-nw">' + esc(DB.date.toStr(new Date(x.at))) + "</td><td>" + esc(p.title || "삭제된 클래스") + '</td><td class="vda-nw">' + esc(x.nick) + (x.mid && vdMember(x.mid) ? '<small class="a-memo">' + esc(vdMember(x.mid).name) + "</small>" : "") + '</td><td class="vda-rv">' + esc(x.text) + '</td><td class="num">' + (x.up || 0) + "</td><td>" + (x.hidden ? pill("숨김", "mute") : pill("공개", "ok")) + (x.best ? pill("베스트", "info") : "") + '</td><td class="right">' + btn(x.best ? "베스트 빼기" : "베스트로", "vda-pl-best", "a-btn-ghost a-btn-sm", ' data-id="' + esc(x.id) + '"') + btn(x.hidden ? "다시 보이기" : "숨기기", "vda-pl-hide", "a-btn-ghost a-btn-sm", ' data-id="' + esc(x.id) + '"') + "</td></tr>"; }).join("") + "</tbody></table></div>" : emptyBox("message", "아직 다짐 한마디가 없어요."))
       : tab === "reviews"
-      ? (rv.length ? '<div class="a-table-wrap"><table class="a-table vda-table"><thead><tr><th>작성일</th><th>클래스</th><th>작성자</th><th>별점</th><th>내용</th><th>상태</th><th class="right">관리</th></tr></thead><tbody>' +
-          rv.map((r) => { const p = vdP(r.pid) || {}; return "<tr" + (r.hidden ? ' class="a-dim"' : "") + "><td>" + esc(DB.date.toStr(new Date(r.at))) + "</td><td>" + esc(p.title || "삭제된 클래스") + "</td><td>" + esc(r.name) + '</td><td class="num">' + "★".repeat(r.rating) + '<span class="a-muted">' + "★".repeat(5 - r.rating) + '</span></td><td class="vda-rv">' + esc(r.text) + "</td><td>" + (r.hidden ? pill("숨김", "mute") : pill("공개", "ok")) + (r.best ? pill("베스트", "info") : "") + '</td><td class="right">' + btn(r.best ? "베스트 빼기" : "베스트로", "vda-rv-best", "a-btn-ghost a-btn-sm", ' data-id="' + esc(r.id) + '"') + btn(r.hidden ? "다시 보이기" : "숨기기", "vda-rv-hide", "a-btn-ghost a-btn-sm", ' data-id="' + esc(r.id) + '"') + "</td></tr>"; }).join("") + "</tbody></table></div>" : emptyBox("star", "아직 후기가 없어요."))
+      ? vdRvImpBar() + (rv.length ? '<div class="a-table-wrap"><table class="a-table vda-table"><thead><tr><th>작성일</th><th>클래스</th><th>작성자</th><th>별점</th><th>내용</th><th>상태</th><th class="right">관리</th></tr></thead><tbody>' +
+          rv.map((r) => { const p = vdP(r.pid) || {}; return "<tr" + (r.hidden ? ' class="a-dim"' : "") + "><td>" + esc(DB.date.toStr(new Date(r.at))) + "</td><td>" + esc(p.title || "삭제된 클래스") + "</td><td>" + vdRvWho(r) + '</td><td class="num">' + "★".repeat(r.rating) + '<span class="a-muted">' + "★".repeat(5 - r.rating) + '</span></td><td class="vda-rv">' + esc(r.text) + "</td><td>" + (r.hidden ? pill("숨김", "mute") : pill("공개", "ok")) + (r.best ? pill("베스트", "info") : "") + '</td><td class="right">' + vdRvActs(r) + "</td></tr>"; }).join("") + "</tbody></table></div>" : emptyBox("star", "아직 후기가 없어요."))
       : '<p class="crm-move">' + icon("users", "sm") + '<span>가입 방식 · 단계 · 구매 · 쿠폰 · 포인트 · 소식 받기 동의까지 보는 자세한 회원 관리는 <a class="a-link" href="#/center/master/vod-crm">회원 DB</a>에서 해요.</span></p>' + (members.length ? '<div class="a-table-wrap"><table class="a-table vda-table"><thead><tr><th>이름</th><th>이메일</th><th>휴대폰</th><th>가입일</th><th>구매</th><th>마케팅</th><th>상태</th><th class="right">관리</th></tr></thead><tbody>' +
           members.map((m) => { const b = buys(m); return "<tr" + (m.blocked ? ' class="a-dim"' : "") + "><td><b>" + esc(m.name) + "</b></td><td>" + esc(m.email) + "</td><td>" + esc(m.phone || "-") + "</td><td>" + esc(DB.date.toStr(new Date(m.createdAt))) + '</td><td class="num">' + b.length + "건" + (b.length ? '<small class="a-memo">' + won(vdSum(b)) + "</small>" : "") + "</td><td>" + (m.marketing ? pill("동의", "info") : '<span class="a-muted">-</span>') + "</td><td>" + (m.withdrawnAt ? pill("탈퇴", "mute") + (m.withdrawWhy ? '<small class="a-memo">' + esc(m.withdrawWhy) + "</small>" : "") : m.blocked ? pill("이용 중지", "bad") : pill("정상", "ok")) + '</td><td class="right">' + btn("상세", "vda-mem", "a-btn-ghost a-btn-sm", ' data-id="' + esc(m.id) + '"') + (m.withdrawnAt ? "" : btn(m.blocked ? "중지 풀기" : "이용 중지", "vda-block", "a-btn-ghost a-btn-sm", ' data-id="' + esc(m.id) + '"')) + "</td></tr>"; }).join("") + "</tbody></table></div>" : emptyBox("users", "조건에 맞는 회원이 없어요."));
     return head("후기 · 다짐 · 문의", "DOOGO CLASS 회원이 남긴 수강 후기 · 다짐 한마디 · 1:1 문의를 관리해요. ‘베스트로’를 누르면 그 클래스 상세 탭 위 ‘베스트 후기’ 줄에 보여요. 회원 정보 · 구매 · 쿠폰 · 포인트 · 메시지는 ‘회원 DB’에서 해요.", '<a class="a-btn a-btn-ghost" href="#/center/master/vod-crm">' + icon("users", "sm") + "회원 DB</a>" + vdStoreBtn()) +
@@ -5592,7 +5720,7 @@
         kpi("VOD 회원", v.members.length + "명", "이번 달 가입 " + v.members.filter((m) => vdYM(m.createdAt) === todayStr().slice(0, 7)).length + "명", "#/center/master/vod-crm", "ok") +
         kpi("구매한 회원", v.members.filter((m) => buys(m).length).length + "명", "1번 이상 결제", "#/center/master/vod-crm") +
         kpi("마케팅 동의", v.members.filter((m) => m.marketing).length + "명", "할인 · 새 클래스 알림 대상", "#/center/master/vod-crm") +
-        kpi("평균 별점", v.reviews.filter((r) => !r.hidden).length ? (v.reviews.filter((r) => !r.hidden).reduce((a, r) => a + r.rating, 0) / v.reviews.filter((r) => !r.hidden).length).toFixed(1) : "-", "공개 후기 " + v.reviews.filter((r) => !r.hidden).length + "개", "#/center/master/vod-members") +
+        kpi("평균 별점", v.reviews.filter((r) => !r.hidden).length ? (v.reviews.filter((r) => !r.hidden).reduce((a, r) => a + r.rating, 0) / v.reviews.filter((r) => !r.hidden).length).toFixed(1) : "-", "공개 후기 " + v.reviews.filter((r) => !r.hidden).length + "개" + (v.reviews.some((r) => r.imp && !r.hidden) ? " · 옮겨 온 후기 " + v.reviews.filter((r) => r.imp && !r.hidden).length + "개 포함" : ""), "#/center/master/vod-members") +
       "</div>" +
       '<section class="a-card"><div class="a-toolbar"><div class="a-tabs">' + [["reviews", "후기", v.reviews.length], ["pledges", "다짐 한마디", (v.pledges || []).length], ["inquiries", "1:1 문의", (v.inquiries || []).filter((x) => !x.answer).length], ["members", "회원 간단 목록", v.members.length]].map((t) => '<button type="button" class="a-tab' + (tab === t[0] ? " on" : "") + '" data-action="vda-mt" data-k="' + t[0] + '">' + t[1] + ' <span class="num">' + t[2] + "</span></button>").join("") + "</div>" +
         (tab === "members" ? '<div class="a-filters"><div class="a-search">' + icon("search", "sm") + '<input class="a-input a-sm" id="vda-mq" type="search" placeholder="이름 · 이메일 · 휴대폰" value="' + esc(ui.vdMq || "") + '"></div></div>' : "") + "</div>" + body + "</section>";
@@ -6568,7 +6696,7 @@
       '<section class="a-card"><div class="a-card-head"><h2>주문 내역</h2><div class="a-seg">' + [["all", "전체"], ["vod", "VOD 수강권"], ["addon", "코칭 · TEA TIME"], ["ebook", "전자책"]].map((x) => '<button type="button" class="' + (tf === x[0] ? "on" : "") + '" data-action="vs-t" data-k="' + x[0] + '">' + x[1] + "</button>").join("") + "</div></div>" +
         (list.length ? '<div class="a-table-wrap"><table class="a-table"><thead><tr><th>결제일</th><th>주문 번호</th><th>구매자</th><th>클래스</th><th>결제 수단</th><th class="right">결제 금액</th><th class="right">정산액</th><th>상태</th><th>두잉고</th></tr></thead><tbody>' +
           list.slice(0, 40).map((o) => ordRow(o, X, (x) => "<td>" + (X.typeOf(vdP(x.pid)) !== "vod" ? '<span class="a-muted">-</span>' : sts.some((s) => s.vodMid === x.mid) ? pill("입장", "ok") : x.status === "paid" ? pill("아직", "mute") : '<span class="a-muted">-</span>') + "</td>")).join("") + "</tbody></table></div>" : emptyBox("inbox", "주문이 없어요.")) + "</section>" +
-      '<section class="a-card"><div class="a-card-head"><h2>수강생 후기</h2><span class="a-muted">' + rs.length + "개</span></div>" + (rs.length ? '<ul class="vda-reviews">' + rs.slice(0, 10).map((r) => '<li><div><b>' + esc(r.name) + '</b><span class="vda-stars">' + "★".repeat(r.rating) + "<i>" + "★".repeat(5 - r.rating) + "</i></span><small>" + esc((vdP(r.pid) || {}).title || "") + " · " + esc(DB.date.toStr(new Date(r.at))) + "</small></div><p>" + esc(r.text) + "</p></li>").join("") + "</ul>" : emptyBox("star", "아직 후기가 없어요.")) + "</section>";
+      '<section class="a-card"><div class="a-card-head"><h2>수강생 후기</h2><span class="a-muted">' + rs.length + "개</span></div>" + (rs.length ? '<ul class="vda-reviews">' + rs.slice(0, 10).map((r) => '<li><div><b>' + esc(r.name) + '</b><span class="vda-stars">' + "★".repeat(r.rating) + "<i>" + "★".repeat(5 - r.rating) + "</i></span><small>" + esc((vdP(r.pid) || {}).title || "") + " · " + esc(DB.date.toStr(new Date(r.at))) + (r.imp ? " · " + esc(PRL().impSrcTxt(r)) : "") + "</small></div><p>" + esc(r.text) + "</p></li>").join("") + "</ul>" : emptyBox("star", "아직 후기가 없어요.")) + "</section>";
   }
   function pageInsVodLive() {
     const iid = IID(), v = VD(), X = VX(), evs = v.products.filter((p) => p.iid === iid && X.isEvent(p)).sort((a, b) => String(a.eventAt).localeCompare(String(b.eventAt)));
@@ -7344,6 +7472,9 @@
       case "vda-pl-hide": { const x = (v.pledges || []).find((y) => y.id === d.id); if (!x) break; x.hidden = !x.hidden; commit(x.hidden ? "다짐 한마디를 숨겼어요." : "다짐 한마디를 다시 보이게 했어요."); break; }
       case "vda-acc": { const c2 = document.getElementById("vda-c2"); if (c2) { c2.value = d.c; c2.dispatchEvent(new Event("input", { bubbles: true })); } break; }
       // 베스트 후기 (2026-11-08 · 탈잉 ‘베스트 리뷰’처럼): 고른 후기 · 다짐은 그 클래스 상세 탭 위 가로 카드 줄에 보여요 (숨기면 안 보여요)
+      case "vda-rv-imp": vdRvImpForm(); break;
+      case "vda-rv-imp-edit": vdRvImpForm(d.id); break;
+      case "vda-rv-imp-del": vdRvImpDel(d.id); break;
       case "vda-rv-best": { const r = v.reviews.find((x) => x.id === d.id); if (!r) break; if (r.best) delete r.best; else r.best = true; commit(r.best ? "베스트 후기로 골랐어요." : "베스트 후기에서 뺐어요."); break; }
       case "vda-pl-best": { const x = (v.pledges || []).find((y) => y.id === d.id); if (!x) break; if (x.best) delete x.best; else x.best = true; commit(x.best ? "베스트 후기로 골랐어요." : "베스트 후기에서 뺐어요."); break; }
       case "vda-rv-hide": { const r = v.reviews.find((x) => x.id === d.id); if (!r) break; r.hidden = !r.hidden; commit(r.hidden ? "후기를 숨겼어요. 스토어에 안 보여요." : "후기를 다시 보이게 했어요."); break; }
@@ -7416,7 +7547,7 @@
     const f = t.closest && t.closest("#vda-form");
     if (f && t.name === "type") f.dataset.type = t.value;
     if (f && t.name === "where") f.dataset.where = t.value;
-    if (f && ui.vdDraft) { clearTimeout(vdT); vdT = setTimeout(() => { vdSync(f); const pv = document.getElementById("vda-prev"), th = document.getElementById("vda-thumb-prev"); if (pv) { pv.innerHTML = vdPrevHtml(ui.vdDraft); VX().hydrate(pv); } if (th) { th.innerHTML = vdThumb(Object.assign({}, ui.vdDraft, { creator: ui.vdDraft.creator || (ui.vdDraft.iid ? insName(ui.vdDraft.iid) : "") }), "lg"); VX().hydrate(th); } const fp = document.getElementById("vda-fun-prev"); if (fp) fp.innerHTML = vdFunPrev(ui.vdDraft); const tp = document.getElementById("vda-tier-prev"); if (tp) tp.innerHTML = vdTierPrev(ui.vdDraft); }, 200); }
+    if (f && ui.vdDraft) { clearTimeout(vdT); vdT = setTimeout(() => { vdSync(f); const pv = document.getElementById("vda-prev"), th = document.getElementById("vda-thumb-prev"); if (pv) { pv.innerHTML = vdPrevHtml(ui.vdDraft); VX().hydrate(pv); } if (th) { th.innerHTML = vdThumb(Object.assign({}, ui.vdDraft, { creator: ui.vdDraft.creator || (ui.vdDraft.iid ? insName(ui.vdDraft.iid) : "") }), "lg"); VX().hydrate(th); } const fp = document.getElementById("vda-fun-prev"); if (fp) fp.innerHTML = vdFunPrev(ui.vdDraft); const tp = document.getElementById("vda-tier-prev"); if (tp) tp.innerHTML = vdTierPrev(ui.vdDraft); document.querySelectorAll(".vda-tier-sold[data-tk]").forEach((el) => { el.innerHTML = vdTierSoldIn(ui.vdDraft, el.dataset.tk); }); }, 200); }
   });
 
   /* ---------- 두잉고 운영팀 공지 · 계약 · 서류 (강사센터) ---------- */
@@ -10809,7 +10940,7 @@
       render(); toast("입금 계좌 · 부가세 설정을 저장했어요.");
       return;
     }
-    const forms = { "vda-shipbulk-form": saveShipBulk, "bo-no-form": saveBoNo, "fin-fee-form": saveFinFee, "vda-form": saveVodClass, "vu-form": saveVodUpd, "vda-ban-form": saveVodBanner, "vda-pop-form": saveVodPop, "vda-dgpop-form": saveDgPop,"q-edit-form": saveQEdit, "vda-tile-form": saveVodTiles, "vda-rails-form": saveVodRails, "vda-cat-form": saveVodCats, "vda-topic-form": saveVodTopics, "vda-set-form": saveVodSettings, "vda-paym-form": saveVodPayM, "vp-copy-form": saveVpCopy, "vda-rate-form": saveVodRate, "vda-tax-form": saveVodTax, "vda-ad-form": saveVodAd, "vs-prof-form": saveVsProfile, "vda-ref-form": saveVodRefund, "vs-inv-form": saveVsInvoice, "vda-cp-form": saveVodCoupon, "vda-iq-form": saveVodAnswer, "aff-lead-form": saveAffLead, "an-form": saveAffNotice, "sla-form": saveSla, "ct-form": saveContract, "st-form": saveStaff, "aff-form": saveAff, "aff-set-form": saveAffSet, "aff-pw-form": saveAffPw, "aff-bank-form": saveAffBank, "bill-form": saveBillForm, "pay-form": saveBillStep, "inv-form": saveBillStep, "open-form": saveBillStep, "cur-form": saveCur, "a-login-form": doLogin, "student-form": saveStudent, "co-acc-form": saveCoAccess, "plan-form": savePlan, "coll-form": saveItem, "brand-form": saveBrand, "ins-form": saveIns, "ext-link-form": saveLinkExt, "vins-form": saveVodIns, "vins-edit-form": saveVinsEdit, "tpe-form": saveVodTeach, "trk-apply-form": saveTrackApply, "menu-item-form": saveMenuItem, "page-form": savePage, "libnote-form": saveLibNote, "libcat-form": saveLibCat, "coach-form": saveCoach };
+    const forms = { "vda-shipbulk-form": saveShipBulk, "bo-no-form": saveBoNo, "fin-fee-form": saveFinFee, "vda-form": saveVodClass, "vda-rv-imp-form": saveVodRvImp, "vu-form": saveVodUpd, "vda-ban-form": saveVodBanner, "vda-pop-form": saveVodPop, "vda-dgpop-form": saveDgPop,"q-edit-form": saveQEdit, "vda-tile-form": saveVodTiles, "vda-rails-form": saveVodRails, "vda-cat-form": saveVodCats, "vda-topic-form": saveVodTopics, "vda-set-form": saveVodSettings, "vda-paym-form": saveVodPayM, "vp-copy-form": saveVpCopy, "vda-rate-form": saveVodRate, "vda-tax-form": saveVodTax, "vda-ad-form": saveVodAd, "vs-prof-form": saveVsProfile, "vda-ref-form": saveVodRefund, "vs-inv-form": saveVsInvoice, "vda-cp-form": saveVodCoupon, "vda-iq-form": saveVodAnswer, "aff-lead-form": saveAffLead, "an-form": saveAffNotice, "sla-form": saveSla, "ct-form": saveContract, "st-form": saveStaff, "aff-form": saveAff, "aff-set-form": saveAffSet, "aff-pw-form": saveAffPw, "aff-bank-form": saveAffBank, "bill-form": saveBillForm, "pay-form": saveBillStep, "inv-form": saveBillStep, "open-form": saveBillStep, "cur-form": saveCur, "a-login-form": doLogin, "student-form": saveStudent, "co-acc-form": saveCoAccess, "plan-form": savePlan, "coll-form": saveItem, "brand-form": saveBrand, "ins-form": saveIns, "ext-link-form": saveLinkExt, "vins-form": saveVodIns, "vins-edit-form": saveVinsEdit, "tpe-form": saveVodTeach, "trk-apply-form": saveTrackApply, "menu-item-form": saveMenuItem, "page-form": savePage, "libnote-form": saveLibNote, "libcat-form": saveLibCat, "coach-form": saveCoach };
     if (forms[f.id]) { e.preventDefault(); forms[f.id](f); return; }
     if (f.classList.contains("vda-price")) { e.preventDefault(); saveVodPrice(f); return; }
     if (f.classList.contains("a-q-form")) {
@@ -10967,7 +11098,7 @@
     vodProds, VD_ST, vdMember, VD_OST, vdMask, vdRsTag, vdRbTag, VD_PAY, vdOnline, vdLive, vdYM, vdYMtxt, vdPayDate, vuChip, vdP, SALES_SUB, adTypeName,
     vdKey, vdKeep, vdStmt, vdStState, vdRefundsOf, vdRfAmt, vdRfKind, vdRfSettle, vdRfSum, vdRfCases, vdYMadd, vcMan, vsPayLine, vsPaySchedule, vdProf, vsMarkSeen, vsThisMonth, vsPayCard, vsRateCard, vdChTags, vdAdCell, vdNextTxt, teaItem, annSeenKey,
     // 마스터: 대시보드 · 강사 플랫폼 · 전체 수강생 (운영자 계정이면 맡지 않은 버튼 · 링크를 빼요 — staffStrip)
-    sumMoney, dgSplitBtn, insName, billKpis, masterLevels, staffStrip, SITE_FIELDS, tagCard, serverBackups, snapshot, insOk, insTheme, cohortStudents, dLeft, SLA, slaRows, hoursTxt, ageH, allRequests, reqWhere, ES_PLAN, esignPending, esignState, esignGate, inqDocsHtml, ctEsBtn, ctEsMemo, esInsCardHtml, ctInsDocTail, ctPeriod, myPwCan, myPwCardHtml, insPwCell, insPwDd, vdRecruitNew, vdAlarmOf, vdShipAll, boClaimOn, vdRefReqs, adTypeShort, HM_CUT, HM_ALL_NOTE, RAIL_MODE, BAN_PC, BAN_M, vdCpStat, vdSrv, rkRange, rkAgg, RK_PER, FIN_KIND, vdKeyName, vdRateIns, vdRoas, roasTxt, vdAdLocked, AD_CH, adChName, vdName, vdStmtKeys, vdKindsOf, vdKindChips, vdTaxCell, vdProfPill, vdRuleTxt, vdRateKeys, vdRateNextTxt, pageSlice, finMemoRun, vdFin, vdNetBetween, ymStart, finShort, vdSold, vdPayKey, vdKeep, vdFee, vdFeeRate, VD_PAY_KEYS, vdKindKey, vdLive, vdRefAmt, vdYM, vdRefWait, VD_BANK_MODES, vdBankMode, vdCash, vdCashTodo, vdCashMemo, vdAcctTxt, RF_KIND, rfKindOf, rfPg, BO_ST, BO_TABS, boIn, boTab, boPickable, boWhen, boPayTxt, boCash, boEsc, vdDue, vdDep, vdGrpAmt, vdBankLoad, vdWhen, vdCare, vdExpired, vdPending, vdRqTxt, adTypeName, vdFunMemo, vuChip, vdRoster, crmF, crmAll, crmList, crmSelIds, crmIn, CRM_CHIPS, crmStage, crmChs, crmAv, crmE, crmVia, crmDate, CRM_SRC, crmSrcK, crmAgo, CH3n, CRM, KK_IC, crmStamp, crmTest, CRM_FIELDS, crmFld, crmOpts, crmRuleTxt, CRM_AUTO, crmReach, CRM_CH, crmCfg, crmSendCfg, crmLive, CRM_LINK, VU_TPL, crmConv, crmChipName, CRM_ORDER, mdSeed, mdList, mdStmt, mdOrders, manTxt, mdYtLink, mdSubsTxt, mdRateWhy, mdSum, mdRs, mdPeriod, mdInPeriod, mdBase, mdOf, mdLinkProducts, MD_PERIODS, mdCreator, mdLinkRow, mdAccRow, mdRange, mdRangeOrders, MD_RANGES, mdRangeOf, mdOrderTable, mdStState, billTodo, CAL_TYPES, billEvents, paidIn, BILL_KIND, dayOf, BILL_TABS, planEvs, certData, certNoOf, certNoLegacy, CONTRACTS, DOCS, contractState, docMissing, STAFF, masterNavRaw, masterDcNavRaw, affList, affSum, affMonths, inqAff, affNet, affRate, monthKo, TAX, affTaxKey, AFFN, affNoticeList, inqStatus, vidKind, matChip, vlHowto, vuHist, esc, crmProf, crmPh, crmSrc, customPages, inqIsVod, INQ_TODO, msgUnreadM, inqIsPt, markInqSeen, inqLink, inqFormRows, inqIsRc, inqKind, inqSub, inqRcRows, inqFormOf, inqDeckTx, inqRcMailTx, inqLogHtml, INQ_STATUS, INQ_TABS, TRACK_TAB, refUrl, affInsCell, AFF_ST, affRows, affInqs, inqUpdated, findInq, inqTrack, inqRegHtml, inqAcc, inqTodo, inqThread, maskPhone, maskMail, drawAffQr, affKitT, AFF_FAQ, mdPaidOut, mdOst, mdMonths, lpDraft, FREE_TABS, LP_HINT, vdDraft, vdPrevHtml, vdFunPrev, VD_TIERS, TIER_HELP, vdTierPrev, vdTierBad, vdDimgs, DM_OPTS, IMG_SPEC, adKind, adWhere, pageTrack, VOD_ONLY_PAGES, trackLockCard,
+    sumMoney, dgSplitBtn, insName, billKpis, masterLevels, staffStrip, SITE_FIELDS, tagCard, serverBackups, snapshot, insOk, insTheme, cohortStudents, dLeft, SLA, slaRows, hoursTxt, ageH, allRequests, reqWhere, ES_PLAN, esignPending, esignState, esignGate, inqDocsHtml, ctEsBtn, ctEsMemo, esInsCardHtml, ctInsDocTail, ctPeriod, myPwCan, myPwCardHtml, insPwCell, insPwDd, vdRecruitNew, vdAlarmOf, vdShipAll, boClaimOn, vdRefReqs, adTypeShort, HM_CUT, HM_ALL_NOTE, RAIL_MODE, BAN_PC, BAN_M, vdCpStat, vdSrv, rkRange, rkAgg, RK_PER, FIN_KIND, vdKeyName, vdRateIns, vdRoas, roasTxt, vdAdLocked, AD_CH, adChName, vdName, vdStmtKeys, vdKindsOf, vdKindChips, vdTaxCell, vdProfPill, vdRuleTxt, vdRateKeys, vdRateNextTxt, pageSlice, finMemoRun, vdFin, vdNetBetween, ymStart, finShort, vdSold, vdPayKey, vdKeep, vdFee, vdFeeRate, VD_PAY_KEYS, vdKindKey, vdLive, vdRefAmt, vdYM, vdRefWait, VD_BANK_MODES, vdBankMode, vdCash, vdCashTodo, vdCashMemo, vdAcctTxt, RF_KIND, rfKindOf, rfPg, BO_ST, BO_TABS, boIn, boTab, boPickable, boWhen, boPayTxt, boCash, boEsc, vdDue, vdDep, vdGrpAmt, vdBankLoad, vdWhen, vdCare, vdExpired, vdPending, vdRqTxt, adTypeName, vdFunMemo, vuChip, vdRoster, crmF, crmAll, crmList, crmSelIds, crmIn, CRM_CHIPS, crmStage, crmChs, crmAv, crmE, crmVia, crmDate, CRM_SRC, crmSrcK, crmAgo, CH3n, CRM, KK_IC, crmStamp, crmTest, CRM_FIELDS, crmFld, crmOpts, crmRuleTxt, CRM_AUTO, crmReach, CRM_CH, crmCfg, crmSendCfg, crmLive, CRM_LINK, VU_TPL, crmConv, crmChipName, CRM_ORDER, mdSeed, mdList, mdStmt, mdOrders, manTxt, mdYtLink, mdSubsTxt, mdRateWhy, mdSum, mdRs, mdPeriod, mdInPeriod, mdBase, mdOf, mdLinkProducts, MD_PERIODS, mdCreator, mdLinkRow, mdAccRow, mdRange, mdRangeOrders, MD_RANGES, mdRangeOf, mdOrderTable, mdStState, billTodo, CAL_TYPES, billEvents, paidIn, BILL_KIND, dayOf, BILL_TABS, planEvs, certData, certNoOf, certNoLegacy, CONTRACTS, DOCS, contractState, docMissing, STAFF, masterNavRaw, masterDcNavRaw, affList, affSum, affMonths, inqAff, affNet, affRate, monthKo, TAX, affTaxKey, AFFN, affNoticeList, inqStatus, vidKind, matChip, vlHowto, vuHist, esc, crmProf, crmPh, crmSrc, customPages, inqIsVod, INQ_TODO, msgUnreadM, inqIsPt, markInqSeen, inqLink, inqFormRows, inqIsRc, inqKind, inqSub, inqRcRows, inqFormOf, inqDeckTx, inqRcMailTx, inqLogHtml, INQ_STATUS, INQ_TABS, TRACK_TAB, refUrl, affInsCell, AFF_ST, affRows, affInqs, inqUpdated, findInq, inqTrack, inqRegHtml, inqAcc, inqTodo, inqThread, maskPhone, maskMail, drawAffQr, affKitT, AFF_FAQ, mdPaidOut, mdOst, mdMonths, lpDraft, FREE_TABS, LP_HINT, vdDraft, vdPrevHtml, vdFunPrev, VD_TIERS, TIER_HELP, vdTierPrev, vdTierBad, vdDimgs, TIER_LAW, vdTierSold, vdRvWho, vdRvImpBar, DM_OPTS, IMG_SPEC, adKind, adWhere, pageTrack, VOD_ONLY_PAGES, trackLockCard,
     /** 아직 React 로 옮기지 않은 화면 · 다른 영역 안내 화면의 본문 (예전 HTML — React 틀 안에 그대로) */
     legacyPage: (p) => { const r = p.r; if (p.area === "partner") return (PPAGES[r.parts[1] || ""] || pagePartnerHome)(r); if (p.area === "media") return (MDPAGES[r.parts[1] || ""] || pageMediaHome)(r);
       const fn = p.master ? (MPAGES[r.parts[1] || ""] || pageMasterHome) : p.offTrack ? trackOffPage : (PAGES[p.k0] || pageDashboard);

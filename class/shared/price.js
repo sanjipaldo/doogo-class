@@ -5,6 +5,7 @@
  *     now() · today()                   지금 시각(ms) · 오늘 "YYYY-MM-DD"
  *     time(s) · dayOf(ms) · addDays(d, n) · endOfDay(d)   시각 읽기 · 날짜 계산 (화면 · 서버 모두 한국 시간 — 아래 KST · 2026-11-05)
  *     dgOpen(p)                         두잉고 VOD 강의실이 열린 강의인지 (화면: 강사 확인 · 서버: 가격표의 dg 칸)
+ *     sold(p, 키)  (없어도 돼요)        얼리버드 단계로 팔린 수 — 선착순 수량 단계 (화면: 결제 완료 수 vstat.tier · 서버 결제: 결제 대기까지)
  *  · 브라우저: <script src="shared/price.js"> → window.DCS.price · Node: require("./shared/price") */
 (function (root, make) {
   if (typeof module === "object" && module.exports) module.exports = make();
@@ -20,6 +21,16 @@
   /** 얼리버드 단계 (2026-12-29 대표님 요청 · 2027-01-01 다시 · 격차 상세처럼): [키, 이름] — 마감이 빠른 단계부터 하이퍼 얼리버드 → 슈퍼 얼리버드 → 얼리버드 → 정상가(판매가)
    *  상품 칸 tiers: { hyper: { price, end }, super: { price, end }, early: { price, end } } · end = 마지막 날 "YYYY-MM-DD" (한국 시간 그날 밤 12시까지) · 비우면 그 단계 없음 (한 단계만 써도 돼요) */
   const TIERS = [["hyper", "하이퍼 얼리버드"], ["super", "슈퍼 얼리버드"], ["early", "얼리버드"]];
+  /* 선착순 수량 (2027-01-01 대표님 요청 · 와디즈처럼): 단계마다 qty(선착순 N명) — 마지막 날(end) 대신 · 또는 함께 (둘 다 있으면 먼저 닿는 쪽에서 끝나요)
+   *  ext = 다른 곳(와디즈 · 현장 결제 등)에서 그 단계로 실제로 판 수량 — 남은 자리에서 빼요 · extWhy = 어디서 팔았는지 (마스터만 봐요)
+   *  팔린 수는 make(ctx) 의 ctx.sold(p, 키) — 화면: 결제 완료 수(vstat.tier) · 서버 결제: 결제 완료 · 입금 대기 · 15분 안의 결제 대기 */
+  const QTY_MAX = 100000;
+  /** 수량 칸 → 1 ~ 100,000 정수 | 0 (비었거나 이상하면) */
+  const qtyN = (v) => { const n = Math.floor(Number(v)); return n >= 1 && n <= QTY_MAX ? n : 0; };
+  /** 주문에 남긴 단계 키 (주문 tk · 2027-01-01) | "" — 수량 단계 판매 수를 셀 때 */
+  const tierKey = (o) => (o && TIERS.some((x) => x[0] === o.tk) ? o.tk : "");
+  /** 이 상품에 선착순 수량을 적은 단계가 있는지 (서버가 결제 금액을 정하기 전에 판매 수를 세야 하는지) */
+  const tierQty = (p) => !!(p && p.tiers && typeof p.tiers === "object" && TIERS.some((x) => qtyN((p.tiers[x[0]] || {}).qty)));
   /** 천 원 단위 반올림 */
   const r1k = (n) => Math.round(n / 1000) * 1000;
   /** 월 가격 (100원 올림) */
@@ -68,18 +79,28 @@
     }
     /** 할인가(마감일 전까지) → 정가 */
     const basePrice = (p) => (p.sale != null && p.sale !== "" && (!p.saleEnd || ctx.today() <= p.saleEnd) ? Number(p.sale) : Number(p.price) || 0);
-    /** 얼리버드 단계 목록 (위 TIERS · 2026-12-29 · 2027-01-01 하이퍼 얼리버드 추가) — 판매가보다 싼 단계만 · 마감이 빠른 순 · 종이책(도서정가제)은 없음
-     *  [{ k, name, price, end }] — price 는 판매가 자리 가격이에요 (VOD 수강권은 아래 plansOf 가 같은 비율로 내려요)
-     *  단계끼리 순서가 어긋나면(먼저 끝나는 단계가 더 비싸지 않음) 그 단계는 빼요 — 마스터 저장이 먼저 막지만, 서버 · 화면이 이상한 값으로 돈을 더 받지 않게 */
+    /** 이 단계로 팔린 수 (ctx.sold 가 없으면 0) */
+    const soldAt = (p, k) => (ctx.sold ? Math.max(0, Math.floor(Number(ctx.sold(p, k)) || 0)) : 0);
+    /** 얼리버드 단계 목록 (위 TIERS · 2026-12-29 · 2027-01-01 하이퍼 얼리버드 · 선착순 수량) — 판매가보다 싼 단계만 · 하이퍼 → 슈퍼 → 얼리버드 순 · 종이책(도서정가제)은 없음
+     *  [{ k, name, price, end, qty, used, left }] — price 는 판매가 자리 가격이에요 (VOD 수강권은 아래 plansOf 가 같은 비율로 내려요)
+     *   · 단계마다 마지막 날(end) · 선착순 수량(qty) 중 하나는 있어야 해요 · used = 팔린 수 + 다른 곳에서 판 수 · left = 남은 자리 (수량이 없으면 null)
+     *  단계끼리 순서가 어긋나면(뒤 단계가 더 싸거나 같음 · 마지막 날이 같거나 더 빠름) 앞 단계는 빼요 — 마스터 저장이 먼저 막지만, 서버 · 화면이 이상한 값으로 계산하지 않게 */
     function tiersOf(p) {
       const t = p && p.tiers; if (!t || typeof t !== "object" || isBook(p)) return [];
       const reg = basePrice(p); if (!(reg > 0)) return [];
-      const rs = TIERS.map((x) => { const v = t[x[0]] || {}, price = Math.round(Number(v.price)) || 0, end = String(v.end || ""); return price > 0 && price < reg && /^\d{4}-\d\d-\d\d$/.test(end) ? { k: x[0], name: x[1], price, end } : null; })
-        .filter(Boolean).sort((a, b) => (a.end < b.end ? -1 : a.end > b.end ? 1 : 0));
-      return rs.filter((r, i) => !rs.slice(i + 1).some((n) => n.end === r.end || n.price <= r.price));
+      const rs = TIERS.map((x) => {
+        const v = t[x[0]] || {}, price = Math.round(Number(v.price)) || 0, end = String(v.end || ""), qty = qtyN(v.qty);
+        if (!(price > 0 && price < reg) || (end && !/^\d{4}-\d\d-\d\d$/.test(end)) || (!end && !qty)) return null;
+        const used = qty ? soldAt(p, x[0]) + qtyN(v.ext) : 0;
+        return { k: x[0], name: x[1], price, end, qty, used, left: qty ? Math.max(0, qty - used) : null };
+      }).filter(Boolean);
+      //  앞 단계가 뒤 단계보다 늦게 끝날 수 있으면 빼요: 더 비싸거나 · 마지막 날이 같거나 늦거나 · 날짜 없이 수량으로만 끝나는데 뒤 단계엔 마지막 날이 있거나 (마스터 저장 확인과 같은 규칙)
+      return rs.filter((r, i) => !rs.slice(i + 1).some((n) => n.price <= r.price || (!!r.end && !!n.end && n.end <= r.end) || (!r.end && !!n.end)));
     }
-    /** 지금 단계 — 마지막 날이 지나지 않은 첫 단계 (한국 날짜) | null */
-    const tierOf = (p) => tiersOf(p).find((x) => ctx.today() <= x.end) || null;
+    /** 이 단계가 지금 열려 있는지 — 마지막 날(한국 날짜)이 지나지 않았고 · 선착순 자리가 남았어요 */
+    const tierOpen = (r) => !!r && (!r.end || ctx.today() <= r.end) && (!r.qty || r.used < r.qty);
+    /** 지금 단계 — 열려 있는 첫 단계 | null */
+    const tierOf = (p) => tiersOf(p).find(tierOpen) || null;
     /** 얼리버드 단계까지 반영한 판매가 */
     const tierBase = (p) => { const t = tierOf(p); return t ? t.price : basePrice(p); };
     function ebOf(p) { const fn = funnelTo(p); return fn && fn.phase === "eb" && fn.ebPrice > 0 && fn.ebPrice < tierBase(p) ? Object.assign({ price: fn.ebPrice }, fn) : null; }
@@ -99,21 +120,22 @@
     }
     /** VOD 유료 강의의 수강권 목록 (지금 가격) */
     const plansOf = (p) => (!p || typeOf(p) !== "vod" || priceOf(p) === 0 ? [] : plansAt(p, priceOf(p)));
-    /** 상세 얼리버드 표 (2026-12-29 · 2027-01-01 격차 상세처럼 혜택 금액): 단계마다 { k, name, end, price, off(혜택), on(지금), past(끝남) } + 마지막 정상가 줄 { k: "reg", from(시작 날), off: 0 }
-     *  price = 그 단계에 내는 금액 · off = 정상가보다 싼 만큼 — VOD 수강권은 12개월(없으면 첫) 수강권 기준 */
+    /** 상세 얼리버드 표 (2026-12-29 · 2027-01-01 격차 상세처럼 혜택 금액): 단계마다 { k, name, end, qty, left, price, off(혜택), on(지금), past(끝남 · 매진) } + 마지막 정상가 줄 { k: "reg", from(시작 날), off: 0 }
+     *  price = 그 단계에 내는 금액 · off = 정상가보다 싼 만큼 — VOD 수강권은 12개월(없으면 첫) 수강권 기준 · 정상가 시작 날은 마지막 단계가 날짜로만 끝날 때만 (수량이 있으면 언제 끝날지 몰라서 "") */
     function tierRows(p) {
-      const ts = tiersOf(p), today = ctx.today(), cur = ts.find((x) => today <= x.end); if (!cur || p.status === "hidden") return []; // 얼리버드가 모두 끝나면 표도 없어요
+      const ts = tiersOf(p), cur = ts.find(tierOpen); if (!cur || p.status === "hidden") return []; // 얼리버드가 모두 끝나면 표도 없어요
       const at = (base) => { if (typeOf(p) !== "vod") return base; const ps = plansAt(p, base), y = ps.find((x) => x.d === 365) || ps[0]; return y ? y.sale : base; };
-      const reg = at(basePrice(p));
-      return ts.map((t) => { const pr = at(t.price); return { k: t.k, name: t.name, end: t.end, price: pr, off: Math.max(0, reg - pr), on: t === cur, past: today > t.end }; })
-        .concat([{ k: "reg", name: "정상가", from: ctx.addDays(ts[ts.length - 1].end, 1), price: reg, off: 0, on: false, past: false }]);
+      const reg = at(basePrice(p)), last = ts[ts.length - 1];
+      return ts.map((t) => { const pr = at(t.price); return { k: t.k, name: t.name, end: t.end, qty: t.qty, left: t.left, price: pr, off: Math.max(0, reg - pr), on: t === cur, past: !tierOpen(t) }; })
+        .concat([{ k: "reg", name: "정상가", from: last.end && !last.qty ? ctx.addDays(last.end, 1) : "", price: reg, off: 0, on: false, past: false }]);
     }
     /** 얼리버드 요약 (2027-01-01 · 격차 상세 ‘1년 수강 최대 혜택 · ○월 ○일부터 혜택이 ○원 줄어요’): 지금 단계가 없으면 null
-     *  { cur, next, off(지금 혜택), drop(다음 날부터 줄어드는 혜택), from(다음 단계 시작 날), end(지금 단계 마지막 날), plan(기준 수강권 이름 | "") } */
+     *  { cur, next, off(지금 혜택), drop(지금 단계가 끝나면 줄어드는 혜택), from(다음 단계 시작 날 · 수량으로만 끝나면 ""), end(지금 단계 마지막 날 | ""), plan(기준 수강권 이름 | "") }
+     *  선착순 수량은 cur.qty · cur.left (남은 자리) */
     function tierSum(p) {
       const rs = tierRows(p), i = rs.findIndex((r) => r.on); if (i < 0) return null;
-      const cur = rs[i], next = rs[i + 1], y = typeOf(p) === "vod" ? (plansAt(p, basePrice(p)).find((x) => x.d === 365) || plansAt(p, basePrice(p))[0]) : null;
-      return { cur, next, off: cur.off, drop: Math.max(0, cur.off - next.off), from: ctx.addDays(cur.end, 1), end: cur.end, plan: y ? y.label : "" };
+      const cur = rs[i], next = rs.slice(i + 1).find((r) => !r.past), y = typeOf(p) === "vod" ? (plansAt(p, basePrice(p)).find((x) => x.d === 365) || plansAt(p, basePrice(p))[0]) : null;
+      return { cur, next, off: cur.off, drop: Math.max(0, cur.off - next.off), from: cur.end ? ctx.addDays(cur.end, 1) : "", end: cur.end, plan: y ? y.label : "" };
     }
     const defPlan = (p) => { const ps = plansOf(p); return ps.find((x) => x.d === 365) || ps[0] || null; };
     const planOf = (p, d) => plansOf(p).find((x) => x.d === Number(d)) || defPlan(p);
@@ -167,7 +189,7 @@
       const v = Math.min(amount, c.kind === "pct" && c.max ? Math.min(off, c.max) : off);
       return isBook(p) ? Math.min(v, bookCap(p, amount)) : v;
     }
-    return { bizOn, evEnd, funnelOf, funnelTo, basePrice, tiersOf, tierOf, tierBase, tierRows, tierSum, ebOf, priceOf, plansAt, plansOf, defPlan, planOf, y365, coachOf, teaOf, extendPct, extendOf, rebuySet, rebuyPct, shipOf, couponOff, bookCap, payOffSet, payOff };
+    return { bizOn, evEnd, funnelOf, funnelTo, basePrice, tiersOf, tierOpen, tierOf, tierBase, tierRows, tierSum, ebOf, priceOf, plansAt, plansOf, defPlan, planOf, y365, coachOf, teaOf, extendPct, extendOf, rebuySet, rebuyPct, shipOf, couponOff, bookCap, payOffSet, payOff };
   }
   /* 다짐 쿠폰 (2026-11-08): 클래스 상세 ‘나의 다짐 한마디’를 20자 이상 남기면 그 강의에만 쓰는 5,000원 할인 쿠폰
    *  · 서버가 클래스마다 한 번 회원 쿠폰으로 넣어요 (api/_lib/vodaccess.js after) — { cid: "cp-pledge", pid, value, exp … }
@@ -182,5 +204,42 @@
   const pledgeDef = (mc) => ({ id: PLEDGE.id, name: "다짐 쿠폰", kind: "amt", value: Number(mc && mc.value) || PLEDGE.value, pid: String((mc && mc.pid) || ""), pledge: true, on: true });
   /** 이 강의가 다짐 쿠폰을 주는 강의인지 (판매 중 · 유료 · 종이책 아님) */
   const pledgeable = (p) => !!p && p.status === "on" && !isBook(p) && (Number(p.sale != null && p.sale !== "" ? p.sale : p.price) || 0) > 0;
-  return { make, TYPES, PAY_KEYS, PAY_OFF_DEF, VBANK_ON, BIZ_DEF, PLAN_DAYS, PLAN_OLD, TIERS, r1k, perMonth, rbPrice, typeOf, isEvent, isBook, isFreeEv, KST, PLEDGE, BOOK_CP, pledgeLen, pledgeDef, pledgeable };
+  /* 다른 곳에서 받은 후기 옮겨 오기 (2027-01-01 · 마스터 › 후기 · 다짐 · 문의 › ‘후기 옮겨 오기’)
+   *  · 와디즈 · 스마트스토어 · 카카오톡 · 오프라인 수강생 설문처럼 이 사이트 밖에서 ‘실제로 받은’ 후기만 — 받은 곳(src)은 상세 페이지에 같이 보여요
+   *  · 이름 · 아이디는 가려서 저장해요 (김OO · doo******) — 화면이 가리고 서버(api/_lib/vodaccess.js)가 한 번 더 가려요
+   *  · 지어낸 후기 · 고친 후기는 표시광고법 거짓 · 기만 광고가 될 수 있어서 ‘실제로 받은 후기예요’ 확인이 있어야 저장돼요 · 후기 포인트는 없어요
+   *  · 회원이 쓴 후기(imp 없음)는 마스터도 글을 못 고쳐요 (숨기기 · 베스트 · 답변만) — 옮겨 온 후기만 고치고 지울 수 있어요 */
+  const IMP_SRC = ["와디즈", "스마트스토어", "카카오톡", "오프라인 수강생 설문"];
+  const oneLine = (s) => String(s == null ? "" : s).replace(/[\u0000-\u001f\u007f<>]/g, " ").replace(/\s+/g, " ").trim();
+  /** 이름 가리기: 첫 글자 + OO (회원 후기와 같은 모양 · 김민지 → 김OO) */
+  const maskName = (s) => { const t = Array.from(oneLine(s)); return t.length ? t[0] + "OO" : ""; };
+  /** 아이디 가리기: 앞 1~3글자만 남기고 * (doogo1234 → doo****** · 가린 값을 다시 가려도 그대로) */
+  const maskHandle = (s) => {
+    const t = Array.from(oneLine(s).replace(/\s/g, "")).slice(0, 30); if (!t.length) return "";
+    const keep = t.length <= 3 ? 1 : t.length <= 6 ? 2 : 3;
+    return t.slice(0, keep).join("") + "*".repeat(Math.min(8, Math.max(2, t.length - keep)));
+  };
+  /** 상세 페이지에 붙는 글: ‘와디즈에서 받은 후기’ */
+  const impSrcTxt = (r) => (r && r.imp && r.src ? r.src + "에서 받은 후기" : "");
+  const kday = (ms) => kstDay(ms);
+  /** 옮겨 온 후기 한 건 확인 · 모양 맞추기 (화면 저장 · 서버 같은 규칙) → { v } 또는 { err, f: 틀린 칸 }
+   *  날짜: day('YYYY-MM-DD' · 화면) 또는 at(시각) — 한국 시간 그날 낮 12시로 저장 · 오늘(한국 날짜)보다 뒤 · 2015년 전은 안 돼요 */
+  function impReview(n, nowMs) {
+    const x = n && typeof n === "object" ? n : {}, now = Number(nowMs) || Date.now();
+    const pid = oneLine(x.pid).slice(0, 40), src = oneLine(x.src).slice(0, 30), name = maskName(x.name), handle = maskHandle(x.handle), rating = Math.round(Number(x.rating));
+    const text = String(x.text == null ? "" : x.text).replace(/\r\n?/g, "\n").replace(/[\u0000-\u0009\u000b-\u001f\u007f]/g, "").replace(/\n{3,}/g, "\n\n").trim().slice(0, 2000);
+    const dayIn = typeof x.day === "string" ? x.day.trim() : "", atIn = Number(x.at);
+    const at = /^\d{4}-\d{2}-\d{2}$/.test(dayIn) ? Date.parse(dayIn + "T12:00:00+09:00") : Number.isFinite(atIn) && atIn > 0 ? atIn : NaN;
+    if (!pid) return { err: "후기를 붙일 클래스를 골라 주세요.", f: "pid" };
+    if (!name) return { err: "작성자 이름을 적어 주세요. (김OO처럼 가려서 보여요)", f: "name" };
+    if (!Number.isFinite(at) || (dayIn && kday(at) !== dayIn)) return { err: "후기를 받은 날짜를 정해 주세요.", f: "day" };
+    if (kday(at) < "2015-01-01") return { err: "날짜를 다시 확인해 주세요.", f: "day" };
+    if (kday(at) > kday(now)) return { err: "오늘보다 뒤 날짜는 정할 수 없어요.", f: "day" };
+    if (!(rating >= 1 && rating <= 5)) return { err: "별점을 골라 주세요.", f: "rating" };
+    if (text.replace(/\s+/g, "").length < 10) return { err: "받은 후기 내용을 그대로 옮겨 주세요. (10자 이상)", f: "text" };
+    if (!src) return { err: "어디서 받은 후기인지 적어 주세요. 상세 페이지에 ‘○○에서 받은 후기’로 보여요.", f: "src" };
+    if (!x.real) return { err: "‘다른 곳에서 실제로 받은 후기예요’를 확인해 주세요. 지어낸 후기는 올릴 수 없어요.", f: "real" };
+    return { v: { pid, mid: "", imp: 1, real: 1, src, name, handle, rating, text, at, by: "master" } };
+  }
+  return { make, TYPES, PAY_KEYS, PAY_OFF_DEF, VBANK_ON, BIZ_DEF, PLAN_DAYS, PLAN_OLD, TIERS, QTY_MAX, qtyN, tierKey, tierQty, r1k, perMonth, rbPrice, typeOf, isEvent, isBook, isFreeEv, KST, PLEDGE, BOOK_CP, pledgeLen, pledgeDef, pledgeable, IMP_SRC, maskName, maskHandle, impSrcTxt, impReview };
 });

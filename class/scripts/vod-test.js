@@ -6759,7 +6759,8 @@ const hookDeposit = (oid, secret) => hook({ createdAt: new Date().toISOString(),
       own === "" && other === '<a class="vd-rep" href="#/vod/my/help?rep=rv%3Arv-a" rel="nofollow">신고</a>' && out === '<a class="vd-rep" href="#/vod/my/help?rep=pl%3Apl-a" rel="nofollow">신고</a>',
       "‘신고’ 링크: 남의 글 · 로그인 전에는 보이고(고객센터 1:1 문의로) · 내 글에는 없어요 — 분류 이름은 서버 분류 칸(20자) 안", { own, other, out });
     // 2) 화면 자리 · 예전 화면 = React
-    ok(vs.indexOf('"</time>" + repLink("rv", r, m) + "</div><p>"') > 0 && vs.indexOf('+ repLink("pl", x, m) + "</div></div></li>"') > 0 &&
+    //  (2027-01-01 · 후기 옮겨 오기: 날짜 줄 끝 ‘신고’ 다음, 글 앞에 ‘○○에서 받은 후기’ 표시가 끼어요)
+    ok(/"<\/time>" \+ repLink\("rv", r, m\) \+ "<\/div>" \+ \(r\.imp \? '<em class="vd-rv-src">' \+ esc\(impSrcTxt\(r\)\) \+ "<\/em>" : ""\) \+ "<p>"/.test(vs) && vs.indexOf('+ repLink("pl", x, m) + "</div></div></li>"') > 0 &&
       vs.indexOf('const repQ = ht === "new" ? route().qs.get("rep") : "", rep = repQ ? repOf(repQ) : null, cats = rep ? [REP_CAT] : CAT;') > 0 &&
       vs.indexOf("? repNote + '<form class=\"vd-iq2\" data-vd-iq novalidate>'") > 0 && vs.indexOf("cats.map((c, i) =>") > 0 &&
       vs.indexOf('value="\' + esc(rep ? rep.title : "") + \'"') > 0 && vs.indexOf('esc(rep ? rep.text : "")') > 0 && vs.indexOf("(rep ? rep.text.length : 0) + ' / 1000</small>") > 0 &&
@@ -8054,7 +8055,7 @@ const hookDeposit = (oid, secret) => hook({ createdAt: new Date().toISOString(),
     ok(/<b>슈퍼 얼리버드<\/b> ~ 2027-01-10 129000원 \(12개월 142000원\) · 혜택 55000원 <em class="vda-tier-now">지금<\/em> → <b>얼리버드<\/b> ~ 2027-01-20 159000원 \(12개월 175000원\) · 혜택 22000원 → <b>2027-01-21부터<\/b> 판매가 179000원 \(12개월 197000원\)$/.test(pvT) &&
       /^ 얼리버드 단계 없음/.test(AT.vdTierPrev({ type: "vod", price: 199000 })) && AT.vdTierPrev({ type: "book", price: 20000, tiers: tp.tiers }) === "" && fT.indexOf("[tr-super-price=129000][tr-super-end=2027-01-10]") > 0 && fT.indexOf("[tr-early-price=159000][tr-early-end=2027-01-20]") > 0,
       "마스터 편집 칸 · 미리보기: 하이퍼 · 슈퍼 얼리버드 · 얼리버드(가격 · 마지막 날) · 단계마다 마지막 날 · 가격 · 12개월 수강권 · 혜택 · 지금 단계 · 정상가 시작일", pvT);
-    ok(/vdTierFields\(d, f\) \+ vodPlanFields\(d, f\)/.test(adT) && /<TierFields d=\{d\} \/>\s*<PlanFields d=\{d\} \/>/.test(veT) && /"tr-" \+ x\[0\] \+ "-price"/.test(veT) && /\.vda-form\[data-type="book"\] \.vda-tiers \{ display: none; \}/.test(acT) &&
+    ok(/vdTierFields\(d, f\) \+ vodPlanFields\(d, f\)/.test(adT) && /<TierFields d=\{d\} \/>\s*<PlanFields d=\{d\} \/>/.test(veT) && /k = "tr-" \+ x\[0\];[\s\S]{0,160}<Fd n=\{k \+ "-price"\}/.test(veT) && /\.vda-form\[data-type="book"\] \.vda-tiers \{ display: none; \}/.test(acT) &&
       /if \(tp\) tp\.innerHTML = vdTierPrev\(ui\.vdDraft\);/.test(adT) && /const tb = vdTierBad\(d\); if \(tb\) return fail\(tb\[0\], tb\[1\]\);/.test(adT) && /d\.tiers = Object\.keys\(tr\)\.length \? tr : undefined;/.test(adT),
       "마스터 › 클래스 세팅 2번(가격): ‘얼리버드 단계’ 칸 · 적는 대로 미리보기 · 저장할 때 확인 · 비우면 단계 지움 — 예전 화면 · React 같은 칸 · 종이책은 숨김");
     // ── 2027-01-01 다시 (대표님 ‘격차랑 똑같이 슈퍼 얼리버드 · 얼리버드’): 하이퍼 얼리버드 · 혜택 요약 · 큰 카운트다운 상자 · 단계 막대 · 휴대폰 막대 줄
@@ -8098,13 +8099,16 @@ const hookDeposit = (oid, secret) => hook({ createdAt: new Date().toISOString(),
       /document\.querySelectorAll\("\[data-cdbox\]"\)\.forEach\(\(x\) => \{ x\.innerHTML = tierCdHtml\(x\.dataset\.cdbox\); \}\)/.test(vjT) && /document\.querySelector\("\[data-cd\],\[data-cdbox\]"\)/.test(vjT) &&
       /tierCls, tierSum, tierView, tierLive, tierCdHtml, tierLeft, tierEnd/.test(vjT) && /function TierCd\(\{ end, name \}\)/.test(rvT) && /VOD\(\)\.tierLeft\(end\)\.map/.test(rvT) && !/data-cdbox/.test(rvT),
       "상세 규칙: 얼리버드 상자가 있으면 한 줄 마감 시계는 숨김 · 마감 = 그날 밤 12시(한국 시간) · 예전 화면은 1초마다 상자 숫자만 고침 · React 는 자체 1초 시계(예전 시계가 안 건드림)");
-    ok(/const t = tierLive\(p, m, own, rbB\) \? tierOf\(p\) : null, eb = t \? \{ name: t\.name, end: tierEnd\(t\.end\), day: ebDayTxt\(t\.end\)\.replace\(\/\\\(\.\\\)\$\/, ""\) \} : null;/.test(vjT) &&
-      /'<div class="vd-fbar' \+ \(eb \? " has-eb" : ""\) \+ '" id="vd-fbar">'/.test(vjT) && /<button type="button" class="vd-fbar-eb" data-v="jump" data-to="vd-tier"><span>' \+ esc\(eb\.name\) \+ ' 마감까지<\/span><b data-cd="' \+ esc\(eb\.end\) \+ '">/.test(vjT) &&
-      /<span class="vd-fbar-ebt"><small>' \+ esc\(eb\.name\) \+ " 적용 중<\/small><b>" \+ esc\(eb\.day\) \+ "까지<\/b><\/span>"/.test(vjT) &&
-      /toCheckout, fy, eb \} = X\.fbarView\(p\)/.test(rvT) && /className=\{"vd-fbar" \+ \(eb \? " has-eb" : ""\)/.test(rvT) && /<button type="button" className="vd-fbar-eb" data-v="jump" data-to="vd-tier" onClick=\{\(\) => jump\("vd-tier"\)\}><span>\{eb\.name \+ " 마감까지"\}<\/span><Cd end=\{eb\.end\} \/>/.test(rvT) &&
-      /<span className="vd-fbar-ebt"><small>\{eb\.name \+ " 적용 중"\}<\/small><b>\{eb\.day \+ "까지"\}<\/b><\/span>/.test(rvT) &&
+    //  (2027-01-01 선착순 수량: 수량도 있으면 ‘마감까지 · N자리 남음’ · 날짜 없이 수량만이면 ‘남은 자리 N자리’ / ‘선착순 N명’)
+    ok(vjT.indexOf(String.raw`const t = tierLive(p, m, own, rbB) ? tierOf(p) : null, eb = t ? { name: t.name, end: t.end ? tierEnd(t.end) : "", day: t.end ? ebDayTxt(t.end).replace(/\(.\)$/, "") : "", qty: t.qty, left: t.left } : null;`) > 0 &&
+      /'<div class="vd-fbar' \+ \(eb \? " has-eb" : ""\) \+ '" id="vd-fbar">'/.test(vjT) &&
+      vjT.indexOf(`<button type="button" class="vd-fbar-eb" data-v="jump" data-to="vd-tier"><span>' + esc(eb.name) + (eb.end ? " 마감까지" + (eb.qty ? " · " + eb.left + "자리 남음" : "") + '</span><b data-cd="' + esc(eb.end) + '">' + cdTxt(eb.end) + "</b>" : " 남은 자리</span><b>" + eb.left + "자리</b>")`) > 0 &&
+      vjT.indexOf(`<span class="vd-fbar-ebt"><small>' + esc(eb.name) + " 적용 중</small><b>" + esc(eb.day ? eb.day + "까지" : "선착순 " + eb.qty + "명") + "</b></span>"`) > 0 &&
+      /toCheckout, fy, eb \} = X\.fbarView\(p\)/.test(rvT) && /className=\{"vd-fbar" \+ \(eb \? " has-eb" : ""\)/.test(rvT) &&
+      rvT.indexOf(`<button type="button" className="vd-fbar-eb" data-v="jump" data-to="vd-tier" onClick={() => jump("vd-tier")}><span>{eb.name + (eb.end ? " 마감까지" + (eb.qty ? " · " + eb.left + "자리 남음" : "") : " 남은 자리")}</span>{eb.end ? <Cd end={eb.end} /> : <b>{eb.left + "자리"}</b>}`) > 0 &&
+      rvT.indexOf(`<span className="vd-fbar-ebt"><small>{eb.name + " 적용 중"}</small><b>{eb.day ? eb.day + "까지" : "선착순 " + eb.qty + "명"}</b></span>`) > 0 &&
       /\.vd-fbar-eb, \.vd-fbar-ebt \{ display: none; \}/.test(csT) && /\.vd-fbar\.has-eb \.vd-fbar-p \{ display: none; \}/.test(csT) && /\.vd-fbar\.open \.vd-fbar-eb \{ display: none; \}/.test(csT),
-      "휴대폰 아래 막대(격차식): 위에 ‘얼리버드 마감까지 · 빨간 남은 시간 ›’(누르면 얼리버드 상자로) · 가격 자리에 ‘얼리버드 적용 중 / 1월 28일까지’ · 옵션 창이 열리면 위 줄 숨김 · PC 는 그대로 — 예전 화면 · React 같은 모양");
+      "휴대폰 아래 막대(격차식): 위에 ‘얼리버드 마감까지 · 빨간 남은 시간 ›’(누르면 얼리버드 상자로) · 가격 자리에 ‘얼리버드 적용 중 / 1월 28일까지’ · 선착순 수량 단계는 ‘N자리 남음’ · 날짜 없는 단계는 ‘남은 자리 N자리’ / ‘선착순 N명’ · 옵션 창이 열리면 위 줄 숨김 · PC 는 그대로 — 예전 화면 · React 같은 모양");
     // 마스터: 3단계 저장 확인 · 미리보기 · 칸
     const bad3 = (t) => (AT.vdTierBad(Object.assign({ type: "vod", price: 199000, sale: 179000, tiers: t })) || [""])[0];
     const pv3 = AT.vdTierPrev(tp3), f3 = AT.vdTierFields(tp3, (n, label, val) => "[" + n + "=" + val + "]");
@@ -8116,6 +8120,135 @@ const hookDeposit = (oid, secret) => hook({ createdAt: new Date().toISOString(),
       f3.indexOf("[tr-hyper-price=109000][tr-hyper-end=2027-01-07]") > 0 && f3.indexOf("[tr-super-price=129000]") > f3.indexOf("[tr-hyper-price") &&
       /if \(VD_TIERS\.some\(\(x\) => f\["tr-" \+ x\[0\] \+ "-price"\]\)\)/.test(adT) && /vdFunPrev, VD_TIERS, TIER_HELP, vdTierPrev, vdTierBad, vdDimgs,/.test(adT) && /\{A\.VD_TIERS\.map\(/.test(veT),
       "마스터 3단계: 하이퍼 → 슈퍼 → 얼리버드 칸(예전 · React 같은 목록) · 앞 단계가 더 싸고 먼저 끝나야 저장 · 건너뛴 단계도 돼요 · 미리보기에 혜택", pv3);
+  }
+
+  {
+    console.log("얼리버드 선착순 수량 (2027-01-01 · 와디즈식) · 다른 곳에서 실제로 판 수량 · 결제 때 자리 확인 · 후기 옮겨 오기(다른 곳에서 실제로 받은 후기)");
+    const PRq = require(path.join(ROOT, "shared/price.js")), VPq = require(path.join(TMP, "class/api/_lib/vodprice.js"));
+    const kdq = (ms) => new Date(ms + 9 * 3600e3).toISOString().slice(0, 10);
+    // 1) 공용 규칙 (화면 · 서버 같음): 단계마다 선착순 수량 · 남은 자리 = 수량 − (팔린 수 + 다른 곳에서 판 수) · 날짜와 수량 중 먼저 닿는 쪽에서 끝나요
+    const qp = { id: "q1", title: "수량 시험 VOD", type: "vod", status: "on", price: 199000, sale: 179000, plans: { 180: {}, 365: {} },
+      tiers: { super: { price: 129000, qty: 20, ext: 18, extWhy: "와디즈 펀딩 18명" }, early: { price: 159000, qty: 50 } } };
+    const qd = Object.assign({}, qp, { id: "q2", tiers: { super: { price: 129000, end: "2027-01-10", qty: 5 }, early: { price: 159000, end: "2027-01-20" } } });
+    const atQ = (day, sold) => { const ms = Date.parse(day + "T12:00:00+09:00"), ps = [qp, qd]; return PRq.make({ products: () => ps, settings: () => ({}), biz: () => ({}), now: () => ms, today: () => kdq(ms), time: (s) => Date.parse(String(s).length <= 16 ? s + ":00+09:00" : s) || 0, dayOf: kdq, addDays: (d, n) => kdq(Date.parse(d + "T00:00:00+09:00") + n * 864e5), endOfDay: (d) => Date.parse(d + "T23:59:59+09:00"), dgOpen: () => false, sold: (p, k) => ((sold || {})[p.id] || {})[k] || 0 }); };
+    const q0 = atQ("2027-01-05"), q1s = atQ("2027-01-05", { q1: { super: 1 } }), q2s = atQ("2027-01-05", { q1: { super: 2 } }), qAll = atQ("2027-01-05", { q1: { super: 5, early: 50 } });
+    const y365q = (C, p) => (C.plansOf(p).find((x) => x.d === 365) || {}).sale, r0q = q0.tiersOf(qp);
+    ok(r0q.map((r) => [r.k, r.qty, r.used, r.left].join(":")).join() === "super:20:18:2,early:50:0:50" && q0.tierOf(qp).k === "super" && q0.priceOf(qp) === 129000 && y365q(q0, qp) === 142000 &&
+      q1s.tierOf(qp).left === 1 && q1s.priceOf(qp) === 129000 && q2s.tierOf(qp).k === "early" && q2s.priceOf(qp) === 159000 && y365q(q2s, qp) === 175000 && qAll.tierOf(qp) === null && qAll.priceOf(qp) === 179000 && qAll.tiersOf(qp)[0].left === 0,
+      "선착순 수량: 20명 − 다른 곳에서 판 18명 = 2자리 · 1명 더 팔리면 1자리 · 다 팔리면 다음 단계(얼리버드 159,000 · 12개월 175,000) · 모두 팔리면 판매가 179,000 · 남은 자리는 0 아래로 안 내려가요", r0q);
+    ok(atQ("2027-01-05").priceOf(qd) === 129000 && atQ("2027-01-05", { q2: { super: 5 } }).tierOf(qd).k === "early" && atQ("2027-01-11").tierOf(qd).k === "early" && atQ("2027-01-10", { q2: { super: 4 } }).tierOf(qd).left === 1 &&
+      atQ("2027-01-05").tiersOf(Object.assign({}, qp, { tiers: { super: { price: 129000, qty: 5 }, early: { price: 159000, end: "2027-01-20" } } })).map((r) => r.k).join() === "early" &&
+      !atQ("2027-01-05").tiersOf(Object.assign({}, qp, { tiers: { early: { price: 159000 } } })).length && atQ("2027-01-05").tiersOf(Object.assign({}, qp, { tiers: { early: { price: 159000, end: "2027-01-20", ext: 5 } } }))[0].left === null,
+      "날짜 + 수량: 마지막 날(1/10)이 지나거나 5명이 다 차면(둘 중 먼저) 다음 단계 · 날짜 없이 수량으로만 끝나는 단계 뒤에 날짜 단계가 오면 그 단계는 빼요 · 날짜도 수량도 없는 단계는 없음 · 수량이 없으면 다른 곳 판매 수는 안 써요");
+    ok(PRq.QTY_MAX === 100000 && PRq.qtyN("20") === 20 && PRq.qtyN(0) === 0 && PRq.qtyN(100001) === 0 && PRq.qtyN("abc") === 0 && PRq.qtyN(-3) === 0 &&
+      PRq.tierKey({ tk: "super" }) === "super" && PRq.tierKey({ tk: "vip" }) === "" && PRq.tierKey(null) === "" && PRq.tierQty(qp) && !PRq.tierQty(Object.assign({}, qp, { tiers: { early: { price: 159000, end: "2027-01-20" } } })) && !PRq.tierQty({ id: "x" }),
+      "수량 칸 읽기(1 ~ 100,000 정수) · 주문의 단계 키(tk)는 정해진 단계만 · 수량 단계가 있는 강의만 서버가 주문을 세요");
+    const XQs = VPq.pricer({ products: [qp], settings: {}, biz: {} }, Date.parse("2027-01-05T12:00:00+09:00"), { q1: { super: 2 } }), XQ0 = VPq.pricer({ products: [qp], settings: {}, biz: {} }, Date.parse("2027-01-05T12:00:00+09:00"));
+    ok(XQ0.priceOf(XQ0.product("q1")) === 129000 && XQs.priceOf(XQs.product("q1")) === 159000 && XQs.tierOf(XQs.product("q1")).k === "early",
+      "서버 가격표(vodprice): 서버가 센 판매 수를 받아 같은 규칙으로 가격을 정해요 (슈퍼 얼리버드 2자리가 차면 159,000)");
+    // 2) 서버 결제 금액 · 자리 세기 · 같은 순간 마지막 자리 (주문을 저장소에 잠깐 넣고 계산 — 가격표는 서버 모듈 저장소 그대로 고쳐요)
+    const VQq = require(path.join(TMP, "class/api/_lib/vod.js")), noQ = (c) => ((c && c.products) || []).filter((p) => p.id !== "tq2");
+    const sq = { id: "tq2", title: "수량 서버 시험", type: "vod", status: "on", price: 199000, sale: 179000, plans: { 180: {}, 365: {} }, tiers: { super: { price: 129000, qty: 3, ext: 1, extWhy: "현장 결제 1명" }, early: { price: 159000, qty: 10 } } };
+    await VQq.update("vcat", (c) => Object.assign({ settings: {} }, c || {}, { products: noQ(c).concat([sq]) }));
+    const t0 = Date.now(), mkO = (no, mid, status, ago, x) => VQq.create(VQq.K.order(no), Object.assign({ id: "vo-" + no, no, pid: "tq2", mid, kind: "course", status, tk: "super", createdAt: t0 - ago, at: t0 - ago, sale: 129000, amount: 129000 }, x || {}));
+    const mQ = { id: "m-q1", coupons: [], points: 0 }, mC = { id: "m-qc", coupons: [], points: 0 }, pq = { pid: "tq2", kind: "course", plan: 180 };
+    const qz0 = await VQq.quote(mQ, pq, []);
+    await mkO("TQ-1", "m-qa", "paid", 60000);
+    await mkO("TQ-9", "m-qz", "failed", 50000); await mkO("TQ-8", "m-qy", "refunded", 50000); await mkO("TQ-7", "m-qx", "ready", 16 * 60000); await mkO("TQ-6", "m-qw", "paid", 40000, { tk: "" }); await mkO("TQ-5", "m-qv", "paid", 40000, { kind: "coach" });
+    const sold1 = await VQq.tierSold("tq2"), qz1 = await VQq.quote(mQ, pq, []);
+    ok(qz0.ok && qz0.total === 129000 && qz0.items[0].tk === "super" && qz0.items[0].tier === "슈퍼 얼리버드" && JSON.stringify(sold1) === '{"super":1}' && qz1.ok && qz1.total === 129000 && qz1.items[0].tk === "super",
+      "서버 자리 세기: 결제 완료 · 입금 대기 · 15분 안의 결제 대기만 — 실패 · 환불 · 15분 지난 결제 대기 · 단계 키 없는 주문 · 수강권이 아닌 주문은 안 세요 · 주문에 단계 키(tk)를 남겨요", { sold1, tk: qz0.items && qz0.items[0].tk });
+    await mkO("TQ-2", "m-q1", "ready", 1000);
+    const qzMine = await VQq.quote(mQ, pq, []), qzOther = await VQq.quote(mC, pq, []), qzOld = await VQq.quote(mC, Object.assign({ expect: 129000, tk: "super" }, pq), []), qzDay = await VQq.quote(mC, Object.assign({ expect: 1 }, pq), []);
+    ok(qzMine.ok && qzMine.total === 129000 && qzMine.items[0].tk === "super" && qzOther.ok && qzOther.total === 159000 && qzOther.items[0].tk === "early" && qzOther.items[0].tier === "얼리버드" &&
+      !qzOld.ok && /‘슈퍼 얼리버드’ 선착순 자리가 방금 모두 찼어요/.test(qzOld.message) && qzOld.total === 159000 && !qzDay.ok && /가격이 방금 바뀌었어요/.test(qzDay.message),
+      "마지막 자리: 내 결제 대기(결제창을 닫고 다시 누름)는 나를 막지 않아요 · 다른 회원에게는 다음 단계 가격 · 화면이 보던 단계가 다 찼으면 ‘선착순 자리가 방금 모두 찼어요’", { mine: qzMine.total, other: qzOther.total, old: qzOld.message });
+    await mkO("TQ-3", "m-qc", "ready", 500);
+    const fMine = await VQq.tierFull("tq2", "super", "TQ-2", "m-q1"), fLate = await VQq.tierFull("tq2", "super", "TQ-3", "m-qc"), fNo = await VQq.tierFull("tq2", "hyper", "TQ-2", "m-q1");
+    const vpS = fs.readFileSync(path.join(ROOT, "api/vod-pay.js"), "utf8");
+    ok(fMine === "" && /‘슈퍼 얼리버드’ 선착순 자리가 방금 모두 찼어요/.test(fLate) && fNo === "" &&
+      /const full = await V\.tierFull\(q\.items\[0\]\.pid, q\.items\[0\]\.tk, nos\[0\], m\.id\);/.test(vpS) && /failCode: "TIER_FULL"/.test(vpS) && /return fail\(res, 409, full\);/.test(vpS) && vpS.indexOf("V.tierFull(") < vpS.indexOf("await V.create(V.K.pay(paymentId)"),
+      "같은 순간 두 사람이 마지막 자리를 잡으면 먼저 만든 주문만(결제창 열기 전 확인) — 늦은 주문은 ‘결제 실패(TIER_FULL)’로 남기고 409 · 수량 없는 단계는 확인 안 해요", { fMine, fLate });
+    await VQq.update("vcat", (c) => (c ? Object.assign({}, c, { products: noQ(c) }) : undefined));
+    // 3) 공개 판매 수(vstat.tier) — 결제 완료 · 환불 때 단계별로 더하고 빼요 (화면이 남은 자리를 그려요)
+    const ACq = require(path.join(TMP, "class/api/_lib/vodaccess.js")), tierNow = async () => Number(((((await VQq.get("vstat")) || {}).tier || {}).tq2 || {}).super) || 0;
+    const paidO = { no: "TQ-1", pid: "tq2", kind: "course", status: "paid", tk: "super" }, n0 = await tierNow();
+    await ACq.afterOrder(Object.assign({}, paidO, { status: "ready" }), paidO); const n1 = await tierNow();
+    await ACq.afterOrder(paidO, Object.assign({}, paidO, { status: "refunded" })); const n2 = await tierNow();
+    await ACq.afterOrder(Object.assign({}, paidO, { status: "ready", tk: "" }), Object.assign({}, paidO, { tk: "" })); const n3 = await tierNow();
+    const pubQ = ACq.publicVod({ products: [sq] }, { vod: { mid: "m-q1", owns: [] } }), pubA = ACq.publicVod({ products: [sq] }, { admin: { role: "master" } }), pt = ((pubQ.products[0] || {}).tiers || {}).super || {};
+    ok(n1 === n0 + 1 && n2 === n0 && n3 === n0 && pt.ext === 1 && pt.qty === 3 && !("extWhy" in pt) && pubA.products[0].tiers.super.extWhy === "현장 결제 1명" && sq.tiers.super.extWhy === "현장 결제 1명",
+      "공개 판매 수: 결제 완료 +1 · 환불 −1 (단계 키 없는 주문은 그대로) · 스토어에 가는 데이터에는 ‘어디서 팔았는지’ 메모가 빠져요(수량은 남은 자리 계산에 그대로) · 운영자는 그대로", { n0, n1, n2, n3, pt });
+    // 4) 마스터 편집 (예전 admin.js 단계 함수만 떼어 공용 규칙으로 돌려 봐요) — 수량 · 다른 곳 판매 수 · 판매처 메모 확인 · 미리보기 · 판매 수 줄
+    const adQ = fs.readFileSync(path.join(ROOT, "admin.js"), "utf8"), aqI = adQ.indexOf("  const VD_TIERS = "), aqJ = adQ.indexOf("  function vdSync(f) {");
+    const XQa = { basePrice: q0.basePrice, tiersOf: q0.tiersOf, today: () => "2027-01-05", typeOf: PRq.typeOf, plansAt: q0.plansAt, ebDayTxt: (s) => s, tierSold: (d, k) => (k === "super" ? 1 : 0) };
+    const AQ = new Function("VX", "won", "esc", "icon", adQ.slice(aqI, aqJ) + "\nreturn { vdTierBad, vdTierPrev, vdTierSold, TIER_LAW, TIER_HELP };")(() => XQa, (n) => n + "원", (s) => String(s), () => "");
+    const badQ = (t) => (AQ.vdTierBad({ type: "vod", price: 199000, sale: 179000, tiers: t }) || [""])[0];
+    ok(aqI > 0 && aqJ > aqI && badQ(qp.tiers) === "" && badQ({ early: { price: 159000, qty: 30 } }) === "" && badQ({ super: { price: 129000, end: "2027-01-10", qty: 5 }, early: { price: 159000, end: "2027-01-20" } }) === "" &&
+      /선착순 수량은 1 ~ 100,000 사이 숫자로/.test(badQ({ super: { price: 129000, qty: "0" } })) && /선착순 수량은 1 ~ 100,000/.test(badQ({ super: { price: 129000, qty: 100001 } })) &&
+      /마지막 날을 정해 주세요\. 날짜 없이 팔려면 선착순 수량을 적어 주세요/.test(badQ({ super: { price: 129000 } })) &&
+      /다른 곳에서 판 수량\(21\)이 선착순 수량\(20\)보다 많아요/.test(badQ({ super: { price: 129000, qty: 20, ext: 21, extWhy: "와디즈" } })) &&
+      /어디서 팔았는지 꼭 적어 주세요/.test(badQ({ super: { price: 129000, qty: 20, ext: 18 } })) && /선착순 수량이 있을 때만 적어요/.test(badQ({ super: { price: 129000, end: "2027-01-10", ext: 3, extWhy: "현장" } })) &&
+      /0 이상 숫자로/.test(badQ({ super: { price: 129000, qty: 20, ext: 1.5, extWhy: "현장" } })) && /날짜 없이 수량으로만 끝나는 단계 뒤에는 마지막 날이 있는 단계를 둘 수 없어요/.test(badQ({ super: { price: 129000, qty: 5 }, early: { price: 159000, end: "2027-01-20" } })),
+      "마스터 저장 확인: 수량만 · 날짜 + 수량 단계 OK · 이상한 수량 · 날짜도 수량도 없음 · 다른 곳 판매 수가 수량보다 많음 · 판매처 메모 없음 · 수량 없이 다른 곳 판매 수 · 소수 · 수량 단계 뒤 날짜 단계는 막아요");
+    const pvQ = AQ.vdTierPrev(qp), soldS = AQ.vdTierSold(qp, "super"), soldE = AQ.vdTierSold(qp, "early"), soldD = AQ.vdTierSold(qd, "early");
+    ok(/<b>슈퍼 얼리버드<\/b> 선착순 20명\(남은 2\) 129000원 \(12개월 142000원\) · 혜택 55000원 <em class="vda-tier-now">지금<\/em>/.test(pvQ) && /<b>얼리버드<\/b> 선착순 50명\(남은 50\) 159000원/.test(pvQ) && /→ <b>수량이 다 팔리면<\/b> 판매가 179000원/.test(pvQ) &&
+      /이 사이트 결제 완료 <b>1명<\/b> · 다른 곳 18명 · 남은 자리 <b>1<\/b> \/ 20/.test(soldS) && /이 사이트 결제 완료 <b>0명<\/b> · 다른 곳 0명 · 남은 자리 <b>50<\/b> \/ 50/.test(soldE) && /결제 완료 <b>0명<\/b><\/p>$/.test(soldD) &&
+      /^<p class="vda-tier-sold" data-tk="super">/.test(soldS) && /\.vda-tier-sold\[data-tk\]"\)\.forEach\(\(el\) => \{ el\.innerHTML = vdTierSoldIn\(ui\.vdDraft, el\.dataset\.tk\); \}\)/.test(adQ) &&
+      /표시광고법/.test(AQ.TIER_LAW) && /거짓 낮은 재고/.test(AQ.TIER_LAW) && /실제로 판 수량만/.test(AQ.TIER_LAW) && /선착순 수량/.test(AQ.TIER_HELP),
+      "마스터 미리보기: ‘선착순 20명(남은 2)’ · 다 팔리면 다음 가격 · 단계마다 ‘이 사이트 결제 완료 N명 · 다른 곳 N명 · 남은 자리 N / 수량’(적는 동안 다시 그림 · data-tk) · 거짓 낮은 재고 주의 문구", { pvQ, soldS });
+    const veQ = fs.readFileSync(path.join(ROOT, "../ui/center/VdEditor.jsx"), "utf8"), vjQ = fs.readFileSync(path.join(ROOT, "vod.js"), "utf8"), ppQ = fs.readFileSync(path.join(ROOT, "../ui/store/ProductPage.jsx"), "utf8"), cdQ = fs.readFileSync(path.join(ROOT, "../ui/store/Card.jsx"), "utf8"), csQ = fs.readFileSync(path.join(ROOT, "vod.css"), "utf8");
+    ok(/q \? \{ qty: tierN\(q\) \|\| q \} : \{\}/.test(adQ) && /extWhy: why/.test(adQ) && /f\("tr-" \+ x\[0\] \+ "-qty", "선착순 수량 \(명\)"/.test(adQ) && /TIER_LAW, vdTierSold,/.test(adQ) &&
+      /<Fd n=\{k \+ "-qty"\}/.test(veQ) && /<Fd n=\{k \+ "-ext"\}/.test(veQ) && /<Fd n=\{k \+ "-why"\}/.test(veQ) && /A\.vdTierSold\(d, x\[0\]\)/.test(veQ) && /\{A\.TIER_LAW\}/.test(veQ) && /import \{ Fragment \} from "react";/.test(veQ),
+      "마스터 › 클래스 세팅 2번: 단계마다 선착순 수량 · 다른 곳에서 실제로 판 수량 · 어디서 팔았나요(마스터만) · 지금 판매 수 — 예전 화면 · React 같은 칸 이름(저장은 같은 vdSync)");
+    ok(/return SRV\(\) \? Number\(\(\(stat\(\)\.tier \|\| \{\}\)\[p\.id\] \|\| \{\}\)\[k\]\) \|\| 0 :/.test(vjQ) && /sold: \(p, k\) => tierSold\(p, k\)/.test(vjQ) && /const tierSeatTxt = \(p\) => \{ const t = !ebOf\(p\) && tierOf\(p\); return t && t\.qty \? t\.left \+ "자리 남음" : ""; \};/.test(vjQ) &&
+      /X\.tierSeatTxt\(p\)/.test(cdQ) && /tierSeatHtml\(/.test(vjQ) && /<div className="vd-tier-seat">/.test(ppQ) && /VOD\(\)\.tierSeatPct\(tb\)/.test(ppQ) && /\.vd-tier-seat \{/.test(csQ),
+      "스토어: 남은 자리 = 서버가 센 공개 판매 수(vstat.tier) · 카드 뱃지 ‘N자리 남음’ · 상세 얼리버드 상자에 ‘남은 자리 N / 수량’ 막대 — 예전 화면 · React 같은 모양");
+    // 5) 후기 옮겨 오기 — 공용 규칙 (화면 저장 · 서버 같음)
+    const NOWq = Date.parse("2027-01-01T03:00:00Z"), goodR = { pid: "v1", name: "김민지", handle: "doogo1234", day: "2026-12-20", rating: 5, text: "강의 덕분에 첫 판매까지 해 봤어요. 정말 고맙습니다!", src: "와디즈", real: true };
+    const impE = (x) => (PRq.impReview(Object.assign({}, goodR, x), NOWq) || {}).f || "", okR = PRq.impReview(goodR, NOWq).v || {};
+    ok(okR.imp === 1 && okR.real === 1 && okR.mid === "" && okR.by === "master" && okR.name === "김OO" && okR.handle === "doo******" && okR.src === "와디즈" && okR.rating === 5 && okR.at === Date.parse("2026-12-20T12:00:00+09:00") && !("day" in okR) &&
+      JSON.stringify(PRq.impReview(okR, NOWq).v) === JSON.stringify(okR) && PRq.impReview(Object.assign({}, goodR, { day: "2027-01-01" }), NOWq).v &&
+      impE({ day: "2027-01-02" }) === "day" && impE({ day: "2026-02-30" }) === "day" && impE({ day: "2014-12-31" }) === "day" && impE({ real: false }) === "real" && impE({ rating: 9 }) === "rating" && impE({ text: "좋아요" }) === "text" && impE({ src: "  " }) === "src" && impE({ pid: "" }) === "pid" && impE({ name: "" }) === "name" &&
+      /오늘보다 뒤 날짜는 정할 수 없어요/.test(PRq.impReview(Object.assign({}, goodR, { day: "2027-01-02" }), NOWq).err) && /지어낸 후기는 올릴 수 없어요/.test(PRq.impReview(Object.assign({}, goodR, { real: false }), NOWq).err),
+      "옮겨 온 후기 확인: 이름 김OO · 아이디 doo****** 로 가려 저장 · 받은 날 한국 시간 낮 12시 · 다시 확인해도 그대로 · 오늘까지만(내일 · 없는 날 · 2015년 전 안 됨) · ‘실제로 받은 후기예요’ · 별점 · 10자 이상 · 받은 곳 · 클래스 · 이름 꼭", okR);
+    ok(PRq.maskName("김OO") === "김OO" && PRq.maskName("  ") === "" && PRq.maskName("<b>이</b>").indexOf("<") < 0 && PRq.maskHandle("ab") === "a**" && PRq.maskHandle("abcdef") === "ab****" && PRq.maskHandle("abcdefghijklmnop") === "abc********" && PRq.maskHandle("doo******") === "doo******" && PRq.maskHandle("") === "" &&
+      PRq.impSrcTxt({ imp: 1, src: "와디즈" }) === "와디즈에서 받은 후기" && PRq.impSrcTxt({ src: "와디즈" }) === "" && PRq.IMP_SRC.join() === "와디즈,스마트스토어,카카오톡,오프라인 수강생 설문" &&
+      (PRq.impReview(Object.assign({}, goodR, { text: "첫째 줄\n\n\n\n둘째 줄이에요 정말 좋았어요\u0007" }), NOWq).v || {}).text === "첫째 줄\n\n둘째 줄이에요 정말 좋았어요" && (PRq.impReview(Object.assign({}, goodR, { text: "가".repeat(2500) }), NOWq).v || {}).text.length === 2000,
+      "이름 · 아이디 가리기(가린 값을 다시 가려도 그대로 · 길면 별 8개까지) · ‘○○에서 받은 후기’ · 받은 곳 목록 · 글은 빈 줄 2개까지 · 제어 문자 빼기 · 2,000자까지");
+    // 6) 서버 저장 규칙 (vr · 마스터): 회원 후기는 글을 못 고치고 숨기기 · 베스트 · 답변만 · 옮겨 온 후기만 만들고 고치고 지워요 · 모양이 틀리면 안 만들어요
+    const ACw = require(path.join(TMP, "class/api/_lib/access.js")), clq = (x) => JSON.parse(JSON.stringify(x)), msQ = { admin: { role: "master" } }, mbQ = { vod: { mid: "m1", owns: ["v1"], nos: [] } };
+    const mem0 = { id: "r9", pid: "v1", mid: "m1", name: "홍OO", rating: 5, text: "회원이 직접 쓴 후기예요. 좋았어요.", at: 1 };
+    const mEd = ACw.writer("vr:r9", msQ, false).fix(clq(mem0), Object.assign(clq(mem0), { text: "마스터가 바꾼 글이에요 아주 길게", rating: 1, name: "바꾼OO", at: 9, best: true, hidden: true, reply: "고맙습니다", imp: 1, src: "와디즈", real: 1 }));
+    const imp1 = ACw.writer("vr:ri1", msQ, true).fix(null, { id: "ri1", pid: "v1", name: "이순신", handle: "abcdefghij", day: "2026-12-20", rating: 4, text: "현장 강의 때 받은 설문 후기를 그대로 옮겨요.", src: "오프라인 수강생 설문", real: true, best: true, mid: "m-fake", by: "someone", points: 500 }) || {};
+    const impBad = ACw.writer("vr:ri2", msQ, true).fix(null, Object.assign({}, goodR, { real: false }));
+    const imp2 = ACw.writer("vr:ri1", msQ, false).fix(clq(imp1), Object.assign(clq(imp1), { text: "고친 후기 내용이에요. 오타만 고쳤어요.", rating: 5 })) || {};
+    const impKeep = ACw.writer("vr:ri1", msQ, false).fix(clq(imp2), Object.assign(clq(imp2), { real: 0, text: "바꾸려는 글이에요 아주 길게 씁니다" })) || {};
+    const impDel = ACw.writer("vr:ri1", msQ, false).fix(clq(imp2), null), mDel = ACw.writer("vr:r9", msQ, false).fix(clq(mem0), null);
+    ok(mEd.text === mem0.text && mEd.rating === 5 && mEd.name === "홍OO" && mEd.at === 1 && mEd.best === true && mEd.hidden === true && mEd.reply === "고맙습니다" && !mEd.imp && !mEd.src &&
+      imp1.id === "ri1" && imp1.imp === 1 && imp1.real === 1 && imp1.name === "이OO" && imp1.handle === "abc*******" && imp1.mid === "" && imp1.by === "master" && imp1.best === true && imp1.impAt > 0 && !("points" in imp1) && imp1.at === Date.parse("2026-12-20T12:00:00+09:00") &&
+      impBad === null && imp2.text === "고친 후기 내용이에요. 오타만 고쳤어요." && imp2.rating === 5 && imp2.name === "이OO" && imp2.handle === "abc*******" && imp2.impAt === imp1.impAt && imp2.best === true &&
+      impKeep.text === imp2.text && impDel === null && mDel === null,
+      "서버(마스터): 회원 후기 글 · 별점 · 이름 · 날짜는 그대로(숨기기 · 베스트 · 답변만) · 옮겨 온 후기는 서버가 한 번 더 가리고(이OO · abc*******) 회원 · 포인트 칸 없이 · ‘실제로 받은 후기’ 확인이 없으면 안 만들고 고치기도 예전 그대로 · 지우기 OK", { mEd, imp1 });
+    const memT = ACw.writer("vr:ri1", mbQ, false).fix(clq(imp2), Object.assign(clq(imp2), { text: "회원이 바꾸려는 글이에요 아주 길게" })), memD = ACw.writer("vr:ri1", mbQ, false).fix(clq(imp2), null);
+    const memF = ACw.writer("vr:r10", mbQ, true).fix(null, { id: "r10", pid: "v1", mid: "m1", name: "홍OO", rating: 5, text: "내 후기에 다른 곳 표시를 붙여 볼게요.", imp: 1, src: "와디즈", real: 1, handle: "hack", by: "master", impAt: 5 }) || {};
+    const insW = ACw.writer("vr:ri3", { admin: { role: "instructor", iid: "moon" } }, true);
+    ok(memT && memT.text === imp2.text && memD && memD.text === imp2.text && memF.text === "내 후기에 다른 곳 표시를 붙여 볼게요." && !memF.imp && !memF.src && !memF.real && !memF.handle && !memF.by && !memF.impAt && !insW,
+      "회원은 옮겨 온 후기를 고치거나 지울 수 없고 · 자기 후기에 ‘다른 곳에서 받은 후기’ 칸을 붙일 수 없어요 · 강사 계정은 후기를 못 써요");
+    // 7) 화면 (예전 마스터 · React 마스터 · 예전 스토어 · React 스토어 · 강사센터)
+    const mdQ = fs.readFileSync(path.join(ROOT, "../ui/center/MasterDc.jsx"), "utf8"), vpQ = fs.readFileSync(path.join(ROOT, "../ui/center/VodPages.jsx"), "utf8"), acQ = fs.readFileSync(path.join(ROOT, "admin.css"), "utf8");
+    ok(/case "vda-rv-imp": vdRvImpForm\(\);/.test(adQ) && /case "vda-rv-imp-edit": vdRvImpForm\(d\.id\);/.test(adQ) && /case "vda-rv-imp-del": vdRvImpDel\(d\.id\);/.test(adQ) && /"vda-rv-imp-form": saveVodRvImp,/.test(adQ) &&
+      /const r = PRL\(\)\.impReview\(\{ pid: el\("rpid"\)\.value, name: el\("rname"\)\.value, handle: el\("rhandle"\)\.value, day: el\("rday"\)\.value,/.test(adQ) && /real: el\("rreal"\)\.checked \}, Date\.now\(\)\);/.test(adQ) && /name="rreal">/.test(adQ) && !/name="rreal"[^>]*checked/.test(adQ) &&
+      /v\.reviews\.push\(Object\.assign\(\{ id: DB\.uid\("vr"\) \}, r\.v, \{ impAt: Date\.now\(\) \}\)\);/.test(adQ) && /const RV_IMP_LAW = "[^"]*표시광고법/.test(adQ) && /vdRvWho, vdRvImpBar,/.test(adQ) &&
+      /<Isl html=\{A\.vdRvImpBar\(\)\} \/>/.test(mdQ) && /r\.imp \? <Isl html=\{A\.vdRvWho\(r\)\} \/> : r\.name/.test(mdQ) && /action="vda-rv-imp-edit"/.test(mdQ) && /action="vda-rv-imp-del"/.test(mdQ) &&
+      /r\.imp && r\.src \? " · " \+ r\.src \+ "에서 받은 후기"/.test(vpQ) && /\.vda-rv-imp-bar \{/.test(acQ) && /\.vda-rv-imp-tag \{/.test(acQ) && /\.vda-rv-imp-prev \{/.test(acQ),
+      "마스터 › 후기 · 다짐 · 문의 › 후기 탭: ‘후기 옮겨 오기’ 띠 · 입력 창(클래스 · 작성자 이름 · 아이디 · 받은 날 · 별점 · 내용 · 받은 곳 · ‘실제로 받은 후기’ 확인은 늘 빈 칸) · 표에 ‘옮겨 온 후기’ · 고치기 · 지우기 — 예전 화면 · React · 강사센터 후기 줄에 받은 곳");
+    ok(/const impSrcTxt = window\.DCS\.price\.impSrcTxt;/.test(vjQ) && /const impN = \(rs\) => \(rs \|\| \[\]\)\.filter\(\(r\) => r && r\.imp\)\.length;/.test(vjQ) && /<small class="vd-rv-impn">다른 곳에서 받은 후기 ' \+ impN\(rs\) \+ "개 포함<\/small>"/.test(vjQ) &&
+      /\(r\.imp && r\.handle \? '<small class="vd-rv-id">' \+ esc\(r\.handle\) \+ "<\/small>" : ""\)/.test(vjQ) && /src: r\.imp \? impSrcTxt\(r\) : ""/.test(vjQ) && /\(x\.src \? '<small class="vd-best-src">' \+ esc\(x\.src\) \+ "<\/small>" : ""\)/.test(vjQ) && /tierSeatPct, tierSold, coEbOff, impSrcTxt, impN,/.test(vjQ) &&
+      /\{X\.impN\(rs\) \? <small className="vd-rv-impn">다른 곳에서 받은 후기 \{X\.impN\(rs\)\}개 포함<\/small> : null\}/.test(ppQ) && /\{r\.imp && r\.handle \? <small className="vd-rv-id">\{r\.handle\}<\/small> : null\}/.test(ppQ) &&
+      /\{r\.imp \? <em className="vd-rv-src">\{X\.impSrcTxt\(r\)\}<\/em> : null\}<p>/.test(ppQ) && /\{x\.src \? <small className="vd-best-src">\{x\.src\}<\/small> : null\}/.test(ppQ) &&
+      /\.vd-rv-src \{/.test(csQ) && /\.vd-rv-h \.vd-rv-id \{/.test(csQ) && /\.vd-rv-big \.vd-rv-impn \{/.test(csQ) && /\.vd-best-src \{/.test(csQ),
+      "상세 페이지: 옮겨 온 후기는 가린 아이디 · ‘○○에서 받은 후기’ 표시 · 요약에 ‘다른 곳에서 받은 후기 N개 포함’ · 베스트 후기 카드에도 받은 곳 — 예전 화면 · React 같은 모양 (별점 평균은 실제 후기 그대로 함께)");
   }
   console.log("\n결과: " + pass + "개 통과 · " + failN + "개 실패");
   fs.rmSync(TMP, { recursive: true, force: true });

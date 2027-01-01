@@ -299,6 +299,14 @@ async function prepare(res, m, b, req) {
     for (let t = 0; t < 4 && !(await V.create(V.K.order(no), Object.assign(o, { id: "vo-" + no, no }))); t++) no = V.newNo();
     nos.push(no);
   }
+  // 얼리버드 선착순 수량 (2027-01-01 · 와디즈식): 같은 순간 두 사람이 마지막 자리를 잡으면 먼저 만든 주문만 — 늦은 주문은 결제창을 열지 않고 ‘결제 실패(TIER_FULL)’로 남겨요
+  if (q.items[0] && q.items[0].tk) {
+    const full = await V.tierFull(q.items[0].pid, q.items[0].tk, nos[0], m.id);
+    if (full) {
+      for (const no of nos) await V.update(V.K.order(no), (o) => (o && (o.status === "ready" || o.status === "pending") ? Object.assign(o, { status: "failed", failedAt: Date.now(), failCode: "TIER_FULL" }) : undefined));
+      return fail(res, 409, full);
+    }
+  }
   await V.create(V.K.pay(paymentId), Object.assign({ nos, mid: m.id, total: q.total, at, bank }, app ? { app } : {}));
   await V.addOrderNos(m.id, nos);
   if (q.total === 0) { const r = await finalizeFree(paymentId); return send(res, 200, Object.assign({ free: true }, r)); }
