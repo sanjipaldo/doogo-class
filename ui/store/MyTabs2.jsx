@@ -59,7 +59,11 @@ export function Ebooks({ m, d }) {
       {d.ebooks.length ? <div className="vd-rcs">{d.ebooks.map(({ o, p }) => <RcCard key={p.id} cls="eb" th={<RawOne html={X.thumbArt(p)} />} href={"#/vod/learn/" + p.id} chips={<><span className="vd-kchip vd-kchip-ebook">전자책</span><RcSt t="평생 소장" k="ok" /></>} title={p.title}
         sub={p.creator + " · " + (p.format || "PDF") + " " + (Number(p.pages) || 0) + "쪽 · " + fmtFull(o.paidAt) + " 구매"}
         act={<><button type="button" className="vd-btn vd-btn-p" data-v="dl" data-p={p.id} onClick={() => dl(m, p.id)}><Icon n="download" c="xs" />PDF 내려받기</button><a className="vd-btn vd-btn-o" href={"#/vod/learn/" + p.id}>목차 보기</a></>} />)}</div>
-        : <Empty text="구매한 전자책이 없어요. 바로 내려받아 따라 하는 전자책을 둘러보세요." label="전자책 보기" href="#/vod/c/all?tab=ebook" />}
+        : d.testEb.length ? null : <Empty text="구매한 전자책이 없어요. 바로 내려받아 따라 하는 전자책을 둘러보세요." label="전자책 보기" href="#/vod/c/all?tab=ebook" />}
+      {/* 테스트 계정 (2027-01-01): 결제 없이 테스트로 여는 전자책 — 구매일이 없어요 (예전 pageMy 와 같은 모양) */}
+      {d.testEb.length ? <><h3 className="vd-my-sub vd-test-h">테스트로 열린 전자책 <small>{d.testEb.length}</small></h3><p className="vd-test-note"><Icon n="eye" c="xs" />{X.TEST_NOTE}</p><div className="vd-rcs">{d.testEb.map(({ p }) => <RcCard key={p.id} cls="eb" th={<RawOne html={X.thumbArt(p)} />} href={"#/vod/learn/" + p.id} chips={<><span className="vd-kchip vd-kchip-ebook">전자책</span><RcSt t="테스트" k="test" /></>} title={p.title}
+        sub={p.creator + " · " + (p.format || "PDF") + " " + (Number(p.pages) || 0) + "쪽 · 테스트 계정 · 구매 없이 열림"}
+        act={<><button type="button" className="vd-btn vd-btn-p" data-v="dl" data-p={p.id} onClick={() => dl(m, p.id)}><Icon n="download" c="xs" />PDF 내려받기</button><a className="vd-btn vd-btn-o" href={"#/vod/learn/" + p.id}>목차 보기</a></>} />)}</div></> : null}
       {gifts.length ? <><h3 className="vd-my-sub">강의 선물 자료</h3><div className="vd-rcs">{gifts.map(({ p }) => p.gifts.map((g, gi) => <RcCard key={p.id + ":" + gi} cls="gift" th={<span className="vd-rc-file"><Icon n="file" /><b>PDF</b></span>} href={"#/vod/p/" + p.id} chips={<span className="vd-kchip vd-kchip-free">수강 선물</span>} title={g.title}
         sub={p.title + " 수강 선물 · PDF" + (g.pages ? " " + g.pages + "쪽" : "")} act={<button type="button" className="vd-btn vd-btn-o" data-v="dl" data-p={p.id} data-g={gi} onClick={() => dl(m, p.id, gi)}><Icon n="download" c="xs" />내려받기</button>} />))}</div></> : null}
     </>

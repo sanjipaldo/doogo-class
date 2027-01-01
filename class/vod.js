@@ -1220,8 +1220,22 @@
     if (o.ship) return "종이책 " + (Number(o.qty) || 1) + "권" + (o.shipFee ? " · 배송비 " + won(o.shipFee) : " · 무료배송");
     return o.days ? planLabel(o.days) + " 수강권" + (o.rebuy ? " · 재결제 (재수강 " + (Number(o.rebuy.pct) || 0) + "% 할인)" : "") : "";
   }
-  /** 이 회원이 이 강의를 볼 수 있는 마지막 시각: 수강권 + 연장권을 이어 붙여 계산 (기간 없는 강의 Infinity · 산 적 없으면 0) */
-  function accessEnd(mid, pid) {
+  /** 이 회원이 이 강의를 볼 수 있는 마지막 시각: 수강권 + 연장권을 이어 붙여 계산 (기간 없는 강의 Infinity · 산 적 없으면 0)
+   *  테스트 계정 (2027-01-01): 산 기간이 없거나 끝났어도 테스트로 여는 강의면 기간 제한 없음(Infinity) */
+  function accessEnd(mid, pid) { const e = paidEnd(mid, pid); return e > now() || !testerHas(mid, product(pid)) ? e : Infinity; }
+  /* 테스트 계정 (2027-01-01 대표님 요청 · 운영 확인용 수강생 계정 · 규칙은 shared/price.js testerOn · testerCan)
+   *  마스터가 회원 DB › 회원 상세에서 켜면 결제 없이 VOD 강의 · 전자책(판매 중 · 오픈 예정)을 봐요. 주문을 만들지 않아서 매출 · 정산 · 수강생 수에
+   *  안 잡히고, 테스트로 연 강의에는 후기 · 다짐을 남기지 않으며, 두잉고 강의실(강사님 수강생 목록에 보여요) 대신 스토어 강의 화면에서 열려요 */
+  // PLG 보다 위에 있어서 window.DCS.price 를 바로 써요 (처음 그릴 때 불려도 안전하게)
+  const isTester = (mid) => { const m = mid ? V().members.find((x) => x.id === mid) : null; return !!m && window.DCS.price.testerOn(m); };
+  // 서버가 잠근 강의(locked — 결제 가격표에서 숨긴 강의 · 스토어에서 숨긴 강사의 강의)는 테스트 계정이어도 열지 않아요 (서버 vodaccess.testerPids 와 같게)
+  const testerHas = (mid, p) => !!p && !p.locked && window.DCS.price.testerCan(p) && isTester(mid);
+  /** 테스트 계정으로만 연 강의 — 볼 수는 있지만 산 강의는 아니에요 (후기 · 두잉고 · 코칭권 · TEA TIME 막기) */
+  const testOnly = (mid, pid) => { const p = product(pid); return !!p && testerHas(mid, p) && !(paidEnd(mid, pid) > now()); };
+  /** 강의를 열 때 두잉고 강의실로 갈지 (테스트로만 연 강의는 스토어 강의 화면) */
+  const dgGo = (mid, p) => dgOpen(p) && !testOnly(mid, p.id);
+  /** 실제로 결제해서 볼 수 있는 마지막 시각 (수강권 + 연장권 · 테스트 계정 빼고) */
+  function paidEnd(mid, pid) {
     const p = product(pid); if (!mid || !p) return 0;
     const os = V().orders.filter((o) => o.mid === mid && o.pid === pid && o.status === "paid" && isAccess(o)).sort((a, b) => a.paidAt - b.paidAt);
     if (!os.length) return 0;
@@ -1312,6 +1326,8 @@
   /** 스토어 → ‘강사 두잉고 열기’: 두잉고 수강생으로 로그인해서 그 강사의 VOD 버전 홈으로 */
   function enterDg(pid, lid, to) {
     const m = me(), p = product(pid);
+    // 테스트 계정으로만 연 강의: 두잉고 수강생 계정을 만들지 않고 스토어 강의 화면으로 (강사님 수강생 목록에 안 보이게 · 2027-01-01)
+    if (m && p && testOnly(m.id, pid)) { ROUTE.hash = "#/vod/learn/" + encodeURIComponent(pid) + (lid ? "/" + encodeURIComponent(lid) : ""); return; }
     if (!m || !p || !dgOpen(p) || !owns(m.id, pid)) { toast("이 VOD를 구매한 회원만 들어갈 수 있어요.", "warn"); return; }
     if (SRV()) {
       payApi("dg", { iid: p.iid }).then((r) => {
@@ -2984,7 +3000,7 @@
     pool.forEach((x) => { if (x.iid !== p.iid && !usedIns[x.iid] && related.length < (mine ? 2 : 3)) { usedIns[x.iid] = 1; related.push(x); } });
     pool.forEach((x) => { if (x.iid !== p.iid && related.length < (mine ? 2 : 3) && related.indexOf(x) < 0) related.push(x); });
     if (mine) related.splice(Math.min(1, related.length), 0, mine);
-    const dist = [5, 4, 3, 2, 1].map((s) => rs.filter((r) => r.rating === s).length), canReview = own && !(V().reviews || []).some((r) => r.pid === p.id && r.mid === m.id);
+    const dist = [5, 4, 3, 2, 1].map((s) => rs.filter((r) => r.rating === s).length), canReview = own && !testOnly(m.id, p.id) && !(V().reviews || []).some((r) => r.pid === p.id && r.mid === m.id);
     const hl = String(p.headline || p.sub || p.title).split("\n"), myNick = m ? nickOf(m.id) : "익명";
     const sec = (k, ttl, body, cls) => '<section class="vd-pd-sec' + (cls ? " " + cls : "") + '" id="vd-s-' + k + '"><h2 data-eg>' + ttl + "</h2>" + body + "</section>";
     const bk = t === "book", noCur = bk && !(p.curriculum || []).length;
@@ -3541,15 +3557,18 @@
   // 수강 중 상자에 쓰는 값 (예전 화면 · React 화면 같이 씀)
   function ownView(p, m) {
     const e = accessEnd(m.id, p.id), dl = daysLeft(m.id, p.id), c = coachOf(p), cl = c ? coachLeft(m.id, p.iid) : 0, tz = teaOf(p) ? teasOf(m.id, p.iid).filter((o) => (o.tea || {}).st === "ok" || (o.tea || {}).st === "req") : [];
-    return { e, dl, c, cl, tz };
+    return { e, dl, c, cl, tz, test: testOnly(m.id, p.id) };
   }
   function ownBox(p, m) {
-    const { e, dl, c, cl, tz } = ownView(p, m);
+    const { e, dl, c, cl, tz, test } = ownView(p, m);
+    // 테스트 계정으로 연 강의: 기간 대신 ‘결제 없이 열린 강의’ (2027-01-01)
+    if (test) return '<div class="vd-pc-own"><span class="vd-tag vd-tag-blue">테스트 계정</span><b>결제 없이 열린 강의</b></div><dl class="vd-pc-rows"><div><dt>진도율</dt><dd><b>' + pctDone(m.id, p.id) + "%</b></dd></div></dl>";
     return '<div class="vd-pc-own"><span class="vd-tag vd-tag-blue">수강 중</span><b>' + (e === Infinity ? "기간 제한 없음" : DB.date.fmtFull(DB.date.toStr(new Date(e))) + "까지") + "</b>" + (e !== Infinity ? "<small>D-" + Math.max(0, dl) + "</small>" : "") + "</div>" +
       '<dl class="vd-pc-rows"><div><dt>진도율</dt><dd><b>' + pctDone(m.id, p.id) + "%</b></dd></div>" + (c ? "<div><dt>1:1 코칭권</dt><dd>" + (cl ? "남은 <b>" + cl + "회</b>" : "없음") + "</dd></div>" : "") + (tz.length ? "<div><dt>TEA TIME</dt><dd>" + esc(TEA_ST[(tz[0].tea || {}).st || "req"][0]) + "</dd></div>" : "") + "</dl>";
   }
   /** 수강 중: 연장권 · 코칭권 · TEA TIME 버튼 */
   function addonBtns(p, m) {
+    if (testOnly(m.id, p.id)) return ""; // 테스트 계정으로 연 강의는 코칭권 · TEA TIME을 사지 않아요
     const c = coachOf(p), t = teaOf(p), ext = canExtend(m.id, p.id) ? extendOf(p) : null;
     return (ext ? '<a class="vd-btn vd-btn-o vd-btn-xl" href="#/vod/checkout/' + esc(p.id) + '?item=extend">' + icon("refresh", "sm") + "1년 연장권 " + won(ext.sale) + "</a>" : "") +
       (c || t ? '<div class="vd-pc-add">' + (c ? '<a href="#/vod/checkout/' + esc(p.id) + '?item=coach">' + icon("message", "sm") + "<span><b>1:1 코칭권</b><small>" + c.n + "회 · " + won(c.price) + "</small></span></a>" : "") + (t ? '<a href="#/vod/checkout/' + esc(p.id) + '?item=tea">' + icx("coffee", "sm") + "<span><b>TEA TIME 신청</b><small>" + t.min + "분 · " + won(t.price) + "</small></span></a>" : "") + "</div>" : "");
@@ -3920,7 +3939,7 @@
   function dgList(m) {
     const seen = {};
     return V().orders.filter((o) => o.mid === m.id && o.status === "paid").sort((a, b) => b.paidAt - a.paidAt).map((o) => product(o.pid))
-      .filter((p) => p && dgOpen(p) && owns(m.id, p.id) && !seen[p.id] && (seen[p.id] = 1));
+      .filter((p) => p && dgGo(m.id, p) && owns(m.id, p.id) && !seen[p.id] && (seen[p.id] = 1));
   }
   function pageDg() {
     const m = me();
@@ -3945,6 +3964,7 @@
       if (owns(m.id, p.id) && !isBook(p)) { ROUTE.redirect("#/vod/learn/" + p.id); return ""; }
       if (seatsLeft(p) === 0) return back("자리가 모두 찼어요.");
     } else if (k === "extend") { ROUTE.redirect("#/vod/checkout/" + p.id); return ""; } // 1년 연장권은 재수강 할인으로 바뀌었어요
+    else if (k !== "course" && testOnly(m.id, p.id)) return back("테스트 계정으로 연 강의는 1:1 코칭권 · TEA TIME을 살 수 없어요.");
     else if (k === "coach" && !(coachOf(p) && owns(m.id, p.id))) return back("수강 중인 회원만 살 수 있어요.");
     else if (k === "tea" && !(teaOf(p) && owns(m.id, p.id))) return back("수강 중인 회원만 신청할 수 있어요.");
     const ps = k === "course" ? plansFor(p, m.id) : [], s = PSEL[p.id] || {}, sel = ps.length ? ps.find((y) => y.d === Number(qs.get("plan") || s.d)) || ps.find((y) => y.d === 365) || ps[0] : null, c = coachOf(p), t = teaOf(p), x = extendOf(p), rbC = sel ? sel.rb || 0 : 0;
@@ -4144,8 +4164,12 @@
     d.coaches = v.orders.filter((o) => o.mid === m.id && kindOf(o) === "coach" && o.coach && o.status === "paid").sort((a, b) => b.paidAt - a.paidAt);
     d.teas = v.orders.filter((o) => o.mid === m.id && kindOf(o) === "tea" && o.tea && o.status !== "refunded" && o.status !== "canceled").sort((a, b) => b.at - a.at);
     d.addN = d.coaches.filter((o) => o.paidAt + (Number(o.coach.days) || 180) * 864e5 > now() && (Number(o.coach.n) || 0) > (Number(o.coach.used) || 0)).length + d.teas.filter((o) => ["req", "ok"].indexOf((o.tea || {}).st) >= 0).length;
+    // 테스트 계정 (2027-01-01): 산 적 없이 테스트로 여는 VOD 강의 · 전자책 — 주문이 없어서 o 는 null (구매 목록 · 학습 통계 · 배지에는 넣지 않아요 · 오픈 예정은 뒤로)
+    const test = isTester(m.id) ? v.products.filter((p) => !seen[p.id] && testOnly(m.id, p.id)).map((p) => ({ o: null, p })).sort((a, b) => (a.p.status === "soon") - (b.p.status === "soon")) : [];
+    d.testV = test.filter((x) => typeOf(x.p) === "vod"); d.testEb = test.filter((x) => typeOf(x.p) === "ebook");
     return d;
   }
+  const TEST_NOTE = "테스트 계정이에요 · 결제 없이 모든 VOD 강의 · 전자책(판매 중 · 오픈 예정)을 볼 수 있어요. 주문 · 매출 · 수강생 수에는 잡히지 않고, 테스트로 연 강의에는 후기를 남길 수 없어요.";
   function calHtml(m) {
     const s = (V().studyLog || {})[m.id] || {}, t = today(), x = DB.date.parseDate(t), y = x.getFullYear(), mo = x.getMonth(), first = new Date(y, mo, 1).getDay(), days = new Date(y, mo + 1, 0).getDate();
     const ymd = (d) => y + "-" + String(mo + 1).padStart(2, "0") + "-" + String(d).padStart(2, "0"), cnt = Object.keys(s).filter((k) => k.slice(0, 7) === t.slice(0, 7)).length;
@@ -4163,10 +4187,10 @@
     const ev = isEvent(p), lz = lessons(p), dn = lz.filter((l) => prog(m.id, p.id).done[l.id]).length, pc = pctDone(m.id, p.id), end = accessEnd(m.id, p.id), live = ev ? !eventPast(p) || owns(m.id, p.id) : end > now(), lim = typeOf(p) === "vod" && end && end !== Infinity;
     const dl = lim && live ? Math.max(0, daysLeft(m.id, p.id)) : null, rb = !live && typeOf(p) === "vod" && canRebuy(m.id, p.id) ? rebuyOf(m.id, p) : 0, soon = false, cl = live && coachOf(p) ? coachLeft(m.id, p.iid) : 0;
     const last = lz.find((l) => l.id === prog(m.id, p.id).last), go = ev ? (typeOf(p) === "live" ? "입장 안내 보기" : "참석 안내 보기") : pc >= 100 ? "다시 보기" : pc ? "이어서 학습하기" : "학습 시작하기";
-    const chip = priceOf(p) === 0 ? (typeOf(p) === "live" ? "무료 LIVE" : "무료 특강") : CHIP[typeOf(p)] || "클래스";
-    const state = ev ? (eventPast(p) ? '<span class="vd-sroom-st end">종료</span>' : '<span class="vd-sroom-st">' + esc(fmtLive(p.eventAt)) + "</span>") : !live ? '<span class="vd-sroom-st end">수강 기간 끝</span>' : pc >= 100 ? '<span class="vd-sroom-st ok">수강 완료</span>' : dl != null ? '<span class="vd-sroom-st' + (dl <= 30 ? " warn" : "") + '">D-' + dl + "</span>" : '<span class="vd-sroom-st">평생 소장</span>';
+    const chip = priceOf(p) === 0 ? (typeOf(p) === "live" ? "무료 LIVE" : "무료 특강") : CHIP[typeOf(p)] || "클래스", tst = !ev && testOnly(m.id, p.id), dgo = !ev && dgGo(m.id, p);
+    const state = tst ? '<span class="vd-sroom-st test">테스트</span>' : ev ? (eventPast(p) ? '<span class="vd-sroom-st end">종료</span>' : '<span class="vd-sroom-st">' + esc(fmtLive(p.eventAt)) + "</span>") : !live ? '<span class="vd-sroom-st end">수강 기간 끝</span>' : pc >= 100 ? '<span class="vd-sroom-st ok">수강 완료</span>' : dl != null ? '<span class="vd-sroom-st' + (dl <= 30 ? " warn" : "") + '">D-' + dl + "</span>" : '<span class="vd-sroom-st">평생 소장</span>';
     const rq = rfCard(o), rfn = rq ? '<span class="vd-sroom-rfn">' + icon("shieldCheck", "xs") + esc(rq.note) + "</span>" : "";
-    const cta = live ? (dgOpen(p) && !ev ? '<button type="button" class="vd-btn vd-btn-p vd-sroom-go" data-v="dg" data-p="' + esc(p.id) + '">' + icon("play", "xs") + go + "</button>" : '<a class="vd-btn vd-btn-p vd-sroom-go" href="#/vod/learn/' + esc(p.id) + '">' + icon(ev ? "calendar" : "play", "xs") + go + "</a>")
+    const cta = live ? (dgo ? '<button type="button" class="vd-btn vd-btn-p vd-sroom-go" data-v="dg" data-p="' + esc(p.id) + '">' + icon("play", "xs") + go + "</button>" : '<a class="vd-btn vd-btn-p vd-sroom-go" href="#/vod/learn/' + esc(p.id) + '">' + icon(ev ? "calendar" : "play", "xs") + go + "</a>")
       : rb ? '<a class="vd-btn vd-btn-p vd-sroom-go" href="#/vod/p/' + esc(p.id) + '">' + icon("refresh", "xs") + "재수강 " + rb + "% 할인으로 다시 듣기</a>" : "";
     return '<article class="vd-sroom-it' + (live ? "" : " exp") + '"><a class="vd-sroom-th" href="#/vod/' + (live ? "learn/" : "p/") + esc(p.id) + '">' + thumbArt(p) + (live && !ev ? '<i class="vd-sroom-play" aria-hidden="true">' + icon("play") + "</i>" : "") + "</a>" +
       '<div class="vd-sroom-b"><div class="vd-sroom-top"><span class="vd-kchip vd-kchip-' + (priceOf(p) === 0 ? "free" : typeOf(p)) + '">' + esc(chip) + "</span>" + state + "</div>" +
@@ -4174,7 +4198,7 @@
         (ev ? '<span class="vd-sroom-info">' + icon("calendar", "xs") + esc(fmtEvent(p.eventAt, true)) + " · " + (typeOf(p) === "live" ? viaOf(p) : esc(placeShort(p.place) || "현장")) + "</span>"
           : '<div class="vd-sroom-pg"><div class="vd-sroom-bar"><i style="width:' + pc + '%"></i></div><span><b>' + pc + "%</b><small>" + dn + " / " + lz.length + "강</small></span></div>" +
             '<span class="vd-sroom-info">' + (last ? icon("clock", "xs") + "최근 학습 · " + esc(last.title) : icon("sparkles", "xs") + "아직 시작 전이에요. 1강부터 가볍게 시작해 보세요") + "</span>") +
-        '<span class="vd-sroom-sub">' + (lim ? (live ? DB.date.fmtFull(DB.date.toStr(new Date(end))) + "까지 수강" : DB.date.fmtFull(DB.date.toStr(new Date(end))) + "에 수강 기간이 끝났어요") : ev ? "주문 " + esc(o.no) : "평생 소장") + (cl ? " · 1:1 코칭 " + cl + "회 남음" : "") + (live && dgOpen(p) && !ev ? " · 두잉고 강의실에서 열려요" : "") + "</span>" + rfn + "</div>" +
+        '<span class="vd-sroom-sub">' + (tst ? "테스트 계정 · 구매 없이 열린 강의" : lim ? (live ? DB.date.fmtFull(DB.date.toStr(new Date(end))) + "까지 수강" : DB.date.fmtFull(DB.date.toStr(new Date(end))) + "에 수강 기간이 끝났어요") : ev ? "주문 " + esc(o.no) : "평생 소장") + (cl ? " · 1:1 코칭 " + cl + "회 남음" : "") + (live && dgo ? " · 두잉고 강의실에서 열려요" : "") + "</span>" + rfn + "</div>" +
       '<div class="vd-sroom-act">' + cta + '<a class="vd-btn vd-btn-o vd-sroom-sec" href="#/vod/p/' + esc(p.id) + '">강의 상세</a>' + (rq ? '<button type="button" class="vd-btn vd-btn-line vd-sroom-rf" data-v="rf-now" data-no="' + esc(o.no) + '">' + icon("refresh", "xs") + "환불하기</button>" : "") + (soon ? '<a class="vd-sroom-more" href="#/vod/checkout/' + esc(p.id) + '?item=extend">' + icon("refresh", "xs") + "미리 1년 연장하기</a>" : "") + "</div></article>";
   }).join("") + "</div>";
   const myClsOld = (m, list) => '<div class="vd-mycls">' + list.map(({ o, p }) => {
@@ -4242,10 +4266,10 @@
     const legacy = route().qs.get("tab"); if (legacy) sub = { classes: "classes", likes: "likes", orders: "orders", account: "account" }[legacy] || "";
     sub = MYT[sub] != null ? sub : ""; const v = V(), d = myData(m), ST = { paid: ["결제 완료", "ok"], pending: ["입금 대기", "warn"], refunded: ["환불 완료", "mute"], canceled: ["주문 취소", "mute"], ready: ["결제 안 끝남", "mute"], failed: ["결제 안 됨", "mute"] };
     const shipN = d.orders.filter((o) => o.ship && ["wait", "ready", "prep", "ship"].indexOf(shipStOf(o)) >= 0).length;
-    const cnt = { ship: shipN, addons: d.addN, classes: d.ing.length, free: d.free.length, vod: d.paidV.length, ebooks: d.ebooks.length, live: d.live.length, alarm: d.alarm.length, likes: d.likes.length, pending: d.pending.length, coupons: d.cpOk.length, reviews: d.rv.length, posts: d.pl.length, help: (v.inquiries || []).filter((x) => x.mid === m.id && x.answer && !x.seenAt).length };
+    const cnt = { ship: shipN, addons: d.addN, classes: d.ing.length + d.testV.length, free: d.free.length, vod: d.paidV.length, ebooks: d.ebooks.length + d.testEb.length, live: d.live.length, alarm: d.alarm.length, likes: d.likes.length, pending: d.pending.length, coupons: d.cpOk.length, reviews: d.rv.length, posts: d.pl.length, help: (v.inquiries || []).filter((x) => x.mid === m.id && x.answer && !x.seenAt).length };
     let body = "";
     if (sub === "") {
-      const last = d.ing.find((x) => prog(m.id, x.p.id).last) || d.ing[0], mins = Math.round(d.doneL.reduce((a, l) => a + lSec(l), 0) / 60), allL = d.vods.reduce((a, x) => a + lessons(x.p).length, 0);
+      const last = d.ing.find((x) => prog(m.id, x.p.id).last) || d.testV.find((x) => prog(m.id, x.p.id).last) || d.ing[0], mins = Math.round(d.doneL.reduce((a, l) => a + lSec(l), 0) / 60), allL = d.vods.reduce((a, x) => a + lessons(x.p).length, 0);
       const posts = d.pl.map((x) => ({ k: "다짐", t: x.text, p: x.pid, at: x.at })).concat(d.rv.map((r) => ({ k: "후기", t: r.text, p: r.pid, at: r.at }))).sort((a, b) => b.at - a.at).slice(0, 3), earned = d.badges.filter((x) => x.on);
       body = '<p class="vd-my-hi"><b>' + esc(m.name) + "님,</b> " + (d.streak ? d.streak + "일째 꾸준히 공부하고 있어요. 오늘도 한 걸음 더 가 볼까요?" : "오늘 강의 하나로 연속 수강을 시작해 볼까요?") + "</p>" +
         (d.orders.some((o) => o.ship && o.status !== "failed") ? myBlk("주문 · 배송 조회 <small>종이책</small>", "#/vod/my/ship", shipStrip(d.orders.filter((o) => o.ship && o.status !== "failed"))) : "") +
@@ -4261,7 +4285,9 @@
       const avg = d.ing.length ? Math.round(d.ing.reduce((a, x) => a + pctDone(m.id, x.p.id), 0) / d.ing.length) : 0;
       body = '<div class="vd-sroom-sum"><div><small>수강 중</small><b>' + d.ing.length + '<em>개</em></b></div><div><small>수강 완료</small><b>' + d.done.length + '<em>개</em></b></div><div><small>평균 진도율</small><b>' + avg + '<em>%</em></b></div><div><small>연속 학습</small><b>' + streakOf(m.id) + '<em>일</em></b></div></div>' +
         '<div class="vd-subtabs"><a href="#/vod/my/classes" class="' + (st === "ing" ? "on" : "") + '">수강 중 <small>' + d.ing.length + '</small></a><a href="#/vod/my/classes?st=done" class="' + (st === "done" ? "on" : "") + '">수강 완료 <small>' + d.done.length + "</small></a></div>" +
-        (list.length ? myCls(m, list) : myEmpty(st === "done" ? "아직 끝까지 들은 강의가 없어요." : "아직 수강 중인 강의가 없어요. 관심 분야의 강의를 둘러보세요.", "강의 둘러보기", "#/vod/c/all"));
+        (list.length ? myCls(m, list) : d.testV.length ? "" : myEmpty(st === "done" ? "아직 끝까지 들은 강의가 없어요." : "아직 수강 중인 강의가 없어요. 관심 분야의 강의를 둘러보세요.", "강의 둘러보기", "#/vod/c/all")) +
+        // 테스트 계정 (2027-01-01): 결제 없이 테스트로 여는 VOD 강의 — 구매한 강의 목록 · 통계와 따로
+        (d.testV.length ? '<h3 class="vd-my-sub vd-test-h">테스트로 열린 강의 <small>' + d.testV.length + '</small></h3><p class="vd-test-note">' + icon("eye", "xs") + esc(TEST_NOTE) + "</p>" + myCls(m, d.testV) : "");
     } else if (sub === "free") body = d.free.length ? myCls(m, d.free) : myEmpty("신청한 무료강의가 없어요. 부담 없이 먼저 들어 보세요.", "무료강의 보기", "#/vod/c/all?tab=free");
     else if (sub === "vod") body = d.paidV.length ? myCls(m, d.paidV) : myEmpty("구매한 VOD 강의가 없어요.", "VOD 강의 보기", "#/vod/c/all?tab=vod");
     else if (sub === "addons") {
@@ -4280,7 +4306,10 @@
     } else if (sub === "ebooks") {
       const gifts = d.mine.filter((x) => (x.p.gifts || []).length);
       body = (d.ebooks.length ? '<div class="vd-rcs">' + d.ebooks.map(({ o, p }) => rcCard({ cls: "eb", th: thumbArt(p), href: "#/vod/learn/" + esc(p.id), chips: '<span class="vd-kchip vd-kchip-ebook">전자책</span>' + rcSt("평생 소장", "ok"), title: esc(p.title), sub: esc(p.creator) + " · " + esc(p.format || "PDF") + " " + (Number(p.pages) || 0) + "쪽 · " + DB.date.fmtFull(DB.date.toStr(new Date(o.paidAt))) + " 구매",
-            act: '<button type="button" class="vd-btn vd-btn-p" data-v="dl" data-p="' + esc(p.id) + '">' + icon("download", "xs") + "PDF 내려받기</button>" + '<a class="vd-btn vd-btn-o" href="#/vod/learn/' + esc(p.id) + '">목차 보기</a>' })).join("") + "</div>" : myEmpty("구매한 전자책이 없어요. 바로 내려받아 따라 하는 전자책을 둘러보세요.", "전자책 보기", "#/vod/c/all?tab=ebook")) +
+            act: '<button type="button" class="vd-btn vd-btn-p" data-v="dl" data-p="' + esc(p.id) + '">' + icon("download", "xs") + "PDF 내려받기</button>" + '<a class="vd-btn vd-btn-o" href="#/vod/learn/' + esc(p.id) + '">목차 보기</a>' })).join("") + "</div>" : d.testEb.length ? "" : myEmpty("구매한 전자책이 없어요. 바로 내려받아 따라 하는 전자책을 둘러보세요.", "전자책 보기", "#/vod/c/all?tab=ebook")) +
+        // 테스트 계정 (2027-01-01): 결제 없이 테스트로 여는 전자책 (구매일이 없어요)
+        (d.testEb.length ? '<h3 class="vd-my-sub vd-test-h">테스트로 열린 전자책 <small>' + d.testEb.length + '</small></h3><p class="vd-test-note">' + icon("eye", "xs") + esc(TEST_NOTE) + '</p><div class="vd-rcs">' + d.testEb.map(({ p }) => rcCard({ cls: "eb", th: thumbArt(p), href: "#/vod/learn/" + esc(p.id), chips: '<span class="vd-kchip vd-kchip-ebook">전자책</span>' + rcSt("테스트", "test"), title: esc(p.title), sub: esc(p.creator) + " · " + esc(p.format || "PDF") + " " + (Number(p.pages) || 0) + "쪽 · 테스트 계정 · 구매 없이 열림",
+            act: '<button type="button" class="vd-btn vd-btn-p" data-v="dl" data-p="' + esc(p.id) + '">' + icon("download", "xs") + "PDF 내려받기</button>" + '<a class="vd-btn vd-btn-o" href="#/vod/learn/' + esc(p.id) + '">목차 보기</a>' })).join("") + "</div>" : "") +
         (gifts.length ? '<h3 class="vd-my-sub">강의 선물 자료</h3><div class="vd-rcs">' + gifts.map(({ p }) => p.gifts.map((g, gi) => rcCard({ cls: "gift", th: '<span class="vd-rc-file">' + icon("file") + "<b>PDF</b></span>", href: "#/vod/p/" + esc(p.id), chips: '<span class="vd-kchip vd-kchip-free">수강 선물</span>', title: esc(g.title), sub: esc(p.title) + " 수강 선물 · PDF" + (g.pages ? " " + g.pages + "쪽" : ""), act: '<button type="button" class="vd-btn vd-btn-o" data-v="dl" data-p="' + esc(p.id) + '" data-g="' + gi + '">' + icon("download", "xs") + "내려받기</button>" })).join("")).join("") + "</div>" : "");
     } else if (sub === "live") {
       body = '<div class="vd-ch-note">' + icon("message", "sm") + "<div><b>LIVE · 오프라인은 카카오톡 오픈채팅방에서 진행 안내를 드려요</b><span>신청하면 오픈채팅방 입장 버튼이 열려요. 강의 날 오픈채팅방에 유튜브 라이브 링크를 올려 드리고, 오프라인은 자세한 장소를 알려 드려요.</span></div></div>" +
@@ -4420,7 +4449,7 @@
   function pageEbook(p, m) {
     const o = ownOrder(m.id, p.id);
     return shell("", '<div class="vd-wrap vd-reader"><a class="vd-tl-btn" href="#/vod/my/ebooks">' + icon("arrowLeft", "xs") + "전자책 목록</a><div class=\"vd-reader-g\"><div class=\"vd-reader-cv\">" + thumbArt(p, "lg") + "</div><div><small>" + esc(p.creator) + " · " + esc(p.format || "PDF") + " " + (Number(p.pages) || 0) + "쪽</small><h1>" + esc(p.title) + "</h1><p>" + esc(p.sub || "") + "</p>" +
-      '<div class="vd-reader-a"><button type="button" class="vd-btn vd-btn-p vd-btn-xl" data-v="dl" data-p="' + esc(p.id) + '">' + icon("download", "sm") + "PDF 내려받기</button></div><p class=\"vd-muted\">" + (o ? DB.date.fmtFull(DB.date.toStr(new Date(o.paidAt))) + " 구매 · " : "") + "평생 소장 · 내려받은 파일은 개인 학습용으로만 써 주세요.</p></div></div>" +
+      '<div class="vd-reader-a"><button type="button" class="vd-btn vd-btn-p vd-btn-xl" data-v="dl" data-p="' + esc(p.id) + '">' + icon("download", "sm") + "PDF 내려받기</button></div><p class=\"vd-muted\">" + (o ? DB.date.fmtFull(DB.date.toStr(new Date(o.paidAt))) + " 구매 · 평생 소장" : testOnly(m.id, p.id) ? "테스트 계정 · 구매 없이 열린 전자책" : "평생 소장") + " · 내려받은 파일은 개인 학습용으로만 써 주세요.</p></div></div>" +
       '<section class="vd-pd-sec"><h2>목차</h2>' + (p.curriculum || []).map((ch) => '<div class="vd-toc"><b>' + esc(ch.title) + "</b><ul>" + (ch.lessons || []).map((l) => "<li><span>" + esc(l.title) + "</span><small>" + (Number(l.min) || 0) + "쪽</small></li>").join("") + "</ul></div>").join("") + "</section></div>", "my");
   }
   /* 고객센터 자주 묻는 질문: 마스터 › 전시 · 쿠폰 · 설정 › 고객센터 FAQ · 공지에서 고쳐요 (비어 있으면 기본값) */
@@ -4454,7 +4483,7 @@
     if (!m) { ROUTE.redirect("#/vod/login?next=" + encodeURIComponent("#/vod/learn/" + pid)); return ""; }
     if (!owns(m.id, pid)) { ROUTE.redirect("#/vod/p/" + pid); return ""; }
     if (isBook(p)) { ROUTE.redirect("#/vod/my/ship"); return ""; }
-    if (typeOf(p) === "vod" && dgOpen(p)) { setTimeout(() => enterDg(pid, lid), 30); return shell("", '<div class="vd-wrap vd-go-dg"><span class="vd-dg-ic">' + (window.doinggoB ? window.doinggoB("black", "vd-dg-logo") : "두잉고") + "</span><b>" + esc(p.creator) + " 강사 두잉고 강의실로 이동하고 있어요</b><p>강의 영상 · 교재 · 업데이트 소식을 두잉고 강의실에서 한 번에 볼 수 있어요.</p></div>"); }
+    if (typeOf(p) === "vod" && dgGo(m.id, p)) { setTimeout(() => enterDg(pid, lid), 30); return shell("", '<div class="vd-wrap vd-go-dg"><span class="vd-dg-ic">' + (window.doinggoB ? window.doinggoB("black", "vd-dg-logo") : "두잉고") + "</span><b>" + esc(p.creator) + " 강사 두잉고 강의실로 이동하고 있어요</b><p>강의 영상 · 교재 · 업데이트 소식을 두잉고 강의실에서 한 번에 볼 수 있어요.</p></div>"); }
     if (typeOf(p) === "ebook") return pageEbook(p, m);
     if (isEvent(p)) return pageTicket(p, m);
     const lz = lessons(p), pr = prog(m.id, pid), cur = lz.find((l) => l.id === lid) || lz.find((l) => l.id === pr.last) || lz.find((l) => !pr.done[l.id]) || lz[0];
@@ -4468,7 +4497,7 @@
         '<div class="vd-pl-info"><small>' + esc(((p.curriculum || []).find((c) => (c.lessons || []).indexOf(cur) >= 0) || {}).title || "") + "</small><h1>" + esc(cur.title) + "</h1><span>" + lLen(cur) + (vimeoSrc(cur.video) ? " · Vimeo" : "") + "</span>" +
           '<div class="vd-pl-btns">' + (gate ? "" : pr.done[cur.id] ? '<span class="vd-pl-done">' + icon("check", "sm") + "완료한 강의</span>" : '<button type="button" class="vd-btn vd-btn-p" data-v="done" data-p="' + esc(pid) + '" data-l="' + esc(cur.id) + '">' + icon("check", "sm") + (next ? "완료하고 다음 강의" : "완료하기") + "</button>") + (next ? '<a class="vd-btn vd-btn-o" href="#/vod/learn/' + esc(pid) + "/" + esc(next.id) + '">다음 강의' + icon("chevRight", "xs") + "</a>" : "") + "</div>" +
           (cur.desc || (cur.files || []).length ? '<div class="vd-pl-note">' + (cur.desc ? "<b>강의 노트</b><p>" + esc(cur.desc).replace(/\n/g, "<br>") + "</p>" : "") + ((cur.files || []).length ? "<b>첨부 자료</b>" + fileList(cur.files) : "") + "</div>" : "") + "</div></div>" +
-        '<aside class="vd-pl-side">' + dgCard(p, "vd-dg-pl") + '<b class="vd-pl-side-h">커리큘럼 <small>' + lz.filter((l) => pr.done[l.id]).length + " / " + lz.length + "</small></b>" + (p.curriculum || []).map((c) => '<div class="vd-pl-ch"><small>' + esc(c.title) + "</small>" + (c.lessons || []).map((l) => '<a href="#/vod/learn/' + esc(pid) + "/" + esc(l.id) + '" class="' + (l.id === cur.id ? "on" : "") + (pr.done[l.id] ? " done" : "") + '"><i>' + (pr.done[l.id] ? icon("check", "xs") : "") + "</i><span>" + esc(l.title) + freshTag(l) + ((l.files || []).length ? " " + icon("paperclip", "xs") : "") + "</span><small>" + lLen(l) + "</small></a>").join("") + "</div>").join("") + "</aside></div></div>";
+        '<aside class="vd-pl-side">' + (dgGo(m.id, p) ? dgCard(p, "vd-dg-pl") : testOnly(m.id, pid) ? '<p class="vd-pl-test">' + icon("eye", "xs") + "테스트 계정으로 보는 중이에요 · 주문 · 매출 · 수강생 수에는 잡히지 않아요</p>" : "") + '<b class="vd-pl-side-h">커리큘럼 <small>' + lz.filter((l) => pr.done[l.id]).length + " / " + lz.length + "</small></b>" + (p.curriculum || []).map((c) => '<div class="vd-pl-ch"><small>' + esc(c.title) + "</small>" + (c.lessons || []).map((l) => '<a href="#/vod/learn/' + esc(pid) + "/" + esc(l.id) + '" class="' + (l.id === cur.id ? "on" : "") + (pr.done[l.id] ? " done" : "") + '"><i>' + (pr.done[l.id] ? icon("check", "xs") : "") + "</i><span>" + esc(l.title) + freshTag(l) + ((l.files || []).length ? " " + icon("paperclip", "xs") : "") + "</span><small>" + lLen(l) + "</small></a>").join("") + "</div>").join("") + "</aside></div></div>";
   }
 
   /* ---------- 파트너스 · 패밀리 (2026-11-15 대표님 요청: 탭을 풀고 서로 다른 랜딩으로) ----------
@@ -5774,6 +5803,7 @@
   function doReview(f) {
     const m = me(), pid = f.dataset.vdReview, text = f.text.value.trim();
     if (!m || !owns(m.id, pid)) return;
+    if (testOnly(m.id, pid)) { toast("테스트 계정으로 연 강의에는 후기를 남길 수 없어요.", "warn"); return; }
     if (text.length < 10) { toast("후기는 10자 이상 적어 주세요.", "warn"); f.text.focus(); return; }
     V().reviews.push({ id: DB.uid("vr"), pid, mid: m.id, name: m.name.slice(0, 1) + "OO", rating: Number((f.querySelector("input[name=rating]:checked") || {}).value) || 5, text, at: now() });
     const pp = product(pid), paidC = V().orders.some((o) => o.mid === m.id && o.pid === pid && o.status === "paid" && o.amount > 0) || priceOf(pp || {}) > 0, got = (m.rvPts = m.rvPts || []).indexOf(pid) >= 0;
@@ -5948,6 +5978,8 @@
     rfBtnsInfo: (o) => ({ q: instantOf(o), bk: !!o.ship, st: o.ship ? shipStOf(o) : "", c: o.ship ? claimOf(o) : null }), ordCancelDo, ordCancel0Do, rfUndoDo, rfNowInfo, doRfReq, doShipEdit, rcptHtml, refundHtml, shipFields, acctFields, shipClaimBox, fmtDue, dueOf, fmtDT, formChange, addrFind,
     // 로그인 · 가입 · 두잉고 강의실 고르기 (4-4)
     authReady, doAuth, doDgLogin, kakaoStart, dgList, dgCard,
+    // 테스트 계정 (2027-01-01): 결제 없이 모든 VOD · 전자책 보기 — 두잉고 대신 스토어 강의 화면 · 후기 · 코칭권 · TEA TIME 막기
+    isTester, testerHas, testOnly, dgGo, TEST_NOTE,
     // 주문 · 결제 (4-4)
     psel: (id) => PSEL[id] || {}, coCalc, coPaint, couponsFor, payOpts, payFirst, payOffSet: () => PRC().payOffSet(), PAY_OPT, PAY_ORD, paySub, payNote, PAY_BD, VD_TABS, bankOpen, bankBox, shipBox, planRow, doPay,
     // VOD 강의실 · 전자책 · 입장 안내 (4-4)

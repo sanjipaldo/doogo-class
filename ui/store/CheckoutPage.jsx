@@ -26,6 +26,7 @@ function gate(p, m, k, id, X) {
     if (X.owns(m.id, p.id) && !X.isBook(p)) return { to: "#/vod/learn/" + p.id };
     if (X.seatsLeft(p) === 0) return back("자리가 모두 찼어요.");
   } else if (k === "extend") return { to: "#/vod/checkout/" + p.id }; // 1년 연장권은 재수강 할인으로 바뀌었어요
+  else if (X.testOnly(m.id, p.id)) return back("테스트 계정으로 연 강의는 1:1 코칭권 · TEA TIME을 살 수 없어요."); // 2027-01-01 · 서버도 실제 주문이 있어야 팔아요
   else if (k === "coach" && !(X.coachOf(p) && X.owns(m.id, p.id))) return back("이 강의를 수강 중인 회원만 1:1 코칭권을 살 수 있어요.");
   else if (k === "tea" && !(X.teaOf(p) && X.owns(m.id, p.id))) return back("이 강의를 수강 중인 회원만 TEA TIME을 신청할 수 있어요.");
   return null;

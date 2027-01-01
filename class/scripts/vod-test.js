@@ -8398,6 +8398,78 @@ const hookDeposit = (oid, secret) => hook({ createdAt: new Date().toISOString(),
       js((d1.meta || {}).contracts) === js((d0.meta || {}).contracts) && js((v1.insRates || {}).choi) === js((v0.insRates || {}).choi) && js(v1.dgOrder) === js(v0.dgOrder),
       "주문(거래 기록) · 두잉고 강사 계정 · 콘텐츠 · 계약 · 정산 비율 · 두잉고 카드 순서는 그대로", null);
   }
+  // 테스트 계정 (2027-01-01 대표님 요청): 마스터가 켠 회원(vm.tester)은 결제 없이 모든 VOD · 전자책(판매 중 · 오픈 예정)을 봐요 —
+  //  주문을 만들지 않아서 매출 · 정산 · 수강생 수는 그대로 · 후기 · 다짐 · 두잉고 강의실 · 코칭권 · TEA TIME 은 실제로 산 강의만
+  {
+    console.log("\n테스트 계정 (2027-01-01) — 결제 없이 모든 강의 보기");
+    const PRT = require(path.join(ROOT, "shared/price.js")), VAT = require(path.join(TMP, "class/api/_lib/vodaccess.js")), T0 = Date.now();
+    ok(!PRT.testerOn(null) && !PRT.testerOn({}) && !PRT.testerOn({ tester: true }) && !PRT.testerOn({ tester: { at: 0 } }) && PRT.testerOn({ tester: { at: T0, by: "ADMIN" } }) &&
+      PRT.testerCan({ id: "a", type: "vod", status: "on" }) && PRT.testerCan({ id: "b" }) && PRT.testerCan({ id: "c", type: "ebook", status: "soon" }) &&
+      !PRT.testerCan({ id: "d", type: "book", status: "on" }) && !PRT.testerCan({ id: "e", type: "live", status: "on" }) && !PRT.testerCan({ id: "f", type: "offline", status: "on" }) &&
+      !PRT.testerCan({ id: "g", type: "vod", status: "hidden" }) && !PRT.testerCan({ type: "vod", status: "on" }) && !PRT.testerCan(null),
+      "테스트 계정 규칙: 마스터가 켠 표시(tester.at)만 · 열리는 강의 = VOD · 전자책 (판매 중 · 오픈 예정 · 종류가 없으면 VOD) — 종이책 · LIVE · 오프라인 · 숨김은 빼요");
+    const TZ = [
+      { id: "tz1", title: "시험 VOD", type: "vod", status: "on", price: 50000, iid: "moon", dg: true, curriculum: [{ title: "1장", lessons: [{ id: "tz1-l1", title: "1강", video: "TZ-SECRET" }] }] },
+      { id: "tz2", title: "시험 전자책", type: "ebook", status: "soon", price: 20000, iid: "moon" },
+      { id: "tz3", title: "시험 종이책", type: "book", status: "on", price: 15000, iid: "moon" },
+      { id: "tz4", title: "시험 LIVE", type: "live", status: "on", price: 30000, iid: "moon" },
+      { id: "tz5", title: "숨긴 VOD", type: "vod", status: "hidden", price: 50000, iid: "moon", curriculum: [{ title: "1장", lessons: [{ id: "tz5-l1", title: "1강", video: "TZ-HIDDEN" }] }] },
+      { id: "tz6", title: "종류 없는 강의", status: "on", price: 10000, iid: "moon" },
+      // 스토어에서 숨긴 강사(insOff)의 강의: 스토어 문서는 ‘판매 중’이어도 결제 가격표(vcat)는 숨김 → 테스트 계정에도 안 열려요
+      { id: "tz7", title: "숨긴 강사 VOD", type: "vod", status: "on", price: 50000, iid: "moon", curriculum: [{ title: "1장", lessons: [{ id: "tz7-l1", title: "1강", video: "TZ-OFF" }] }] }];
+    const mrow = await store.getDoc("meta"), crow = await store.getDoc("vcat");
+    const mv = Object.assign({}, mrow.v), cv = Object.assign({}, (crow && crow.v) || {});
+    mv.vod = Object.assign({}, mv.vod, { products: ((mv.vod || {}).products || []).filter((p) => !/^tz\d$/.test(p.id)).concat(TZ) });
+    cv.products = (cv.products || []).filter((p) => !/^tz\d$/.test(p.id)).concat(TZ.map((p) => (p.id === "tz7" ? Object.assign({}, p, { status: "hidden" }) : p)));
+    await store.writeDoc("meta", mv, mrow.ver); if (crow) await store.writeDoc("vcat", cv, crow.ver); else await store.writeDoc("vcat", cv);
+    const mk = (id, x) => store.writeDoc("vm:" + id, Object.assign({ id, via: "email", email: id + "@example.com", name: "시험OO", phone: "", createdAt: T0, points: 0, coupons: [], orderNos: [] }, x || {}));
+    await mk("tz-tester", { tester: { at: T0, by: "ADMIN" } }); await mk("tz-plain");
+    const idT = await VAT.identity("tz-tester"), idP = await VAT.identity("tz-plain");
+    ok(idT && idT.tester === true && ["tz1", "tz2", "tz6"].every((x) => idT.owns.indexOf(x) >= 0) && ["tz3", "tz4", "tz5", "tz7"].every((x) => idT.owns.indexOf(x) < 0) && idT.paid.length === 0 && VAT.paidOf({ vod: idT }).length === 0 &&
+      VAT.testOnly({ vod: idT }, "tz1") && !VAT.testOnly({ vod: idT }, "tz3") && idP && !idP.tester && idP.owns.indexOf("tz1") < 0 && !VAT.testOnly({ vod: idP }, "tz1"),
+      "서버 권한: 테스트 계정은 VOD · 전자책(판매 중 · 오픈 예정)만 열림 · 실제로 산 강의(paid)는 0개 그대로 · 일반 회원은 안 열림", { t: idT && idT.owns.filter((x) => /^tz/.test(x)), p: idP && idP.owns.filter((x) => /^tz/.test(x)) });
+    useJar({ dc_v: auth.sign({ r: "vod", mid: "tz-tester" }) });
+    let jz = await boot();
+    const pz = (docOf(jz, "meta") || {}).vod.products, zp = (id) => pz.find((p) => p.id === id) || {};
+    ok(!zp("tz1").locked && zp("tz1").curriculum[0].lessons[0].video === "TZ-SECRET" && zp("tz3").locked && zp("tz5").locked && zp("tz7").locked && !zp("tz7").curriculum[0].lessons[0].video && !((zp("tz5").curriculum || [{ lessons: [{}] }])[0].lessons[0] || {}).video && (docOf(jz, "vm:tz-tester") || {}).tester &&
+      // 회원 본인에게는 켠 시각만 (켠 직원 이름 by 는 마스터 화면에만) — 공개 데이터 · 로그인 응답(V.pub) 모두
+      JSON.stringify((docOf(jz, "vm:tz-tester") || {}).tester) === JSON.stringify({ at: T0 }) && JSON.stringify(require(path.join(TMP, "class/api/_lib/vod.js")).pub({ id: "x", tester: { at: 5, by: "직원" }, notes: [1] })) === JSON.stringify({ id: "x", tester: { at: 5 }, hasPw: false }),
+      "테스트 계정으로 보면: 시험 VOD 영상이 열리고 종이책 · 숨긴 강의 · 결제 가격표에서 숨긴 강의(스토어에서 숨긴 강사)는 잠김 · 자기 회원 문서에서 테스트 표시가 보여요(화면이 ‘테스트로 열린 강의’를 그려요)", { tz1: !!zp("tz1").locked, tz3: !!zp("tz3").locked, tz5: !!zp("tz5").locked });
+    let rz = await sync([{ k: "vr:tz-rv1", base: 0, put: { id: "tz-rv1", pid: "tz1", rating: 5, text: "테스트 계정 후기" } }, { k: "vpl:tz-pl1", base: 0, put: { id: "tz-pl1", pid: "tz1", nick: "시OO", text: "매일 30분씩 강의를 듣고 꼭 끝까지 따라 해 볼게요!" } }]);
+    jz = await boot();
+    ok(!docOf(jz, "vr:tz-rv1") && !docOf(jz, "vpl:tz-pl1") && !((docOf(jz, "vm:tz-tester") || {}).coupons || []).length && !((docOf(jz, "vm:tz-tester") || {}).points),
+      "테스트로 연 강의: 후기 · 다짐은 저장 안 됨 · 후기 포인트 · 다짐 쿠폰도 없음", rz.results);
+    rz = await call("vod-pay", { body: { action: "dg", iid: "moon" } });
+    ok(rz.status === 403 && /테스트 계정은 두잉고 강의실에 들어가지 않아요/.test(rz.json.message || "") && !(await store.listDocs({ prefixes: ["stu:moon:%"] })).some((x) => x.v && (x.v.vodMid === "tz-tester" || x.v.mid === "tz-tester")),
+      "두잉고 강의실: 테스트 계정은 안 들어가요 (강사님 수강생 목록에 안 생김 · 스토어 강의 화면에서 봐요)", { st: rz.status, m: rz.json.message });
+    rz = await sync([{ k: "vm:tz-tester", base: verOf(jz, "vm:tz-tester"), ops: [{ p: ["tester"], d: true }, { p: ["name"], v: "시험OO2" }] }]);
+    jz = await boot();
+    const selfT = docOf(jz, "vm:tz-tester") || {};
+    useJar({ dc_v: auth.sign({ r: "vod", mid: "tz-plain" }) });
+    jz = await boot();
+    rz = await sync([{ k: "vm:tz-plain", base: verOf(jz, "vm:tz-plain"), ops: [{ p: ["tester"], v: { at: Date.now(), by: "나" } }] }]);
+    jz = await boot();
+    // 서버에 저장된 값은 마스터가 켠 그대로(켠 사람 ADMIN 포함) · 회원 화면에는 켠 시각만
+    const srvT = ((((await store.getDoc("vm:tz-tester")) || {}).v) || {}).tester || {};
+    ok(selfT.name === "시험OO2" && selfT.tester && selfT.tester.at === T0 && !("by" in selfT.tester) && srvT.at === T0 && srvT.by === "ADMIN" && !(docOf(jz, "vm:tz-plain") || {}).tester && ((docOf(jz, "meta") || {}).vod.products.find((p) => p.id === "tz1") || {}).locked,
+      "회원 본인은 테스트 표시를 켜거나 끌 수 없어요 (이름 같은 자기 칸만 저장 · 서버 값은 그대로)", { self: selfT.tester, srv: srvT, plain: (docOf(jz, "vm:tz-plain") || {}).tester });
+    useJar({ dc_a: auth.sign({ r: "master" }) });
+    jz = await boot();
+    rz = await sync([{ k: "vm:tz-plain", base: verOf(jz, "vm:tz-plain"), ops: [{ p: ["tester"], v: { at: Date.now(), by: "ADMIN" } }] }]);
+    const onP = await VAT.identity("tz-plain");
+    jz = await boot();
+    rz = await sync([{ k: "vm:tz-tester", base: verOf(jz, "vm:tz-tester"), ops: [{ p: ["tester"], d: true }] }]);
+    const offT = await VAT.identity("tz-tester"), rowT = await store.getDoc("vm:tz-tester");
+    ok(onP && onP.tester && onP.owns.indexOf("tz1") >= 0 && offT && !offT.tester && offT.owns.indexOf("tz1") < 0 && !rowT.v.tester,
+      "마스터가 켜고 끄기: 켜면 바로 모든 강의가 열리고 · 끄면 실제로 산 강의만 (회원 DB 상세 ‘테스트 계정 켜기 · 끄기’)", { on: onP && onP.tester, off: offT && offT.tester });
+    // 화면 코드: 예전 화면 · React 가 같은 규칙 (주문 없이 보는 강의 · 코칭권 · TEA TIME 막기 · 마스터 켜기 버튼)
+    const vjT = fs.readFileSync(path.join(ROOT, "vod.js"), "utf8"), adT = fs.readFileSync(path.join(ROOT, "admin.js"), "utf8"), coT = fs.readFileSync(path.join(ROOT, "../ui/store/CheckoutPage.jsx"), "utf8"), crT = fs.readFileSync(path.join(ROOT, "../ui/center/MasterCrm.jsx"), "utf8");
+    ok(/const testerHas = \(mid, p\) => !!p && !p\.locked && window\.DCS\.price\.testerCan\(p\) && isTester\(mid\);/.test(vjT) && /const dgGo = \(mid, p\) => dgOpen\(p\) && !testOnly\(mid, p\.id\);/.test(vjT) &&
+      /else if \(k !== "course" && testOnly\(m\.id, p\.id\)\) return back\("테스트 계정으로 연 강의는 1:1 코칭권 · TEA TIME을 살 수 없어요\."\);/.test(vjT) &&
+      /else if \(X\.testOnly\(m\.id, p\.id\)\) return back\("테스트 계정으로 연 강의는 1:1 코칭권 · TEA TIME을 살 수 없어요\."\);/.test(coT) &&
+      /case "crm-tester": \{/.test(adT) && /if \(on\) m\.tester = \{ at: Date\.now\(\), by: whoAmI\(\) \}; else delete m\.tester;/.test(adT) && /"crm-tester", "a-btn-ghost a-btn-sm"/.test(adT) && /<Btn action="crm-tester"/.test(crT),
+      "화면: 예전 화면 · React 같은 규칙 (두잉고 대신 스토어 강의 화면 · 코칭권 · TEA TIME 결제 막기) · 마스터 회원 DB 상세 ‘테스트 계정 켜기 · 끄기’ (예전 · React)");
+  }
   console.log("\n결과: " + pass + "개 통과 · " + failN + "개 실패");
   fs.rmSync(TMP, { recursive: true, force: true });
   process.exit(failN ? 1 : 0);

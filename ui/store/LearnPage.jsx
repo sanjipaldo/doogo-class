@@ -35,7 +35,7 @@ function Ebook({ p, m }) {
   const dl = () => { const oo = X.ownOrder(m.id, p.id); if (oo && !oo.dlAt) { oo.dlAt = Date.now(); X.save(); } X.download(p, null); };
   return (
     <div className="vd-wrap vd-reader"><a className="vd-tl-btn" href="#/vod/my/ebooks"><Icon n="arrowLeft" c="xs" />전자책 목록</a><div className="vd-reader-g"><div className="vd-reader-cv"><RawOne html={X.thumbArt(p, "lg")} /></div><div><small>{p.creator + " · " + (p.format || "PDF") + " " + (Number(p.pages) || 0) + "쪽"}</small><h1>{p.title}</h1><p>{p.sub || ""}</p>
-      <div className="vd-reader-a"><button type="button" className="vd-btn vd-btn-p vd-btn-xl" data-v="dl" data-p={p.id} onClick={dl}><Icon n="download" c="sm" />PDF 내려받기</button></div><p className="vd-muted">{(o ? fmtFull(o.paidAt) + " 구매 · " : "") + "평생 소장 · 내려받은 파일은 개인 학습용으로만 써 주세요."}</p></div></div>
+      <div className="vd-reader-a"><button type="button" className="vd-btn vd-btn-p vd-btn-xl" data-v="dl" data-p={p.id} onClick={dl}><Icon n="download" c="sm" />PDF 내려받기</button></div><p className="vd-muted">{(o ? fmtFull(o.paidAt) + " 구매 · 평생 소장" : X.testOnly(m.id, p.id) ? "테스트 계정 · 구매 없이 열린 전자책" : "평생 소장") + " · 내려받은 파일은 개인 학습용으로만 써 주세요."}</p></div></div>
       <section className="vd-pd-sec"><h2>목차</h2>{(p.curriculum || []).map((ch, i) => <div key={i} className="vd-toc"><b>{ch.title}</b><ul>{(ch.lessons || []).map((l, j) => <li key={j}><span>{l.title}</span><small>{(Number(l.min) || 0) + "쪽"}</small></li>)}</ul></div>)}</section></div>
   );
 }
@@ -87,7 +87,7 @@ function Player({ p, m, cur, redraw }) {
         <div className="vd-pl-info"><small>{chap}</small><h1>{cur.title}</h1><Raw as="span" html={X.lLen(cur) + (X.vimeoSrc(cur.video) ? " · Vimeo" : "")} />
           <div className="vd-pl-btns">{gate ? null : pr.done[cur.id] ? <span className="vd-pl-done"><Icon n="check" c="sm" />완료한 강의</span> : <button type="button" className="vd-btn vd-btn-p" data-v="done" data-p={pid} data-l={cur.id} onClick={done}><Icon n="check" c="sm" />{next ? "완료하고 다음 강의" : "완료하기"}</button>}{next ? <a className="vd-btn vd-btn-o" href={"#/vod/learn/" + pid + "/" + next.id}>다음 강의<Icon n="chevRight" c="xs" /></a> : null}</div>
           {cur.desc || (cur.files || []).length ? <div className="vd-pl-note">{cur.desc ? <><b>강의 노트</b><p>{String(cur.desc).split("\n").map((x, i, a) => (i < a.length - 1 ? [x, <br key={i} />] : x))}</p></> : null}{(cur.files || []).length ? <><b>첨부 자료</b><RawOne html={X.fileList(cur.files)} onClick={(e) => rawClick(e, pid, m)} /></> : null}</div> : null}</div></div>
-        <aside className="vd-pl-side">{X.dgOpen(p) ? <RawOne html={X.dgCard(p, "vd-dg-pl")} onClick={(e) => rawClick(e, pid, m)} /> : null}<b className="vd-pl-side-h">커리큘럼 <small>{lz.filter((l) => pr.done[l.id]).length} / {lz.length}</small></b>
+        <aside className="vd-pl-side">{X.dgGo(m.id, p) ? <RawOne html={X.dgCard(p, "vd-dg-pl")} onClick={(e) => rawClick(e, pid, m)} /> : X.testOnly(m.id, pid) ? <p className="vd-pl-test"><Icon n="eye" c="xs" />테스트 계정으로 보는 중이에요 · 주문 · 매출 · 수강생 수에는 잡히지 않아요</p> : null}<b className="vd-pl-side-h">커리큘럼 <small>{lz.filter((l) => pr.done[l.id]).length} / {lz.length}</small></b>
           {(p.curriculum || []).map((c, i) => <div key={i} className="vd-pl-ch"><small>{c.title}</small>{(c.lessons || []).map((l) => <a key={l.id} href={"#/vod/learn/" + pid + "/" + l.id} className={(l.id === cur.id ? "on" : "") + (pr.done[l.id] ? " done" : "")}><i>{pr.done[l.id] ? <Icon n="check" c="xs" /> : null}</i><Raw as="span" html={DB().esc(l.title) + X.freshTag(l) + ((l.files || []).length ? " " + window.icon("paperclip", "xs") : "")} /><Raw as="small" html={X.lLen(l)} /></a>)}</div>)}</aside></div>
       {rf ? <RfNowModal o={rf} onClose={() => setRf(null)} onDone={() => go("#/vod/my/classes")} /> : null}</div>
   );
@@ -96,7 +96,8 @@ function Player({ p, m, cur, redraw }) {
 export default function LearnPage({ n, moved }) {
   const X = VOD(), r = storeRoute(), pid = r.path[1], lid = r.path[2], p = X.product(pid), m = X.me();
   const away = !p ? "#/vod/p/" + pid : !m ? "#/vod/login?next=" + encodeURIComponent("#/vod/learn/" + pid) : !X.owns(m.id, pid) ? "#/vod/p/" + pid : X.isBook(p) ? "#/vod/my/ship" : "";
-  const toDg = !away && X.typeOf(p) === "vod" && X.dgOpen(p);
+  // 테스트 계정으로만 연 강의는 두잉고 대신 이 화면에서 봐요 (2027-01-01 · 예전 pageLearn 과 같게)
+  const toDg = !away && X.typeOf(p) === "vod" && X.dgGo(m.id, p);
   const bump = () => { if (window.ReactApp) window.ReactApp.redraw(); };
   useEffect(() => { if (away) window.ROUTE.redirect(away); }, [away]);
   useEffect(() => { if (toDg) { const t = setTimeout(() => X.enterDg(pid, lid), 30); return () => clearTimeout(t); } return undefined; }, [toDg, pid, lid, X]);

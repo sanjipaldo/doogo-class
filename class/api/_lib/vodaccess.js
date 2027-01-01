@@ -49,7 +49,11 @@ function ownsOf(orders, cat, now) {
   });
   return out;
 }
-/** 회원ID → { mid, nos, owns } (없거나 이용 중지 · 탈퇴면 null) */
+/** 테스트 계정이 결제 없이 보는 강의 (shared/price.js testerCan — VOD 강의 · 전자책 중 판매 중 · 오픈 예정) */
+const testerPids = (cat) => ((cat && cat.products) || []).filter(PR.testerCan).map((p) => String(p.id));
+/** 회원ID → { mid, nos, owns, paid, tester? } (없거나 이용 중지 · 탈퇴면 null)
+ *  owns = 지금 볼 수 있는 강의 (영상 · 자료 잠금 해제) · paid = 실제로 결제해서 가진 강의 (후기 · 다짐 · 두잉고 강의실은 이것만)
+ *  테스트 계정 (2027-01-01): 마스터가 켠 회원(tester)은 owns 에 testerPids 를 더해요 — 주문은 만들지 않아요 */
 async function identity(mid) {
   const d = await store.getDocs(["vm:" + mid, "vcat"]);
   const m = (d["vm:" + mid] || {}).v;
@@ -57,8 +61,14 @@ async function identity(mid) {
   const nos = (m.orderNos || []).slice(-300);
   const od = nos.length ? await store.getDocs(nos.map((n) => "vo:" + n)) : {};
   const orders = nos.map((n) => (od["vo:" + n] || {}).v).filter(Boolean);
-  return { mid, nos, owns: ownsOf(orders, (d.vcat || {}).v, Date.now()) };
+  const cat = (d.vcat || {}).v, paid = ownsOf(orders, cat, Date.now());
+  if (!PR.testerOn(m)) return { mid, nos, owns: paid, paid };
+  return { mid, nos, owns: paid.concat(testerPids(cat).filter((id) => paid.indexOf(id) < 0)), paid, tester: true };
 }
+/** 실제로 결제해서 가진 강의 (예전 ids 모양 · 시험은 paid 가 없으면 owns) */
+const paidOf = (ids) => (ids && ids.vod && (ids.vod.paid || ids.vod.owns)) || [];
+/** 테스트 계정으로만 연 강의인지 — 볼 수는 있지만 산 강의는 아니에요 (후기 · 다짐 · 두잉고 막기) */
+const testOnly = (ids, pid) => !!(ids && ids.vod && ids.vod.tester) && (ids.vod.owns || []).indexOf(String(pid)) >= 0 && paidOf(ids).indexOf(String(pid)) < 0;
 
 /* ---------------- 공개용으로 줄이기 ---------------- */
 const PRIV = ["members", "orders", "memberCoupons", "likes", "progress", "studyLog", "reviews", "pledges", "inquiries", "payouts", "stat"];
@@ -99,6 +109,8 @@ const M_HIDE_SELF = M_HIDE.concat(["notes", "tags", "kakaoUnlinkWhy", "withdrawn
 const omit = (v, keys) => { const o = clone(v); keys.forEach((k) => delete o[k]); return o; };
 /** 회원 문서: 비밀번호는 빼고 ‘비밀번호가 있는지’만 (카카오 연결 끊기 · 비밀번호 바꾸기 버튼에 써요) */
 const memberOut = (v, keys) => Object.assign(omit(v, keys), { hasPw: !!v.pwHash });
+/** 회원 본인에게 가는 회원 문서: 마스터 전용 칸(상담 메모 · 태그 …)은 빼고, 테스트 계정 표시는 켠 시각만 (켠 직원 이름은 마스터 화면에만 · 2027-01-01) */
+const selfOut = (v) => { const o = memberOut(v, M_HIDE_SELF); if (o.tester && typeof o.tester === "object") o.tester = { at: o.tester.at }; return o; };
 function maskOrder(o) {
   const x = clone(o);
   if (x.buyer) x.buyer = { name: mask(x.buyer.name) };
@@ -111,7 +123,7 @@ function view(K, v, ids) {
   switch (K.type) {
     case "vm":
       if (master) return v == null ? null : memberOut(v, M_HIDE);
-      if (me && me === K.id) return v == null ? null : memberOut(v, M_HIDE_SELF);
+      if (me && me === K.id) return v == null ? null : selfOut(v);
       return undefined;
     case "vo":
       if (v == null) return master ? null : undefined;
@@ -250,7 +262,8 @@ function writer(K, ids, creating, ctx) {
       return { fix: (o, n) => {
         if (o && o.mid !== me) return clone(o);
         if (n == null) return null;
-        const owns = (ids.vod.owns || []).indexOf(String(n.pid)) >= 0 || (o && o.pid === n.pid);
+        // 후기는 실제로 산 강의만 (테스트 계정으로 연 강의는 안 돼요 · 2027-01-01)
+        const owns = paidOf(ids).indexOf(String(n.pid)) >= 0 || (o && o.pid === n.pid);
         if (!o && !owns) return null;
         const out = { id: K.id, pid: str(o ? o.pid : n.pid, 40), mid: me, name: str(n.name, 20), rating: Math.max(1, Math.min(5, Math.round(Number(n.rating) || 5))), text: str(n.text, 2000), at: o ? o.at : Number(n.at) || Date.now() };
         ["tags", "photos", "plan", "editedAt"].forEach((k) => { if (n[k] !== undefined) out[k] = clone(n[k]); });
@@ -261,7 +274,8 @@ function writer(K, ids, creating, ctx) {
       if (!me) return null;
       return { fix: (o, n) => {
         // 다짐은 20자 이상만 (2026-11-08 · 다짐 쿠폰) — 짧으면 새로 쓰기는 받지 않고, 고칠 때는 예전 글 그대로
-        if (!o) return n == null || PR.pledgeLen(n.text) < PR.PLEDGE.min ? null : { id: K.id, pid: str(n.pid, 40), mid: me, nick: str(n.nick, 20), text: str(n.text, 500), at: Date.now(), up: 0, upBy: [] };
+        //   테스트 계정으로 연 강의에는 새 다짐을 남기지 않아요 (2027-01-01)
+        if (!o) return n == null || PR.pledgeLen(n.text) < PR.PLEDGE.min || testOnly(ids, n.pid) ? null : { id: K.id, pid: str(n.pid, 40), mid: me, nick: str(n.nick, 20), text: str(n.text, 500), at: Date.now(), up: 0, upBy: [] };
         if (o.mid === me) { if (n == null) return null; const out = clone(o); if (PR.pledgeLen(n.text) >= PR.PLEDGE.min) out.text = str(n.text, 500); return out; }
         // 남의 다짐: 공감(나 한 명)만 넣거나 빼요
         const out = clone(o), had = (o.upBy || []).indexOf(me) >= 0, want = !!(n && (n.upBy || []).indexOf(me) >= 0);
@@ -410,4 +424,4 @@ async function after(K, prev, next, ids) {
   }
 }
 
-module.exports = { parse, identity, ownsOf, publicVod, lockedProduct, view, prefixes, writer, metaFileScope, canReadFile, fixInstructorMeta, cleanUpds, after, afterOrder, bumpStat, markEbookDl, PRIV };
+module.exports = { parse, identity, ownsOf, paidOf, testOnly, testerPids, publicVod, lockedProduct, view, prefixes, writer, metaFileScope, canReadFile, fixInstructorMeta, cleanUpds, after, afterOrder, bumpStat, markEbookDl, PRIV };

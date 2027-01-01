@@ -25,11 +25,12 @@ export function MyCls({ m, list, act }) {
       const t = X.typeOf(p), ev = X.isEvent(p), lz = X.lessons(p), pr = X.prog(m.id, p.id), dn = lz.filter((l) => pr.done[l.id]).length, pc = X.pctDone(m.id, p.id), end = X.accessEnd(m.id, p.id), live = ev ? !X.eventPast(p) || X.owns(m.id, p.id) : end > Date.now(), lim = t === "vod" && end && end !== Infinity;
       const dl = lim && live ? Math.max(0, X.daysLeft(m.id, p.id)) : null, rb = !live && t === "vod" && X.canRebuy(m.id, p.id) ? X.rebuyOf(m.id, p) : 0, cl = live && X.coachOf(p) ? X.coachLeft(m.id, p.iid) : 0;
       const last = lz.find((l) => l.id === pr.last), go = ev ? (t === "live" ? "입장 안내 보기" : "참석 안내 보기") : pc >= 100 ? "다시 보기" : pc ? "이어서 학습하기" : "학습 시작하기";
-      const chip = X.priceOf(p) === 0 ? (t === "live" ? "무료 LIVE" : "무료 특강") : X.CHIP[t] || "클래스";
-      const state = ev ? (X.eventPast(p) ? <span className="vd-sroom-st end">종료</span> : <span className="vd-sroom-st">{X.fmtLive(p.eventAt)}</span>) : !live ? <span className="vd-sroom-st end">수강 기간 끝</span> : pc >= 100 ? <span className="vd-sroom-st ok">수강 완료</span> : dl != null ? <span className={"vd-sroom-st" + (dl <= 30 ? " warn" : "")}>D-{dl}</span> : <span className="vd-sroom-st">평생 소장</span>;
-      const cta = live ? (X.dgOpen(p) && !ev ? <button type="button" className="vd-btn vd-btn-p vd-sroom-go" data-v="dg" data-p={p.id} onClick={(e) => { e.preventDefault(); act.dg(p.id); }}><Icon n="play" c="xs" />{go}</button> : <a className="vd-btn vd-btn-p vd-sroom-go" href={"#/vod/learn/" + p.id}><Icon n={ev ? "calendar" : "play"} c="xs" />{go}</a>)
+      const chip = X.priceOf(p) === 0 ? (t === "live" ? "무료 LIVE" : "무료 특강") : X.CHIP[t] || "클래스", tst = !ev && X.testOnly(m.id, p.id), dgo = !ev && X.dgGo(m.id, p);
+      // 테스트 계정으로만 연 강의 (2027-01-01): ‘테스트’ 칩 · 스토어 강의 화면으로 (두잉고 X · 주문이 없어서 o 는 null)
+      const state = tst ? <span className="vd-sroom-st test">테스트</span> : ev ? (X.eventPast(p) ? <span className="vd-sroom-st end">종료</span> : <span className="vd-sroom-st">{X.fmtLive(p.eventAt)}</span>) : !live ? <span className="vd-sroom-st end">수강 기간 끝</span> : pc >= 100 ? <span className="vd-sroom-st ok">수강 완료</span> : dl != null ? <span className={"vd-sroom-st" + (dl <= 30 ? " warn" : "")}>D-{dl}</span> : <span className="vd-sroom-st">평생 소장</span>;
+      const cta = live ? (dgo ? <button type="button" className="vd-btn vd-btn-p vd-sroom-go" data-v="dg" data-p={p.id} onClick={(e) => { e.preventDefault(); act.dg(p.id); }}><Icon n="play" c="xs" />{go}</button> : <a className="vd-btn vd-btn-p vd-sroom-go" href={"#/vod/learn/" + p.id}><Icon n={ev ? "calendar" : "play"} c="xs" />{go}</a>)
         : rb ? <a className="vd-btn vd-btn-p vd-sroom-go" href={"#/vod/p/" + p.id}><Icon n="refresh" c="xs" />재수강 {rb}% 할인으로 다시 듣기</a> : null;
-      const sub = (lim ? (live ? fmtFull(end) + "까지 수강" : fmtFull(end) + "에 수강 기간이 끝났어요") : ev ? "주문 " + o.no : "평생 소장") + (cl ? " · 1:1 코칭 " + cl + "회 남음" : "") + (live && X.dgOpen(p) && !ev ? " · 두잉고 강의실에서 열려요" : "");
+      const sub = (tst ? "테스트 계정 · 구매 없이 열린 강의" : lim ? (live ? fmtFull(end) + "까지 수강" : fmtFull(end) + "에 수강 기간이 끝났어요") : ev ? "주문 " + o.no : "평생 소장") + (cl ? " · 1:1 코칭 " + cl + "회 남음" : "") + (live && dgo ? " · 두잉고 강의실에서 열려요" : "");
       // 결제 후 N일 이내 · 재생 전이면 환불 안내 + 환불하기 (지나거나 재생하면 없어져요 · 예전 rfCard)
       const rq = X.rfCard(o);
       return (
@@ -53,7 +54,9 @@ export function Classes({ m, d, act }) {
     <>
       <div className="vd-sroom-sum"><div><small>수강 중</small><b>{d.ing.length}<em>개</em></b></div><div><small>수강 완료</small><b>{d.done.length}<em>개</em></b></div><div><small>평균 진도율</small><b>{avg}<em>%</em></b></div><div><small>연속 학습</small><b>{X.streakOf(m.id)}<em>일</em></b></div></div>
       <div className="vd-subtabs"><a href="#/vod/my/classes" className={st === "ing" ? "on" : ""}>수강 중 <small>{d.ing.length}</small></a><a href="#/vod/my/classes?st=done" className={st === "done" ? "on" : ""}>수강 완료 <small>{d.done.length}</small></a></div>
-      {list.length ? <MyCls m={m} list={list} act={act} /> : <Empty text={st === "done" ? "아직 끝까지 들은 강의가 없어요." : "아직 수강 중인 강의가 없어요. 관심 분야의 강의를 둘러보세요."} label="강의 둘러보기" href="#/vod/c/all" />}
+      {list.length ? <MyCls m={m} list={list} act={act} /> : d.testV.length ? null : <Empty text={st === "done" ? "아직 끝까지 들은 강의가 없어요." : "아직 수강 중인 강의가 없어요. 관심 분야의 강의를 둘러보세요."} label="강의 둘러보기" href="#/vod/c/all" />}
+      {/* 테스트 계정 (2027-01-01): 결제 없이 테스트로 여는 VOD 강의 — 구매한 강의 목록 · 통계와 따로 (예전 pageMy 와 같은 모양) */}
+      {d.testV.length ? <><h3 className="vd-my-sub vd-test-h">테스트로 열린 강의 <small>{d.testV.length}</small></h3><p className="vd-test-note"><Icon n="eye" c="xs" />{X.TEST_NOTE}</p><MyCls m={m} list={d.testV} act={act} /></> : null}
     </>
   );
 }

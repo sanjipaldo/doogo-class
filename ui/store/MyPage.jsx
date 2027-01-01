@@ -43,7 +43,7 @@ function TopicChip({ t, onTopic }) {
 /* ---------- 홈 ---------- */
 function Home({ m, d, onLike, onTopic }) {
   const X = VOD();
-  const last = d.ing.find((x) => X.prog(m.id, x.p.id).last) || d.ing[0], mins = Math.round(d.doneL.reduce((a, l) => a + X.lSec(l), 0) / 60), allL = d.vods.reduce((a, x) => a + X.lessons(x.p).length, 0);
+  const last = d.ing.find((x) => X.prog(m.id, x.p.id).last) || d.testV.find((x) => X.prog(m.id, x.p.id).last) || d.ing[0], mins = Math.round(d.doneL.reduce((a, l) => a + X.lSec(l), 0) / 60), allL = d.vods.reduce((a, x) => a + X.lessons(x.p).length, 0);
   const posts = d.pl.map((x) => ({ k: "다짐", t: x.text, p: x.pid, at: x.at })).concat(d.rv.map((r) => ({ k: "후기", t: r.text, p: r.pid, at: r.at }))).sort((a, b) => b.at - a.at).slice(0, 3), earned = d.badges.filter((x) => x.on);
   const ship = d.orders.filter((o) => o.ship && o.status !== "failed"), tps = X.myTopics();
   return (
@@ -131,7 +131,7 @@ export default function MyPage({ n, moved, keep }) {
   if (away) return null;
   const v = X.V(), d = X.myData(m), Tab = TABS[sub];
   const shipN = d.orders.filter((o) => o.ship && ["wait", "ready", "prep", "ship"].indexOf(X.shipStOf(o)) >= 0).length;
-  const cnt = { ship: shipN, addons: d.addN, classes: d.ing.length, free: d.free.length, vod: d.paidV.length, ebooks: d.ebooks.length, live: d.live.length, alarm: d.alarm.length, likes: d.likes.length, pending: d.pending.length, coupons: d.cpOk.length, reviews: d.rv.length, posts: d.pl.length, help: (v.inquiries || []).filter((x) => x.mid === m.id && x.answer && !x.seenAt).length };
+  const cnt = { ship: shipN, addons: d.addN, classes: d.ing.length + d.testV.length, free: d.free.length, vod: d.paidV.length, ebooks: d.ebooks.length + d.testEb.length, live: d.live.length, alarm: d.alarm.length, likes: d.likes.length, pending: d.pending.length, coupons: d.cpOk.length, reviews: d.rv.length, posts: d.pl.length, help: (v.inquiries || []).filter((x) => x.mid === m.id && x.answer && !x.seenAt).length };
   return (
     <Shell nav="" tab={sub === "likes" ? "likes" : sub === "classes" ? "cls" : "my"} n={n}>
       <div className="vd-wrap vd-my"><div className="vd-my-grid"><Side m={m} d={d} sub={sub} cnt={cnt} onLogout={onLogout} /><section className="vd-my-main"><h2 className="vd-my-h2">{X.MYT[sub]}</h2>{Tab ? <Tab m={m} d={d} act={act} /> : <Home m={m} d={d} onLike={onLike} onTopic={onTopic} />}</section></div></div>

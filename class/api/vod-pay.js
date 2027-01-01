@@ -386,9 +386,10 @@ async function cancelPending(res, m, b) {
 /** 산 VOD 의 두잉고 강의실: 이 회원의 두잉고 수강생 계정(없으면 만들기) → 수강생 로그인 쿠키 */
 async function enterDg(req, res, m, b) {
   const iid = String(b.iid || ""), cat = (await V.catalog()) || {};
-  const ids = await auth.identify(req), owns = new Set((ids.vod && ids.vod.owns) || []);
+  // 실제로 산 강의만 (테스트 계정으로 연 강의는 두잉고 수강생 계정을 만들지 않아요 — 강사님 수강생 목록에 보이지 않게 · 2027-01-01)
+  const ids = await auth.identify(req), owns = new Set(require("./_lib/vodaccess").paidOf(ids));
   const p = (cat.products || []).find((x) => x.iid === iid && x.dg && owns.has(x.id));
-  if (!p) return fail(res, 403, "이 강사님의 VOD를 구매한 회원만 들어갈 수 있어요.");
+  if (!p) return fail(res, 403, ids.vod && ids.vod.tester ? "테스트 계정은 두잉고 강의실에 들어가지 않아요. 스토어 강의 화면에서 봐 주세요." : "이 강사님의 VOD를 구매한 회원만 들어갈 수 있어요.");
   const ins = await V.get("ins:" + iid);
   if (!ins || ins.status !== "active") return fail(res, 409, "강사님 강의실이 잠시 닫혀 있어요.");
   const rows = await store.listDocs({ prefixes: ["stu:" + iid + ":%"] });

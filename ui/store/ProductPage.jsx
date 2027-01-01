@@ -81,7 +81,9 @@ function PlanBox({ p, sfx, onPlan }) {
 
 /* ---------- 가격 카드 (예전 buyCard · ownBox · addonBtns · cpDlBtn) ---------- */
 function OwnBox({ p, m }) {
-  const X = VOD(), { e, dl, c, cl, tz } = X.ownView(p, m);
+  const X = VOD(), { e, dl, c, cl, tz, test } = X.ownView(p, m);
+  // 테스트 계정으로 연 강의: 기간 대신 ‘결제 없이 열린 강의’ (2027-01-01 · 예전 ownBox 와 같게)
+  if (test) return <><div className="vd-pc-own"><span className="vd-tag vd-tag-blue">테스트 계정</span><b>결제 없이 열린 강의</b></div><dl className="vd-pc-rows"><div><dt>진도율</dt><dd><b>{X.pctDone(m.id, p.id)}%</b></dd></div></dl></>;
   return <>
     <div className="vd-pc-own"><span className="vd-tag vd-tag-blue">수강 중</span><b>{e === Infinity ? "기간 제한 없음" : fmtDay(e) + "까지"}</b>{e !== Infinity ? <small>D-{Math.max(0, dl)}</small> : null}</div>
     <dl className="vd-pc-rows"><div><dt>진도율</dt><dd><b>{X.pctDone(m.id, p.id)}%</b></dd></div>{c ? <div><dt>1:1 코칭권</dt><dd>{cl ? <>남은 <b>{cl}회</b></> : "없음"}</dd></div> : null}{tz.length ? <div><dt>TEA TIME</dt><dd>{X.TEA_ST[(tz[0].tea || {}).st || "req"][0]}</dd></div> : null}</dl>
@@ -89,6 +91,7 @@ function OwnBox({ p, m }) {
 }
 function AddonBtns({ p, m }) {
   const X = VOD(), c = X.coachOf(p), t = X.teaOf(p), ext = X.canExtend(m.id, p.id) ? X.extendOf(p) : null;
+  if (X.testOnly(m.id, p.id)) return null; // 테스트 계정으로 연 강의는 코칭권 · TEA TIME을 사지 않아요 (예전 addonBtns 와 같게)
   return <>
     {ext ? <a className="vd-btn vd-btn-o vd-btn-xl" href={"#/vod/checkout/" + p.id + "?item=extend"}><Icon n="refresh" c="sm" />1년 연장권 {won(ext.sale)}</a> : null}
     {c || t ? <div className="vd-pc-add">{c ? <a href={"#/vod/checkout/" + p.id + "?item=coach"}><Icon n="message" c="sm" /><span><b>1:1 코칭권</b><small>{c.n}회 · {won(c.price)}</small></span></a> : null}{t ? <a href={"#/vod/checkout/" + p.id + "?item=tea"}><Icx n="coffee" c="sm" /><span><b>TEA TIME 신청</b><small>{t.min}분 · {won(t.price)}</small></span></a> : null}</div> : null}

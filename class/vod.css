@@ -2451,6 +2451,13 @@ body[data-mode="vod"]:has(.vd-player) { background: #0c0c0c; }
 .vd-sroom-st.warn { background: #fff2e5; color: #c25400; }
 .vd-sroom-st.ok { background: #e9f9ef; color: #13803d; }
 .vd-sroom-st.end { background: #f1f1f4; color: #8a8a92; }
+/* 테스트 계정 (2027-01-01): 결제 없이 연 강의 · 전자책 표시 — 보라 칩 · 안내 줄 (예전 화면 · React 같게) */
+.vd-sroom-st.test { background: #f1ecff; color: #5b3fd1; }
+.vd-test-h small { margin-left: 4px; font-size: 14px; font-weight: 800; color: #5b3fd1; }
+.vd-test-note { display: flex; gap: 6px; align-items: flex-start; margin: 8px 0 14px; padding: 10px 12px; border-radius: 8px; background: #f6f3ff; color: #4a3a8f; font-size: 13px; line-height: 1.55; }
+.vd-test-note .icon { flex: none; margin-top: 2px; }
+.vd-pl-test { display: flex; gap: 6px; align-items: flex-start; margin: 14px; padding: 10px 12px; border-radius: 8px; background: rgba(139, 112, 255, .14); color: #d8cfff; font-size: 12.5px; line-height: 1.55; }
+.vd-pl-test .icon { flex: none; margin-top: 2px; }
 .vd-sroom-t { font-size: 19px; font-weight: 800; line-height: 1.4; letter-spacing: -0.03em; color: #111; text-decoration: none; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
 .vd-sroom-t:hover { text-decoration: underline; }
 .vd-sroom-cr { font-size: 13.5px; color: #6b6b73; font-weight: 600; }

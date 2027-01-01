@@ -204,6 +204,14 @@
   const pledgeDef = (mc) => ({ id: PLEDGE.id, name: "다짐 쿠폰", kind: "amt", value: Number(mc && mc.value) || PLEDGE.value, pid: String((mc && mc.pid) || ""), pledge: true, on: true });
   /** 이 강의가 다짐 쿠폰을 주는 강의인지 (판매 중 · 유료 · 종이책 아님) */
   const pledgeable = (p) => !!p && p.status === "on" && !isBook(p) && (Number(p.sale != null && p.sale !== "" ? p.sale : p.price) || 0) > 0;
+  /* 테스트 계정 (2027-01-01 대표님 요청 · 운영 확인용 수강생 계정)
+   *  · 마스터가 회원 DB › 회원 상세에서 켜요 → 회원 문서 tester { at, by } (회원이 스스로는 못 켜요 · api/_lib/vodaccess.js)
+   *  · 켜진 회원은 결제 없이 VOD 강의 · 전자책 중 ‘판매 중’ · ‘오픈 예정’을 모두 봐요 — 종이책(배송) · LIVE · 오프라인(입장 링크 · 자리)은 빼요
+   *  · 주문을 만들지 않아서 매출 · 정산 · 수강생 수 · 얼리버드 남은 자리에 안 잡히고, 테스트로 연 강의에는 후기 · 다짐을 남길 수 없어요
+   *  · 두잉고 강의실(수강생 계정이 생겨 강사님 수강생 목록에 보여요)은 들어가지 않고 스토어 강의 화면에서 봐요 */
+  const TESTER_TYPES = ["vod", "ebook"];
+  const testerOn = (m) => !!(m && m.tester && typeof m.tester === "object" && Number(m.tester.at) > 0);
+  const testerCan = (p) => !!p && !!p.id && TESTER_TYPES.indexOf(typeOf(p)) >= 0 && ((p.status || "on") === "on" || p.status === "soon");
   /* 다른 곳에서 받은 후기 옮겨 오기 (2027-01-01 · 마스터 › 후기 · 다짐 · 문의 › ‘후기 옮겨 오기’)
    *  · 와디즈 · 스마트스토어 · 카카오톡 · 오프라인 수강생 설문처럼 이 사이트 밖에서 ‘실제로 받은’ 후기만 — 받은 곳(src)은 상세 페이지에 같이 보여요
    *  · 이름 · 아이디는 가려서 저장해요 (김OO · doo******) — 화면이 가리고 서버(api/_lib/vodaccess.js)가 한 번 더 가려요
@@ -241,5 +249,5 @@
     if (!x.real) return { err: "‘다른 곳에서 실제로 받은 후기예요’를 확인해 주세요. 지어낸 후기는 올릴 수 없어요.", f: "real" };
     return { v: { pid, mid: "", imp: 1, real: 1, src, name, handle, rating, text, at, by: "master" } };
   }
-  return { make, TYPES, PAY_KEYS, PAY_OFF_DEF, VBANK_ON, BIZ_DEF, PLAN_DAYS, PLAN_OLD, TIERS, QTY_MAX, qtyN, tierKey, tierQty, r1k, perMonth, rbPrice, typeOf, isEvent, isBook, isFreeEv, KST, PLEDGE, BOOK_CP, pledgeLen, pledgeDef, pledgeable, IMP_SRC, maskName, maskHandle, impSrcTxt, impReview };
+  return { make, TYPES, PAY_KEYS, PAY_OFF_DEF, VBANK_ON, BIZ_DEF, PLAN_DAYS, PLAN_OLD, TIERS, QTY_MAX, qtyN, tierKey, tierQty, r1k, perMonth, rbPrice, typeOf, isEvent, isBook, isFreeEv, KST, PLEDGE, BOOK_CP, pledgeLen, pledgeDef, pledgeable, TESTER_TYPES, testerOn, testerCan, IMP_SRC, maskName, maskHandle, impSrcTxt, impReview };
 });
