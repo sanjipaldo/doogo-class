@@ -302,10 +302,11 @@ function storePage(html, vod, pathname, now, out) {
   let body = "", idx = sp.idx;
   // 분야 링크는 지금 클래스가 있는 분야만 (없는 분야를 있는 것처럼 보이지 않게)
   const full = C.cats ? C.cats.filter((c) => C.ps.some((x) => x.cat === c.key && C.on(x, false))) : [];
-  const catLinks = () => (full.length ? "        <p>분야: " + full.map((c) => '<a href="' + ORIGIN + "/vod/c/" + encodeURIComponent(c.key) + '">' + esc(flat(c.label || c.key)) + "</a>").join(" · ") + "</p>\n" : "");
+  // keys 를 주면 그 세부 분야만 (대분류 페이지: 그 대분류 안 분야만 — 다른 대분류 분야가 섞이지 않게 · 2027-01-02)
+  const catLinks = (keys) => { const fs = keys ? full.filter((c) => keys.indexOf(c.key) >= 0) : full; return fs.length ? "        <p>분야: " + fs.map((c) => '<a href="' + ORIGIN + "/vod/c/" + encodeURIComponent(c.key) + '">' + esc(flat(c.label || c.key)) + "</a>").join(" · ") + "</p>\n" : ""; };
   if (sp.key === "all" && a === "c") body = classList(C.ps.filter((p) => C.on(p, false))) + catLinks();
   else if (sp.key === "cat") { const list = C.ps.filter((p) => p.cat === b && C.on(p, false)); body = classList(list) + catLinks(); if (!list.length) idx = false; }
-  else if (sp.key === "group") { const g = C.groupMeta(b) || { keys: [] }, list = C.ps.filter((p) => g.keys.indexOf(p.cat) >= 0 && C.on(p, false)); body = (g.desc ? para(g.desc) : "") + classList(list) + catLinks(); if (!list.length) idx = false; }
+  else if (sp.key === "group") { const g = C.groupMeta(b) || { keys: [] }, list = C.ps.filter((p) => g.keys.indexOf(p.cat) >= 0 && C.on(p, false)); body = (g.desc ? para(g.desc) : "") + classList(list) + catLinks(g.keys) + '        <p><a href="' + ORIGIN + '/vod/c/jobs">전체 직업 찾아보기</a></p>\n'; if (!list.length) idx = false; }
   else if (sp.key === "jobs") {
     // 8개 대분류 목록 — 클래스가 있는 분야만 링크 · 없는 분야는 이름 + ‘클래스 준비 중’ (없는 것을 있는 것처럼 보이지 않게)
     body = "        <ul>" + DCC.GROUPS.map((G) => { const g = C.groupMeta(G.key); const n = g ? g.n : 0; return "<li>" + (n ? '<a href="' + ORIGIN + "/vod/c/" + G.key + '">' + esc(G.label) + "</a> · 클래스 " + n + "개" : esc(G.label) + " · 클래스 준비 중") + " — " + esc(G.desc) + "</li>"; }).join("") + "</ul>\n";

@@ -8898,8 +8898,10 @@ const hookDeposit = (oid, secret) => hook({ createdAt: new Date().toISOString(),
       ok(a8.t === "IT · 디지털 온라인 강의·클래스 | 두고클래스" && !a8.no && a8.can === "https://www.doogoclass.com/vod/c/it-digital" && s8.t === "비즈니스 · 창업 온라인 강의·클래스 | 두고클래스" && !s8.no &&
         b8.t === "문화 · 예술 온라인 강의·클래스 | 두고클래스" && b8.no && j8.t === "직업별 온라인 클래스 찾아보기 | 두고클래스" && !j8.no && /문화 · 예술 · 클래스 준비 중/.test(j8.h) && /\/vod\/c\/it-digital">IT · 디지털<\/a> · 클래스 1개/.test(j8.h) && !/\/vod\/c\/arts-culture"/.test(j8.h) &&
         /AI/.test(c8.t) && !c8.no && lc8 === "/vod/c/ai,/vod/c/biz,/vod/c/business-startup,/vod/c/it-digital,/vod/c/jobs" &&
+        // 대분류 페이지 검색용 글의 ‘분야:’ 링크는 그 대분류 안 분야만 (다른 대분류 분야가 섞이지 않게) + 전체 직업 찾아보기 링크
+        !/\/vod\/c\/(ai|biz)"/.test(b8.h) && /\/vod\/c\/jobs">전체 직업 찾아보기/.test(b8.h) && /\/vod\/c\/ai">/.test(a8.h) && !/\/vod\/c\/biz"/.test(a8.h) && /\/vod\/c\/biz">/.test(s8.h) && !/\/vod\/c\/ai"/.test(s8.h) &&
         /group: \(V\(\)\.cats \|\| \[\]\)\.length \? \(g\) => \{ if \(!isGrp\(g\)\) return null;/.test(fs.readFileSync(path.join(ROOT, "vod.js"), "utf8")),
-        "대분류 검색(서버 · 화면 같은 shared/seo.js): 대분류마다 다른 제목 ‘<대분류> 온라인 강의·클래스’ · 대표 주소 /vod/c/<대분류> · 클래스 없는 대분류는 검색 제외(noindex) · 사이트맵엔 클래스 있는 대분류 + 전체 직업 찾아보기만 · 전체 직업 찾아보기는 빈 대분류를 ‘클래스 준비 중’(링크 없음) · 예전 분야 주소(/vod/c/ai) 그대로", { a: a8.t, b: b8.no, j: j8.t, lc: lc8 });
+        "대분류 검색(서버 · 화면 같은 shared/seo.js): 대분류마다 다른 제목 ‘<대분류> 온라인 강의·클래스’ · 대표 주소 /vod/c/<대분류> · 클래스 없는 대분류는 검색 제외(noindex) · 사이트맵엔 클래스 있는 대분류 + 전체 직업 찾아보기만 · 전체 직업 찾아보기는 빈 대분류를 ‘클래스 준비 중’(링크 없음) · 예전 분야 주소(/vod/c/ai) 그대로 · 대분류 페이지 ‘분야:’ 링크는 그 대분류 안 분야만", { a: a8.t, b: b8.no, j: j8.t, lc: lc8 });
       const shG = fs.readFileSync(path.join(ROOT, "../ui/store/Shell.jsx"), "utf8"), mgG = shG.slice(shG.indexOf("function MegaMain("), shG.indexOf("function Header("));
       ok(/<button key=\{key\} type="button" className=\{"vd-mg-cat" \+ \(key === k \? " on" : ""\)\} data-mg-cat=\{key\} aria-pressed=\{key === k \? "true" : "false"\} onClick=\{\(\) => onPick\(key\)\}>/.test(shG) && mgG.length > 100 && !/onMouseEnter|onMouseOver|onFocus=/.test(mgG) &&
         /href="#\/vod\/c\/jobs"><span className="vd-mg-ci"><Icon n="search" c="sm" \/><\/span><span>전체 직업 찾아보기<\/span>/.test(shG) && /<i className="vd-mg-soon">준비 중<\/i>/.test(shG) && !/알려 ?드릴게요/.test(mgG) &&
