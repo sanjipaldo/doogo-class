@@ -1,60 +1,56 @@
 <!doctype html>
 <!-- Google Play 그래픽 이미지(1024 × 500) 원본 — make.js 가 이 화면을 찍어 feature-1024x500.png 로 만들어요.
-     글 · 그림은 사이트에 있는 것만(메인 슬로건 ‘세상의 모든 직업, 배움이 되다.’ · 푸터 소개 문구 · 3D 아이콘 class/assets/vod/cat) · 순위 · 평점 · ‘최고’ 같은 말은 넣지 않아요.
-     2027-01-02 리브랜딩: 예전 ‘배움이 기회가 되는 곳’ · 돈(코인) 그림 → 슬로건 + 여러 직업 그림(미용 · 음악 · 연기 · 요리 · VOD) -->
+     공유 이미지(1200 × 630 · class/scripts/og-image.js)도 이 화면을 그대로 써요 — 창 크기에 맞춰 꽉 차게(가운데 기준) 찍혀요.
+     2027-01-02 대표님 요청 ‘블랙 계열 · 뒤에 사람이 흐릿하게 나오는 느낌’ (대표님이 가장 좋아하는 그림을 그대로):
+       바탕 class/assets/brand/jobs-black.jpg = 대표님이 보내 주신 그림에서 가운데 글자 · 로고만 지운 것
+       (검정 바탕 · 왼쪽 위 / 오른쪽 아래 빨간 사선 · 얇은 빨간 곡선 · 흑백으로 흐릿한 미용사 · 요리사 · 가수 · 음악 듣는 사람 · 기타 · 공예)
+       그 위 글자는 같은 자리에 선명하게 다시 — 빨간 둥근 네모 안 흰 DOOGO CLASS(공식 워드마크) · 가는 세로줄 · 흰 제목 · 보조 문구 | doogoclass.com
+     글은 사이트에 있는 것만(메인 슬로건 · 푸터 소개 문구 · 주소) · 순위 · 평점 · ‘최고’ 같은 말은 넣지 않아요.
+     좌표는 바탕 그림(1672 × 941) 기준이에요. 글자 묶음(.mid)은 사람들과 안 겹치게 1.06 배만 키워요. -->
 <html lang="ko">
 <head>
 <meta charset="utf-8">
 <link rel="stylesheet" href="../../../class/assets/fonts/pretendard.css">
 <style>
-  html, body { margin: 0; width: 1024px; height: 500px; overflow: hidden; }
+  html, body { margin: 0; width: 100%; height: 100%; overflow: hidden; background: #0e0d10; }
   body { font-family: "Pretendard Variable", Pretendard, system-ui, sans-serif; -webkit-font-smoothing: antialiased; }
-  .fg {
-    position: relative; width: 1024px; height: 500px; overflow: hidden; color: #fff;
-    background:
-      radial-gradient(520px 380px at 80% 44%, rgba(255, 255, 255, .22), rgba(255, 255, 255, 0) 70%),
-      radial-gradient(420px 300px at 6% 100%, rgba(150, 0, 30, .35), rgba(150, 0, 30, 0) 70%),
-      linear-gradient(118deg, #ff3d5e 0%, #ff0037 46%, #dc0030 100%);
+  .stage { position: absolute; left: 0; top: 0; width: 1672px; height: 941px; transform-origin: 0 0; overflow: hidden; }
+  .bg { position: absolute; inset: 0; width: 1672px; height: 941px; display: block; }
+  .mid { position: absolute; left: 400px; top: 362px; width: 916px; height: 216px; transform: scale(1.06); transform-origin: 50% 50%; color: #fff; }
+  .logo {
+    position: absolute; left: 0; top: 0; width: 218px; height: 216px; border-radius: 24px;
+    background: #fc0235; display: grid; place-items: center;
+    box-shadow: 0 18px 44px rgba(252, 2, 53, .28), 0 4px 14px rgba(0, 0, 0, .5);
   }
-  /* 큰 반투명 원 — 깊이감만 */
-  .ring { position: absolute; border-radius: 50%; border: 2px solid rgba(255, 255, 255, .16); }
-  .r1 { width: 560px; height: 560px; left: 500px; top: -30px; }
-  .r2 { width: 380px; height: 380px; left: 590px; top: 60px; background: rgba(255, 255, 255, .07); border-color: rgba(255, 255, 255, .12); }
-  .spark { position: absolute; width: 10px; height: 10px; border-radius: 50%; background: #fff; opacity: .55; }
-
-  .copy { position: absolute; left: 72px; top: 0; bottom: 0; display: flex; flex-direction: column; justify-content: center; align-items: flex-start; }
-  .word { height: 34px; width: auto; filter: brightness(0) invert(1); display: block; }
-  h1 { margin: 26px 0 0; font-size: 62px; line-height: 1.16; font-weight: 800; letter-spacing: -.035em; }
-  h1 em { font-style: normal; position: relative; z-index: 0; }
-  h1 em::after { content: ""; position: absolute; left: -3px; right: -3px; bottom: 6px; height: 16px; border-radius: 6px; background: rgba(255, 255, 255, .26); z-index: -1; }
-  .sub { margin-top: 26px; font-size: 25px; font-weight: 700; letter-spacing: -.025em; opacity: .94; }
-
-  .ic { position: absolute; display: block; filter: drop-shadow(0 16px 22px rgba(110, 0, 25, .38)); }
-  .i-vod { width: 250px; left: 650px; top: 122px; }
-  .i-beauty { width: 124px; left: 586px; top: 44px; transform: rotate(-8deg); }
-  .i-music { width: 132px; left: 866px; top: 34px; transform: rotate(8deg); }
-  .i-acting { width: 150px; left: 858px; top: 302px; transform: rotate(-6deg); }
-  .i-food { width: 128px; left: 586px; top: 318px; transform: rotate(-4deg); }
+  .logo img { width: 176px; height: auto; display: block; filter: brightness(0) invert(1); }
+  .vr { position: absolute; left: 262px; top: 18px; width: 1.5px; height: 182px; background: linear-gradient(rgba(150, 150, 156, 0), rgba(150, 150, 156, .9) 18%, rgba(150, 150, 156, .9) 82%, rgba(150, 150, 156, 0)); }
+  .txt { position: absolute; left: 307px; top: -10px; }
+  h1 { margin: 0; font-size: 79px; line-height: 1.09; font-weight: 800; letter-spacing: -.015em; white-space: nowrap; text-shadow: 0 2px 18px rgba(0, 0, 0, .55); }
+  h1 span { display: block; }
+  .row { margin-top: 14px; display: flex; align-items: center; white-space: nowrap; font-size: 26px; letter-spacing: -.02em; }
+  .sub { color: #d6d5da; font-weight: 500; }
+  .bar { width: 2px; height: 32px; background: #e60d42; margin: 0 24px 0 28px; }
+  .dom { color: #fff; font-size: 24px; font-weight: 700; letter-spacing: -.01em; }
 </style>
 </head>
 <body>
-  <div class="fg">
-    <i class="ring r1"></i><i class="ring r2"></i>
-    <i class="spark" style="left:540px;top:236px"></i>
-    <i class="spark" style="left:968px;top:226px;width:7px;height:7px"></i>
-    <i class="spark" style="left:780px;top:452px;width:8px;height:8px"></i>
-
-    <div class="copy">
-      <img class="word" src="../../../class/assets/brand/doogo-class-word.svg" alt="DOOGO CLASS">
-      <h1>세상의 모든 직업,<br><em>배움</em>이 되다.</h1>
-      <p class="sub">현직 전문가에게 배우는 온라인 클래스</p>
+<div class="stage" id="stage">
+  <img class="bg" src="../../../class/assets/brand/jobs-black.jpg" alt="">
+  <div class="mid">
+    <div class="logo"><img src="../../../class/assets/brand/doogo-class-stack.svg" alt="DOOGO CLASS"></div>
+    <div class="vr"></div>
+    <div class="txt">
+      <h1><span>세상의 모든 직업,</span><span>배움이 되다.</span></h1>
+      <div class="row"><span class="sub">현직 전문가에게 배우는 온라인 클래스</span><span class="bar"></span><span class="dom">doogoclass.com</span></div>
     </div>
-
-    <img class="ic i-beauty" src="../../../class/assets/vod/cat/beauty.webp" alt="">
-    <img class="ic i-music" src="../../../class/assets/vod/cat/music.webp" alt="">
-    <img class="ic i-vod" src="../../../class/assets/vod/cat/vod.webp" alt="">
-    <img class="ic i-food" src="../../../class/assets/vod/cat/food.webp" alt="">
-    <img class="ic i-acting" src="../../../class/assets/vod/cat/acting.webp" alt="">
   </div>
+</div>
+<script>
+  // 창(1024 × 500 · 1200 × 630 …)을 꽉 채우게 키우고 가운데 맞춤 — 남는 위아래만 잘려요(사람 · 글자는 가운데라 안 잘림)
+  (function fit() {
+    var W = innerWidth, H = innerHeight, s = Math.max(W / 1672, H / 941);
+    document.getElementById("stage").style.transform = "translate(" + (W - 1672 * s) / 2 + "px," + (H - 941 * s) / 2 + "px) scale(" + s + ")";
+  })();
+</script>
 </body>
 </html>

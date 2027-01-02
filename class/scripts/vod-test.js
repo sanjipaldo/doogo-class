@@ -4776,13 +4776,27 @@ const hookDeposit = (oid, secret) => hook({ createdAt: new Date().toISOString(),
     const ax86 = ["ic_launcher.xml", "ic_launcher_round.xml"].map((f) => fs.readFileSync(path.join(MB86, RES86 + "mipmap-anydpi-v26/" + f), "utf8"));
     ok(/const W = 0\.84;/.test(ai86) && /const SAFE = 33 \/ 72;/.test(ai86) && /if \(r > SAFE\) throw/.test(ai86) &&
       ax86.every((x) => /<background android:drawable="@color\/ic_launcher_background" \/>/.test(x) && /<foreground android:drawable="@mipmap\/ic_launcher_foreground" \/>/.test(x) && !/inset/.test(x)) &&
-      /<color name="ic_launcher_background">#FFFFFF<\/color>/.test(fs.readFileSync(path.join(MB86, RES86 + "values/ic_launcher_background.xml"), "utf8")) &&
+      /<color name="ic_launcher_background">#111111<\/color>/.test(fs.readFileSync(path.join(MB86, RES86 + "values/ic_launcher_background.xml"), "utf8")) &&
       Object.entries({ ldpi: [81, 36], mdpi: [108, 48], hdpi: [162, 72], xhdpi: [216, 96], xxhdpi: [324, 144], xxxhdpi: [432, 192] }).every(([d, [fg, ic]]) =>
         png86(RES86 + "mipmap-" + d + "/ic_launcher_foreground.png") === fg + "x" + fg && png86(RES86 + "mipmap-" + d + "/ic_launcher.png") === ic + "x" + ic &&
         png86(RES86 + "mipmap-" + d + "/ic_launcher_round.png") === ic + "x" + ic && !fs.existsSync(path.join(MB86, RES86 + "mipmap-" + d + "/ic_launcher_background.png"))) &&
       png86("ios/App/App/Assets.xcassets/AppIcon.appiconset/AppIcon-512@2x.png") === "1024x1024" && png86("store/play/icon-512.png") === "512x512" && png86("assets/icon-only.png") === "1024x1024" &&
       /mobile\/scripts\/app-icons\.js/.test(fs.readFileSync(path.join(MB86, "store/play/make.js"), "utf8")),
-      "앱 아이콘: 로고 폭 = 보이는 아이콘의 84% (예전 안드로이드 46%) · 안드로이드 겹침 아이콘 앞 그림 108dp(81~432px) · 안쪽 여백 없음 · 바탕 흰색 · 동그라미로 잘려도 안전한 원(66dp) 안 · iOS 1024 · Play 512 · 스토어 그림 스크립트도 같은 것을 써요");
+      "앱 아이콘: 로고 폭 = 보이는 아이콘의 84% (예전 안드로이드 46%) · 안드로이드 겹침 아이콘 앞 그림 108dp(81~432px) · 안쪽 여백 없음 · 바탕 검정 #111111(2027-01-02 · 예전 흰색) · 동그라미로 잘려도 안전한 원(66dp) 안 · iOS 1024 · Play 512 · 스토어 그림 스크립트도 같은 것을 써요");
+    // 블랙 그래픽 (2027-01-02 대표님 ‘블랙 계열 · 뒤에 사람이 흐릿하게 · 로고는 검정 바탕에 빨간 글씨’): Play 그래픽 = 공유 이미지 = 같은 화면(feature.html)
+    const fh86 = fs.readFileSync(path.join(MB86, "store/play/feature.html"), "utf8"), bgj86 = fs.readFileSync(path.join(ROOT, "assets/brand/jobs-black.jpg"));
+    const svk86 = fs.readFileSync(path.join(ROOT, "assets/brand/doogo-class-stack.svg"), "utf8"), fg86 = fs.readFileSync(path.join(MB86, "store/play/feature-1024x500.png"));
+    const og86 = fs.readFileSync(path.join(ROOT, "scripts/og-image.js"), "utf8"), oj86 = fs.readFileSync(path.join(ROOT, "assets/home/og-doogoclass.jpg"));
+    const jsz86 = (b) => { for (let i = 2; i < b.length - 9;) { if (b[i] !== 0xff) return null; const m = b[i + 1], len = b.readUInt16BE(i + 2); if (m >= 0xc0 && m <= 0xc3) return b.readUInt16BE(i + 7) + "x" + b.readUInt16BE(i + 5); i += 2 + len; } return null; };
+    ok(/src="\.\.\/\.\.\/\.\.\/class\/assets\/brand\/jobs-black\.jpg"/.test(fh86) && /src="\.\.\/\.\.\/\.\.\/class\/assets\/brand\/doogo-class-stack\.svg"/.test(fh86) &&
+      /<h1><span>세상의 모든 직업,<\/span><span>배움이 되다\.<\/span><\/h1>/.test(fh86) && /현직 전문가에게 배우는 온라인 클래스<\/span><span class="bar"><\/span><span class="dom">doogoclass\.com<\/span>/.test(fh86) &&
+      /background: #fc0235;/.test(fh86) && /s = Math\.max\(W \/ 1672, H \/ 941\)/.test(fh86) && !/vod\/cat\//.test(fh86) && !/최고|1위|평점/.test(fh86.replace(/<!--[\s\S]*?-->/g, "")) &&
+      jsz86(bgj86) === "1672x941" && bgj86.length < 400000 && /^<svg [^>]*viewBox="[\d. ]+"[^>]*>/.test(svk86) && (svk86.match(/<path\b/g) || []).length === 2 && !/<rect\b/.test(svk86) &&
+      png86("store/play/feature-1024x500.png") === "1024x500" && fg86[25] === 2 && fs.statSync(path.join(MB86, "store/play/feature-1024x500.png")).size < 1024 * 1024 &&
+      /const FEATURE = path\.join\(ROOT, "\.\.", "mobile", "store", "play", "feature\.html"\);/.test(og86) && /replace\(\/\\\.\\\.\\\/\\\.\\\.\\\/\\\.\\\.\\\/class\\\/assets\\\/\/g, "\/assets\/"\)/.test(og86) &&
+      /"\.jpg": "image\/jpeg"/.test(og86) && /chk\.r > chk\.W \|\| chk\.b > chk\.H/.test(og86) && !/const ICONS =/.test(og86) &&
+      jsz86(oj86) === "1200x630" && oj86.length > 40000 && oj86.length < 300000 && /const BG = "#111111";/.test(ai86) && /ic_launcher_background">\$\{BG\}</.test(ai86) && !/WHITE/.test(ai86),
+      "블랙 그래픽: 바탕 = 대표님 그림에서 가운데 글자만 지운 jobs-black.jpg(1672×941 · 흐릿한 직업인 · 빨간 사선) · 빨간 둥근 네모 두 줄 DOOGO CLASS · 흰 제목 · 보조 문구 | doogoclass.com · Play 그래픽 1024×500 RGB = 공유 이미지 1200×630 같은 화면 · 앱 아이콘 검정 바탕 + 빨간 글자");
     // 앱 알림 (2026-12-17): 자동 빌드가 GitHub 비밀값 GOOGLE_SERVICES_JSON 을 확인해서 android/app/google-services.json 으로 넣어요 — 가짜 값으로만 시험
     const FC86 = require(path.join(MB86, "scripts/firebase-config.js")), wf86 = fs.readFileSync(path.join(ROOT, "../.github/workflows/app-build.yml"), "utf8");
     const gs86 = (pkg, c) => JSON.stringify({ project_info: { project_number: "000000000000", project_id: "fake-proj-123" }, client: [Object.assign({ client_info: { mobilesdk_app_id: "1:000000000000:android:fake", android_client_info: { package_name: pkg } }, api_key: [{ current_key: "fake-key-abc" }] }, c || {})], configuration_version: "1" });
@@ -5307,7 +5321,7 @@ const hookDeposit = (oid, secret) => hook({ createdAt: new Date().toISOString(),
         "상세 미리보기: og:image · twitter:image · 상품 정보 그림 = /og/vod/v4?v=판 (png 1200×630) · 마스터가 올린 배너 그림(JPG)이 있으면 그 그림");
       const rt = fs.readFileSync(path.join(ROOT, "../nextlib/og-vod.js"), "utf8"), nc = fs.readFileSync(path.join(ROOT, "../next.config.js"), "utf8");
       ok(fs.existsSync(path.join(ROOT, "../app/og/vod/[id]/route.js")) && ["Black", "ExtraBold", "SemiBold"].every((w) => fs.statSync(path.join(ROOT, "../nextlib/og-fonts/Pretendard-" + w + ".woff")).size > 900000) && fs.existsSync(path.join(ROOT, "../nextlib/og-fonts/OFL.txt")) &&
-        /Response\.redirect\(new URL\(OG_DEFAULT, url\), 302\)/.test(rt) && /og-doogoclass\.jpg\?v=20270102/.test(rt) && /og-doogoclass\.jpg\?v=20270102/.test(fs.readFileSync(path.join(ROOT, "index.html"), "utf8")) && /"\/og\/": \["\.\/nextlib\/og-fonts\/\*\.woff"/.test(nc) && /PM2|vodOg/.test(rt) === true,
+        /Response\.redirect\(new URL\(OG_DEFAULT, url\), 302\)/.test(rt) && /og-doogoclass\.jpg\?v=20270102b"/.test(rt) && /og-doogoclass\.jpg\?v=20270102b"/.test(fs.readFileSync(path.join(ROOT, "index.html"), "utf8")) && /"\/og\/": \["\.\/nextlib\/og-fonts\/\*\.woff"/.test(nc) && /PM2|vodOg/.test(rt) === true,
         "공유 그림 주소 · Pretendard 원본 글꼴 3개 + OFL · 못 그리면 기본 공유 사진으로 · 빌드에 글꼴 · 사진 같이 올림");
     }
     // 7) 클래스 상세 공유하기 · 오늘 하루 전체 애니메이션 끄기 (2026-12-01)

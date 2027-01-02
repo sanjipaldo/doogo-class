@@ -1,12 +1,13 @@
 #!/usr/bin/env node
 /* 앱 아이콘 만들기 (2026-12-18) — cd mobile && node scripts/app-icons.js
- * 원본: class/assets/brand/app-icon.svg 의 빨간 DOOGO / CLASS 글자(path 두 개 · 사이트 아이콘과 같은 글자) · 흰 바탕.
+ * 원본: class/assets/brand/app-icon.svg 의 빨간 DOOGO / CLASS 글자(path 두 개 · 사이트 아이콘과 같은 글자) · 바탕은 BG(검정).
+ * 2027-01-02 대표님 요청 ‘블랙 계열 바탕에 빨간 글씨’ — 스토어 그래픽(검정 · 흐릿한 직업인 사진)과 맞춰 앱 아이콘만 흰 바탕 → 검정 바탕 (사이트 아이콘 web-icons.js 는 그대로 흰 바탕).
  * 글자 폭 = 보이는 아이콘 폭의 84% (대표님 요청 2026-12-18 ‘로고가 너무 작아요, 꽉 차게’ — 예전 안드로이드 아이콘은 46%, iOS · Play 는 74%).
  * 안드로이드 8+ 겹침 아이콘(adaptive icon): 앞 그림 108dp 중 가운데 72dp 만 보이고, 기기마다 동그라미 · 둥근 네모 등으로 잘라요.
  *   어떤 모양으로 잘려도 안 잘리는 곳 = 가운데 지름 66dp 원 → 글자 끝(잉크)까지 재서 그 원을 넘으면 만들지 않고 멈춰요.
  * 만드는 것 (모두 이 스크립트가 다시 만들어요):
  *   android/app/src/main/res/mipmap-<밀도>/ic_launcher_foreground.png   108dp (81 · 108 · 162 · 216 · 324 · 432px) · 투명 바탕
- *   android/app/src/main/res/mipmap-anydpi-v26/ic_launcher(_round).xml  바탕 @color/ic_launcher_background(흰색) + 앞 그림 · 안쪽 여백 없음
+ *   android/app/src/main/res/mipmap-anydpi-v26/ic_launcher(_round).xml  바탕 @color/ic_launcher_background(BG · values/ic_launcher_background.xml 도 이 스크립트가 써요) + 앞 그림 · 안쪽 여백 없음
  *   android/app/src/main/res/mipmap-<밀도>/ic_launcher.png · ic_launcher_round.png   안드로이드 7 용 48dp (36 ~ 192px · 둥근 네모 · 동그라미)
  *   ios/App/App/Assets.xcassets/AppIcon.appiconset/AppIcon-512@2x.png   1024 · 알파 없음 (모서리는 iOS 가 깎아요)
  *   store/play/icon-512.png   Google Play 아이콘 512 · 32비트 PNG (모서리는 Play 가 깎아요)
@@ -23,7 +24,7 @@ const IOS_ICON = path.join(MOBILE, "ios/App/App/Assets.xcassets/AppIcon.appicons
 const PLAY_ICON = path.join(MOBILE, "store/play/icon-512.png");
 const W = 0.84;        // 보이는 아이콘 폭에 대한 글자 폭
 const SAFE = 33 / 72;  // 안드로이드 안전 원(지름 66dp)의 반지름 ÷ 보이는 칸(72dp) 폭
-const WHITE = "#FFFFFF";
+const BG = "#111111";  // 아이콘 바탕 (예전 #FFFFFF 흰색)
 const DENS = { ldpi: 0.75, mdpi: 1, hdpi: 1.5, xhdpi: 2, xxhdpi: 3, xxxhdpi: 4 };
 const ADAPTIVE_XML = `<?xml version="1.0" encoding="utf-8"?>
 <adaptive-icon xmlns:android="http://schemas.android.com/apk/res/android">
@@ -58,16 +59,16 @@ async function measure(art) {
 function compose(art, m, { size, view, bg, w = W }) {
   const k = (w * view) / m.w, c = size / 2;
   let b = "";
-  if (bg === "square") b = `<rect width="${size}" height="${size}" fill="${WHITE}"/>`;
-  else if (bg === "round") b = `<circle cx="${c}" cy="${c}" r="${c}" fill="${WHITE}"/>`;
-  else if (bg === "rounded") { const p = (size - view) / 2; b = `<rect x="${p}" y="${p}" width="${view}" height="${view}" rx="${view * 0.16}" fill="${WHITE}"/>`; }
+  if (bg === "square") b = `<rect width="${size}" height="${size}" fill="${BG}"/>`;
+  else if (bg === "round") b = `<circle cx="${c}" cy="${c}" r="${c}" fill="${BG}"/>`;
+  else if (bg === "rounded") { const p = (size - view) / 2; b = `<rect x="${p}" y="${p}" width="${view}" height="${view}" rx="${view * 0.16}" fill="${BG}"/>`; }
   const g = `<g transform="translate(${c} ${c}) scale(${k}) translate(${-m.cx} ${-m.cy})">${art}</g>`;
   return Buffer.from(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${size} ${size}" width="${size}" height="${size}">${b}${g}</svg>`);
 }
 
 async function png(buf, out, rgb) {
   const p = sharp(buf);
-  await (rgb ? p.flatten({ background: WHITE }) : p.ensureAlpha()).png({ compressionLevel: 9 }).toFile(out);
+  await (rgb ? p.flatten({ background: BG }) : p.ensureAlpha()).png({ compressionLevel: 9 }).toFile(out);
   const meta = await sharp(out).metadata();
   return { out: path.relative(MOBILE, out), size: meta.width + "x" + meta.height, ch: meta.channels };
 }
@@ -84,10 +85,11 @@ async function main() {
     jobs.push(png(compose(art, m, { size: fg, view: (fg * 72) / 108 }), path.join(dir, "ic_launcher_foreground.png")));
     jobs.push(png(compose(art, m, { size: ic, view: ic - ic / 12, bg: "rounded" }), path.join(dir, "ic_launcher.png")));
     jobs.push(png(compose(art, m, { size: ic, view: ic, bg: "round" }), path.join(dir, "ic_launcher_round.png")));
-    // 바탕은 이제 @color/ic_launcher_background (흰색) — capacitor-assets 가 만든 흰 바탕 그림은 안 써서 지워요
+    // 바탕은 @color/ic_launcher_background (BG) — capacitor-assets 가 만든 바탕 그림은 안 써서 지워요
     fs.rmSync(path.join(dir, "ic_launcher_background.png"), { force: true });
   }
   for (const f of ["ic_launcher.xml", "ic_launcher_round.xml"]) fs.writeFileSync(path.join(RES, "mipmap-anydpi-v26", f), ADAPTIVE_XML);
+  fs.writeFileSync(path.join(RES, "values/ic_launcher_background.xml"), `<?xml version="1.0" encoding="utf-8"?>\n<resources>\n    <color name="ic_launcher_background">${BG}</color>\n</resources>\n`);
   jobs.push(png(compose(art, m, { size: 1024, view: 1024, bg: "square" }), IOS_ICON, true));
   jobs.push(png(compose(art, m, { size: 512, view: 512, bg: "square" }), PLAY_ICON));
   jobs.push(png(compose(art, m, { size: 1024, view: 1024, bg: "square" }), path.join(MOBILE, "assets/icon-only.png"), true));
@@ -96,4 +98,4 @@ async function main() {
 }
 
 if (require.main === module) main().catch((e) => { console.error(e.message || e); process.exit(1); });
-module.exports = { artOf, measure, compose, W, SAFE, SRC };
+module.exports = { artOf, measure, compose, W, SAFE, SRC, BG };

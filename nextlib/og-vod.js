@@ -12,7 +12,7 @@ import { createElement as h } from "react";
 import { legacyLib, repoRoot } from "./legacy-api.js";
 
 const W = 1200, H = 630;
-export const OG_DEFAULT = "/assets/home/og-doogoclass.jpg?v=20270102"; // class/index.html 기본 공유 사진과 같아요
+export const OG_DEFAULT = "/assets/home/og-doogoclass.jpg?v=20270102b"; // class/index.html 기본 공유 사진과 같아요
 const CACHE = "public, max-age=86400, s-maxage=2592000, stale-while-revalidate=86400";
 
 let fonts = null;
