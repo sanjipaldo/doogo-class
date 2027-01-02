@@ -5263,6 +5263,8 @@
           f("sub", "한 줄 소개", d.sub, ' maxlength="80" placeholder="상세 페이지 소개 첫 줄 · 검색에도 쓰여요"') +
           '<div class="a-field"><span class="a-label">상품 종류</span><div class="vda-radios vda-types">' + [["vod", "VOD 강의", "녹화 영상 · 수강 기간"], ["ebook", "전자책", "PDF 내려받기 · 평생 소장"], ["book", "종이책", "택배 배송 · 수량 · 배송지 · 송장 (전자책 메뉴에 보여요)"], ["flive", "LIVE 무료강의", "0원 · 유튜브 LIVE + 카톡 오픈채팅 · 끝나면 유료 강의로 이어 팔기"], ["onoff", "온/오프라인 강의", "유료 · 현장 강의 또는 Zoom 온라인 · 정원"]].map((x) => '<label class="vda-radio"><input type="radio" name="type" value="' + x[0] + '"' + (adKind(d) === x[0] ? " checked" : "") + "><span><b>" + x[1] + "</b><small>" + x[2] + "</small></span></label>").join("") + '</div><small class="a-muted">DOOGO CLASS는 VOD · 전자책이 중심이에요. LIVE 무료강의는 스토어 ‘무료 LIVE’에, 온/오프라인 강의는 ‘프리미엄 강의’에 보여요 (판매 영역을 켰을 때).</small></div>' +
           '<div class="a-form-row"><div class="a-field"><label for="vda-cat">카테고리</label><select class="a-input" id="vda-cat" name="cat">' + VD().cats.map((c) => '<option value="' + esc(c.key) + '"' + (c.key === d.cat ? " selected" : "") + ">" + esc(c.label) + (c.on === false ? " (숨김)" : "") + "</option>").join("") + "</select></div>" +
+            // 2027 메뉴 개편: 소분류 (선택 · 분야를 바꾸면 그 분야의 소분류로 바뀌어요) — 비우면 분야 ‘전체 보기’에만 보여요
+            '<div class="a-field"><label for="vda-subcat">소분류 <small>(선택)</small></label><select class="a-input" id="vda-subcat" name="subCat" data-subfill>' + vdSubOpts(d.cat, d.subCat) + "</select></div>" +
             f("level", "난이도", d.level, ' maxlength="20" placeholder="입문 · 초급 · 중급"') + "</div>" +
           // 2026-12-10: 이 클래스에만 보이는 카테고리 이름 (예: v16 ‘AI 업무자동화’ · vod.js catLb) — 묶음 · 목록 · 추천은 위 카테고리 그대로
           '<div class="a-form-row">' + f("catLabel", "카테고리 이름 <small>(선택 · 이 클래스만)</small>", d.catLabel, ' maxlength="16" placeholder="비우면 위 카테고리 이름"', "스토어 카드 · 상세 · 내 강의실 · 강사진 분야 버튼에 이 이름으로 보여요. 카테고리 묶음 · 목록은 위 카테고리 그대로예요.") + "</div>" +
@@ -5512,11 +5514,17 @@
     return icon("sparkles", "xs") + " " + ts.map((x) => { const past = !open(x); return "<b>" + x.name + "</b> " + (past ? "<s>" : "") + (x.end ? "~ " + esc(X.ebDayTxt(x.end)) + " " : "") + (x.qty ? "선착순 " + x.qty + "명(남은 " + x.left + ") " : "") + at(x.price, x) + (past ? "</s>" : "") + (x === cur ? ' <em class="vda-tier-now">지금</em>' : ""); }).join(" → ") +
       " → <b>" + (last.end ? esc(X.ebDayTxt(dayAfter(last.end))) + "부터" + (last.qty ? "(수량이 먼저 다 팔리면 그때부터)" : "") : "수량이 다 팔리면") + "</b> 정상가 " + at(reg, null) + (cur ? "" : " · 단계가 모두 끝나 지금은 정상가로 팔려요");
   }
+  /** 클래스 편집 › 소분류 고르기 (2027 메뉴 개편) — 그 분야의 소분류(숨긴 것은 ‘(숨김)’) · 지금 값이 목록에 없으면 비워요 */
+  function vdSubList(ck) { const c = (VD().cats || []).find((x) => x.key === ck); return c && Array.isArray(c.subs) ? c.subs : []; }
+  function vdSubOk(ck, sk) { return sk && vdSubList(ck).some((x) => x.key === sk) ? sk : ""; }
+  function vdSubOpts(ck, cur) {
+    return '<option value="">소분류 없음 (분야 전체)</option>' + vdSubList(ck).map((x) => '<option value="' + esc(x.key) + '"' + (x.key === cur ? " selected" : "") + ">" + esc(x.label) + (x.on === false ? " (숨김)" : "") + "</option>").join("");
+  }
   function vdSync(f) {
     const d = ui.vdDraft; if (!d || !f) return d;
     const dmEl = f.querySelector("input[name=detailMode]:checked"); if (dmEl) d.detailMode = dmEl.value;
     const v = (k) => (f[k] ? f[k].value.trim() : ""), num = (k) => (v(k) === "" ? null : Math.max(0, Math.round(Number(v(k)) || 0)));
-    Object.assign(d, { title: v("title"), sub: v("sub"), cat: v("cat"), catLabel: f.catLabel ? v("catLabel") : d.catLabel || "", level: v("level"), iid: v("iid"), creator: v("creator"), status: (f.querySelector("input[name=status]:checked") || {}).value || "hidden",
+    Object.assign(d, { title: v("title"), sub: v("sub"), cat: v("cat"), subCat: f.subCat ? vdSubOk(v("cat"), v("subCat")) : vdSubOk(v("cat"), d.subCat), catLabel: f.catLabel ? v("catLabel") : d.catLabel || "", level: v("level"), iid: v("iid"), creator: v("creator"), status: (f.querySelector("input[name=status]:checked") || {}).value || "hidden",
       badges: Array.from(f.querySelectorAll("input[name=badge]:checked")).map((x) => x.value), price: num("price") == null ? 0 : num("price"), sale: num("sale"), saleEnd: v("saleEnd"), accessDays: num("accessDays") || null, share: v("share") === "" ? null : Math.min(100, num("share")), base: num("base") || 0,
       color: [v("c1") || "#1c1c1e", v("c2") || "#ff3b3b"], openAt: v("openAt"), hook: v("hook"), tagline: v("tagline"), teaser: f.teaser ? v("teaser") : d.teaser || "", teaserOff: f.teaserOff ? !!f.teaserOff.checked : !!d.teaserOff, headline: f.headline ? f.headline.value.replace(/\r/g, "").trim() : d.headline, thumbText: f.thumbText ? f.thumbText.value.replace(/\r/g, "").trim() : d.thumbText, thArt: f.thArt ? v("thArt") : d.thArt || "", who: vdLines(v("who")), comment: f.comment ? f.comment.value.replace(/\r/g, "").trim() : d.comment, updNote: f.updNote ? v("updNote") : d.updNote, learn: vdLines(v("learn")), pains: vdLines(v("pains")), pitch: f.pitch ? f.pitch.value.replace(/\r/g, "").trim() : d.pitch, tags: f.tags ? v("tags").split(/[,，]/).map((x) => x.trim().replace(/^#/, "")).filter(Boolean).slice(0, 6) : d.tags, before: vdLines(v("before")), after: vdLines(v("after")), intro: f.intro ? f.intro.value.replace(/\r/g, "").trim() : d.intro, creatorBio: v("creatorBio"),
       type: (f.querySelector("input[name=type]:checked") || {}).value || "vod", pages: num("pages") || "", format: v("format") || "PDF", file: v("file"), eventAt: v("eventAt"), eventMin: num("eventMin") || 120, seats: num("seats") || "", place: v("place"), link: v("link"), via: v("via") || "youtube", ytLive: v("ytLive"), replayUrl: v("replayUrl"), kakao: v("kakao"), replayDays: num("replayDays") || "", updatedAt: v("updatedAt") });
@@ -6170,10 +6178,9 @@
       '<section class="a-card"><div class="a-card-head"><h2>홈 화면 섹션</h2><span class="a-muted">섹션 순서 · 섹션마다 강의 순서 · 추가 · 빼기 · 분야별 탭 · 강사진 순서는 ‘홈 꾸미기’ 메뉴에서 해요.</span><a class="a-btn a-btn-primary a-btn-sm vda-ml" href="#/center/master/vod-home">' + icon("home", "sm") + "홈 꾸미기 열기</a></div></section>" +
       vdTileCard(v) +
       vdCouponCard(v) +
-      '<div class="a-grid-2"><section class="a-card"><div class="a-card-head"><h2>카테고리</h2><span class="a-muted">끄면 스토어 메뉴에서 숨겨요.</span></div><form id="vda-cat-form" class="a-form" novalidate>' +
-          v.cats.map((c, i) => '<div class="vda-cat"><span class="vda-cat-ic" style="--c:' + esc(c.color || "#111") + '">' + icon(c.icon || "layers", "sm") + '</span><input class="a-input" name="cat-' + i + '" value="' + esc(c.label) + '" maxlength="16" aria-label="카테고리 이름"><label class="a-check"><input type="checkbox" name="caton-' + i + '"' + (c.on !== false ? " checked" : "") + "><span>보이기</span></label></div>").join("") +
-          '<div class="a-form-actions"><button class="a-btn a-btn-primary" type="submit">카테고리 저장</button></div></form></section>' +
-        '<section class="a-card"><div class="a-card-head"><h2>다루는 부업 · 찜 순위</h2><span class="a-muted">찜이 많은 부업 = 다음에 열 클래스 후보</span></div>' +
+      vdCatCard(v) +
+      '<div class="a-grid-2">' +
+        '<section class="a-card vda-span2"><div class="a-card-head"><h2>다루는 부업 · 찜 순위</h2><span class="a-muted">찜이 많은 부업 = 다음에 열 클래스 후보</span></div>' +
           '<ol class="vda-rank">' + rank.map((r, i) => '<li><b>' + (i + 1) + "</b><span>" + esc(r[0]) + '</span><i><u style="width:' + Math.round(r[1] / mx * 100) + '%"></u></i><small>' + r[1] + "</small></li>").join("") + "</ol>" +
           '<form id="vda-topic-form" class="a-form" novalidate><div class="a-field"><label for="vda-topics">첫 화면 부업 칩 <small>(한 줄에 하나 · 순서대로 3줄로 나눠 보여요)</small></label><textarea class="a-input" id="vda-topics" name="topics" rows="6">' + esc((v.topics || []).join("\n")) + '</textarea></div><div class="a-form-actions"><button class="a-btn a-btn-primary" type="submit">부업 칩 저장</button></div></form></section>' +
         '<section class="a-card vda-span2"><div class="a-card-head"><h2>정산 · 입금 설정</h2></div><form id="vda-set-form" class="a-form" novalidate>' +
@@ -6498,8 +6505,62 @@
     VD().topics = list; commit("첫 화면 부업 칩을 저장했어요. (" + list.length + "개)");
   }
   function saveVodCats(f) {
-    VD().cats.forEach((c, i) => { const l = f["cat-" + i] && f["cat-" + i].value.trim(); if (l) c.label = l; c.on = !!(f["caton-" + i] && f["caton-" + i].checked); });
+    vcSync(f);
     commit("카테고리를 저장했어요.");
+  }
+  /* ---------- 카테고리 관리 (2027 메뉴 개편 · 대표님 요청 2027-01-02) ----------
+   *  분야(대분류) · 소분류: 추가 · 이름 · 보이기 · 순서 · 연결 강의 수 · 지우기(연결 강의가 있으면 못 지우고 숨기기 안내) · 검색 제목 · 설명(선택)
+   *  분야 key(주소 /vod/c/<key>)는 한 번 정하면 바꾸지 않아요 — 기존 강의 연결 · 주소 · 검색 노출이 그대로 가게
+   *  스토어 휴대폰 메뉴 아코디언 · PC 펼침 메뉴 · 분야 페이지 · 클래스 편집이 모두 이 데이터(VD().cats)를 같이 써요 */
+  const vcLinked = (k, sk) => (VD().products || []).filter((p) => p.cat === k && (!sk || p.subCat === sk));
+  const vcOnSale = (ps) => ps.filter((p) => p.status === "on").length;
+  function vcSync(f) {
+    f = f || document.getElementById("vda-cat-form"); const cs = VD().cats; if (!f || !cs) return;
+    cs.forEach((c, i) => {
+      const l = f["cat-" + i]; if (!l) return;
+      if (l.value.trim()) c.label = l.value.trim().slice(0, 16);
+      c.on = !!(f["caton-" + i] && f["caton-" + i].checked);
+      if (f["cseot-" + i]) { c.seoTitle = f["cseot-" + i].value.trim().slice(0, 60); c.seoDesc = f["cseod-" + i].value.trim().slice(0, 160); }
+      (c.subs || []).forEach((x, j) => { const sl = f["sub-" + i + "-" + j]; if (!sl) return; if (sl.value.trim()) x.label = sl.value.trim().slice(0, 16); x.on = !!(f["subon-" + i + "-" + j] && f["subon-" + i + "-" + j].checked); });
+    });
+  }
+  // 새 key: 영문 소문자로 시작 · 영문 · 숫자 · - 만 (주소에 그대로 쓰여요) — 비우면 자동
+  const vcKeyOk = (k) => /^[a-z][a-z0-9-]{1,23}$/.test(k);
+  const vcAuto = (pre, used) => { let k; do { k = pre + Math.random().toString(36).slice(2, 7); } while (used.indexOf(k) >= 0); return k; };
+  function vdCatCard(v) {
+    const cs = v.cats || [], n = cs.length, open = ui.vcOpen || (ui.vcOpen = {});
+    // 스토어 메뉴에 실제로 보이는 강의 수 — 스토어와 같은 규칙(VOD.catTree: 판매 중 · 켜 둔 판매 영역 · 숨긴 강사 · 지난 행사 빼기)이라 휴대폰 메뉴 숫자와 같아요
+    const tree = {}; try { ((VX() && VX().catTree && VX().catTree()) || []).forEach((t) => { tree[t.key] = t; }); } catch (e) {}
+    const shownN = (k, sk) => { const t = tree[k]; if (!t) return 0; if (!sk) return t.n; const s = (t.subs || []).find((x) => x.key === sk); return s ? s.n : 0; };
+    const mv = (act, i, j, dir, dis, lb) => '<button type="button" class="a-icon-btn" data-action="' + act + '" data-i="' + i + '"' + (j != null ? ' data-j="' + j + '"' : "") + ' data-dir="' + dir + '" aria-label="' + lb + '"' + (dis ? " disabled" : "") + ">" + icon(dir < 0 ? "arrowUp" : "arrowDown", "sm") + "</button>";
+    const row = (c, i) => {
+      const ps = vcLinked(c.key), on = vcOnSale(ps), subs = c.subs || [], img = VX().MG_IMG && VX().MG_IMG[c.key];
+      return '<div class="vdc-cat' + (c.on === false ? " off" : "") + '"><div class="vdc-row">' +
+        '<span class="vdc-no">' + (i + 1) + "</span>" +
+        '<span class="vdc-ic">' + (img ? '<img src="' + esc(VX().tileImg(c.key)) + '" alt="">' : icon(c.icon || "layers", "sm")) + "</span>" +
+        '<div class="vdc-nm"><input class="a-input" name="cat-' + i + '" value="' + esc(c.label) + '" maxlength="16" aria-label="분야 이름"><small class="a-memo">주소 /vod/c/' + esc(c.key) + "</small></div>" +
+        '<div class="vdc-n"><b>' + ps.length + "개</b><small>연결 강의" + (ps.length ? " · 판매 중 " + on : "") + "</small>" + (ps.length ? '<small class="vdc-shown">스토어 메뉴 ' + shownN(c.key) + "개</small>" : "") + "</div>" +
+        '<label class="a-check"><input type="checkbox" name="caton-' + i + '"' + (c.on !== false ? " checked" : "") + "><span>보이기</span></label>" +
+        '<div class="vdc-a">' + mv("vdc-mv", i, null, -1, i === 0, "위로") + mv("vdc-mv", i, null, 1, i === n - 1, "아래로") +
+          '<button type="button" class="a-icon-btn" data-action="vdc-del" data-i="' + i + '" aria-label="분야 지우기">' + icon("trash", "sm") + "</button></div></div>" +
+        (c.on === false && ps.length ? '<p class="vdc-warn">' + icon("alert", "xs") + " 숨긴 분야예요. 연결 강의 " + ps.length + "개는 그대로 팔리지만 스토어 메뉴 · 분야 목록에는 안 보여요.</p>" : "") +
+        '<details class="vdc-more" data-vc="' + esc(c.key) + '"' + (open[c.key] ? " open" : "") + "><summary>소분류 " + subs.length + "개 · 검색 설정</summary>" +
+          '<div class="vdc-subs">' + subs.map((x, j) => { const sp = vcLinked(c.key, x.key); return '<div class="vdc-sub' + (x.on === false ? " off" : "") + '">' +
+            '<input class="a-input" name="sub-' + i + "-" + j + '" value="' + esc(x.label) + '" maxlength="16" aria-label="소분류 이름">' +
+            '<small class="a-memo">?sub=' + esc(x.key) + " · 연결 " + sp.length + "개" + (sp.length ? " · 스토어 메뉴 " + shownN(c.key, x.key) + "개" : "") + "</small>" +
+            '<label class="a-check"><input type="checkbox" name="subon-' + i + "-" + j + '"' + (x.on !== false ? " checked" : "") + "><span>보이기</span></label>" +
+            '<div class="vdc-a">' + mv("vdc-smv", i, j, -1, j === 0, "위로") + mv("vdc-smv", i, j, 1, j === subs.length - 1, "아래로") +
+            '<button type="button" class="a-icon-btn" data-action="vdc-sdel" data-i="' + i + '" data-j="' + j + '" aria-label="소분류 지우기">' + icon("trash", "sm") + "</button></div></div>"; }).join("") +
+            '<div class="vdc-add"><input class="a-input" name="subnew-' + i + '" maxlength="16" placeholder="새 소분류 이름 (예: 헤어)" aria-label="새 소분류 이름">' + btn(icon("plus", "sm") + "소분류 추가", "vdc-sadd", "a-btn-ghost a-btn-sm", ' data-i="' + i + '"') + "</div></div>" +
+          '<div class="a-form-row vdc-seo"><div class="a-field"><label>검색 제목 <small>(선택 · 비우면 ‘' + esc(c.label) + ' 온라인 강의·클래스 | 두고클래스’)</small></label><input class="a-input" name="cseot-' + i + '" value="' + esc(c.seoTitle || "") + '" maxlength="60" aria-label="' + esc(c.label) + ' 검색 제목"></div>' +
+            '<div class="a-field"><label>검색 설명 <small>(선택 · 160자)</small></label><input class="a-input" name="cseod-' + i + '" value="' + esc(c.seoDesc || "") + '" maxlength="160" placeholder="비우면 분야 이름 · 소분류로 자동" aria-label="' + esc(c.label) + ' 검색 설명"></div></div>' +
+        "</details></div>";
+    };
+    return '<section class="a-card vdc-card"><div class="a-card-head"><h2>카테고리 관리</h2><span class="a-muted">직업 · 기술별 분야와 소분류예요. 휴대폰 전체 메뉴 · PC 펼침 메뉴 · 분야 페이지 · 클래스 편집이 모두 이 목록을 같이 써요. 분야 주소(key)는 바뀌지 않아요.</span></div>' +
+      '<form id="vda-cat-form" class="a-form" novalidate><div class="vdc-list">' + cs.map(row).join("") + "</div>" +
+      '<div class="vdc-add vdc-add-cat"><input class="a-input" name="catnew" maxlength="16" placeholder="새 분야 이름 (예: 반려동물 · 펫)" aria-label="새 분야 이름"><input class="a-input" name="catnewkey" maxlength="24" placeholder="주소 이름 (영문 · 선택)" aria-label="주소 이름 (영문)">' + btn(icon("plus", "sm") + "분야 추가", "vdc-add", "a-btn-ghost") + "</div>" +
+      '<p class="a-muted vdc-note">강의가 연결된 분야 · 소분류는 지울 수 없어요(강의 · 결제 · 수강은 그대로 두기 위해). 먼저 강의의 분야를 옮기거나 ‘보이기’를 꺼 주세요. 강의가 없는 분야는 스토어에 ‘클래스 준비 중’으로 보이고 검색에는 나오지 않아요. ‘스토어 메뉴’ 숫자는 지금 손님에게 보이는 강의 수예요(꺼 둔 판매 영역 · 숨긴 강사 · 지난 행사는 빠져요).</p>' +
+      '<div class="a-form-actions"><button class="a-btn a-btn-primary" type="submit">카테고리 저장</button></div></form></section>';
   }
   function saveVodSettings(f) {
     const s = VD().settings, n = Number(f.share.value);
@@ -7291,6 +7352,9 @@
   document.addEventListener("input", (e) => { const f = e.target.closest && e.target.closest("#vlb-form"); if (!f) return; clearTimeout(vlbT); vlbT = setTimeout(() => vlbPreview(f), 120); });
   document.addEventListener("change", (e) => { const f = e.target.closest && e.target.closest("#vlb-form"); if (f && e.target.name === "mode") vlbPreview(f); });
   document.addEventListener("submit", (e) => { const f = e.target; if (!f || f.id !== "vlb-form" || !isActive()) return; e.preventDefault(); vlbApply(f); });
+  // 마스터 카테고리 관리: 소분류 칸 열림 기억 · 예전 편집 창 분야를 바꾸면 소분류 목록 다시 (2027 메뉴 개편)
+  document.addEventListener("toggle", (e) => { const t = e.target; if (!t || !t.matches || !t.matches("details.vdc-more")) return; (ui.vcOpen || (ui.vcOpen = {}))[t.dataset.vc] = t.open ? 1 : 0; }, true);
+  document.addEventListener("change", (e) => { const t = e.target; if (!isActive() || t.id !== "vda-cat") return; const s = document.querySelector("#vda-subcat[data-subfill]"); if (s) s.innerHTML = vdSubOpts(t.value, vdSubOk(t.value, s.value)); });
   // 재생목록 칸에서 Enter = ‘불러오기’ (영상 넣기로 바로 넘어가지 않게)
   document.addEventListener("keydown", (e) => { if (e.key !== "Enter" || !e.target || e.target.id !== "vlb-pl" || e.isComposing) return; e.preventDefault(); const b = e.target.closest("#vlb-form") && e.target.closest("#vlb-form").querySelector('[data-action="vlb-pl"]'); if (b && !b.disabled) b.click(); });
   function pageVodLessons() {
@@ -7605,6 +7669,24 @@
       case "vda-ban-edit": vdBanForm(Number(d.i)); break;
       case "vda-ban-on": { const b = v.banners[Number(d.i)]; if (!b) break; b.on = b.on === false; commit(b.on ? "배너를 켰어요." : "배너를 껐어요."); break; }
       case "vda-ban-move": { const i = Number(d.i), j = i + Number(d.dir); if (j < 0 || j >= v.banners.length) break; const t = v.banners[i]; v.banners[i] = v.banners[j]; v.banners[j] = t; commit("배너 순서를 바꿨어요."); break; }
+      // 카테고리 관리 (2027 메뉴 개편) — 누르기 전에 적어 둔 이름 · 보이기를 먼저 담아요(vcSync)
+      case "vdc-mv": { vcSync(); const i = Number(d.i), j = i + Number(d.dir), cs = v.cats; if (j < 0 || j >= cs.length) break; const t = cs[i]; cs[i] = cs[j]; cs[j] = t; commit("분야 순서를 바꿨어요."); break; }
+      case "vdc-smv": { vcSync(); const c = v.cats[Number(d.i)], ss = c && c.subs; if (!ss) break; const i = Number(d.j), j = i + Number(d.dir); if (j < 0 || j >= ss.length) break; const t = ss[i]; ss[i] = ss[j]; ss[j] = t; (ui.vcOpen || (ui.vcOpen = {}))[c.key] = 1; commit("소분류 순서를 바꿨어요."); break; }
+      case "vdc-add": { vcSync(); const f = document.getElementById("vda-cat-form"), lb = f && f.catnew.value.trim().slice(0, 16), kk = f && f.catnewkey.value.trim().toLowerCase(), used = v.cats.map((x) => x.key).concat(["all", "soon", "best", "new", "free", "teacher", "search"]);
+        if (!lb) { toast("새 분야 이름을 적어 주세요."); break; }
+        if (v.cats.some((x) => x.label.replace(/\s/g, "") === lb.replace(/\s/g, ""))) { toast("같은 이름의 분야가 이미 있어요."); break; }
+        if (kk && (!vcKeyOk(kk) || used.indexOf(kk) >= 0)) { toast("주소 이름은 영문 소문자로 시작하는 2~24자(영문 · 숫자 · -)이고 겹치지 않아야 해요."); break; }
+        v.cats.push({ key: kk || vcAuto("c", used), label: lb, icon: "layers", color: "#111111", on: true, subs: [] }); commit("‘" + lb + "’ 분야를 추가했어요."); break; }
+      case "vdc-sadd": { vcSync(); const f = document.getElementById("vda-cat-form"), c = v.cats[Number(d.i)], inp = f && f["subnew-" + d.i], lb = inp && inp.value.trim().slice(0, 16); if (!c) break;
+        if (!lb) { toast("새 소분류 이름을 적어 주세요."); break; }
+        c.subs = c.subs || []; if (c.subs.some((x) => x.label.replace(/\s/g, "") === lb.replace(/\s/g, ""))) { toast("같은 이름의 소분류가 이미 있어요."); break; }
+        c.subs.push({ key: vcAuto("s", c.subs.map((x) => x.key)), label: lb, on: true }); (ui.vcOpen || (ui.vcOpen = {}))[c.key] = 1; commit("‘" + c.label + "’에 ‘" + lb + "’ 소분류를 추가했어요."); break; }
+      case "vdc-del": { vcSync(); const c = v.cats[Number(d.i)]; if (!c) break; const ps = vcLinked(c.key);
+        if (ps.length) { confirmModal("분야 지우기", "‘" + esc(c.label) + "’ 분야에 연결된 강의가 " + ps.length + "개(판매 중 " + vcOnSale(ps) + "개) 있어서 지울 수 없어요. 지우면 그 강의들이 어느 분야에도 안 보이게 돼요.<br>먼저 클래스 편집에서 분야를 옮기거나, 지우는 대신 숨겨 둘 수 있어요.", "숨기기", false, () => { c.on = false; commit("‘" + c.label + "’ 분야를 숨겼어요."); }); break; }
+        confirmModal("분야 지우기", "‘" + esc(c.label) + "’ 분야를 지울까요? 연결된 강의는 없어요. 소분류 " + (c.subs || []).length + "개도 함께 지워져요.", "지우기", true, () => { v.cats.splice(Number(d.i), 1); commit("‘" + c.label + "’ 분야를 지웠어요."); }); break; }
+      case "vdc-sdel": { vcSync(); const c = v.cats[Number(d.i)], x = c && (c.subs || [])[Number(d.j)]; if (!x) break; const ps = vcLinked(c.key, x.key); (ui.vcOpen || (ui.vcOpen = {}))[c.key] = 1;
+        if (ps.length) { confirmModal("소분류 지우기", "‘" + esc(x.label) + "’ 소분류에 연결된 강의가 " + ps.length + "개 있어서 지울 수 없어요. 먼저 클래스 편집에서 소분류를 바꾸거나, 지우는 대신 숨겨 둘 수 있어요.", "숨기기", false, () => { x.on = false; commit("‘" + x.label + "’ 소분류를 숨겼어요."); }); break; }
+        confirmModal("소분류 지우기", "‘" + esc(c.label) + " › " + esc(x.label) + "’ 소분류를 지울까요? 연결된 강의는 없어요.", "지우기", true, () => { c.subs.splice(Number(d.j), 1); commit("‘" + x.label + "’ 소분류를 지웠어요."); }); break; }
       case "vda-ban-del": confirmModal("배너 지우기", "이 배너를 지울까요?", "지우기", true, () => { v.banners.splice(Number(d.i), 1); commit("배너를 지웠어요."); }); break;
     }
   });
@@ -11186,7 +11268,7 @@
     labelTables, ktInit, vdurFill, notifyBills, notifyPartnerMsgs, notifyPartnerSide,
     // 대시보드
     counts, studentProgressRows, allSubmissions, annFor, billBanner, newCohortBtn, levelBoard, progressTable, weekStrip, libDashCard, resPills, libCatAdmin, accessChip, lvBadge, levelOfStudent, reviewPill, revWho, revWhoName, revBulkBtns, cohortName, VD_APP, coachMenusCard, coachCore, coachMore, homeOf, coachCourse, schedCal,
-    vdShareStrip, vodAddonTodo, vdStoreBtn, vdPopCard, vdPayCard, dgOrderCard, qThreadHtml, Q_PH, Q_PH_CO, vdThumb, TM_DEF, TM_HELP, vbName, vdPaidIn, vdSum, vdInsAmt, won, VD, VX, mdDow, COHORT_CLS, STU,
+    vdShareStrip, vodAddonTodo, vdCatCard, vdStoreBtn, vdPopCard, vdPayCard, dgOrderCard, qThreadHtml, Q_PH, Q_PH_CO, vdThumb, TM_DEF, TM_HELP, vbName, vdPaidIn, vdSum, vdInsAmt, won, VD, VX, mdDow, COHORT_CLS, STU,
     // 수강생 · 기수 · 과제 검수 · 1:1 요청 · 다음 기수 신청
     classText, planChips, billGuide, billCard,
     // 3기 · 4기 함께 운영 (2026-12-24): 보는 기수 · 머리띠 기수 바꾸기 · 다른 기수 대기 띠 · 기수 숫자 칸 · 기수 졸업 처리 · 공지 보이는 기수

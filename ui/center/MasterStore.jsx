@@ -178,11 +178,9 @@ export function MasterVodDisplay({ n }) {
     <BizCard v={v} /><FunnelCard v={v} /><Isl key={"pop" + n} html={A.vdPopCard(v)} /><Banners v={v} />
     <section className="a-card"><div className="a-card-head"><h2>홈 화면 섹션</h2><span className="a-muted">섹션 순서 · 섹션마다 강의 순서 · 추가 · 빼기 · 분야별 탭 · 강사진 순서는 ‘홈 꾸미기’ 메뉴에서 해요.</span><a className="a-btn a-btn-primary a-btn-sm vda-ml" href="#/center/master/vod-home"><Icon n="home" c="sm" />홈 꾸미기 열기</a></div></section>
     <TileCard v={v} n={n} /><CouponCard v={v} />
+    <Isl key={"cat" + n} html={A.vdCatCard(v)} />
     <div className="a-grid-2">
-      <section className="a-card"><div className="a-card-head"><h2>카테고리</h2><span className="a-muted">끄면 스토어 메뉴에서 숨겨요.</span></div><form key={n} id="vda-cat-form" className="a-form" noValidate>
-        {v.cats.map((c, i) => <div key={i} className="vda-cat"><span className="vda-cat-ic" style={{ "--c": c.color || "#111" }}><Icon n={c.icon || "layers"} c="sm" /></span><input className="a-input" name={"cat-" + i} defaultValue={c.label} maxLength={16} aria-label="카테고리 이름" /><label className="a-check"><input type="checkbox" name={"caton-" + i} defaultChecked={c.on !== false} /><span>보이기</span></label></div>)}
-        <div className="a-form-actions"><button className="a-btn a-btn-primary" type="submit">카테고리 저장</button></div></form></section>
-      <section className="a-card"><div className="a-card-head"><h2>다루는 부업 · 찜 순위</h2><span className="a-muted">찜이 많은 부업 = 다음에 열 클래스 후보</span></div>
+      <section className="a-card vda-span2"><div className="a-card-head"><h2>다루는 부업 · 찜 순위</h2><span className="a-muted">찜이 많은 부업 = 다음에 열 클래스 후보</span></div>
         <ol className="vda-rank">{rank.map((r, i) => <li key={i}><b>{i + 1}</b><span>{r[0]}</span><i><u style={{ width: Math.round(r[1] / mx * 100) + "%" }} /></i><small>{r[1]}</small></li>)}</ol>
         <form key={n} id="vda-topic-form" className="a-form" noValidate><div className="a-field"><label htmlFor="vda-topics">첫 화면 부업 칩 <small>(한 줄에 하나 · 순서대로 3줄로 나눠 보여요)</small></label><textarea className="a-input" id="vda-topics" name="topics" rows={6} defaultValue={(v.topics || []).join("\n")} /></div><div className="a-form-actions"><button className="a-btn a-btn-primary" type="submit">부업 칩 저장</button></div></form></section>
       <section className="a-card vda-span2"><div className="a-card-head"><h2>정산 · 입금 설정</h2></div><form key={n} id="vda-set-form" className="a-form" noValidate>

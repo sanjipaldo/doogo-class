@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 /* 앱 아이콘 만들기 (2026-12-18) — cd mobile && node scripts/app-icons.js
- * 원본: class/assets/brand/app-icon.svg 의 빨간 DOOGO / CLASS 글자(path 두 개 · 사이트 아이콘과 같은 글자) · 바탕은 BG(검정).
- * 2027-01-02 대표님 요청 ‘블랙 계열 바탕에 빨간 글씨’ — 스토어 그래픽(검정 · 흐릿한 직업인 사진)과 맞춰 앱 아이콘만 흰 바탕 → 검정 바탕 (사이트 아이콘 web-icons.js 는 그대로 흰 바탕).
+ * 원본: class/assets/brand/app-icon.svg 의 DOOGO / CLASS 글자(path 두 개 · 사이트 아이콘과 같은 글자) — 글자는 INK(흰색)로 칠하고 바탕은 BG(브랜드 빨강).
+ * 2027-01-02 대표님 최종 결정 ‘빨간 바탕에 흰 로고가 우리 로고 · 검정 바탕은 안 어울린다’ — 잠깐 쓴 검정 바탕(#111111)은 빼요 (사이트 아이콘 web-icons.js 는 그대로).
  * 글자 폭 = 보이는 아이콘 폭의 84% (대표님 요청 2026-12-18 ‘로고가 너무 작아요, 꽉 차게’ — 예전 안드로이드 아이콘은 46%, iOS · Play 는 74%).
  * 안드로이드 8+ 겹침 아이콘(adaptive icon): 앞 그림 108dp 중 가운데 72dp 만 보이고, 기기마다 동그라미 · 둥근 네모 등으로 잘라요.
  *   어떤 모양으로 잘려도 안 잘리는 곳 = 가운데 지름 66dp 원 → 글자 끝(잉크)까지 재서 그 원을 넘으면 만들지 않고 멈춰요.
@@ -24,7 +24,8 @@ const IOS_ICON = path.join(MOBILE, "ios/App/App/Assets.xcassets/AppIcon.appicons
 const PLAY_ICON = path.join(MOBILE, "store/play/icon-512.png");
 const W = 0.84;        // 보이는 아이콘 폭에 대한 글자 폭
 const SAFE = 33 / 72;  // 안드로이드 안전 원(지름 66dp)의 반지름 ÷ 보이는 칸(72dp) 폭
-const BG = "#111111";  // 아이콘 바탕 (예전 #FFFFFF 흰색)
+const BG = "#FF0037";  // 아이콘 바탕 = 브랜드 빨강 (예전: 흰색 #FFFFFF → 2027-01-02 잠깐 검정 #111111)
+const INK = "#FFFFFF"; // 글자 색 = 흰색 (원본 svg 의 빨간 글자를 바꿔 칠해요)
 const DENS = { ldpi: 0.75, mdpi: 1, hdpi: 1.5, xhdpi: 2, xxhdpi: 3, xxxhdpi: 4 };
 const ADAPTIVE_XML = `<?xml version="1.0" encoding="utf-8"?>
 <adaptive-icon xmlns:android="http://schemas.android.com/apk/res/android">
@@ -33,11 +34,11 @@ const ADAPTIVE_XML = `<?xml version="1.0" encoding="utf-8"?>
 </adaptive-icon>
 `;
 
-// 원본에서 흰 바탕 rect 를 빼고 글자 path 만 (좌표는 원본 1024 그대로)
+// 원본에서 흰 바탕 rect 를 빼고 글자 path 만 (좌표는 원본 1024 그대로) · 글자 색은 INK
 function artOf(svg) {
   const art = svg.replace(/^[\s\S]*?<svg\b[^>]*>/, "").replace(/<\/svg>\s*$/, "").replace(/<rect\b[^>]*\/>/g, "");
   if (!/<path\b/.test(art) || /<(rect|image|text|use)\b/.test(art)) throw new Error("app-icon.svg 모양이 예상과 달라요 (흰 rect + 글자 path 만 있어야 해요)");
-  return art;
+  return art.replace(/fill="#[0-9A-Fa-f]{6}"/g, 'fill="' + INK + '"');
 }
 
 // 글자 잉크의 bbox(원본 1024 기준) · bbox 가운데에서 가장 먼 잉크까지 거리 ÷ 글자 폭
@@ -98,4 +99,4 @@ async function main() {
 }
 
 if (require.main === module) main().catch((e) => { console.error(e.message || e); process.exit(1); });
-module.exports = { artOf, measure, compose, W, SAFE, SRC, BG };
+module.exports = { artOf, measure, compose, W, SAFE, SRC, BG, INK };

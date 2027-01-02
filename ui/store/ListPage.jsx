@@ -41,14 +41,16 @@ function Sorts({ s, href }) {
 
 /* ---------- 전체 클래스 · 분야 ---------- */
 function All({ ck, onLike }) {
-  const X = VOD(), { cat, want, avail, tab, s, off, secs, total } = X.allView(ck), url = X.allUrl, G = X.GSEC, TABN = X.ALL_TABN, cl = cat ? X.catOf(cat).label : "";
+  // 소분류(2027 메뉴 개편 · ?sub=) — 분야를 골랐을 때만 · 종류 탭 · 정렬 주소에도 소분류를 이어 붙여요 (예전 pageAll 과 같음)
+  const X = VOD(), { cat, want, avail, tab, s, off, secs, total, subs, sub, subL } = X.allView(ck), url = (t, c, srt) => X.allUrl(t, c, srt, c ? sub : ""), G = X.GSEC, TABN = X.ALL_TABN, cl = cat ? X.catOf(cat).label : "";
   return (
     <div className="vd-wrap vd-all">
-      {cat ? <nav className="vd-tp-bc vd-all-bc" aria-label="위치"><a href={url(tab, "")}>전체 클래스</a><Icon n="chevRight" c="xs" /><span>{cl}</span></nav> : null}
-      <h1 className="vd-h1">{cat ? <>{cl} <small>{total}개</small></> : tab === "all" ? "전체 클래스" : G[tab][0]}</h1>
+      {cat ? <nav className="vd-tp-bc vd-all-bc" aria-label="위치"><a href={url(tab, "")}>전체 클래스</a><Icon n="chevRight" c="xs" />{sub ? <><a href={X.allUrl(tab, cat)}>{cl}</a><Icon n="chevRight" c="xs" /><span>{subL}</span></> : <span>{cl}</span>}</nav> : null}
+      <h1 className="vd-h1">{cat ? <>{subL || cl} <small>{total}개</small></> : tab === "all" ? "전체 클래스" : G[tab][0]}</h1>
       {off ? <div className="vd-biz-off"><Icon n="bell" c="sm" /><div><b>{G[want][0]}는 지금 준비 중이에요</b><p>지금 DOOGO CLASS는 VOD{X.bizOn("ebook") ? " · 전자책" : ""} 클래스로 만나요. 열리면 가장 먼저 알려 드릴게요.</p></div></div> : null}
       <nav className="vd-gtabs" aria-label="강의 종류"><a href={url("all", cat)} className={tab === "all" ? "on" : ""}>전체</a>{avail.map((k) => <a key={k} href={url(k, cat)} className={tab === k ? "on" : ""}>{TABN[k]}</a>)}</nav>
-      <nav className="vd-pills" aria-label="분야"><a className={"vd-pill" + (cat ? "" : " on")} href={url(tab, "")}>전체</a>{X.cats().map((c) => <a key={c.key} className={"vd-pill" + (c.key === cat ? " on" : "")} href={url(tab, c.key)}>{c.label}</a>)}</nav>
+      <nav className="vd-pills" aria-label="분야"><a className={"vd-pill" + (cat ? "" : " on")} href={url(tab, "")}>전체</a>{X.cats().map((c) => <a key={c.key} className={"vd-pill" + (c.key === cat ? " on" : "")} href={X.allUrl(tab, c.key)}>{c.label}</a>)}</nav>
+      {cat && subs.length ? <nav className="vd-pills vd-subpills" aria-label="소분류"><a className={"vd-pill" + (sub ? "" : " on")} href={X.allUrl(tab, cat)}>{cl} 전체</a>{subs.map((x) => <a key={x.key} className={"vd-pill" + (x.key === sub ? " on" : "")} href={X.allUrl(tab, cat, "", x.key)}>{x.label}</a>)}</nav> : null}
       {tab !== "all" ? <Sorts s={s} href={(x) => url(tab, cat, x)} /> : null}
       {secs.map(([k, it]) => {
         const sid = "vd-g-" + k;
@@ -58,7 +60,7 @@ function All({ ck, onLike }) {
             <div className={tab === "all" ? "vd-row" : "vd-grid"} id={sid}>{it.map((x, i) => <AnyCard key={i} it={x} onLike={onLike} />)}</div>{tab === "all" && it.length > 3 ? <Pager id={sid} /> : null}</section>
         );
       })}
-      {!total && tab === "all" ? <EmptyBox ic="sparkles" t={cat ? cl + " 클래스를 준비하고 있어요" : "지금 열린 강의가 없어요"} p="곧 열릴 클래스는 ‘오픈 예정’에서 알림을 받아 볼 수 있어요."><a className="vd-btn vd-btn-p" href="#/vod/c/soon">오픈 예정 보기</a><a className="vd-btn vd-btn-o" href="#/vod/c/all">전체 클래스 보기</a></EmptyBox> : null}
+      {!total && tab === "all" ? <EmptyBox ic="sparkles" t={cat ? (subL || cl) + " 클래스 준비 중" : "지금 열린 강의가 없어요"} p={cat ? "현직 전문가와 함께 클래스를 준비하고 있어요. 곧 열릴 클래스는 ‘오픈 예정’에서 볼 수 있어요." : "곧 열릴 클래스는 ‘오픈 예정’에서 알림을 받아 볼 수 있어요."}><a className="vd-btn vd-btn-p" href="#/vod/c/soon">오픈 예정 보기</a><a className="vd-btn vd-btn-o" href="#/vod/c/all">전체 클래스 보기</a></EmptyBox> : null}
     </div>
   );
 }

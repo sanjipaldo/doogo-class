@@ -1767,6 +1767,34 @@ body[data-master="1"] .a-side-foot { padding-top: 10px; gap: 8px; }
 .vda-cat .a-input { flex: 1; min-width: 0; }
 .vda-cat .a-check { flex: none; font-size: 13px; }
 .vda-cat-ic { display: inline-grid; place-items: center; width: 34px; height: 34px; border-radius: 10px; background: #f3f3f3; color: var(--c); flex: none; }
+/* 카테고리 관리 (2027 메뉴 개편) — 분야 한 줄 + 접히는 소분류 · 검색 설정 */
+.vdc-list { display: grid; gap: 8px; }
+.vdc-cat { border: 1px solid var(--m-hairline-soft); border-radius: 12px; padding: 10px 12px; background: #fff; }
+.vdc-cat.off { background: #fafafa; }
+.vdc-cat.off .vdc-nm .a-input, .vdc-sub.off .a-input { color: var(--m-steel); }
+.vdc-row { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.vdc-no { width: 22px; text-align: center; font-size: 12px; font-weight: 700; color: var(--m-steel); flex: none; }
+.vdc-ic { display: inline-grid; place-items: center; width: 38px; height: 38px; border-radius: 10px; background: #f3f3f3; flex: none; overflow: hidden; }
+.vdc-ic img { width: 100%; height: 100%; object-fit: contain; }
+.vdc-nm { flex: 1 1 200px; min-width: 0; display: grid; gap: 2px; }
+.vdc-n { display: grid; text-align: right; min-width: 96px; flex: none; }
+.vdc-n b { font-size: 14px; }
+.vdc-n small { font-size: 12px; color: var(--m-steel); }
+.vdc-n small.vdc-shown { color: var(--m-ink, #111); font-weight: 600; } /* 스토어 메뉴에 지금 보이는 강의 수 (휴대폰 메뉴 숫자와 같음) */
+.vdc-row .a-check, .vdc-sub .a-check { flex: none; font-size: 13px; }
+.vdc-a { display: flex; align-items: center; gap: 2px; flex: none; }
+.vdc-warn { margin: 8px 0 0 32px; font-size: 12px; color: #b4561b; display: flex; align-items: center; gap: 4px; }
+.vdc-more { margin: 8px 0 0 32px; }
+.vdc-more > summary { cursor: pointer; font-size: 13px; font-weight: 600; color: var(--m-slate); padding: 4px 0; }
+.vdc-subs { display: grid; gap: 6px; margin: 8px 0; padding-left: 12px; border-left: 2px solid var(--m-hairline-soft); }
+.vdc-sub { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.vdc-sub .a-input { flex: 1 1 180px; min-width: 0; }
+.vdc-sub .a-memo { min-width: 120px; }
+.vdc-add { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.vdc-add .a-input { flex: 1 1 180px; min-width: 0; }
+.vdc-add-cat { margin-top: 12px; padding-top: 12px; border-top: 1px dashed var(--m-hairline-soft); }
+.vdc-seo { margin-top: 6px; }
+.vdc-note { margin: 10px 0 0; font-size: 12px; }
 /* 강사 */
 .vda-feed, .vda-reviews { list-style: none; margin: 0; padding: 0; display: grid; }
 .vda-feed li { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 2px 10px; padding: 10px 0; border-bottom: 1px solid var(--m-hairline-soft); font-size: 14px; }

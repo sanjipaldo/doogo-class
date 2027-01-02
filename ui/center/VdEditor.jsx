@@ -5,12 +5,26 @@
  *  · 적는 동안 예전 코드가 바꾸는 칸(오른쪽 카드 미리보기 · 썸네일 미리보기 · 이어 팔기 안내)은 예전 HTML 조각 그대로(Isl) — React 는 그 안을 건드리지 않아요
  *  · 상품 종류 · 진행 방식을 고르면 예전 코드가 폼의 data-type · data-where 를 바꿔 칸을 보이고 숨겨요 (다시 그릴 때는 고른 값 그대로)
  *  · 버튼으로 다시 그릴 때마다(n) 칸을 지금 편집 중인 값(ui.vdDraft)으로 새로 그려요 — 예전 화면이 본문을 통째로 다시 그리던 것과 같은 결과 */
-import { Fragment } from "react";
+import { Fragment, useState } from "react";
 import Icon from "../lib/Icon.jsx";
 import { ADM, Btn, Head, Isl } from "./bits.jsx";
 
 const sv = (v) => (v == null ? "" : String(v)); // 예전 esc(v) 와 같은 빈 값
 /** 예전 f(n, label, val, attrs, help) */
+
+/** 카테고리 + 소분류 (2027 메뉴 개편 — 예전 admin.js 와 같은 칸 이름 cat · subCat · 저장은 vdSync)
+ *  분야를 바꾸면 소분류 목록이 그 분야 것으로 바뀌어요 · 숨긴 소분류는 ‘(숨김)’ · 비우면 분야 ‘전체 보기’에만 보여요 */
+function CatSub({ cats, d }) {
+  const first = cats.some((c) => c.key === d.cat) ? d.cat : (cats[0] || {}).key, [ck, setCk] = useState(first);
+  const subs = ((cats.find((c) => c.key === ck) || {}).subs || []), cur = subs.some((x) => x.key === d.subCat) && ck === first ? d.subCat : "";
+  return (
+    <>
+      <div className="a-field"><label htmlFor="vda-cat">카테고리</label><select className="a-input" id="vda-cat" name="cat" defaultValue={first} onChange={(e) => setCk(e.target.value)}>{cats.map((c) => <option key={c.key} value={c.key}>{c.label + (c.on === false ? " (숨김)" : "")}</option>)}</select></div>
+      <div className="a-field"><label htmlFor="vda-subcat">소분류 <small>(선택)</small></label><select key={ck} className="a-input" id="vda-subcat" name="subCat" defaultValue={cur}><option value="">소분류 없음 (분야 전체)</option>{subs.map((x) => <option key={x.key} value={x.key}>{x.label + (x.on === false ? " (숨김)" : "")}</option>)}</select></div>
+    </>
+  );
+}
+
 function Fd({ n, label, val, at, help }) {
   return <div className="a-field"><label htmlFor={"vda-" + n}>{label}</label><input className="a-input" id={"vda-" + n} name={n} defaultValue={sv(val)} {...(at || {})} />{help ? <small className="a-muted">{help}</small> : null}</div>;
 }
@@ -142,7 +156,7 @@ export function VdEditor({ r, n }) {
         <Fd n="title" label={<>클래스 이름 <small>(필수)</small></>} val={d.title} at={{ maxLength: 60, placeholder: "예) 해외 건기식 브랜드, 재고 없이 0원으로 런칭하는 법" }} />
         <Fd n="sub" label="한 줄 소개" val={d.sub} at={{ maxLength: 80, placeholder: "상세 페이지 소개 첫 줄 · 검색에도 쓰여요" }} />
         <div className="a-field"><span className="a-label">상품 종류</span><Radios cls="vda-types" name="type" opts={TYPES} cur={kind} /><small className="a-muted">DOOGO CLASS는 VOD · 전자책이 중심이에요. LIVE 무료강의는 스토어 ‘무료 LIVE’에, 온/오프라인 강의는 ‘프리미엄 강의’에 보여요 (판매 영역을 켰을 때).</small></div>
-        <Row><div className="a-field"><label htmlFor="vda-cat">카테고리</label><select className="a-input" id="vda-cat" name="cat" defaultValue={V.cats.some((c) => c.key === d.cat) ? d.cat : (V.cats[0] || {}).key}>{V.cats.map((c) => <option key={c.key} value={c.key}>{c.label + (c.on === false ? " (숨김)" : "")}</option>)}</select></div>
+        <Row><CatSub cats={V.cats} d={d} />
           <Fd n="level" label="난이도" val={d.level} at={{ maxLength: 20, placeholder: "입문 · 초급 · 중급" }} /></Row>
         {/* 2026-12-10: 이 클래스에만 보이는 카테고리 이름 (예: v16 ‘AI 업무자동화’ · vod.js catLb) — 묶음 · 목록 · 추천은 위 카테고리 그대로 */}
         <Row><Fd n="catLabel" label={<>카테고리 이름 <small>(선택 · 이 클래스만)</small></>} val={d.catLabel} at={{ maxLength: 16, placeholder: "비우면 위 카테고리 이름" }} help="스토어 카드 · 상세 · 내 강의실 · 강사진 분야 버튼에 이 이름으로 보여요. 카테고리 묶음 · 목록은 위 카테고리 그대로예요." /></Row>

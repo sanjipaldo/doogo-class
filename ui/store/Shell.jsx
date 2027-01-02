@@ -51,11 +51,11 @@ function SiteSwitch({ on }) {
   );
 }
 
-function SearchForm({ cls, value, onDone }) {
+function SearchForm({ cls, value, onDone, ph }) {
   const submit = (e) => { e.preventDefault(); const q = e.currentTarget.q.value.trim(); if (onDone) onDone(); go("#/vod/search?q=" + encodeURIComponent(q)); };
   return (
     <form className={cls} data-vd-search="" role="search" onSubmit={submit}>
-      <input name="q" type="search" placeholder="어떤 직업이나 기술이 궁금하세요?" defaultValue={value} aria-label="클래스 검색" autoComplete="off" />
+      <input name="q" type="search" placeholder={ph || "어떤 직업이나 기술이 궁금하세요?"} defaultValue={value} aria-label="클래스 검색" autoComplete="off" />
       <button type="submit" aria-label="검색"><Icon n="search" c="sm" /></button>
     </form>
   );
@@ -66,14 +66,15 @@ function MegaMain({ k }) {
   const X = VOD(), all = !k || k === "all", c = all ? null : X.catOf(k), ls = X.listed().filter((p) => all || p.cat === k), base = "#/vod/c/" + (all ? "all" : encodeURIComponent(k));
   const soon = X.V().products.filter((p) => p.status === "soon" && X.bizShow(p) && (all || p.cat === k)).length;
   const kinds = X.MG_KINDS.map((x) => [x, ls.filter((p) => X.mgKind(p) === x[0]).length]).filter((x) => x[1]);
-  const top = X.sortList(ls, "pop").slice(0, 6);
+  const top = X.sortList(ls, "pop").slice(0, 6), nd = all ? null : X.catTree().find((x) => x.key === k);
   return (
     <div className="vd-mg-main" aria-live="polite">
       <div className="vd-mg-h"><div><small>{all ? "DOOGO CLASS" : "분야별 클래스"}</small><b>{all ? "전체 클래스" : c.label}</b>{ls.length ? <em>{ls.length}개 클래스</em> : null}</div>
         <a className="vd-mg-more" href={base}>{all ? "전체 클래스" : c.label} 전체보기<Icon n="arrowRight" c="xs" /></a></div>
+      {nd && nd.subs.length ? <nav className="vd-mg-subs" aria-label={c.label + " 소분류"}>{nd.subs.map((x) => <a key={x.key} href={x.h}>{x.label}{x.n ? <i>{x.n}</i> : null}</a>)}</nav> : null}
       {kinds.length || soon ? <div className="vd-mg-kinds">{kinds.map((x) => <a key={x[0][0]} href={base + "?tab=" + x[0][0]}><Icon n={x[0][2]} c="xs" />{x[0][1]}<i>{x[1]}</i></a>)}{soon ? <a href="#/vod/c/soon"><Icon n="bell" c="xs" />오픈 예정<i>{soon}</i></a> : null}</div> : null}
       {top.length ? <><p className="vd-mg-sub">{all ? "지금 많이 듣는 클래스" : "이 분야 인기 클래스"}</p><div className="vd-mg-list">{top.map((p) => <a key={p.id} className="vd-mg-it" href={"#/vod/p/" + p.id}><Raw className="vd-mg-th" html={X.thumbArt(p)} /><span className="vd-mg-tx"><b>{p.title}</b><small>{(p.creator || "") + (p.creator ? " · " : "") + X.TYPE[X.typeOf(p)][0]}</small></span></a>)}</div></>
-        : <div className="vd-mg-empty"><Icon n="sparkles" c="sm" /><div><b>{all ? "클래스를 준비하고 있어요" : c.label + " 클래스를 준비하고 있어요"}</b><p>곧 열릴 클래스는 ‘오픈 예정’에서 알림을 받아 볼 수 있어요.</p></div></div>}
+        : <div className="vd-mg-empty"><Icon n="sparkles" c="sm" /><div><b>{all ? "클래스를 준비하고 있어요" : c.label + " 클래스 준비 중"}</b><p>{all ? "곧 열릴 클래스는 ‘오픈 예정’에서 알림을 받아 볼 수 있어요." : "현직 전문가와 함께 클래스를 준비하고 있어요. 곧 열릴 클래스는 ‘오픈 예정’에서 볼 수 있어요."}</p></div></div>}
     </div>
   );
 }
@@ -84,15 +85,15 @@ function Mega({ cat, onPick }) {
   const row = (key, label, ic, n) => (
     <a key={key} className={"vd-mg-cat" + (key === k ? " on" : "")} href={"#/vod/c/" + (key === "all" ? "all" : encodeURIComponent(key))} data-mg-cat={key}
       onMouseOver={() => hover(key)} onMouseOut={(e) => { if (!e.currentTarget.contains(e.relatedTarget)) clearTimeout(timer.current); }} onFocus={() => onPick(key)}>
-      <span className="vd-mg-ci">{X.MG_IMG[key] ? <img src={X.tileImg(key)} alt="" loading="lazy" /> : <Icon n={ic || "layers"} c="sm" />}</span><span>{label}</span>{n ? <em>{n}</em> : null}<Icon n="chevRight" c="xs" /></a>
+      <span className="vd-mg-ci">{X.MG_IMG[key] ? <img src={X.tileImg(key)} alt="" loading="lazy" /> : <Icon n={ic || "layers"} c="sm" />}</span><span>{label}</span>{n ? <em>{n}</em> : key === "all" ? null : <i className="vd-mg-soon">준비 중</i>}<Icon n="chevRight" c="xs" /></a>
   );
   const goLink = (h, ic, t, d) => <a key={h} className="vd-mg-go" href={h}><Icon n={ic} c="sm" /><span><b>{t}</b>{d ? <small>{d}</small> : null}</span></a>;
   return (
     <div className="vd-mega" id="vd-mega" role="region" aria-label="전체 카테고리"><div className="vd-wrap vd-mg-in">
       <nav className="vd-mg-cats" aria-label="분야"><p className="vd-mg-cap">분야</p>{row("all", "전체 클래스", "layers", ls.length)}{cs.map((c) => row(c.key, c.label, c.icon, ls.filter((p) => p.cat === c.key).length))}</nav>
       <MegaMain k={k} />
-      <aside className="vd-mg-side"><p className="vd-mg-cap">바로가기</p>{goLink("#/vod/c/soon", "bell", "오픈 예정", "알림 신청하면 오픈 할인")}{goLink("#/vod/teachers", "users", "강사진", "현장 전문가 강사님들")}{X.bizOn("flive") ? goLink("#/vod/c/all?tab=flive", "video", "무료 LIVE", "") : null}{goLink("#/vod/my/classes", "monitorPlay", "내 강의실", "")}{goLink("#/vod/about", "store", "DOOGO CLASS 소개", "")}
-        <a className="vd-mg-pt" href="#/vod/partners"><small>DOOGO PARTNERS</small><b>내 노하우로<br />클래스를 열어 보세요</b><span>파트너 강사로 지원하기<Icon n="arrowRight" c="xs" /></span></a></aside>
+      <aside className="vd-mg-side"><p className="vd-mg-cap">바로가기</p>{goLink("#/vod/c/soon", "bell", "오픈 예정 클래스", "알림 신청하면 오픈 할인")}{goLink("#/vod/teachers", "users", "전문가 · 강사진", "현직 전문가 강사님들")}{goLink("#/doinggo", "calendar", "기수제 클래스 (두잉고)", "")}{X.bizOn("flive") ? goLink("#/vod/c/all?tab=flive", "video", "무료 LIVE", "") : null}{goLink("#/vod/my/classes", "monitorPlay", "내 강의실", "")}{goLink("#/vod/about", "store", "두고클래스 소개", "")}
+        <a className="vd-mg-pt" href="#/vod/partners"><small>DOOGO PARTNERS</small><b>내 노하우로<br />클래스를 열어 보세요</b><span>강사 지원 (두고 파트너스)<Icon n="arrowRight" c="xs" /></span></a></aside>
     </div></div>
   );
 }
@@ -124,19 +125,38 @@ function AcctMenu({ m, onClose }) {
 function DrIc({ x }) {
   return <i className={"vd-dr-ic " + (x.img ? "is-3d" : "t-" + x.tone)} aria-hidden="true">{x.img ? <img src={VOD().tileImg(x.img)} alt="" loading="lazy" /> : <Icon n={x.ic} c="sm" />}</i>;
 }
-/** 전체 메뉴 (예전처럼 옆에서 나오는 판) — 무엇을 보여 줄지는 예전 화면과 같은 VOD.drawerSecs
- *  맨 위는 두고클래스 로고(누르면 스토어 첫 화면) + 검색 제목 문구 VOD.STORE_TAG (예전 drHead) */
-function Drawer({ m, onClose }) {
-  const X = VOD(), logout = useLogout(onClose);
-  const it = (x) => (x.out ? <button key="out" type="button" className="vd-dr-it" data-v="logout" onClick={logout}><DrIc x={x} /><span>{x.t}</span></button>
+/** 분야 아코디언 한 칸 (2027 메뉴 개편 — 예전 vod.js drAcc 와 같은 모양): 큰 줄(그림 · 이름 · 클래스 수 또는 ‘준비 중’ · 화살표) → 펼치면 ‘전체 보기’ + 소분류 */
+function DrAcc({ x, open, onFlip }) {
+  const c = x.acc, id = "vd-dra-" + c.key;
+  return (
+    <div className="vd-dr-acc">
+      <button type="button" className="vd-dr-it vd-dr-at" data-v="dracc" aria-expanded={open ? "true" : "false"} aria-controls={id} onClick={() => onFlip(open ? null : c.key)}>
+        <DrIc x={x} /><span>{x.t}</span>{c.n ? <em className="vd-dr-n">{c.n}</em> : <em className="vd-dr-soon">준비 중</em>}<Icon n="chevRight" c="xs" /></button>
+      <div className="vd-dr-sub" id={id} hidden={!open}>
+        <a className="vd-dr-sa" href={c.h} data-v="close"><span>{c.label} 전체 보기</span>{c.n ? <em>{c.n}</em> : <small>클래스 준비 중</small>}</a>
+        {c.subs.map((sb) => <a key={sb.key} href={sb.h} data-v="close"><span>{sb.label}</span>{sb.n ? <em>{sb.n}</em> : null}</a>)}
+      </div>
+    </div>
+  );
+}
+/** 전체 메뉴 (예전처럼 옆에서 나오는 판) — 무엇을 보여 줄지는 예전 화면과 같은 VOD.drawerSecs (2027 메뉴 개편: 5개 영역 · 직업 · 기술별 클래스 아코디언)
+ *  맨 위는 두고클래스 로고(누르면 스토어 첫 화면) + 검색 제목 문구 VOD.STORE_TAG (예전 drHead) · at="cat" 이면 ‘직업 · 기술별 클래스’ 자리로 (아래 메뉴 ‘카테고리’) */
+function Drawer({ m, onClose, at }) {
+  const X = VOD(), logout = useLogout(onClose), [acc, setAcc] = useState(null), boxRef = useRef(null);
+  useEffect(() => {
+    const box = boxRef.current, el = at && box && box.querySelector('[data-sec="' + at + '"]');
+    if (el) box.scrollTop = Math.max(0, el.offsetTop - box.offsetTop - 4);
+  }, [at]);
+  const it = (x) => (x.acc ? <DrAcc key={"acc-" + x.acc.key} x={x} open={acc === x.acc.key} onFlip={setAcc} />
+    : x.out ? <button key="out" type="button" className="vd-dr-it" data-v="logout" onClick={logout}><DrIc x={x} /><span>{x.t}</span></button>
     : x.kk ? <a key={x.h} className="vd-dr-it" href={x.h} target="_blank" rel="noopener" data-kk-ops=""><DrIc x={x} /><span>{x.t}</span></a>
     : <a key={x.h} className="vd-dr-it" href={x.h} data-v="close"><DrIc x={x} /><span>{x.t}</span></a>);
   return (
     <Modal title="전체 메뉴" cls="vd-modal-drawer" onClose={onClose} head={<a className="vd-dr-logo" href="#/vod" data-v="close"><img className="vd-logo-img" src={LOGO_SRC} alt="DOOGO CLASS" /><small>{X.STORE_TAG}</small></a>}>
-      <div className="vd-drawer">
-        <SearchForm cls="vd-search vd-dr-search" value={undefined} onDone={onClose} />
-        {m ? <a className="vd-dr-me" href="#/vod/my" data-v="close"><MeAv m={m} lg /><div><b>{m.name} 님</b><small>{m.email} · {(Number(m.points) || 0).toLocaleString()}P</small></div><Icon n="chevRight" c="sm" /></a> : <a className="vd-btn vd-btn-p vd-btn-xl" href="#/vod/login" data-v="close">로그인 · 회원가입</a>}
-        {X.drawerSecs(m).map((s) => <div key={s[0]} className="vd-dr-sec"><p>{s[0]}</p>{s[1].map(it)}</div>)}
+      <div className="vd-drawer" ref={boxRef}>
+        <SearchForm cls="vd-search vd-dr-search" value={undefined} onDone={onClose} ph="어떤 직업이나 기술을 배우고 싶으세요?" />
+        {m ? <a className="vd-dr-me" href="#/vod/my/classes" data-v="close"><MeAv m={m} lg /><div><b>{m.name} 님</b><small>내 강의실 바로가기</small></div><Icon n="chevRight" c="sm" /></a> : <a className="vd-btn vd-btn-p vd-btn-xl" href="#/vod/login" data-v="close">로그인 · 회원가입</a>}
+        {X.drawerSecs(m).map((s) => <div key={s[0]} className="vd-dr-sec" data-sec={s[2]}><p>{s[0]}</p>{s[1].map(it)}</div>)}
       </div>
     </Modal>
   );
@@ -219,12 +239,12 @@ function Footer({ open }) {
 
 /* ---------- 휴대폰 아래 메뉴 ---------- */
 function Tabbar({ on, open }) {
-  // 목록은 예전 vod.js VD_TABS 하나로 (앱에서는 ‘찜’ 자리에 ‘두잉고’ · 2026-11-24)
+  // 목록은 예전 vod.js VD_TABS 하나로 (2027 메뉴 개편: 홈 · 카테고리 · 검색 · 내 강의실 · 마이 — 앱에서는 ‘검색’ 자리에 ‘두잉고’)
   const T = VOD().VD_TABS();
   return (
-    <nav className="vd-tabbar" aria-label="아래 메뉴">{T.map((t) => t[0] === "menu"
-      ? <button key="menu" type="button" data-v="drawer" aria-label="전체 메뉴 · 검색" onClick={() => open("drawer")}><Icon n={t[2]} c="sm" /><span>{t[3]}</span></button>
-      : <a key={t[0]} href={t[1]} className={(t[0] === "home" ? "vd-tab-home " : "") + (on === t[0] ? "on" : "")} aria-current={on === t[0] ? "page" : undefined}>{t[0] === "home" ? <i className="vd-tab-hc"><Icon n={t[2]} c="sm" /></i> : <Icon n={t[2]} c="sm" />}<span>{t[3]}</span></a>)}</nav>
+    <nav className="vd-tabbar" aria-label="아래 메뉴">{T.map((t) => t[0] === "cat"
+      ? <button key="cat" type="button" data-v="drawer" data-at="cat" aria-label="카테고리 · 전체 메뉴" onClick={() => open("drawer-cat")}><Icon n={t[2]} c="sm" /><span>{t[3]}</span></button>
+      : <a key={t[0]} href={t[1]} className={on === t[0] ? "on" : undefined} aria-current={on === t[0] ? "page" : undefined}><Icon n={t[2]} c="sm" /><span>{t[3]}</span></a>)}</nav>
   );
 }
 
@@ -253,7 +273,7 @@ export default function Shell({ nav, tab, cls, n, children }) {
       <Footer open={setPop} />
       <Tabbar on={tab || ""} open={setPop} />
       {pop === "acct" && m ? <AcctMenu m={m} onClose={close} /> : null}
-      {pop === "drawer" ? <Drawer m={m} onClose={close} /> : null}
+      {pop === "drawer" || pop === "drawer-cat" ? <Drawer m={m} onClose={close} at={pop === "drawer-cat" ? "cat" : ""} /> : null}
       {pop && pop.indexOf("legal:") === 0 ? <LegalModal k={pop.slice(6)} onClose={close} /> : null}
     </div>
   );

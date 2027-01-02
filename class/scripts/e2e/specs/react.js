@@ -467,8 +467,9 @@ module.exports = {
         const tabs = await pg.$$eval(".vd-hcat-tabs button", (b) => b.length);
         if (tabs > 1) await step(out, () => pg.click(".vd-hcat-tabs button:nth-child(2)"), 400);
         const chip = await pg.$(".vd-topics .vd-tchip:not([aria-hidden])");
-        // 흐르는 줄이라 멈춰 있지 않아요 — 움직이는 채로 눌러요
-        if (chip) { await step(out, () => chip.click({ force: true }), 400); await step(out, () => pg.click(".vd-topics .vd-tchip:not([aria-hidden])", { force: true }), 400); }
+        // 흐르는 줄이라 멈춰 있지 않아요 — 움직이는 채로 눌러요 (첫 칩이 화면 왼쪽 밖으로 흘러가 있으면 마우스 클릭은 ‘화면 밖’으로 멈춰서 같은 click 을 칩에 바로 보내요 · 2027-01-02)
+        const tap = (h) => h.evaluate((el) => el.click());
+        if (chip) { await step(out, () => tap(chip), 400); await step(out, async () => tap(await pg.$(".vd-topics .vd-tchip:not([aria-hidden])")), 400); }
         const pager = await pg.$(".vd-sec .vd-pager:not(.one) button[data-d='1']");
         if (pager) await step(out, () => pager.click(), 900);
         // 강사진 한 줄 슬라이드: 가만히 두면 그대로 (자동으로 안 넘어가요) → ‘다음’ → ‘이전’ 을 누를 때만 넘어가요

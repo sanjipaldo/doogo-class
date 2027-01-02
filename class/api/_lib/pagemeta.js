@@ -261,7 +261,9 @@ function storeCtx(vod, now) {
   };
   // 강사: 이름 · 분야(검색 제목 "<이름> — <분야> 전문가") · 한 줄 소개(설명) — 화면 teacherList 와 같은 값 (shared/seo.js teacherField)
   //  · 클래스 목록이 아예 없으면(데이터 없음) 강사를 ‘모름’(null — 이름 없이 검색 제외)으로 — 잘못된 ‘페이지 없음’을 막아요 (화면 seoLook 과 같게)
-  const look = { cat: catLabel, teacher: ps.length ? (s) => { const t = teacher(s); return t ? { name: t.name, field: SEO.teacherField(t.ps, catLabel), tagline: flat((t.ps.find((p) => p.tagline) || {}).tagline) } : undefined; } : null };
+  // 분야 검색 정보 (2027 메뉴 개편 · shared/seo.js storePage): 마스터가 적은 검색 제목 · 설명 · 보이는 소분류 이름 · 판매 중 클래스 수(0 이면 검색 제외)
+  const catMeta = (k) => { const c = cats && cats.find((x) => x.key === k); if (!c) return null; return { seoTitle: flat(c.seoTitle), seoDesc: flat(c.seoDesc), subs: (Array.isArray(c.subs) ? c.subs : []).filter((x) => x && x.label && x.on !== false).map((x) => flat(x.label)), n: ps.filter((p) => p.cat === k && on(p, false)).length }; };
+  const look = { cat: catLabel, catMeta, teacher: ps.length ? (s) => { const t = teacher(s); return t ? { name: t.name, field: SEO.teacherField(t.ps, catLabel), tagline: flat((t.ps.find((p) => p.tagline) || {}).tagline) } : undefined; } : null };
   return { ps, on, cats, catLabel, teacher, teachers, look };
 }
 const classItem = (p) => '<li><a href="' + ORIGIN + "/vod/p/" + encodeURIComponent(p.id) + '">' + esc(flat(p.title)) + "</a> · " + esc(TYPE_TXT[typeKey(p)]) + (flat(p.creator) ? " · " + esc(flat(p.creator)) : "") + (p.status === "soon" ? " · 오픈 예정" : "") + "</li>";

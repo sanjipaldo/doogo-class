@@ -45,7 +45,8 @@
   const joinUniq = (parts, sep) => parts.map(flat).filter(Boolean).reduce((a, x) => (a.some((y) => y.indexOf(x) >= 0) ? a : a.filter((y) => x.indexOf(y) < 0).concat([x])), []).join(sep);
   const full = (t) => t + " | " + BRAND;
   const dec = (s) => { try { return decodeURIComponent(s); } catch (e) { return s; } };
-  const catDesc = (label) => "현직 전문가에게 배우는 " + label + " 온라인 클래스를 두고클래스에서 만나 보세요.";
+  // 분야 설명 — 소분류(보이는 것 · 앞 5개)가 있으면 "헤어 · 메이크업 · 네일 등을 배워요"를 붙여요 (2027 메뉴 개편 · 분야마다 다른 설명)
+  const catDesc = (label, subs) => { const ss = (subs || []).map(flat).filter(Boolean).slice(0, 5); return cut("현직 전문가에게 배우는 " + label + " 온라인 클래스를 두고클래스에서 만나 보세요." + (ss.length ? " " + ss.join(" · ") + " 등을 배워요." : ""), 150); };
   const teacherDesc = (name, tagline) => cut(joinUniq([tagline, name + " 강사님이 두고클래스에서 여는 클래스를 만나 보세요."], " "), 150);
   /** 클래스 상세 제목 · 설명 (서버 pagemeta vodDetail · 화면 같은 식) */
   const productTitle = (p) => { const t = flat(p && p.title), who = flat(p && p.creator); return t + (who ? " | " + who : "") + " | " + BRAND; };
@@ -75,7 +76,12 @@
       if (LIST[b]) return page("list", LIST[b], full(LIST[b]), DESC.list, "/vod/c/" + b, false);
       const lb = typeof look.cat === "function" ? look.cat(b) : null;
       if (lb === undefined) return nf();
-      return lb ? page("cat", lb + " 클래스", full(lb + " 온라인 강의·클래스"), catDesc(lb), "/vod/c/" + encodeURIComponent(b)) : page("all", PAGE.all, full(TITLE.all), DESC.all, "/vod/c/all", false);
+      if (!lb) return page("all", PAGE.all, full(TITLE.all), DESC.all, "/vod/c/all", false);
+      // 분야 검색 정보 (2027 메뉴 개편): 마스터가 적은 검색 제목 · 설명이 먼저 · 없으면 분야 이름 · 소분류로 만들어요
+      //  · 판매 중인 클래스가 없는 분야(n 0)는 ‘클래스 준비 중’ 화면이라 검색 제외 · 소분류 주소(?sub=)는 대표 주소가 분야 주소예요
+      const m = (typeof look.catMeta === "function" && look.catMeta(b)) || {}, st = flat(m.seoTitle);
+      const ct = st ? (st.indexOf(BRAND) >= 0 ? st : full(st)) : full(lb + " 온라인 강의·클래스");
+      return page("cat", lb + " 클래스", ct, flat(m.seoDesc) ? cut(m.seoDesc, 160) : catDesc(lb, m.subs), "/vod/c/" + encodeURIComponent(b), m.n !== 0);
     }
     if (a === "search") return page("search", PAGE.search, full(PAGE.search), DESC.search, "/vod/search", false);
     if (a === "teachers") {

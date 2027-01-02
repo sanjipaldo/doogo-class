@@ -343,6 +343,10 @@ body[data-mode="vod"] {
 .vd-gtabs a.on { color: var(--on1); font-weight: 700; }
 .vd-gtabs a.on::after { content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: 2px; background: var(--on1); }
 .vd-all .vd-pills { margin-top: 20px; }
+/* 분야 안 소분류 알약 (2027 메뉴 개편 · ?sub=) — 분야 알약보다 한 단계 작게 · 회색 바탕 */
+.vd-all .vd-pills.vd-subpills { margin-top: 10px; gap: 6px; }
+.vd-subpills .vd-pill { height: 32px; padding: 0 12px; font-size: 13px; background: #fff; box-shadow: inset 0 0 0 1px var(--ln10); }
+.vd-subpills .vd-pill.on { background: #fff; color: var(--vd-pri); box-shadow: inset 0 0 0 1.5px var(--vd-pri); }
 .vd-gsec { padding-top: 48px; }
 .vd-gsec-h { display: flex; align-items: center; gap: 10px; margin-bottom: 20px; }
 .vd-gsec-h h2 { font-size: 24px; font-weight: 700; letter-spacing: -0.04em; white-space: nowrap; }
@@ -1178,13 +1182,10 @@ body[data-mode="vod"]:has(.vd-player) { background: #0c0c0c; }
   .vd-tabbar { display: grid; grid-template-columns: repeat(5, 1fr); position: fixed; left: 0; right: 0; bottom: 0; z-index: 60; padding-bottom: env(safe-area-inset-bottom); background: #fff; box-shadow: 0 -1px 0 var(--ln10); font-family: var(--vd-font); }
   .vd-tabbar a { display: grid; justify-items: center; align-content: center; gap: 3px; height: 56px; font-size: 11px; font-weight: 500; color: var(--on3); }
   .vd-tabbar a .icon { width: 22px; height: 22px; }
-  .vd-tabbar a.on { color: var(--on1); font-weight: 700; }
+  .vd-tabbar a.on { color: var(--vd-pri); font-weight: 700; } /* 2027 메뉴 개편: 지금 화면은 빨강 (홈 · 카테고리 · 검색 · 내 강의실 · 마이) */
   .vd-tabbar button { display: grid; justify-items: center; align-content: center; gap: 3px; height: 56px; padding: 0; border: 0; background: none; font: 500 11px/1.2 var(--vd-font); color: var(--on3); cursor: pointer; }
   .vd-tabbar button .icon { width: 22px; height: 22px; }
-  /* 가운데 홈: 동그란 빨간 버튼 */
-  .vd-tab-home .vd-tab-hc { display: grid; place-items: center; width: 42px; height: 42px; margin-top: -20px; border-radius: 50%; background: var(--vd-pri); color: #fff; box-shadow: 0 6px 16px rgba(252, 28, 73, .32), 0 0 0 4px #fff; }
-  .vd-tab-home .vd-tab-hc .icon { width: 20px !important; height: 20px !important; }
-  .vd-tabbar a.vd-tab-home.on { color: var(--vd-pri); }
+  /* (2027-01-02) 가운데 동그란 홈 버튼은 없앴어요 — 다섯 칸 모두 같은 모양 */
   .vd-m-only { display: inline; }
   .vd-acct { height: 40px; gap: 6px; margin-left: 2px; padding: 0 8px 0 4px; }
   .vd-acct .vd-me-av { width: 30px; height: 30px; font-size: 12px; }
@@ -3865,6 +3866,12 @@ a.vd-fln:not(.is-after):hover { border-color: #e2c050; }
 .vd-mg-h em { margin-left: 8px; font-style: normal; font-size: 13px; font-weight: 600; color: var(--on3); }
 .vd-mg-more { display: inline-flex; align-items: center; gap: 4px; flex: none; font-size: 13px; font-weight: 700; color: var(--on2); text-decoration: none; }
 .vd-mg-more:hover { color: var(--vd-pri); }
+/* 소분류 바로가기 (2027 메뉴 개편 — 휴대폰 아코디언과 같은 catTree) · 분야 줄 ‘준비 중’ 작은 배지 */
+.vd-mg-subs { display: flex; flex-wrap: wrap; gap: 4px 18px; margin-top: 14px; padding: 12px 0 14px; border-bottom: 1px solid var(--ln10); }
+.vd-mg-subs a { display: inline-flex; align-items: center; gap: 5px; font-size: 14px; font-weight: 600; color: var(--on1); text-decoration: none; }
+.vd-mg-subs a:hover { color: var(--vd-pri); text-decoration: underline; text-underline-offset: 3px; }
+.vd-mg-subs i { font-style: normal; font-size: 12px; font-weight: 800; color: var(--vd-pri); }
+.vd-mg-cat .vd-mg-soon { flex: none; padding: 1px 7px; border-radius: 999px; background: #f1f2f4; color: #8b8f99; font: 600 11px/1.6 var(--vd-font); font-style: normal; }
 .vd-mg-kinds { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 14px; }
 .vd-mg-kinds a { display: inline-flex; align-items: center; gap: 6px; height: 34px; padding: 0 13px; border: 1px solid var(--ln10); border-radius: 999px; font-size: 13px; font-weight: 600; color: var(--on1); text-decoration: none; transition: border-color .15s; }
 .vd-mg-kinds a:hover { border-color: var(--on1); }
@@ -4723,6 +4730,23 @@ a.vd-fln:not(.is-after):hover { border-color: #e2c050; }
 .vd-dr-ic.t-amber { color: #f59e0b; } .vd-dr-ic.t-green { color: #16a34a; } .vd-dr-ic.t-sky { color: #0284c7; } .vd-dr-ic.t-orange { color: #f97316; }
 .vd-dr-ic.t-teal { color: #0d9488; } .vd-dr-ic.t-dg { color: #2f6bff; } .vd-dr-ic.t-slate { color: #475569; } .vd-dr-ic.t-gray { color: #8b8f99; }
 .vd-modal-bg .vd-dr-ic.t-kakao .icon { fill: #fee500; stroke: #3b1e1e; }
+/* 직업 · 기술별 클래스 아코디언 (2027 메뉴 개편 · 대표님 요청 2027-01-02): 큰 줄 → 펼치면 ‘전체 보기’ + 소분류 · 클래스가 없으면 ‘준비 중’ */
+.vd-dr-at { cursor: pointer; border: 0; background: none; font-family: inherit; }
+.vd-dr-at > span { flex: 1; }
+.vd-dr-at > .icon { flex: none; width: 16px; height: 16px; color: #a3a7b0; transition: transform .18s ease; }
+.vd-dr-at[aria-expanded="true"] { background: #f5f6f8; }
+.vd-dr-at[aria-expanded="true"] > .icon { transform: rotate(90deg); color: var(--vd-pri); }
+.vd-dr-n { flex: none; min-width: 22px; padding: 1px 7px; border-radius: 999px; background: #fff1f4; color: var(--vd-pri); font: 700 12px/1.5 var(--vd-font); font-style: normal; text-align: center; }
+.vd-dr-soon { flex: none; padding: 1px 8px; border-radius: 999px; background: #f1f2f4; color: #8b8f99; font: 600 11.5px/1.6 var(--vd-font); font-style: normal; }
+.vd-dr-sub { display: grid; gap: 2px; margin: 2px 0 8px 50px; padding: 6px 0 6px 12px; border-left: 2px solid #f0f1f4; }
+.vd-dr-sub[hidden] { display: none; }
+.vd-dr-sub > a { display: flex; align-items: center; gap: 8px; min-height: 40px; padding: 4px 10px; border-radius: 8px; font-size: 15px; font-weight: 500; color: #3a3d44 !important; letter-spacing: -0.02em; text-decoration: none !important; }
+.vd-dr-sub > a > span { flex: 1; min-width: 0; }
+.vd-dr-sub > a:hover, .vd-dr-sub > a:focus-visible { background: #f5f6f8; }
+.vd-dr-sub > a em { font: 600 12px/1 var(--vd-font); font-style: normal; color: #8b8f99; }
+.vd-dr-sub > a.vd-dr-sa { font-weight: 700; color: #1d1e22 !important; }
+.vd-dr-sub > a.vd-dr-sa em { color: var(--vd-pri); }
+.vd-dr-sub > a.vd-dr-sa small { font-size: 12px; font-weight: 500; color: #8b8f99; }
 
 /* ===== 클래스 상세 v8 (2026-11-07): 탈잉형 =====
  *  대표 영상이 있으면(2026-11-08) [PC] 왼쪽 위 16:9 영상(소리 끈 채로 저절로 반복) → 베스트 후기 → 탭 → 본문 | 오른쪽 따라오는 카드(뱃지 · 미리보기 · 제목 · 별점 → 가격 → 한눈에 정보 → 수강권 · 버튼)

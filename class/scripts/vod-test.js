@@ -3702,7 +3702,7 @@ const hookDeposit = (oid, secret) => hook({ createdAt: new Date().toISOString(),
       /href="#\/vod\/partners">파트너스 지원\{nav === "partners" \? null : <span className="vd-ptl-tip" aria-hidden="true">파트너 강사로 지원하기<\/span>\}/.test(sh40) && !/패밀리 · 파트너스<|패밀리 · 강사 모집 중/.test(vj40 + sh40) &&
       /col\("DOOGO CLASS", \[\["#\/vod\/about", "두고클래스 소개"\], \["#\/vod\/partners", "두고 파트너스"\], \["#\/doinggo", "두잉고"\], \["#\/center", "강사센터"\]\]\)/.test(vj40) &&
       /col\("DOOGO CLASS", \[\["#\/vod\/about", "두고클래스 소개"\], \["#\/vod\/partners", "두고 파트너스"\], \["#\/doinggo", "두잉고"\], \["#\/center", "강사센터"\]\]\)/.test(sh40) &&
-      !/"두고 패밀리|PF_FAMILY, "|I\(PF_FAMILY|href="' \+ PF_FAMILY/.test(noCm40(vj40)) && !/vod\/family|tab=family/.test(noCm40(sh40 + lk40.replace(aj40, "")) + sm40) && /두고 파트너스 \(강사 지원\)/.test(vj40),
+      !/"두고 패밀리|PF_FAMILY, "|I\(PF_FAMILY|href="' \+ PF_FAMILY/.test(noCm40(vj40)) && !/vod\/family|tab=family/.test(noCm40(sh40 + lk40.replace(aj40, "")) + sm40) && /강사 지원 \(두고 파트너스\)/.test(vj40), // 2027 메뉴 개편: ‘강사 지원 (두고 파트너스)’ (꼭 남겨요)
       "이름: 머리띠 ‘파트너스 지원’ + 말풍선 ‘파트너 강사로 지원하기’ · 바닥 DOOGO CLASS 칸 = 두고클래스 소개 · 두고 파트너스 · 두잉고 · 강사센터 · 전체 메뉴 · 사이트맵에도 패밀리 없음 (주소로만 · 예전 화면 = React)");
     // 첫 화면 색: 파트너스 = 연한 분홍(흰 빛 · 진한 글씨 · 띠 · 마지막 안내도 분홍) · 패밀리 = 패밀리 분홍 그대로
     ok(/\.pt-hero\.fm-hero \{ color: var\(--on1\); background: [^}]*linear-gradient\(112deg, #ffd3df 0%, #ffe3eb 48%, #fff1f5 100%\)/.test(vc40) && /\.pt-partners \.pt-hero \{ color: var\(--on1\); background: [^}]*linear-gradient\(118deg, #ffe2ea 0%, #ffeff4 52%, #fff8fa 100%\)/.test(vc40) &&
@@ -4751,9 +4751,11 @@ const hookDeposit = (oid, secret) => hook({ createdAt: new Date().toISOString(),
     const vj86 = fs.readFileSync(path.join(ROOT, "vod.js"), "utf8"), sh86 = fs.readFileSync(path.join(ROOT, "../ui/store/Shell.jsx"), "utf8");
     const tabsSrc86 = (vj86.match(/const VD_TABS = \(\) => (\[[\s\S]*?\]\]);/) || [])[1] || "";
     const tabs86 = (app) => { try { return new Function("window", "return " + tabsSrc86)({ DC_APP: app }).map((t) => t[0] + ":" + t[1] + ":" + t[3]).join(" "); } catch (e) { return ""; } };
-    ok(tabs86(0) === "menu::메뉴 likes:#/vod/my/likes:찜 home:#/vod:홈 cls:#/vod/my/classes:내 강의실 my:#/vod/my:마이" && tabs86(1) === "menu::메뉴 dg:#/login:두잉고 home:#/vod:홈 cls:#/vod/my/classes:내 강의실 my:#/vod/my:마이" &&
+    // 2027 메뉴 개편 (대표님 요청 2027-01-02): 홈(누르면 빨강) · 카테고리(전체 메뉴의 ‘직업 · 기술별 클래스’로) · 검색 · 내 강의실 · 마이 — 앱은 ‘검색’ 자리에 ‘두잉고’
+    ok(tabs86(0) === "home:#/vod:홈 cat::카테고리 search:#/vod/search:검색 cls:#/vod/my/classes:내 강의실 my:#/vod/my:마이" && tabs86(1) === "home:#/vod:홈 cat::카테고리 dg:#/login:두잉고 cls:#/vod/my/classes:내 강의실 my:#/vod/my:마이" &&
+      /data-v="drawer" data-at="cat" aria-label="카테고리 · 전체 메뉴"/.test(vj86) && /open\("drawer-cat"\)/.test(sh86) &&
       /const tabbar = \(on\) => '<nav class="vd-tabbar" aria-label="아래 메뉴">' \+ VD_TABS\(\)\.map/.test(vj86) && /PAY_BD, VD_TABS, bankOpen,/.test(vj86) && /const T = VOD\(\)\.VD_TABS\(\);/.test(sh86),
-      "스토어 휴대폰 아래 메뉴: 웹은 예전 그대로(메뉴 · 찜 · 홈 · 내 강의실 · 마이) · 앱은 ‘찜’ 자리에 ‘두잉고’(#/login — 로그인 전이면 두잉고 로그인, 로그인했으면 강의실) · 예전 화면 = React 같은 목록(VD_TABS)", [tabs86(0), tabs86(1)]);
+      "스토어 휴대폰 아래 메뉴(2027 개편): 홈 · 카테고리(전체 메뉴 ‘직업 · 기술별 클래스’로 바로) · 검색 · 내 강의실 · 마이 · 앱은 ‘검색’ 자리에 ‘두잉고’(#/login — 로그인 전이면 두잉고 로그인, 로그인했으면 강의실) · 예전 화면 = React 같은 목록(VD_TABS)", [tabs86(0), tabs86(1)]);
     const aj86 = fs.readFileSync(path.join(ROOT, "app.js"), "utf8"), dg86 = fs.readFileSync(path.join(ROOT, "../ui/dg/Shell.jsx"), "utf8"), st86 = fs.readFileSync(path.join(ROOT, "styles.css"), "utf8");
     ok(/\(TRACK === "vod" \|\| window\.DC_APP \? '<a class="dc-back" href="#\/vod"/.test(aj86) && /\{S\.TRACK === "vod" \|\| window\.DC_APP \? <a className="dc-back" href="#\/vod"/.test(dg86) &&
       /@media \(max-width: 720px\) \{ \.dc-app \.dc-back \{ display: inline-flex;/.test(st86) && /window\.DC_APP \? '<span class="dc-back-s">두고클래스<\/span>' : ""/.test(aj86) && /\{window\.DC_APP \? <span className="dc-back-s">두고클래스<\/span> : null\}/.test(dg86) && /\.dc-app \.dc-back \.dc-back-t \{ display: none; \} \.dc-app \.dc-back \.dc-back-s \{ display: inline; \}/.test(st86) && st86.indexOf("@media (max-width: 720px) { .dc-back { display: none; } }") < st86.indexOf(".dc-app .dc-back { display: inline-flex;"),
@@ -4776,13 +4778,13 @@ const hookDeposit = (oid, secret) => hook({ createdAt: new Date().toISOString(),
     const ax86 = ["ic_launcher.xml", "ic_launcher_round.xml"].map((f) => fs.readFileSync(path.join(MB86, RES86 + "mipmap-anydpi-v26/" + f), "utf8"));
     ok(/const W = 0\.84;/.test(ai86) && /const SAFE = 33 \/ 72;/.test(ai86) && /if \(r > SAFE\) throw/.test(ai86) &&
       ax86.every((x) => /<background android:drawable="@color\/ic_launcher_background" \/>/.test(x) && /<foreground android:drawable="@mipmap\/ic_launcher_foreground" \/>/.test(x) && !/inset/.test(x)) &&
-      /<color name="ic_launcher_background">#111111<\/color>/.test(fs.readFileSync(path.join(MB86, RES86 + "values/ic_launcher_background.xml"), "utf8")) &&
+      /<color name="ic_launcher_background">#FF0037<\/color>/.test(fs.readFileSync(path.join(MB86, RES86 + "values/ic_launcher_background.xml"), "utf8")) &&
       Object.entries({ ldpi: [81, 36], mdpi: [108, 48], hdpi: [162, 72], xhdpi: [216, 96], xxhdpi: [324, 144], xxxhdpi: [432, 192] }).every(([d, [fg, ic]]) =>
         png86(RES86 + "mipmap-" + d + "/ic_launcher_foreground.png") === fg + "x" + fg && png86(RES86 + "mipmap-" + d + "/ic_launcher.png") === ic + "x" + ic &&
         png86(RES86 + "mipmap-" + d + "/ic_launcher_round.png") === ic + "x" + ic && !fs.existsSync(path.join(MB86, RES86 + "mipmap-" + d + "/ic_launcher_background.png"))) &&
       png86("ios/App/App/Assets.xcassets/AppIcon.appiconset/AppIcon-512@2x.png") === "1024x1024" && png86("store/play/icon-512.png") === "512x512" && png86("assets/icon-only.png") === "1024x1024" &&
       /mobile\/scripts\/app-icons\.js/.test(fs.readFileSync(path.join(MB86, "store/play/make.js"), "utf8")),
-      "앱 아이콘: 로고 폭 = 보이는 아이콘의 84% (예전 안드로이드 46%) · 안드로이드 겹침 아이콘 앞 그림 108dp(81~432px) · 안쪽 여백 없음 · 바탕 검정 #111111(2027-01-02 · 예전 흰색) · 동그라미로 잘려도 안전한 원(66dp) 안 · iOS 1024 · Play 512 · 스토어 그림 스크립트도 같은 것을 써요");
+      "앱 아이콘: 로고 폭 = 보이는 아이콘의 84% (예전 안드로이드 46%) · 안드로이드 겹침 아이콘 앞 그림 108dp(81~432px) · 안쪽 여백 없음 · 바탕 브랜드 빨강 #FF0037 + 흰 글자(2027-01-02 대표님 최종 ‘빨간 바탕에 흰 로고’ · 예전 흰색 → 잠깐 검정) · 동그라미로 잘려도 안전한 원(66dp) 안 · iOS 1024 · Play 512 · 스토어 그림 스크립트도 같은 것을 써요");
     // 블랙 그래픽 (2027-01-02 대표님 ‘블랙 계열 · 뒤에 사람이 흐릿하게 · 로고는 검정 바탕에 빨간 글씨’): Play 그래픽 = 공유 이미지 = 같은 화면(feature.html)
     const fh86 = fs.readFileSync(path.join(MB86, "store/play/feature.html"), "utf8"), bgj86 = fs.readFileSync(path.join(ROOT, "assets/brand/jobs-black.jpg"));
     const svk86 = fs.readFileSync(path.join(ROOT, "assets/brand/doogo-class-stack.svg"), "utf8"), fg86 = fs.readFileSync(path.join(MB86, "store/play/feature-1024x500.png"));
@@ -4795,8 +4797,8 @@ const hookDeposit = (oid, secret) => hook({ createdAt: new Date().toISOString(),
       png86("store/play/feature-1024x500.png") === "1024x500" && fg86[25] === 2 && fs.statSync(path.join(MB86, "store/play/feature-1024x500.png")).size < 1024 * 1024 &&
       /const FEATURE = path\.join\(ROOT, "\.\.", "mobile", "store", "play", "feature\.html"\);/.test(og86) && /replace\(\/\\\.\\\.\\\/\\\.\\\.\\\/\\\.\\\.\\\/class\\\/assets\\\/\/g, "\/assets\/"\)/.test(og86) &&
       /"\.jpg": "image\/jpeg"/.test(og86) && /chk\.r > chk\.W \|\| chk\.b > chk\.H/.test(og86) && !/const ICONS =/.test(og86) &&
-      jsz86(oj86) === "1200x630" && oj86.length > 40000 && oj86.length < 300000 && /const BG = "#111111";/.test(ai86) && /ic_launcher_background">\$\{BG\}</.test(ai86) && !/WHITE/.test(ai86),
-      "블랙 그래픽: 바탕 = 대표님 그림에서 가운데 글자만 지운 jobs-black.jpg(1672×941 · 흐릿한 직업인 · 빨간 사선) · 빨간 둥근 네모 두 줄 DOOGO CLASS · 흰 제목 · 보조 문구 | doogoclass.com · Play 그래픽 1024×500 RGB = 공유 이미지 1200×630 같은 화면 · 앱 아이콘 검정 바탕 + 빨간 글자");
+      jsz86(oj86) === "1200x630" && oj86.length > 40000 && oj86.length < 300000 && /const BG = "#FF0037";/.test(ai86) && /const INK = "#FFFFFF";/.test(ai86) && /ic_launcher_background">\$\{BG\}</.test(ai86) && !/WHITE|#111111"/.test(ai86.replace(/\/\/[^\n]*/g, "")),
+      "블랙 그래픽: 바탕 = 대표님 그림에서 가운데 글자만 지운 jobs-black.jpg(1672×941 · 흐릿한 직업인 · 빨간 사선) · 빨간 둥근 네모 두 줄 DOOGO CLASS · 흰 제목 · 보조 문구 | doogoclass.com · Play 그래픽 1024×500 RGB = 공유 이미지 1200×630 같은 화면 · 앱 아이콘은 빨간 바탕 + 흰 글자(대표님 최종 로고 · 검정 바탕 안 씀)");
     // 앱 알림 (2026-12-17): 자동 빌드가 GitHub 비밀값 GOOGLE_SERVICES_JSON 을 확인해서 android/app/google-services.json 으로 넣어요 — 가짜 값으로만 시험
     const FC86 = require(path.join(MB86, "scripts/firebase-config.js")), wf86 = fs.readFileSync(path.join(ROOT, "../.github/workflows/app-build.yml"), "utf8");
     const gs86 = (pkg, c) => JSON.stringify({ project_info: { project_number: "000000000000", project_id: "fake-proj-123" }, client: [Object.assign({ client_info: { mobilesdk_app_id: "1:000000000000:android:fake", android_client_info: { package_name: pkg } }, api_key: [{ current_key: "fake-key-abc" }] }, c || {})], configuration_version: "1" });
@@ -6270,9 +6272,10 @@ const hookDeposit = (oid, secret) => hook({ createdAt: new Date().toISOString(),
   {
     console.log("전체 메뉴 아이콘 모두 3D");
     const vs = fs.readFileSync(path.join(ROOT, "vod.js"), "utf8"), sh = fs.readFileSync(path.join(ROOT, "../ui/store/Shell.jsx"), "utf8");
-    const i0 = vs.indexOf("  function drawerSecs(m) {"), i1 = i0 < 0 ? -1 : vs.indexOf("\n  }\n", i0), mgM = vs.match(/  const MG_IMG = \{[^\n]*\};\n/), box = {};
-    require("vm").runInNewContext((i0 < 0 || i1 < 0 ? "" : vs.slice(i0, i1 + 4)) + (mgM ? mgM[0] : "") +
-      "const bizOn = () => true; const cats = () => [{ key: 'biz', label: '부업 · 창업', icon: 'store' }, { key: 'zz', label: '새 분야', icon: 'layers' }]; const opsKk = () => ({ chat: 'https://pf.kakao.com/_x/chat' });" +
+    // 2027 메뉴 개편: 분야 줄은 catTree()(휴대폰 아코디언 · PC 펼침 메뉴가 같이 쓰는 분야 목록)에서 — catTree 부터 drawerSecs 끝까지 잘라 돌려요
+    const i0 = vs.indexOf("  function drawerSecs(m) {"), iT = vs.indexOf("  function catTree() {"), i1 = i0 < 0 ? -1 : vs.indexOf("\n  }\n", i0), mgM = vs.match(/  const MG_IMG = \{[^\n]*\};\n/), box = {};
+    require("vm").runInNewContext((i0 < 0 || i1 < 0 || iT < 0 || iT > i0 ? "" : vs.slice(iT, i1 + 4)) + (mgM ? mgM[0] : "") +
+      "const window = {}; const listed = () => []; const bizOn = () => true; const cats = () => [{ key: 'biz', label: '부업 · 창업', icon: 'store' }, { key: 'zz', label: '새 분야', icon: 'layers' }]; const opsKk = () => ({ chat: 'https://pf.kakao.com/_x/chat' });" +
       "this.r = { out: drawerSecs(null), inn: drawerSecs({ id: 'u1' }) };", box);
     const R = box.r || { out: [], inn: [] }, all = [].concat(...R.inn.map((s) => s[1])), keys = all.map((x) => x.img);
     const webpWH = (b) => { if (b.length < 30 || b.toString("ascii", 0, 4) !== "RIFF" || b.toString("ascii", 8, 12) !== "WEBP") return null; const t = b.toString("ascii", 12, 16);
@@ -6280,7 +6283,7 @@ const hookDeposit = (oid, secret) => hook({ createdAt: new Date().toISOString(),
       if (t === "VP8 ") return [b.readUInt16LE(26) & 0x3fff, b.readUInt16LE(28) & 0x3fff]; return null; };
     const NEW = ["home", "teachers", "myclass", "likes", "coupon", "orders", "help", "about", "partners", "doinggo", "center", "chat", "logout", "etc"];
     const bad = keys.concat(NEW).filter((k, n, a) => a.indexOf(k) === n).filter((k) => { const f = path.join(ROOT, "assets/vod/cat/" + k + ".webp"); if (!fs.existsSync(f)) return true; const b = fs.readFileSync(f), wh = webpWH(b); return !wh || wh[0] !== 256 || wh[1] !== 256 || b.length > 30000; });
-    ok(i0 > 0 && R.inn.length === 4 && all.length >= 20 && all.every((x) => !!x.img && !x.ic && !x.tone) && !bad.length &&
+    ok(i0 > 0 && R.inn.length === 5 && all.length >= 20 && all.every((x) => !!x.img && !x.ic && !x.tone) && !bad.length &&
       NEW.filter((k) => k !== "etc").every((k) => keys.indexOf(k) >= 0) && all.find((x) => x.t === "새 분야").img === "etc" && all.find((x) => x.t === "부업 · 창업").img === "biz" &&
       all.find((x) => x.out).img === "logout" && !R.out.some((s) => s[1].some((x) => x.out)) && all.find((x) => x.kk).img === "chat" && !/tone: "|ic: "/.test(vs.slice(i0, i1)) &&
       /const drIc = \(x\) => '<i class="vd-dr-ic ' \+ \(x\.img \? "is-3d" : "t-" \+ x\.tone\) \+ '" aria-hidden="true">' \+ \(x\.img \? '<img src="' \+ tileImg\(x\.img\) \+ '" alt="" loading="lazy">'/.test(vs) &&
@@ -6361,9 +6364,11 @@ const hookDeposit = (oid, secret) => hook({ createdAt: new Date().toISOString(),
     const vc = sv({ cats: [{ key: "biz", label: "부업 · 창업", on: true }], products: [{ id: BK.id, cat: "money" }] }), vd = sv({ products: [{ id: BK.id, cat: "biz" }] });
     const mgM = vs.match(/  const MG_IMG = \{[^\n]*\};\n/), sf = path.join(ROOT, "assets/vod/cat/self.webp"), sb = fs.existsSync(sf) ? fs.readFileSync(sf) : Buffer.alloc(0);
     const wh = sb.length > 30 && sb.toString("ascii", 0, 4) === "RIFF" && sb.toString("ascii", 8, 12) === "WEBP" && sb.toString("ascii", 12, 16) === "VP8X" ? [1 + sb.readUIntLE(24, 3), 1 + sb.readUIntLE(27, 3)] : null;
-    ok(vs.indexOf('    { key: "self", label: "자기개발", icon: "sprout", color: "#ff5c70" }\n') > 0 && BK.cat === "self" && /"cat": "self"/.test(vs.slice(vs.indexOf("const MOON_BOOK"), vs.indexOf("const MOON_BOOK") + 400)) &&
+    // 2027 메뉴 개편: 분야 목록은 shared/cats.js 한 곳(화면 · 서버 같이) · 이름은 ‘자기계발 · 커리어’로 (예전 이름 ‘자기개발’ 그대로면 바꿔요 — RENAME)
+    const DCC = require(path.join(ROOT, "shared/cats.js")), dcSelf = DCC.CATS.find((c) => c.key === "self") || {};
+    ok(dcSelf.icon === "sprout" && dcSelf.color === "#ff5c70" && dcSelf.label === "자기계발 · 커리어" && DCC.RENAME.self[0] === "자기개발" && /DC_CATS/.test(vs) && BK.cat === "self" && /"cat": "self"/.test(vs.slice(vs.indexOf("const MOON_BOOK"), vs.indexOf("const MOON_BOOK") + 400)) &&
       /if \(!d\.vod\.v25 && !SRV\(\)\) \{ d\.vod\.v25 = 1; seedV25\(d\.vod\); DB\.save\(\); \}/.test(vs) && !!mgM && /\bself: 1 \};/.test(mgM[0]) && !!wh && wh[0] === 256 && wh[1] === 256 && sb.length < 30000 &&
-      /icon\("sprout"|sprout:/.test(fs.readFileSync(path.join(ROOT, "icons.js"), "utf8")) && require(path.join(ROOT, "api/_lib/ogvod.js")).CATS.self === "자기개발" &&
+      /icon\("sprout"|sprout:/.test(fs.readFileSync(path.join(ROOT, "icons.js"), "utf8")) && require(path.join(ROOT, "api/_lib/ogvod.js")).CATS.self === "자기계발 · 커리어" &&
       va.cats.length === 2 && JSON.stringify(va.cats[1]) === JSON.stringify(Object.assign({}, SC, { on: true })) && va.products[0].cat === "self" && va.products[1].cat === "biz" &&
       vb.cats.length === 1 && vb.products[0].cat === "c9" && vc.cats.length === 2 && vc.products[0].cat === "money" && vd.cats === undefined && vd.products[0].cat === "biz",
       "새 분야 ‘자기개발’(key self · 새싹 아이콘 · 3D 메뉴 그림 256×256 · 공유 사진 이름표) · 종이책 b1 분야 = 자기개발 (서버 books.js 와 같음) · 예전 브라우저 데이터(v25): 없을 때만 맨 뒤에 넣고 · 띄어쓰기만 다른 같은 이름이면 그 분야로 · 책은 처음 분야(biz)일 때만 · 분야 목록이 없으면 그대로", wh);
@@ -6391,7 +6396,7 @@ const hookDeposit = (oid, secret) => hook({ createdAt: new Date().toISOString(),
     const I = (cat) => ({ href: "#", p: { id: "x" + ++nI, cat } });
     const GI = { vod: [I("commerce"), I("commerce"), I("self"), I("ai")], ebook: [I("self")], flive: [I("biz"), { ext: true, href: "https://example.com/free" }], eb: [], premium: [I("commerce")], free: [I("ai")] };
     const abox = { GBIZ: gbM ? require("vm").runInNewContext("(" + gbM[1] + ")") : {}, ON: { ebook: true, live: false, free: false, flive: true }, QS: "", ebItems: () => [], gItems: (k) => GI[k] || [], cats: () => CS, GSEC: { flive: ["무료 LIVE"], eb: ["얼리버드"], free: ["무료강의"], vod: ["VOD"], ebook: ["전자책"], premium: ["프리미엄"] } };
-    abox.bizOn = (k) => !!abox.ON[k]; abox.route = () => ({ qs: new URLSearchParams(abox.QS) }); abox.sortItems = (it) => it;
+    abox.bizOn = (k) => !!abox.ON[k]; abox.route = () => ({ qs: new URLSearchParams(abox.QS) }); abox.sortItems = (it) => it; abox.window = {}; abox.catOf = (k) => CS.find((c) => c.key === k) || null; // 2027 메뉴 개편: allView 가 소분류(window.DC_CATS)를 봐요 — 여기서는 없음
     require("vm").runInNewContext((a0 > 0 && a1 > a0 ? vs.slice(a0, a1) : "") + "; this.r = { allAvail, allPageN, allView };", abox);
     const A = abox.r || {}, AV = (ck, qs) => { abox.QS = qs || ""; const t = A.allView ? A.allView(ck).total : -1; abox.QS = ""; return t; };
     const n0 = A.allPageN ? [A.allPageN(""), A.allPageN("commerce"), A.allPageN("self"), A.allPageN("career")] : [];
@@ -6413,7 +6418,9 @@ const hookDeposit = (oid, secret) => hook({ createdAt: new Date().toISOString(),
     const w2 = s26({ cats: cs3(), tiles: [Object.assign({}, CR, { on: false })] }), w3 = s26({ cats: cs3(), tiles: [Object.assign({}, CR), { id: "t9", key: "self", label: "마스터가 고친 이름", href: "#/vod/c/self", on: true }] });
     const w4 = s26({ cats: [{ key: "career", on: true }, { key: "self", on: false }], tiles: [Object.assign({}, CR)] }), w5 = s26({ products: [] });
     const w6 = s26({ cats: cs3(), tiles: [{ id: "t1", key: "c-old", label: "커리어", href: "#/vod/c/career?tab=vod", on: true }] });
-    ok(vs.indexOf('    { key: "career", label: "커리어 · 자기계발", icon: "award", color: "#111111", on: false },\n') > 0 && /cats: CATS\.map\(\(c\) => Object\.assign\(\{ on: true \}, c\)\)/.test(vs) &&
+    // 2027 메뉴 개편: 처음 분야 목록은 shared/cats.js (career 는 그대로 꺼짐 on:false · 처음 값은 소분류까지 복사)
+    const dcCar = (require(path.join(ROOT, "shared/cats.js")).CATS.find((c) => c.key === "career") || {});
+    ok(dcCar.label === "커리어 · 자기계발" && dcCar.icon === "award" && dcCar.on === false && /cats: CATS\.map\(\(c\) => Object\.assign\(\{ on: true \}, c, \{ subs: c\.subs\.map\(\(x\) => Object\.assign\(\{\}, x\)\) \}\)\)/.test(vs) &&
       T12.length === 12 && T12.every((t) => t.key !== "career") && T12[7] && JSON.stringify(T12[7]) === JSON.stringify(ST) && tk(T12) === "all,vod,biz,commerce,marketing,ai,money,self,ebook,live,free,soon" &&
       /if \(!d\.vod\.v25 && !SRV\(\)\) \{ d\.vod\.v25 = 1; seedV25\(d\.vod\); DB\.save\(\); \} if \(!d\.vod\.v26 && !SRV\(\)\) \{ d\.vod\.v26 = 1; seedV26\(d\.vod\); DB\.save\(\); \}/.test(vs) && !!mgM && /\bcareer: 1, self: 1 \};/.test(mgM[0]) &&
       w1.cats[1].on === false && w1.tiles.length === 13 && w1.tiles[7].key === "career" && w1.tiles[7].on === false && JSON.stringify(w1.tiles[8]) === JSON.stringify(ST) && tk(w1.tiles) === tk(T12) && JSON.stringify(w1b) === JSON.stringify(w1) &&
@@ -7933,10 +7940,11 @@ const hookDeposit = (oid, secret) => hook({ createdAt: new Date().toISOString(),
       /docTitle: SEO\.productTitle\(p\)/.test(pmB) && ((S) => S.productTitle({ title: " 블로그 \n 공식 ", creator: "부알남" }) === "블로그 공식 | 부알남 | 두고클래스" && S.productTitle({ title: "혼자" }) === "혼자 | 두고클래스" && S.HOME.t === "두고클래스 DOOGO CLASS | 세상의 모든 직업, 배움이 되다" &&
         ixB.includes('<meta name="description" content="' + S.HOME.desc + '"'))(require(path.join(ROOT, "shared/seo.js"))) &&
       // 머리 검색 · 휴대폰 전체 메뉴 검색(role="search" 두 곳) 모두 새 문구 (2027-01-01 e2e react 가 전체 메뉴 검색 칸에서 예전 문구를 찾아냄)
-      ((s) => s.length === 2 && s.every((x) => /placeholder="어떤 직업이나 기술이 궁금하세요\?"/.test(x)))(vjB.match(/<form class="vd-search[^"]*" data-vd-search role="search"><input [^>]*placeholder="[^"]*"/g) || []) &&
-      !/부업을 배워 볼까요/.test(vjB) && /placeholder="어떤 직업이나 기술이 궁금하세요\?"/.test(shB) && /const TITLE = "두고클래스 DOOGO CLASS \| 세상의 모든 직업, 배움이 되다";/.test(hpB) &&
+      //  · 2027 메뉴 개편: 휴대폰 전체 메뉴 검색은 ‘어떤 직업이나 기술을 배우고 싶으세요?’(대표님 캡처) · 머리 검색은 그대로
+      ((s) => s.length === 2 && s.some((x) => /placeholder="어떤 직업이나 기술이 궁금하세요\?"/.test(x)) && s.some((x) => /vd-dr-search[\s\S]*placeholder="어떤 직업이나 기술을 배우고 싶으세요\?"/.test(x)))(vjB.match(/<form class="vd-search[^"]*" data-vd-search role="search"><input [^>]*placeholder="[^"]*"/g) || []) &&
+      !/부업을 배워 볼까요/.test(vjB) && /placeholder=\{ph \|\| "어떤 직업이나 기술이 궁금하세요\?"\}/.test(shB) && /ph="어떤 직업이나 기술을 배우고 싶으세요\?"/.test(shB) && /const TITLE = "두고클래스 DOOGO CLASS \| 세상의 모든 직업, 배움이 되다";/.test(hpB) &&
       !/돈 되는|돈되는/.test(homeB + brandB) && !/돈 되는 클래스|돈되는 클래스/.test(vjB),
-      "검색 제목 · 탭 제목 ‘두고클래스 DOOGO CLASS | 세상의 모든 직업, 배움이 되다’ (index.html = 예전 화면 = React = 공용 규칙 HOME · 상세는 ‘클래스 | 강사 | 두고클래스’) · 검색창 ‘어떤 직업이나 기술이 궁금하세요?’(머리 · 휴대폰 전체 메뉴 둘 다) · 첫 화면에 ‘돈 되는’ 문구 없음");
+      "검색 제목 · 탭 제목 ‘두고클래스 DOOGO CLASS | 세상의 모든 직업, 배움이 되다’ (index.html = 예전 화면 = React = 공용 규칙 HOME · 상세는 ‘클래스 | 강사 | 두고클래스’) · 검색창 머리 ‘어떤 직업이나 기술이 궁금하세요?’ · 휴대폰 전체 메뉴 ‘어떤 직업이나 기술을 배우고 싶으세요?’ · 첫 화면에 ‘돈 되는’ 문구 없음");
     // 7-2) 랜딩페이지를 기업 방향성으로 (2027-01-02 대표님 ‘부업의 강의보다는 세상의 모든 직업, 배움이 되다’) — 첫 화면 브랜드 배너 + 강사 참여 칸 · 예전 화면 = React
     {
       const bnB = cutB(vjB, "  function brandBanner() {", "  const heroBanners = "), jnB = cutB(vjB, "  const JOIN = ", "  function pageHome() {"), cssB = fs.readFileSync(path.join(ROOT, "vod.css"), "utf8");
@@ -8475,7 +8483,7 @@ const hookDeposit = (oid, secret) => hook({ createdAt: new Date().toISOString(),
       "마스터 미리보기: ‘선착순 20명(남은 2)’ · 다 팔리면 다음 가격 · 단계마다 ‘이 사이트 결제 완료 N명 · 다른 곳 N명 · 남은 자리 N / 수량’(적는 동안 다시 그림 · data-tk) · 거짓 낮은 재고 주의 문구", { pvQ, soldS });
     const veQ = fs.readFileSync(path.join(ROOT, "../ui/center/VdEditor.jsx"), "utf8"), vjQ = fs.readFileSync(path.join(ROOT, "vod.js"), "utf8"), ppQ = fs.readFileSync(path.join(ROOT, "../ui/store/ProductPage.jsx"), "utf8"), cdQ = fs.readFileSync(path.join(ROOT, "../ui/store/Card.jsx"), "utf8"), csQ = fs.readFileSync(path.join(ROOT, "vod.css"), "utf8");
     ok(/q \? \{ qty: tierN\(q\) \|\| q \} : \{\}/.test(adQ) && /extWhy: why/.test(adQ) && /f\("tr-" \+ x\[0\] \+ "-qty", "선착순 수량 \(명\)"/.test(adQ) && /TIER_LAW, vdTierSold,/.test(adQ) &&
-      /<Fd n=\{k \+ "-qty"\}/.test(veQ) && /<Fd n=\{k \+ "-ext"\}/.test(veQ) && /<Fd n=\{k \+ "-why"\}/.test(veQ) && /A\.vdTierSold\(d, x\[0\]\)/.test(veQ) && /\{A\.TIER_LAW\}/.test(veQ) && /import \{ Fragment \} from "react";/.test(veQ),
+      /<Fd n=\{k \+ "-qty"\}/.test(veQ) && /<Fd n=\{k \+ "-ext"\}/.test(veQ) && /<Fd n=\{k \+ "-why"\}/.test(veQ) && /A\.vdTierSold\(d, x\[0\]\)/.test(veQ) && /\{A\.TIER_LAW\}/.test(veQ) && /import \{ Fragment(, useState)? \} from "react";/.test(veQ),
       "마스터 › 클래스 세팅 2번: 단계마다 선착순 수량 · 다른 곳에서 실제로 판 수량 · 어디서 팔았나요(마스터만) · 지금 판매 수 — 예전 화면 · React 같은 칸 이름(저장은 같은 vdSync)");
     ok(/return SRV\(\) \? Number\(\(\(stat\(\)\.tier \|\| \{\}\)\[p\.id\] \|\| \{\}\)\[k\]\) \|\| 0 :/.test(vjQ) && /sold: \(p, k\) => tierSold\(p, k\)/.test(vjQ) && /const tierSeatTxt = \(p\) => \{ const t = !ebOf\(p\) && tierOf\(p\); return t && t\.qty \? t\.left \+ "자리 남음" : ""; \};/.test(vjQ) &&
       /X\.tierSeatTxt\(p\)/.test(cdQ) && /tierSeatHtml\(/.test(vjQ) && /<div className="vd-tier-seat">/.test(ppQ) && /VOD\(\)\.tierSeatPct\(tb\)/.test(ppQ) && /\.vd-tier-seat \{/.test(csQ),
@@ -8725,7 +8733,7 @@ const hookDeposit = (oid, secret) => hook({ createdAt: new Date().toISOString(),
     const ixR = fs.readFileSync(path.join(ROOT, "index.html"), "utf8"), vjR2 = fs.readFileSync(path.join(ROOT, "vod.js"), "utf8");
     const pgR = ["AboutPage", "AuthPage", "CheckoutPage", "HomePage", "LearnPage", "LegalPage", "ListPage", "MyPage", "OrderPage", "PartnersPage", "ProductPage", "RecruitPage", "TeachersPage"];
     const noMetaR = pgR.filter((n) => !/if \(VOD\(\)\.applyMeta\) VOD\(\)\.applyMeta\(\); else document\.title = /.test(fs.readFileSync(path.join(ROOT, "../ui/store/" + n + ".jsx"), "utf8")));
-    ok(ixR.indexOf('<script src="shared/screens.js"></script>\n  <script src="shared/seo.js"></script>') > 0 && ixR.indexOf('<script src="shared/seo.js"></script>') < ixR.indexOf('<script src="db.js"></script>') &&
+    ok(ixR.indexOf('<script src="shared/screens.js"></script>\n  <script src="shared/cats.js"></script>\n  <script src="shared/seo.js"></script>') > 0 && ixR.indexOf('<script src="shared/seo.js"></script>') < ixR.indexOf('<script src="db.js"></script>') &&
       /Object\.assign\(window\.VOD, \{ applyMeta, seoOf, pageNotFound, nfNow,/.test(vjR2) && /const sp = S\.storePage\("\/vod\/" \+ r\.path\.join\("\/"\), seoLook\(\)\);/.test(vjR2) &&
       /if \(nfNow\(\)\) html = pageNotFound\(\);/.test(vjR2) && /else html = pageNotFound\(\); \/\/ 없는 스토어 주소/.test(vjR2) && /if \(!seoMoved\) \{ if \(location\.pathname \+ location\.search === SEO_FIRST\) return; seoMoved = true; \}/.test(vjR2) && !noMetaR.length,
       "화면: 서버와 같은 규칙(shared/seo.js · index.html 이 db.js 앞에서 읽음) · 화면 안에서 옮기면 제목 · 설명 · 대표 주소를 그 화면 것으로(처음 연 주소는 서버 것 그대로) · 없는 주소 안내 · React 13개 화면 모두 VOD.applyMeta", noMetaR);
@@ -8797,8 +8805,8 @@ const hookDeposit = (oid, secret) => hook({ createdAt: new Date().toISOString(),
       Object.keys(t4Z.writes).length === 0 && /저장된 칩 목록 없음/.test(t4Z.result.topics) && Object.keys(t5Z.writes).length === 0 && /90개 한도/.test(t5Z.result.topics) && Object.keys(t6Z.writes).length === 0,
       "일회성 작업 topics-jobs: 저장된 칩 맨 앞에 없는 것만 9개까지 · 기존 칩 순서 · 찜 수 · 다른 칸 그대로 · 두 번째는 그대로 · 칩 목록 없음 / 90개 넘음 / 데이터 없음은 건드리지 않아요", [t1Z.result.topics, t3Z.result.topics]);
     const opsZ = OOz.OPS.map((o) => o.id), lastZ = OOz.OPS[OOz.OPS.length - 1], iZ = opsZ.indexOf("2027-01-01-topics-jobs");
-    ok(iZ > 0 && OOz.OPS[iZ].run === OOz.topicsJobs && !!OOz.OPS[iZ].note && opsZ[iZ + 1] === "2027-01-02-vod-tier2" && lastZ.id === "2027-01-02-vod-tier2" && lastZ.run === OOz.vodTier2 && !!lastZ.note && new Set(opsZ).size === opsZ.length,
-      "일회성 작업 목록: 2027-01-01-topics-jobs 다음 맨 끝에 2027-01-02-vod-tier2 (이름 겹침 없음 · 배포 때 한 번만 · 실행 전 배포 백업)");
+    ok(iZ > 0 && OOz.OPS[iZ].run === OOz.topicsJobs && !!OOz.OPS[iZ].note && opsZ[iZ + 1] === "2027-01-02-vod-tier2" && OOz.OPS[iZ + 1].run === OOz.vodTier2 && !!OOz.OPS[iZ + 1].note && lastZ.id === "2027-01-02-cats-2027" && lastZ.run === OOz.cats2027 && !!lastZ.note && new Set(opsZ).size === opsZ.length,
+      "일회성 작업 목록: 2027-01-01-topics-jobs 다음 2027-01-02-vod-tier2 · 맨 끝 2027-01-02-cats-2027(2027 메뉴 개편 분야 12개) (이름 겹침 없음 · 배포 때 한 번만 · 실행 전 배포 백업)");
     // 일회성 작업 2027-01-02-vod-tier2 (대표님 ‘슈퍼얼리버드 / 얼리버드 2가지만’ · ‘진짜 가격이 6개월 짜리 가격이 나오게’): 얼리버드 단계가 있는 클래스를 새 가격 규칙으로 — 지금 보이는 금액 · 남은 자리 그대로
     const nowV2 = Date.parse("2027-01-02T12:00:00+09:00");
     const pV2 = () => ({ id: "v4", type: "vod", status: "on", iid: "tB", creator: "시험강사", title: "시험 클래스", price: 990000, sale: 590000, saleEnd: "", accessDays: 365,
