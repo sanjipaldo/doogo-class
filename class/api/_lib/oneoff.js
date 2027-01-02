@@ -3664,6 +3664,66 @@ function cats8g(get) {
   return { writes: { meta: Object.assign({}, meta, { vod: v }) }, result };
 }
 
+/* ---------- 첫 화면 아이콘 줄 = 세부 분야 전부 (대표님 요청 2027-01-02 실사 리브랜딩) ----------
+ * ‘카테고리가 8개보다 더 많이 되는데 왼쪽 오른쪽에 아이콘으로 다 카테고리 직업군이 보이게 · 핸드폰으로 슬라이드’
+ * 바로가기(meta.vod.tiles)가 대분류 8개 그대로일 때만 보이는 세부 분야 전부로 바꿔요 (예전 8개는 tiles8Old 에 보관 · 마스터가 고친 목록은 그대로)
+ * 분야 · 강의 · 주문 · 결제는 건드리지 않아요 · 화면 v29 표시 · 두 번째는 할 일 없음 */
+function tilesAll(get) {
+  const meta = get("meta"), C = require("../../shared/cats.js");
+  if (!isObj(meta) || !isObj(meta.vod)) return { writes: {}, result: { skipped: "두고클래스 데이터 없음" } };
+  const v = clone(meta.vod), all = C.tilesAll(v.tiles, v.cats), before = (Array.isArray(v.tiles) ? v.tiles : []).map((t) => (t && t.key) || "?");
+  v.v29 = 1;
+  if (all) { if (Array.isArray(v.tiles) && !Array.isArray(v.tiles8Old)) v.tiles8Old = v.tiles; v.tiles = all; }
+  const result = { before: before.length + "개 " + before.join(","), after: all ? all.length + "개 " + all.map((t) => t.key).join(",") : "그대로 (마스터가 바꾼 바로가기)", productsSame: JSON.stringify(v.products) === JSON.stringify(meta.vod.products) };
+  if (JSON.stringify(v) === JSON.stringify(meta.vod)) return { writes: {}, result: Object.assign({ skipped: "바꿀 것 없음" }, result) };
+  return { writes: { meta: Object.assign({}, meta, { vod: v }) }, result };
+}
+
+/* ---------- 시바쌤 클래스(v14) · 배너 미노출 + ‘지금 시작할 수 있는 클래스’ 순서 (대표님 요청 2027-01-02 실사 리브랜딩) ----------
+ * ‘강사진은 그대로 놔두는데 시바쌤이 하는 강의 그리고 메인 배너는 전부 다 일단은 미노출 · 지금 시작할 수 있는 클래스 첫 번째 화면이 부알남 → 임찬재 → 루덴스’
+ * 1) v14 판매 상태 숨김(hidden) + teachKeep(강사진 카드 · 강사 페이지는 그대로 · 클래스 0개) · 예전 상태는 statusBefore 에 남겨요 — 지우지 않아요: 산 회원은 계속 들어요
+ * 2) 결제 가격표(vcat) v14 도 hidden → 서버가 새 결제를 받지 않아요
+ * 3) v14 를 가리키는 첫 화면 배너(vb-seller 등) 끔 (지우지 않음)
+ * 4) 홈 섹션 ‘지금 시작할 수 있는 클래스’(best) 맨 앞 = v4(부알남) → v15(라이브 커머스) → v16(루덴스) · 마스터가 고른 다른 강의는 그 뒤에 그대로 · v14 는 고정에서 빼요
+ * 되돌리기: 마스터 › VOD 강의 관리에서 판매 상태 ‘판매 중’ · 배너 켜기 · 홈 꾸미기에서 순서 */
+const SHIBA_HIDE = { id: "v14", best: ["v4", "v15", "v16"] };
+function shibaHide(get) {
+  const meta = get("meta");
+  if (!isObj(meta) || !isObj(meta.vod)) return { writes: {}, result: { skipped: "두고클래스 데이터 없음" } };
+  const v = clone(meta.vod), result = {}, writes = {}, ID = SHIBA_HIDE.id;
+  const prods = Array.isArray(v.products) ? v.products : [], p = prods.find((x) => isObj(x) && x.id === ID);
+  if (!p) result.store = "클래스 없음 (그대로)";
+  else {
+    const was = p.status || "on";
+    if (was !== "hidden") { p.statusBefore = was; p.status = "hidden"; }
+    if (!p.teachKeep) p.teachKeep = true;
+    result.store = was === "hidden" ? "이미 숨김 · 강사진 그대로 표시" : was + " → hidden · 강사진 그대로 표시";
+  }
+  const bs = Array.isArray(v.banners) ? v.banners : [], off = [];
+  bs.forEach((b) => { if (isObj(b) && (b.pid === ID || b.id === "vb-seller") && b.on !== false) { b.on = false; off.push(b.id); } });
+  result.banners = off.length ? "끔 " + off.join(",") : "켜진 배너 없음";
+  const has = (id) => prods.some((x) => isObj(x) && x.id === id && x.status !== "hidden");
+  const saved = Array.isArray(v.homeRails) ? v.homeRails.filter((r) => isObj(r) && r.k) : [];
+  const rails = saved.length ? saved : STORE_RAIL_KEYS.map((k) => ({ k, on: true }));
+  let r = rails.find((x) => x.k === "best");
+  if (!r) { r = { k: "best", on: true }; rails.unshift(r); }
+  const hid = Array.isArray(r.hide) ? r.hide.filter((id) => SHIBA_HIDE.best.indexOf(id) < 0) : [];
+  const want = SHIBA_HIDE.best.filter(has), old = Array.isArray(r.picks) ? r.picks : [];
+  const picks = want.concat(old.filter((id) => typeof id === "string" && want.indexOf(id) < 0 && id !== ID));
+  r.picks = picks; r.hide = hid; if (!r.mode || r.mode === "auto") r.mode = "pin";
+  v.homeRails = rails;
+  result.best = "맨 앞 " + want.join(" → ") + (picks.length > want.length ? " · 뒤에 " + picks.slice(want.length).join(",") : "") + " (" + r.mode + ")";
+  if (JSON.stringify(v) !== JSON.stringify(meta.vod)) writes.meta = Object.assign({}, meta, { vod: v });
+  const cat = get("vcat");
+  if (isObj(cat) && Array.isArray(cat.products)) {
+    const c = cat.products.find((x) => isObj(x) && x.id === ID);
+    if (c && c.status !== "hidden") { writes.vcat = Object.assign({}, cat, { products: cat.products.map((x) => (isObj(x) && x.id === ID ? Object.assign({}, x, { status: "hidden" }) : x)) }); result.vcat = "결제 막음"; }
+    else result.vcat = c ? "이미 막힘 (그대로)" : "가격표에 없음";
+  }
+  if (!Object.keys(writes).length) return { writes: {}, result: Object.assign({ skipped: "바꿀 것 없음" }, result) };
+  return { writes, result };
+}
+
 const OPS = [
   { id: "2026-10-08-docs-guide-6", note: "문대표 서류 준비 가이드를 6단계로", run: docsGuideSix },
   { id: "2026-10-08-motivation-videos", note: "문대표 동기부여 채널에 유튜브 영상 6개", run: motivationVideos },
@@ -3768,6 +3828,8 @@ const OPS = [
   { id: "2027-01-02-vod-tier2", note: "VOD 얼리버드 2단계 · 수강권 실제 가격 (대표님 요청 2027-01-02 ‘슈퍼얼리버드 / 얼리버드 2가지만’ · ‘진짜 가격이 6개월 짜리 가격이 나오게’): 얼리버드 단계가 있는 클래스를 새 가격 규칙으로 — 클래스 정가 · 판매가 = 6개월 수강권 정가 · 판매가 · 12개월 수강권 칸 = 예전에 보이던 가격 · 단계마다 6개월 · 12개월 가격을 그대로 적기 · 하이퍼 얼리버드가 지금 열려 있으면 한 칸씩 당김(하이퍼 → 슈퍼 얼리버드 · 슈퍼 → 얼리버드 · 예전 얼리버드 단계는 빠짐 · 하이퍼 주문은 새 슈퍼가 같이 세요) · 지금 보이는 금액 · 남은 자리 그대로일 때만 씀 · 결제 가격표 같은 줄(가격 칸만) · 주문은 읽기만", run: vodTier2 },
   { id: "2027-01-02-cats-2027", note: "2027 메뉴 개편 (대표님 요청 2027-01-02): 스토어 분야를 ‘직업 · 기술별 클래스’ 12개로 — 없는 분야 6개 추가(미용 · 뷰티 · 연기 · 방송 · 음악 · 보컬 · 요리 · 외식 · 공예 · 전문기술 · 디자인 · 사진 · 영상) · 예전 기본 이름만 새 이름(AI · IT · 재테크 · 금융 · 자기계발 · 커리어) · 분야마다 소분류 · 12개 순서(나머지는 뒤에 그대로) · key · 켜짐 · 강의 분야 · 주문 · 결제 · 회원 · 정산 그대로 · 화면 v27 표시", run: cats2027 },
   { id: "2027-01-02-cats-8g", note: "8개 대분류 개편 (대표님 승인 2027-01-02 · DOOGOCLASS_2027_8_Category_UI_MasterPlan): 분야마다 대분류(문화 · 예술 · 뷰티 · 라이프 · 기술 · 산업 · IT · 디지털 · 비즈니스 · 창업 · 부동산 · 금융 · 교육 · 자기계발 · 전문직 · 서비스) · 새 세부 분야 11개(강의 없음 · ‘클래스 준비 중’) · 첫 화면 바로가기 = 대분류 8개(예전 목록 tilesOld 보관) · 분야 key · 주소 · 강의 분야 · 주문 · 결제 · 회원 · 정산 그대로 · 화면 v28 표시", run: cats8g },
+  { id: "2027-01-02-shiba-hide", note: "시바쌤 클래스(v14) · 첫 화면 배너 미노출 (대표님 요청 2027-01-02 · 개인 사정 · 강사진 카드는 그대로): 판매 상태 숨김 + teachKeep(강사진 · 강사 페이지 그대로 · 클래스 0개) · 결제 가격표 막음 · v14 배너 끔 · 산 회원은 계속 수강 · 홈 ‘지금 시작할 수 있는 클래스’ 맨 앞 부알남(v4) → 라이브 커머스(v15) → 루덴스(v16)", run: shibaHide },
+  { id: "2027-01-02-tiles-all", note: "첫 화면 아이콘 줄 = 세부 분야 전부 (대표님 요청 2027-01-02 실사 리브랜딩 · ‘카테고리 직업군이 다 보이게 · 좌우로 슬라이드’): 바로가기가 대분류 8개 그대로일 때만 보이는 세부 분야 23개로(예전 8개 tiles8Old 보관 · 마스터가 고친 목록은 그대로) · 강의 있는 분야가 앞 · 분야 · 강의 · 결제 그대로 · 화면 v29 표시", run: tilesAll },
 ];
 
-module.exports = { OPS, cats8g, cats2027, vodTier2, TIER2_OLD, TIER2_KEYS, topicsJobs, TOPICS_JOBS, choiStoreClean, bualParts, V_NAME, bualShort, BUAL_SHORT, bualFormula, bualOpen, BUAL_OPEN, VCAT_KEYS, storeCopy2027, VB1_OLD, VB1_NEW, recruit2027Banner, RC27, moon4Notice, moon4NoticeCheck, MOON4_NOTICE, moonGradThu, MOON_GRAD_THU, moonGradCeremony, MOON_GRAD, moon3Close, MOON3_CLOSE, moonFree0127, MOON_FREE0127,moon4Open, MOON4, bualMerge, BUAL, careerOff, SELF_TILE, selfCat, SELF_CAT, thArtOld, moonTprof, MOON_TPROF, ludensVod, ludensTeachPhoto, ludensAi, ludensCopy, planRateAll, PLAN_RATE, lcPlanB, LC_PLAN_B, moonCard, MOON_CARD, vbankBookOnly, vbankFix, livePhotos, LIVE_PH, liveSoon, moonLinks, MOON_LINKS, liveCommerce, farmerEbookOff, heroArt3d, HERO_ART_BY, farmer2eok, FARM_RE, bestShiba, bualBlog, BUAL_KEYS, shibaCopy, SSAM_COPY, shibaSsam, SHIBA_RE, sellerToShiba, SHIBA, moonDesignChannel, MOON_DESIGN_CH, moonPtInqClear, progRestore, progDiag, progDiag2, storePopOn, storeHomeOrder, STORE_PINS, choiHomeOff, choiStoreOff, choiStoreOn,moonSeniorCats, moonSeniorDropBb, SENIOR_CATS, launchOrdersClean, TEST_NOS, moonLibItems, moonLibFiles, LIB_FILES, pgFee75, partnersTabLinks, familyDemo, bookCoupon, moon3W5Online, MOON3_W5, moonBookFinal, BOOK_OLD_TXT, moonW2Title3, demoResetNow, moonW2Benchmark, W2B_DESC, W2B_FILE, moonAciPartners, MOON_ACI_CH, MOON_PARTNERS_1109, menuOrder, menuSeq, moon3CurMain, v2Teaser, V2_TEASER, liveLectures, MOON3_LEC, moonCalV2, moonCohortDates, launchTestClean, demoPartnerClear, demoInqClear, moonCoachesLive, plans612, demoStaffStop, mediaDoogomd, mediaDoogomdChannel, storeChoiAlias, fullProgress, docsGuideSix, motivationVideos, moonDemoAccounts, moonProfile, billingVatIncluded, menuNamesV15, logicToBualnam, foodQuickLinkDesc, farmerToGodFarmer, vodDemoMember, hanaSecondCourse, moonBook, storeBank, STORE_BANK, launchReset, moon4th, moonApplyLink, MOON_APPLY, moonFree1117, MOON_FREE, moonFreeMission, MOON_MISSION };
+module.exports = { OPS, tilesAll, shibaHide, SHIBA_HIDE, cats8g, cats2027, vodTier2, TIER2_OLD, TIER2_KEYS, topicsJobs, TOPICS_JOBS, choiStoreClean, bualParts, V_NAME, bualShort, BUAL_SHORT, bualFormula, bualOpen, BUAL_OPEN, VCAT_KEYS, storeCopy2027, VB1_OLD, VB1_NEW, recruit2027Banner, RC27, moon4Notice, moon4NoticeCheck, MOON4_NOTICE, moonGradThu, MOON_GRAD_THU, moonGradCeremony, MOON_GRAD, moon3Close, MOON3_CLOSE, moonFree0127, MOON_FREE0127,moon4Open, MOON4, bualMerge, BUAL, careerOff, SELF_TILE, selfCat, SELF_CAT, thArtOld, moonTprof, MOON_TPROF, ludensVod, ludensTeachPhoto, ludensAi, ludensCopy, planRateAll, PLAN_RATE, lcPlanB, LC_PLAN_B, moonCard, MOON_CARD, vbankBookOnly, vbankFix, livePhotos, LIVE_PH, liveSoon, moonLinks, MOON_LINKS, liveCommerce, farmerEbookOff, heroArt3d, HERO_ART_BY, farmer2eok, FARM_RE, bestShiba, bualBlog, BUAL_KEYS, shibaCopy, SSAM_COPY, shibaSsam, SHIBA_RE, sellerToShiba, SHIBA, moonDesignChannel, MOON_DESIGN_CH, moonPtInqClear, progRestore, progDiag, progDiag2, storePopOn, storeHomeOrder, STORE_PINS, choiHomeOff, choiStoreOff, choiStoreOn,moonSeniorCats, moonSeniorDropBb, SENIOR_CATS, launchOrdersClean, TEST_NOS, moonLibItems, moonLibFiles, LIB_FILES, pgFee75, partnersTabLinks, familyDemo, bookCoupon, moon3W5Online, MOON3_W5, moonBookFinal, BOOK_OLD_TXT, moonW2Title3, demoResetNow, moonW2Benchmark, W2B_DESC, W2B_FILE, moonAciPartners, MOON_ACI_CH, MOON_PARTNERS_1109, menuOrder, menuSeq, moon3CurMain, v2Teaser, V2_TEASER, liveLectures, MOON3_LEC, moonCalV2, moonCohortDates, launchTestClean, demoPartnerClear, demoInqClear, moonCoachesLive, plans612, demoStaffStop, mediaDoogomd, mediaDoogomdChannel, storeChoiAlias, fullProgress, docsGuideSix, motivationVideos, moonDemoAccounts, moonProfile, billingVatIncluded, menuNamesV15, logicToBualnam, foodQuickLinkDesc, farmerToGodFarmer, vodDemoMember, hanaSecondCourse, moonBook, storeBank, STORE_BANK, launchReset, moon4th, moonApplyLink, MOON_APPLY, moonFree1117, MOON_FREE, moonFreeMission, MOON_MISSION };

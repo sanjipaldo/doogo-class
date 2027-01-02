@@ -18,9 +18,10 @@ export function Prog({ id }) {
   }, [id]);
   return <div className={"vd-teach-prog" + (st.one ? " one" : "")} data-prog={id} aria-hidden="true"><i style={{ width: st.w, left: st.l }} /></div>;
 }
-/** 홈 강사진 좌우 화살표 (한 줄 슬라이드 · 예전 teachArr + wireRails) — 누를 때만 한 화면씩 넘겨요 · 처음 · 끝에서는 그쪽 화살표가 꺼져요
+/** 홈 강사진 · 아이콘 줄 좌우 화살표 (what: 읽어 주는 이름 · cls: 버튼 class · wrap: 두 버튼 사이에 둘 줄)
+ *  홈 강사진 좌우 화살표 (한 줄 슬라이드 · 예전 teachArr + wireRails) — 누를 때만 한 화면씩 넘겨요 · 처음 · 끝에서는 그쪽 화살표가 꺼져요
  *  · 마우스로 끌어 넘기기도 같이 묶어요 (예전 dragWire 그대로 — 끄는 동안 표시는 data-dragging 이라 React 가 그린 class 는 그대로) */
-export function TeachArrows({ id }) {
+export function TeachArrows({ id, what = "강사", cls = "vd-teach-arr", wrap }) {
   const [st, setSt] = useState({ start: true, end: true });
   // 화면에 보이기 전에 재요 (첫 화면부터 ‘다음’ 화살표가 켜져 있게)
   useLayoutEffect(() => {
@@ -34,7 +35,8 @@ export function TeachArrows({ id }) {
   }, [id]);
   const move = (d) => { const el = document.getElementById(id); if (el) { const r = VOD().railStep(el); el.scrollBy({ left: d * r.step * r.per, behavior: "smooth" }); } };
   return <>
-    <button type="button" className="vd-teach-arr prev" data-v="rail" data-r={id} data-d="-1" data-arr={id} aria-label="이전 강사" disabled={st.start} onClick={() => move(-1)}><Icon n="chevLeft" c="sm" /></button>
-    <button type="button" className="vd-teach-arr next" data-v="rail" data-r={id} data-d="1" data-arr={id} aria-label="다음 강사" disabled={st.end} onClick={() => move(1)}><Icon n="chevRight" c="sm" /></button>
+    <button type="button" className={cls + " prev"} data-v="rail" data-r={id} data-d="-1" data-arr={id} aria-label={"이전 " + what} disabled={st.start} onClick={() => move(-1)}><Icon n="chevLeft" c="sm" /></button>
+    {wrap || null}
+    <button type="button" className={cls + " next"} data-v="rail" data-r={id} data-d="1" data-arr={id} aria-label={"다음 " + what} disabled={st.end} onClick={() => move(1)}><Icon n="chevRight" c="sm" /></button>
   </>;
 }

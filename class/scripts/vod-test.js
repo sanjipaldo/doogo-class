@@ -4493,11 +4493,13 @@ const hookDeposit = (oid, secret) => hook({ createdAt: new Date().toISOString(),
     // vod.js 의 섹션 기본 순서(RAIL_DEF)와 같아야 섹션 자리가 그대로예요
     const rk80 = (fs.readFileSync(path.join(ROOT, "vod.js"), "utf8").match(/const RAIL_DEF = \[([\s\S]*?)\n  \];/) || ["", ""])[1].match(/\{ k: "([a-z]+)"/g).map((s) => s.slice(6, -1))
       .filter((k) => k !== "join"); // 2027-01-02 ‘강사 참여’(join)처럼 이 일회성 작업 뒤에 생긴 섹션은 저장 목록에 없어 화면이 맨 뒤에 붙여요(homeRails) — 비교에서 빼요
+    // 2027-01-02 실사 리브랜딩: ‘곧 열리는 클래스’(soon) 섹션은 ‘새로 열린 클래스’로 합쳐 RAIL_DEF 에서 빠졌어요 — 예전에 저장된 soon 은 남아 있어도 화면이 그리지 않아요(비교에서 빼요)
+    const hk80 = (v) => ((v && v.homeRails) || []).map((r) => r.k).filter((k) => k !== "soon");
     ok(!!op80 && op80.run === OO80.storeHomeOrder && ids80.filter((x) => x === op80.id).length === 1 && ids80.indexOf(op80.id) === ids80.indexOf("2026-11-23-choi-store-on") + 1 &&
       !!v80 && v80.banners.map((b) => b.id + ":" + (b.on !== false)).join() === "vb1:true,vb-img1:true,vb-v3:true,vb-seller:false,vb3:true" &&
       v80.banners[2].pid === "v3" && v80.banners[2].eyebrow === "BEST · 농부" && v80.banners[2].title === "귤 하나로 월매출 2억,\n농산물 온라인 판매 실전" && !!v80.banners[2].sub && v80.banners[2].color.length === 2 &&
       JSON.stringify(v80.products) === JSON.stringify(P80) && v80.insOff.join() === "moon" && w80.flags.x === 1 && v80.coupons.length === 1 &&
-      v80.homeRails.map((r) => r.k).join() === rk80.join() && rk80.length === 12 &&
+      hk80(v80).join() === rk80.join() && rk80.length === 11 && v80.homeRails.length === 12 && rk80.indexOf("soon") < 0 &&
       rl80(v80, "new").mode === "pin" && rl80(v80, "new").picks.join() === "v4,v8,v11,v3,b1,v2,v5" && rl80(v80, "best").mode === "pin" && rl80(v80, "best").picks.join() === "v3,v4,v8" &&
       v80.homeRails.filter((r) => r.mode).length === 2 && v80.homeRails.every((r) => r.on === true) && /끔/.test(a80.result.seller) && /넣음/.test(a80.result.v3),
       "v14 배너는 끄고(지우지 않음) 그 자리에 v3 배너(‘BEST · 강사 이름’ · 제목 두 줄) · 섹션 기본 순서 그대로 저장 + 새로 올라온 v4 → v8 · v11 · v3 → b1 → v2 · v5 고정(v14 는 자동 = 맨 뒤) · 가장 많이 듣는 v3 · v4 · v8 고정 · 나머지 데이터 그대로",
@@ -6214,12 +6216,12 @@ const hookDeposit = (oid, secret) => hook({ createdAt: new Date().toISOString(),
       ok(!!mm && JSON.stringify(M.moon) === JSON.stringify(["남의 상품을 파는 셀러에서,", "내 브랜드를 만드는 대표로."]) && Object.keys(M).length >= 7 && Object.keys(M).every((k) => /^(p:v\d+|[a-z]+)$/.test(k)) &&
         allM.every((x) => Array.isArray(x) && x.length === 2 && x.every((s) => typeof s === "string" && s.trim() && s.length <= 18)) && !allM.some((x) => /\d|%|억|만원|매출|수익|보장|최고|1등/.test(x.join(" "))) &&
         /const mt = TP_MOTTO\[k\] \|\| ps\.map\(\(p\) => TP_MOTTO\["p:" \+ p\.id\]\)\.find\(Boolean\) \|\| TP_MOTTO0;/.test(vs) && /motto: mt\.slice\(0, TP_MAX\.motto\) \};/.test(vs) && /const TP_MAX = \{ tags: 6, career: 12, videos: 30, interviews: 40, motto: 2 \};/.test(vs) &&
-        /const own2 = tpLines\(pf\.motto\)\.slice\(0, TP_MAX\.motto\), motto = own2\.length \? own2 : d\.motto;/.test(vs) && /secs, stats, motto, cls: tClsHref\(iid\), url: tShareUrl\(iid\)/.test(vs) &&
+        /const own2 = tpLines\(pf\.motto\)\.slice\(0, TP_MAX\.motto\), motto = own2\.length \? own2 : d\.motto;/.test(vs) && /secs, stats, motto, cls: t\.ps\.length \? tClsHref\(iid\) : "", url: tShareUrl\(iid\)/.test(vs) &&
         /const tClsHref = \(iid\) => "#\/vod\/c\/teacher\?t=" \+ encodeURIComponent\(\(storeAs\(iid\) \|\| \{\}\)\.slug \|\| iid\);/.test(vs) &&
-        /'<div class="vd-tp-mt" data-rv><p class="vd-tp-mq">' \+ motto\.map\(\(x\) => "<span>" \+ esc\(x\) \+ "<\/span>"\)\.join\(""\) \+ "<\/p>" \+\n\s*'<a class="vd-tp-cta" href="' \+ esc\(tv\.cls\) \+ '">' \+ esc\(t\.name\) \+ "의 클래스 보기" \+ icon\("arrowRight", "sm"\) \+ "<\/a><\/div>" \+\n\s*"<\/div><\/div><\/section><\/div>" \+/.test(vs) &&
-        /<div className="vd-tp-mt" data-rv=""><p className="vd-tp-mq">\{motto\.map\(\(x, k\) => <span key=\{k\}>\{x\}<\/span>\)\}<\/p>\n\s*<a className="vd-tp-cta" href=\{tv\.cls\}>\{t\.name \+ "의 클래스 보기"\}<Icon n="arrowRight" c="sm" \/><\/a><\/div>\n\s*<\/div><\/div><\/section><\/div>/.test(tpg) &&
+        /'<div class="vd-tp-mt" data-rv><p class="vd-tp-mq">' \+ motto\.map\(\(x\) => "<span>" \+ esc\(x\) \+ "<\/span>"\)\.join\(""\) \+ "<\/p>" \+\n\s*\(tv\.cls \? '<a class="vd-tp-cta" href="' \+ esc\(tv\.cls\) \+ '">' \+ esc\(t\.name\) \+ "의 클래스 보기" \+ icon\("arrowRight", "sm"\) \+ "<\/a>" : ""\) \+ "<\/div>" \+\n\s*"<\/div><\/div><\/section><\/div>" \+/.test(vs) &&
+        /<div className="vd-tp-mt" data-rv=""><p className="vd-tp-mq">\{motto\.map\(\(x, k\) => <span key=\{k\}>\{x\}<\/span>\)\}<\/p>\n\s*\{tv\.cls \? <a className="vd-tp-cta" href=\{tv\.cls\}>\{t\.name \+ "의 클래스 보기"\}<Icon n="arrowRight" c="sm" \/><\/a> : null\}<\/div>\n\s*<\/div><\/div><\/section><\/div>/.test(tpg) &&
         /const \{ t, ph, sns, tags, lead, bio, career, vids, ints, secs, stats, motto \} = tv, S = X\.TP_SHOW;/.test(tpg),
-        "강사 모토: 숫자 아래 큰 두 줄(마스터 칸 → 비우면 강사 키 · 강사 클래스 id 로 찾은 기본 문구 → 없으면 공통 문구 · 문대표 = 대표님 문구 그대로 · 한 줄 18자 안 · 숫자 · 수익 약속 없음) + ‘○○의 클래스 보기 →’ (예전 화면 = React)");
+        "강사 모토: 숫자 아래 큰 두 줄(마스터 칸 → 비우면 강사 키 · 강사 클래스 id 로 찾은 기본 문구 → 없으면 공통 문구 · 문대표 = 대표님 문구 그대로 · 한 줄 18자 안 · 숫자 · 수익 약속 없음) + ‘○○의 클래스 보기 →’ (2027-01-02 · 판매 중인 클래스가 없는 강사(숨긴 강의만)는 버튼 없음) (예전 화면 = React)");
       ok(/else if \(key === "teacher"\) \{/.test(vs) && /const qs = route\(\)\.qs, ts = qs\.get\("t"\) \|\| "", iid = tFromSlug\(ts\), t = ts \? teacherList\(\)\.find\(\(x\) => x\.iid === iid\) : null;/.test(vs) &&
         /nav = "teachers";\n\s*if \(!t\) \{ title = "찾는 강사님이 없어요"; list = \[\]; \}/.test(vs) && /title = t\.name \+ "의 클래스"; sub = t\.name \+ " 강사님이 DOOGO CLASS에서 여는 클래스만 모았어요\.";/.test(vs) &&
         /list = kd \? t\.ps\.filter\(kf\[kd\]\) : t\.ps\.slice\(\);/.test(vs) && /const kf = \{ cls: \(p\) => !tpRd\(p\), ebook: \(p\) => typeOf\(p\) === "ebook", book: isBook \}/.test(vs) &&
@@ -6337,14 +6339,15 @@ const hookDeposit = (oid, secret) => hook({ createdAt: new Date().toISOString(),
     const R = box.r || {}, ids = (a) => (a || []).map((p) => p.id).join(), T0 = R.catTabs ? R.catTabs(null) : [], tab = (ts, k) => ts.find((t) => t.k === k) || { items: [] };
     const T1 = R.catTabs ? R.catTabs({ cats: [{ k: "commerce", on: true, picks: ["v14"], hide: [] }, { k: "biz", on: false, picks: [], hide: [] }] }) : [];
     const T2 = R.catTabs ? R.catTabs({ cats: [{ k: "commerce", on: true, picks: [], hide: [] }, { k: "all", on: true, picks: ["v20"], hide: ["v1"] }] }) : [];
+    // 2027-01-02 ALL_LEAD 에서 시바쌤(v14) 뺌 — 대표님 요청 ‘시바쌤 클래스 미노출’ (운영은 일회성 shiba-hide 로 v14 자체를 숨겨서 목록에 안 나와요 · 여기 가짜 v14 는 판매 중이라 많이 팔린 순 자리에)
     // 예전에 마스터가 ‘전체’ 탭에 종이책 · LIVE 를 고정해 뒀어도 빠져요 (고정한 VOD 는 그대로 맨 앞)
     const T3 = R.catTabs ? R.catTabs({ cats: [{ k: "all", on: true, picks: ["b1", "l1", "v9"], hide: [] }, { k: "commerce", on: true, picks: ["e1", "v14"], hide: [] }] }) : [];
-    ok(c0 > 0 && c1 > c0 && h0 > 0 && h1 > h0 && JSON.stringify(R.CAT_ALL) === JSON.stringify({ key: "all", label: "전체", icon: "layers" }) && R.ALL_LEAD.join() === "v15,v16,v4,v3,v14" &&
-      ids(R.allTabItems()) === "v15,v16,v4,v8,v14,v1,v20,v3,v9" && T0.map((t) => t.k).join() === "all,biz,commerce,marketing,ai,money,self" && T0[0].c === R.CAT_ALL && T0[0].on &&
-      ids(T0[0].items) === "v15,v16,v4,v8,v14,v1,v20,v3,v9" && ids(tab(T0, "commerce").items) === "v8,v3,v14" && ids(tab(T0, "biz").items) === "v1" && ids(tab(T0, "self").items) === "" && tab(T0, "self").c.label === "자기개발" &&
-      T1.map((t) => t.k).join() === "all,commerce,biz,marketing,ai,money,self" && ids(tab(T1, "commerce").items) === "v14,v8,v3" && tab(T1, "biz").on === false && ids(tab(T1, "all").items) === "v15,v16,v4,v8,v14,v1,v20,v3,v9" &&
-      T2.map((t) => t.k).join() === "commerce,all,biz,marketing,ai,money,self" && ids(tab(T2, "all").items) === "v20,v15,v16,v4,v8,v14,v3,v9" && tab(T2, "all").picks.join() === "v20" && tab(T2, "all").hide.join() === "v1" &&
-      ids(tab(T3, "all").items) === "v9,v15,v16,v4,v8,v14,v1,v20,v3" && ids(tab(T3, "commerce").items) === "v14,v8,v3" &&
+    ok(c0 > 0 && c1 > c0 && h0 > 0 && h1 > h0 && JSON.stringify(R.CAT_ALL) === JSON.stringify({ key: "all", label: "전체", icon: "layers" }) && R.ALL_LEAD.join() === "v15,v16,v4,v3" &&
+      ids(R.allTabItems()) === "v15,v16,v4,v8,v1,v20,v3,v14,v9" && T0.map((t) => t.k).join() === "all,biz,commerce,marketing,ai,money,self" && T0[0].c === R.CAT_ALL && T0[0].on &&
+      ids(T0[0].items) === "v15,v16,v4,v8,v1,v20,v3,v14,v9" && ids(tab(T0, "commerce").items) === "v8,v3,v14" && ids(tab(T0, "biz").items) === "v1" && ids(tab(T0, "self").items) === "" && tab(T0, "self").c.label === "자기개발" &&
+      T1.map((t) => t.k).join() === "all,commerce,biz,marketing,ai,money,self" && ids(tab(T1, "commerce").items) === "v14,v8,v3" && tab(T1, "biz").on === false && ids(tab(T1, "all").items) === "v15,v16,v4,v8,v1,v20,v3,v14,v9" &&
+      T2.map((t) => t.k).join() === "commerce,all,biz,marketing,ai,money,self" && ids(tab(T2, "all").items) === "v20,v15,v16,v4,v8,v3,v14,v9" && tab(T2, "all").picks.join() === "v20" && tab(T2, "all").hide.join() === "v1" &&
+      ids(tab(T3, "all").items) === "v9,v15,v16,v4,v8,v1,v20,v3,v14" && ids(tab(T3, "commerce").items) === "v14,v8,v3" &&
       T0.concat(T1, T2, T3).every((t) => t.items.every((p) => p.type === "vod") && t.all.every((p) => p.type === "vod")) &&
       /const hcatVod = \(p\) => typeOf\(p\) === "vod";/.test(vs) && /listed\(\)\.filter\(\(p\) => p\.cat === k && hcatVod\(p\)\)/.test(vs) &&
       /const HM_ALL_NOTE = "‘전체’ 탭에는 모든 분야의 판매 중 · 오픈 예정 VOD 강의가 다 들어가요\(분야별 칸에는 전자책 · 종이책 · LIVE · 오프라인이 안 나와요\)/.test(ad) && ad.indexOf("오픈 예정 → 전자책 · 종이책") < 0 &&
@@ -7501,10 +7504,12 @@ const hookDeposit = (oid, secret) => hook({ createdAt: new Date().toISOString(),
       const h27 = nyN.nyInner(nyA || {}), hX = nyN.nyInner({ year: "<b>" });
       ok(nyA && nyA.id === "vb-ny" && nyA.kind === "ny" && nyA.year === "2027" && nyA.href === "#/vod/c/all" && !!nyZ && nyF === null && cdA.nyBanner() === null &&
         nyOff.nyBanner() === null && ids(nyOff) === "vb-brand,vb-cd,vb1,vb3" && ny28.nyBanner().year === "2028" && ny28.cdBanner() === null && ids(ny28) === "vb-brand,vb-ny,vb1,vb3" &&
-        /^<svg class="vd-ny-art" viewBox="0 0 1200 420"[^>]* aria-hidden="true"/.test(h27) && /<small>HAPPY NEW YEAR<\/small><b>2027<\/b><strong>새해 복 많이 받으세요<\/strong>/.test(h27) &&
-        /2027년에도 누군가의 경험이 당신의 새로운 시작이 되도록/.test(h27) && /<em>두고클래스 구성원 일동 드림<\/em>/.test(h27) && !NO_CLAIM.test(h27) && !/<img|https?:\/\//.test(h27) &&
+        /^<picture class="vd-ny-bg" aria-hidden="true"><source media="\(max-width: 639px\)" srcset="assets\/vod\/real\/ny-sunrise-m\.webp" width="900" height="514"><img src="assets\/vod\/real\/ny-sunrise-pc\.webp" alt="" width="1600" height="704"/.test(h27) &&
+        /<small>HAPPY NEW YEAR<\/small><b>2027<\/b><strong>새해 복 많이 받으세요<\/strong><span class="vd-ny-kw"><i>새로운 배움<\/i><i>새로운 도전<\/i><i>새로운 시작<\/i><\/span>/.test(h27) &&
+        /2027년에도 누군가의 경험이 당신의 새로운 시작이 되도록/.test(h27) && /<em>두고클래스 구성원 일동 드림<\/em>/.test(h27) && !NO_CLAIM.test(h27) && !/https?:\/\/|<a[\s>]|href=/.test(h27) &&
+        ["ny-sunrise-pc.webp", "ny-sunrise-m.webp"].every((f) => fs.existsSync(path.join(__dirname, "..", "assets", "vod", "real", f))) &&
         h27 === nyN.nyInner(nyA || {}) && /<b>&lt;b&gt;<\/b>/.test(hX) && /&lt;b&gt;년에도/.test(hX),
-        "새해 인사 배너: 한국 날짜 1월 1일 0시 ~ 1월 31일 23:59:59 맨 앞(2월 1일 0시엔 빠짐 · 12월엔 없음) · 마스터가 끄면(popup.ny=false) 없음 · 내년 1월엔 그 해(2028) 숫자 · 해 뜨는 하늘 SVG(그림 파일 · 다른 회사 그림 · 링크 없음 · 별 자리 늘 같음) + HTML 글자 ‘HAPPY NEW YEAR · 2027 · 새해 복 많이 받으세요 · 감사 인사 · 두고클래스 구성원 일동 드림’ · 연도 글자 이스케이프",
+        "새해 인사 배너: 한국 날짜 1월 1일 0시 ~ 1월 31일 23:59:59 맨 앞(2월 1일 0시엔 빠짐 · 12월엔 없음) · 마스터가 끄면(popup.ny=false) 없음 · 내년 1월엔 그 해(2028) 숫자 · 2027-01-02 실사 리브랜딩: 실제 해돋이 사진(PC · 휴대폰 따로 <picture> · 파일 있음 · 바깥 주소 · 링크 없음) + HTML 글자 ‘HAPPY NEW YEAR · 2027 · 새해 복 많이 받으세요 · 새로운 배움 · 도전 · 시작 · 감사 인사 · 두고클래스 구성원 일동 드림’ · 연도 글자 이스케이프",
         { a: nyA, z: !!nyZ, f: nyF, off: ids(nyOff), y28: ny28.nyBanner() });
     }
     ok(/const liveBanners = \(\) => V\(\)\.banners\.filter\(\(b\) => banLive\(b\) && \(!b\.pid \|\| bizShow\(product\(b\.pid\)\)\)/.test(vjR) && /const bs = heroBanners\(\);/.test(vjR) && /if \(b\.kind === "cd"\) return cdSlide\(b, i, clone\);/.test(vjR) &&
@@ -7514,14 +7519,18 @@ const hookDeposit = (oid, secret) => hook({ createdAt: new Date().toISOString(),
       /'<span class="vd-cd-conf" aria-hidden="true">' \+ CD_CONF_HTML \+ '<\/span><div class="vd-slide-t"><small>GRAND OPEN · ' \+ esc\(day\.replace\(\/-\/g, "\."\)\) \+ "<\/small><b>" \+ esc\(cdOpenDay\(day\)\) \+ ",<br>두고클래스가 <em>정식 오픈<\/em>했어요<\/b><p>세상의 모든 직업, 배움이 되다\. <span class=\\"vd-cd-more\\">지금 둘러보세요 " \+ icon\("arrowRight", "xs"\) \+ "<\/span><\/p><\/div>"/.test(vjR) &&
       /'<span class="vd-cd-open" aria-hidden="true"><b>OPEN<\/b><small>' \+ esc\(cdDayLabel\(day\)\)/.test(vjR) && /<small>OPEN COUNTDOWN<\/small><b>두고클래스<br>정식 오픈까지<\/b>/.test(vjR) &&
       /if \(b\.kind === "ny"\) return nySlide\(b, i, clone\);\s*if \(b\.kind === "cd"\) return cdSlide\(b, i, clone\);/.test(vjR) && /const heroBanners = \(\) => \[brandBanner\(\), nyBanner\(\), cdBanner\(\)\]\.filter\(Boolean\)\.concat\(liveBanners\(\)\);/.test(vjR) &&
-      /window\.VOD = \{ popCheck, popCfg, POP_DEF, POP_RC, popSlides, cdBanner, heroBanners, cdLeft, cdDayLabel, cdOpenDay, CD_CONF_HTML, CD_UNITS, CD_KEEP, nyBanner, nyInner, brandBanner, brandInner, BRAND_HERO, heroYear,/.test(vjR) &&
+      /window\.VOD = \{ popCheck, popCfg, POP_DEF, POP_RC, popSlides, cdBanner, heroBanners, cdLeft, cdDayLabel, cdOpenDay, CD_CONF_HTML, CD_UNITS, CD_KEEP, nyBanner, nyInner, authVisInner, brandBanner, brandInner, BRAND_HERO, heroYear,/.test(vjR) &&
       /function CdSlide\(\{ b, on, i, clone \}\)/.test(hpR) && /const bs = X\.heroBanners \? X\.heroBanners\(\) : X\.liveBanners\(\);/.test(hpR) && /if \(b\.kind === "cd"\) return <CdSlide/.test(hpR) && /X\.cdLeft\(b\.at\)/.test(hpR) && /data-i=\{clone \? "" : i\} data-cdat=\{b\.at\} data-cdday=\{b\.day\}/.test(hpR) &&
       /<b>\{X\.cdOpenDay\(b\.day\)\},<br \/>두고클래스가 <em>정식 오픈<\/em>했어요<\/b><p>세상의 모든 직업, 배움이 되다\. <span className="vd-cd-more">지금 둘러보세요 <Icon n="arrowRight" c="xs" \/><\/span><\/p>/.test(hpR) && /X\.CD_CONF_HTML/.test(hpR) &&
       /\.vd-slide\.vd-cdsl\.open \.vd-slide-t p \.vd-cd-more \{ display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; \}/.test(csR) &&
       /function NySlide\(\{ b, on, i, clone \}\)/.test(hpR) && /dangerouslySetInnerHTML=\{\{ __html: VOD\(\)\.nyInner\(b\) \}\}/.test(hpR) && /if \(b\.kind === "ny"\) return <NySlide key=\{j\}/.test(hpR) &&
+      // 2027-01-02 실사 리브랜딩: 새해 배너는 누르는 곳 없음 — <div class="vd-slide vd-nysl is-static"> (href 없음 · 탭 키 안 멈춤) · 다른 배너는 그대로 <a>
+      /return '<div class="vd-slide vd-nysl is-static' \+ \(on \? " on" : ""\) \+ '" data-i="' \+ \(clone \? "" : i\) \+ '" role="group" aria-roledescription="배너"/.test(vjR) && !/function nySlide[^\n]*\n[^\n]*\n[^\n]*href/.test(vjR) &&
+      /if \(!x\.classList\.contains\("is-static"\)\) x\.tabIndex = on \? 0 : -1;/.test(vjR) &&
+      /return <div className=\{"vd-slide vd-nysl is-static" \+ \(on \? " on" : ""\)\} data-i=\{clone \? "" : i\} role="group"/.test(hpR) && !/function NySlide[^\n]*\n[^\n]*href=/.test(hpR) &&
       /\.vd-slide\.vd-cdsl \{/.test(csR) && /\.vd-cd-cells \{/.test(csR) && /\.vd-cd-open \{/.test(csR) && /\.vd-slide\.vd-cdsl\.open \{/.test(csR) && /\.vd-cd-conf \{/.test(csR) &&
-      /\.vd-slide\.vd-nysl \{/.test(csR) && /\.vd-ny-art \{/.test(csR) && /\.vd-ny-t \{/.test(csR) && /@media \(prefers-reduced-motion: reduce\) \{ \.vd-slide\.vd-cdsl\.open\.on \.vd-cd-conf i \{ animation: none; \} \}/.test(csR) &&
-      /@media \(prefers-reduced-motion: reduce\) \{ \.vd-slide\.vd-nysl\.on \.vd-ny-t > \*, \.vd-slide\.vd-nysl\.on \.vd-ny-sun, \.vd-slide\.vd-nysl\.on \.vd-ny-stars \{ animation: none; \} \}/.test(csR) &&
+      /\.vd-slide\.vd-nysl \{[^}]*cursor: default;/.test(csR) && /\.vd-ny-bg \{/.test(csR) && /\.vd-ny-bg img \{/.test(csR) && /\.vd-ny-kw \{/.test(csR) && /\.vd-ny-t \{/.test(csR) && /@media \(prefers-reduced-motion: reduce\) \{ \.vd-slide\.vd-cdsl\.open\.on \.vd-cd-conf i \{ animation: none; \} \}/.test(csR) &&
+      /@media \(prefers-reduced-motion: reduce\) \{ \.vd-slide\.vd-nysl\.on \.vd-ny-t > \*, \.vd-slide\.vd-nysl\.on \.vd-ny-bg img \{ animation: none; \} \}/.test(csR) &&
       /case "vda-pop-ny": \{ const v = VD\(\); v\.popup = Object\.assign\(\{\}, v\.popup \|\| \{\}\); v\.popup\.ny = v\.popup\.ny === false;/.test(adR) && /sw\("vda-pop-ny", s\.ny !== false, "새해 인사 배너 보이기"\)/.test(adR) && /첫 화면 배너 · 정식 오픈"/.test(adR),
       "첫 화면: 브랜드 첫 배너(2027-01-02 · 8개 대분류) → 새해 인사(1월) → 정식 오픈 → 마스터 배너 순서의 맨 앞 가상 배너(heroBanners) — 마스터 배너 목록 · 순서(liveBanners)는 그대로 · 1초마다 숫자만 고치고 0이 되면 그 배너만 ‘2027년 1월 1일, 두고클래스가 정식 오픈했어요’(GRAND OPEN · OPEN 도장 · 색종이 · ‘움직임 줄이기’면 안 움직임)로 · 화면을 다시 그리면 타이머 정리 · React(HomePage.jsx CdSlide · NySlide)도 같은 글 · 그림 · 마스터 › 스토어 팝업 ‘새해 인사’ · ‘정식 오픈’ 스위치");
     // 3) 첫 화면 ‘강사 모집’ 배너 → ‘2027 강사 공개 모집’ (누르면 지원서) — 2027 을 크게 · 아래 빨간 알약 ‘지금 바로 지원하기’
@@ -8773,7 +8782,7 @@ const hookDeposit = (oid, secret) => hook({ createdAt: new Date().toISOString(),
       ptZ.includes("당신의 경험을,<br><span data-accent>세상의 배움</span>으로.") && ppZ.includes('당신의 경험을,<br /><span data-accent="">세상의 배움</span>으로.') &&
       ptZ.includes("두고클래스는 각 분야의 현직 전문가와 함께 직업 · 기술 · 실무 교육 콘텐츠를 만들어갑니다.<br>현장에서 쌓아 온 경험을 온라인 클래스로 나눠 보세요.") &&
       ppZ.includes("두고클래스는 각 분야의 현직 전문가와 함께 직업 · 기술 · 실무 교육 콘텐츠를 만들어갑니다.<br />현장에서 쌓아 온 경험을 온라인 클래스로 나눠 보세요.") &&
-      /ptCatRows\(fields\)/.test(ptZ) && /<CatRow list=\{fields\} \/><CatRow list=\{fields\.slice\(\)\.reverse\(\)\} rev \/>/.test(ppZ) && /\{ ts, p0, kinds, fields \} = X\.partnersView\(\), CTA = X\.PT_CTA;/.test(ppZ) &&
+      /ptCatRows\(fields\)/.test(ptZ) && /<CatRow list=\{fields\} \/><CatRow list=\{fields\.slice\(\)\.reverse\(\)\} rev \/>/.test(ppZ) && /\{ ts, p0, kinds, fields \} = X\.partnersView\(\), CTA = X\.PT_CTA, PH = X\.PT_PH;/.test(ppZ) &&
       (ppZ.match(/\{CTA\}/g) || []).length === 4 && /aria-label=\{CTA\}/.test(ppZ) && /<b>\{CTA\}<\/b>/.test(ppZ) && /aria-label="' \+ PT_CTA \+ '"/.test(ptZ) &&
       /c\.img \|\| MG_IMG\[c\.key\] \? '<img src="' \+ \(c\.img \|\| tileImg\(c\.key\)\) \+ '"/.test(vjR2) && /\{c\.img \|\| X\.MG_IMG\[c\.key\] \? <img src=\{c\.img \|\| X\.tileImg\(c\.key\)\}/.test(ppZ) &&
       ["강의 경험이나 채널이 없는 현직자도 지원할 수 있어요. 승인 · 제작 조건은 한 분씩 검토해요.", "실제 업무 경험 · 기술 · 전문성이 있는 현직자 · 실무자라면 분야를 가리지 않아요."].every((t) => ptZ.includes(t) && ppZ.includes(t)),
@@ -8791,11 +8800,16 @@ const hookDeposit = (oid, secret) => hook({ createdAt: new Date().toISOString(),
     ok(foZ("2026-12-31") === "오픈 준비 중" && foZ("2026-11-20") === "오픈 준비 중" && foZ("2027-01-01") === "1월 1일(금) 오픈" && foZ("2027-01-31") === "1월 31일(일) 오픈" &&
       /fmtOpen, cardInfo, xcardInfo, NAV/.test(vjR2) && !/p\.status = "on"|status: "on"[^\n]*openAt < today/.test(foSrc),
       "오픈 예정일이 지난 오픈 예정 클래스: 날짜 대신 ‘오픈 준비 중’(오늘 · 앞날은 ‘1월 31일(일) 오픈’ 그대로) · 판매 상태는 바꾸지 않아요 · React 도 같은 글(VOD.fmtOpen)", [foZ("2026-12-31"), foZ("2027-01-31")]);
-    // ‘새로 열린 클래스’ = 판매 중(status on)만 (지시서 §3: 미개설 상품과 분리) — 오픈 예정은 따로 ‘오픈 예정’ 목록
+    // ‘새로 열린 클래스’ — 2027-01-02 실사 리브랜딩(대표님 ‘새로 열린 클래스랑 곧 열리는 클래스를 하나로 · 알림받고 할인 같은 건 빼고’):
+    //   판매 중 + 오픈 예정을 한 줄에 (VOD · 전자책 · 종이책 · 최근 올라온 순) · 홈 칸 · #/vod/c/new 화면 같은 계산(newItems) · ‘오픈 예정’ 목록(#/vod/c/soon)은 그대로
+    const niZ = cutZ(vjR2, "function newItems() {", "\n  }\n");
     ok(/const onSale = \(\) => V\(\)\.products\.filter\(\(p\) => p\.status === "on" && !eventPast\(p\)\);/.test(vjR2) && /const listed = \(\) => onSale\(\)\.filter\(bizShow\);/.test(vjR2) &&
-      /if \(k === "new"\) return listed\(\)\.filter\(/.test(vjR2) && /let list = listed\(\), title = ""/.test(vjR2) && /else if \(key === "new"\) title = "새로 열린 클래스";/.test(vjR2) &&
+      /const newKind = \(p\) => typeOf\(p\) === "vod" \|\| typeOf\(p\) === "ebook" \|\| isBook\(p\);/.test(vjR2) &&
+      /const ls = listed\(\)\.filter\(newKind\), soon = V\(\)\.products\.filter\(\(p\) => p\.status === "soon" && bizShow\(p\) && newKind\(p\) && ls\.indexOf\(p\) < 0\);/.test(niZ) &&
+      /return ls\.concat\(soon\)\.sort\(\(a, b\) => \(Number\(b\.createdAt\) \|\| 0\) - \(Number\(a\.createdAt\) \|\| 0\)\);/.test(niZ) && !/hidden/.test(niZ) &&
+      /if \(k === "new"\) return newItems\(\)\.map\(/.test(vjR2) && /else if \(key === "new"\) \{ title = "새로 열린 클래스";[^\n]*list = newItems\(\); \}/.test(vjR2) &&
       /else if \(key === "soon"\) \{ title = "오픈 예정";[^\n]*p\.status === "soon"/.test(vjR2),
-      "‘새로 열린 클래스’(첫 화면 줄 · 목록 화면)는 판매 중 클래스만 · 오픈 예정은 ‘오픈 예정’ 목록에만 (예전 화면 = React · 같은 계산)");
+      "‘새로 열린 클래스’(첫 화면 줄 · 목록 화면) = 판매 중 + 오픈 예정 한 줄(2027-01-02 · ‘곧 열리는 클래스’ 칸 합침 · 숨김 빼고 · 최근 올라온 순) · ‘오픈 예정’ 목록은 그대로 (예전 화면 = React · 같은 계산)");
     // 첫 화면 관심 분야 칩 (지시서 §3: 기존 찜 유지 + 검수된 직업 · 기술 항목 추가 · 관심 제안 때 개설 · 가격 약속 안 함)
     const hpZ = fs.readFileSync(path.join(ROOT, "../ui/store/HomePage.jsx"), "utf8"), mtZ = fs.readFileSync(path.join(ROOT, "../ui/store/MyTabs.jsx"), "utf8"), OOz = require(path.join(TMP, "class/api/_lib/oneoff.js"));
     const NEWZ = "찜이 많은 분야부터 강사님을 먼저 찾아요", cntZ = (s, t) => s.split(t).length - 1;
@@ -8817,8 +8831,41 @@ const hookDeposit = (oid, secret) => hook({ createdAt: new Date().toISOString(),
       Object.keys(t4Z.writes).length === 0 && /저장된 칩 목록 없음/.test(t4Z.result.topics) && Object.keys(t5Z.writes).length === 0 && /90개 한도/.test(t5Z.result.topics) && Object.keys(t6Z.writes).length === 0,
       "일회성 작업 topics-jobs: 저장된 칩 맨 앞에 없는 것만 9개까지 · 기존 칩 순서 · 찜 수 · 다른 칸 그대로 · 두 번째는 그대로 · 칩 목록 없음 / 90개 넘음 / 데이터 없음은 건드리지 않아요", [t1Z.result.topics, t3Z.result.topics]);
     const opsZ = OOz.OPS.map((o) => o.id), lastZ = OOz.OPS[OOz.OPS.length - 1], iZ = opsZ.indexOf("2027-01-01-topics-jobs");
-    ok(iZ > 0 && OOz.OPS[iZ].run === OOz.topicsJobs && !!OOz.OPS[iZ].note && opsZ[iZ + 1] === "2027-01-02-vod-tier2" && OOz.OPS[iZ + 1].run === OOz.vodTier2 && !!OOz.OPS[iZ + 1].note && lastZ.id === "2027-01-02-cats-8g" && lastZ.run === OOz.cats8g && !!lastZ.note && opsZ[opsZ.length - 2] === "2027-01-02-cats-2027" && OOz.OPS[opsZ.length - 2].run === OOz.cats2027 && new Set(opsZ).size === opsZ.length,
-      "일회성 작업 목록: 2027-01-01-topics-jobs 다음 2027-01-02-vod-tier2 · 그다음 2027-01-02-cats-2027(2027 메뉴 개편 분야 12개) · 맨 끝 2027-01-02-cats-8g(8개 대분류 · 분야마다 대분류 · 바로가기 8칸 · 예전 바로가기는 tilesOld 로 보관) (이름 겹침 없음 · 배포 때 한 번만 · 실행 전 배포 백업)");
+    ok(iZ > 0 && OOz.OPS[iZ].run === OOz.topicsJobs && !!OOz.OPS[iZ].note && opsZ[iZ + 1] === "2027-01-02-vod-tier2" && OOz.OPS[iZ + 1].run === OOz.vodTier2 && !!OOz.OPS[iZ + 1].note && lastZ.id === "2027-01-02-tiles-all" && lastZ.run === OOz.tilesAll && !!lastZ.note &&
+      opsZ[opsZ.length - 2] === "2027-01-02-shiba-hide" && OOz.OPS[opsZ.length - 2].run === OOz.shibaHide && !!OOz.OPS[opsZ.length - 2].note &&
+      opsZ[opsZ.length - 3] === "2027-01-02-cats-8g" && OOz.OPS[opsZ.length - 3].run === OOz.cats8g && opsZ[opsZ.length - 4] === "2027-01-02-cats-2027" && OOz.OPS[opsZ.length - 4].run === OOz.cats2027 && new Set(opsZ).size === opsZ.length,
+      "일회성 작업 목록: 2027-01-01-topics-jobs 다음 2027-01-02-vod-tier2 · 그다음 2027-01-02-cats-2027(2027 메뉴 개편 분야 12개) · 2027-01-02-cats-8g(8개 대분류) · 2027-01-02 실사 리브랜딩: shiba-hide(시바쌤 클래스 · 배너 미노출) · 맨 끝 tiles-all(첫 화면 아이콘 줄 = 세부 분야 전부) (이름 겹침 없음 · 배포 때 한 번만 · 실행 전 배포 백업)");
+    {
+      // 2027-01-02 실사 리브랜딩 일회성 shiba-hide: 시바쌤 클래스(v14) 숨김 + 강사진 그대로(teachKeep) · 결제 막음 · 배너 끔(지우지 않음) · ‘지금 시작할 수 있는 클래스’ 맨 앞 v4 → v15 → v16
+      const SH = OOz.SHIBA_HIDE, gS = (d) => (k) => (d[k] === undefined ? null : d[k]);
+      const mkS = (rails) => ({ meta: { site: 1, vod: Object.assign({ products: ["v3", "v4", "v8", "v14", "v15", "v16"].map((id) => ({ id, status: "on", title: id })), banners: [{ id: "vb1", on: true }, { id: "vb-v14", pid: "v14", on: true }, { id: "vb-seller", on: true }, { id: "vb-v4", pid: "v4", on: true }] }, rails ? { homeRails: rails } : {}) },
+        vcat: { products: [{ id: "v14", status: "on", price: 1 }, { id: "v4", status: "on", price: 2 }] } });
+      const s1 = OOz.shibaHide(gS(mkS([{ k: "new", on: true }, { k: "best", on: true, mode: "pin", picks: ["v3", "v14", "v4"], hide: ["v16", "v8"] }]))), m1 = s1.writes.meta && s1.writes.meta.vod;
+      const p14 = m1 && m1.products.find((x) => x.id === "v14"), r1 = m1 && m1.homeRails.find((r) => r.k === "best");
+      const s2 = OOz.shibaHide(gS(Object.assign({}, s1.writes, { vcat: s1.writes.vcat })));
+      const s3 = OOz.shibaHide(gS(mkS())), r3 = s3.writes.meta.vod.homeRails, s4 = OOz.shibaHide(gS({ meta: { site: 1 } }));
+      ok(JSON.stringify(SH.best) === JSON.stringify(["v4", "v15", "v16"]) && SH.id === "v14" && !!p14 && p14.status === "hidden" && p14.statusBefore === "on" && p14.teachKeep === true && p14.title === "v14" &&
+        m1.products.length === 6 && m1.products.filter((x) => x.status === "hidden").length === 1 &&
+        m1.banners.length === 4 && m1.banners.find((b) => b.id === "vb-v14").on === false && m1.banners.find((b) => b.id === "vb-seller").on === false && m1.banners.find((b) => b.id === "vb1").on === true && m1.banners.find((b) => b.id === "vb-v4").on === true &&
+        JSON.stringify(r1.picks) === JSON.stringify(["v4", "v15", "v16", "v3"]) && JSON.stringify(r1.hide) === JSON.stringify(["v8"]) && r1.mode === "pin" && m1.homeRails[0].k === "new" &&
+        s1.writes.vcat.products.find((x) => x.id === "v14").status === "hidden" && s1.writes.vcat.products.find((x) => x.id === "v4").status === "on" && s1.writes.meta.site === 1 &&
+        Object.keys(s2.writes).length === 0 && /바꿀 것 없음/.test(s2.result.skipped) &&
+        r3.length === 12 && r3.find((r) => r.k === "best").mode === "pin" && JSON.stringify(r3.find((r) => r.k === "best").picks) === JSON.stringify(["v4", "v15", "v16"]) &&
+        Object.keys(s4.writes).length === 0,
+        "일회성 shiba-hide: 시바쌤 클래스(v14) 판매 상태 숨김(예전 상태 statusBefore · 지우지 않음 → 산 회원은 계속) · teachKeep(강사진 카드 그대로) · 결제 가격표 v14 막음(다른 클래스 그대로) · v14 배너 · vb-seller 끔(지우지 않음 · 다른 배너 그대로) · ‘지금 시작할 수 있는 클래스’ 맨 앞 부알남(v4) → 라이브 커머스(v15) → 루덴스(v16) + 마스터가 고른 강의 뒤에 그대로(v14 는 빼고 · 빼 둔 v16 은 다시 보임) · 섹션 저장이 없으면 기본 12개 · 두 번째는 그대로 · 데이터 없으면 건너뜀", [s1.result, s3.result.best]);
+      // 일회성 tiles-all: 바로가기가 대분류 8개 그대로일 때만 세부 분야 전부로 (예전 8개 tiles8Old 보관 · 마스터가 고친 목록은 그대로)
+      const CZ = require(path.join(TMP, "class/shared/cats.js")), g8 = CZ.groupTiles(), catsZ = [{ key: "biz", label: "부업 · 창업" }, { key: "beauty", label: "미용 · 뷰티" }, { key: "old", label: "꺼진 분야", on: false }, { key: "it-digital", label: "대분류 key" }, { key: "zz", label: "새 분야 · 테스트" }];
+      const a1 = OOz.tilesAll(gS({ meta: { site: 1, vod: { cats: catsZ, tiles: g8, products: [{ id: "v1" }] } } })), v1 = a1.writes.meta && a1.writes.meta.vod;
+      const a2 = OOz.tilesAll(gS({ meta: a1.writes.meta }));
+      const custom = g8.slice(0, 7).concat([{ key: "biz", href: "#/vod/c/biz", on: true }]), a3 = OOz.tilesAll(gS({ meta: { vod: { cats: catsZ, tiles: custom } } }));
+      const a4 = OOz.tilesAll(gS({ meta: { site: 1 } }));
+      ok(!!v1 && JSON.stringify(v1.tiles.map((t) => t.key)) === JSON.stringify(["biz", "beauty", "zz"]) && v1.tiles[0].img === "assets/vod/cat/biz.webp" && v1.tiles[0].href === "#/vod/c/biz" && v1.tiles[1].label === "미용·뷰티" && v1.tiles[2].label === "새 분야·테스트" &&
+        JSON.stringify(v1.tiles8Old) === JSON.stringify(g8) && v1.v29 === 1 && v1.products.length === 1 && a1.result.productsSame === true && a1.writes.meta.site === 1 &&
+        Object.keys(a2.writes).length === 0 && /바꿀 것 없음/.test(a2.result.skipped) &&
+        a3.writes.meta && JSON.stringify(a3.writes.meta.vod.tiles) === JSON.stringify(custom) && !a3.writes.meta.vod.tiles8Old && /그대로/.test(a3.result.after) && Object.keys(a4.writes).length === 0 &&
+        CZ.tilesAll(null, catsZ).length === 3 && CZ.tilesAll(custom, catsZ) === null,
+        "일회성 tiles-all (첫 화면 아이콘 줄 = 세부 분야 전부): 바로가기가 대분류 8개 그대로일 때만 보이는 세부 분야로(꺼진 분야 · 대분류 key 빼고 · 분야 목록 순서 · 줄임 이름 · 그림 assets/vod/cat/<분야>.webp) · 예전 8개 tiles8Old 보관 · 마스터가 고친 바로가기는 그대로 · 강의 · 결제 그대로 · 두 번째는 그대로 · 데이터 없으면 건너뜀", [a1.result.after, a3.result.after]);
+    }
     // 일회성 작업 2027-01-02-vod-tier2 (대표님 ‘슈퍼얼리버드 / 얼리버드 2가지만’ · ‘진짜 가격이 6개월 짜리 가격이 나오게’): 얼리버드 단계가 있는 클래스를 새 가격 규칙으로 — 지금 보이는 금액 · 남은 자리 그대로
     const nowV2 = Date.parse("2027-01-02T12:00:00+09:00");
     const pV2 = () => ({ id: "v4", type: "vod", status: "on", iid: "tB", creator: "시험강사", title: "시험 클래스", price: 990000, sale: 590000, saleEnd: "", accessDays: 365,
@@ -8906,7 +8953,7 @@ const hookDeposit = (oid, secret) => hook({ createdAt: new Date().toISOString(),
       ok(/<button key=\{key\} type="button" className=\{"vd-mg-cat" \+ \(key === k \? " on" : ""\)\} data-mg-cat=\{key\} aria-pressed=\{key === k \? "true" : "false"\} onClick=\{\(\) => onPick\(key\)\}>/.test(shG) && mgG.length > 100 && !/onMouseEnter|onMouseOver|onFocus=/.test(mgG) &&
         /href="#\/vod\/c\/jobs"><span className="vd-mg-ci"><Icon n="search" c="sm" \/><\/span><span>전체 직업 찾아보기<\/span>/.test(shG) && /<i className="vd-mg-soon">준비 중<\/i>/.test(shG) && !/알려 ?드릴게요/.test(mgG) &&
         /if \(e\.key === "Escape"\) \{ setMega\(null\); const b = document\.querySelector\("\.vd-allcat"\); if \(b\) b\.focus\(\); \}/.test(shG) && /setMega\(X\.megaStart \? X\.megaStart\(\) : "all"\)/.test(shG) &&
-        /<span className="vd-logo-tag">/.test(shG) && /\.vd-logo-tag \{/.test(fs.readFileSync(path.join(ROOT, "vod.css"), "utf8")),
+        /<LogoTag \/><\/a><SiteSwitch on="vod" \/>/.test(shG) && /<svg className="vd-logo-tag" viewBox=\{B\.vb\} aria-hidden="true" focusable="false"><text x=\{B\.x\} y=\{B\.y\} textLength=\{B\.len\} lengthAdjust="spacing">/.test(shG) && /\.vd-logo-tag \{ display: block; flex: none; width: calc\(var\(--lh\) \* 7\.7285\)/.test(fs.readFileSync(path.join(ROOT, "vod.css"), "utf8")),
         "PC 펼침 메뉴(React · 예전 화면 같은 VOD.megaView): 왼쪽 8개 대분류 = 누르는 버튼(aria-pressed · 마우스만 올려서는 안 바뀜) · ‘전체 직업 찾아보기’ · 빈 세부 분야 ‘준비 중’ · ‘알려 드릴게요’ 없음 · Esc 로 닫고 ‘전체 카테고리’ 버튼으로 돌아감 · 대분류 화면에선 그 대분류부터 · 로고 아래 ‘세상의 모든 직업, 배움이 되다’");
     }
   }

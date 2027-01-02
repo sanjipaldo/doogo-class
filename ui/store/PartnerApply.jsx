@@ -91,7 +91,7 @@ export default function PartnerApply() {
     const dm = X.ptDoneMailTx(done);
     return (
       <div className="pt pt-gf"><div className="pt-gf-w" id="pt-ap-main">
-        <div className="pt-gf-ban pt-gf-ban-done" aria-hidden="true"><div className="pt-gf-ban-tx"><small>DOOGO PARTNERS</small><b>지원해 주셔서<br />고마워요!</b></div><img src={X.PT_MS + "mascot-cheer.webp"} alt="" width="420" height="454" /></div>
+        <div className="pt-gf-ban pt-gf-ban-done" aria-hidden="true"><div className="pt-gf-ban-tx"><small>DOOGO PARTNERS</small><b>지원해 주셔서<br />고마워요!</b></div><img className="pt-ph" src={X.PT_PH.cheer} alt="" width="480" height="480" /></div>
         <div className="pt-gf-card pt-gf-title pt-done"><span className="vd-done-ic"><Icon n="check" /></span><h1>지원서가 접수됐어요</h1><p>{done.name} 강사님, 소중한 지원 고마워요. 담당자가 들어온 순서대로 꼼꼼히 읽고, 남겨 주신 연락처로 연락드릴게요.</p>
           <div className={"pt-done-mail" + (dm.mailed ? " ok" : "")}><span className="pt-done-mail-ic"><Icon n="mail" c="sm" /></span><div><b>{dm.h}</b><p>{dm.p}</p></div></div>
           <dl className="pt-done-sum">{[["클래스 주제", done.topic], ["강의 분야", done.cat], ["열고 싶은 클래스", done.kinds.join(", ") || "-"], ["연락처", done.phone], ["이메일", done.email]].map((x) => <div key={x[0]}><dt>{x[0]}</dt><dd>{x[1]}</dd></div>)}</dl>
@@ -102,7 +102,7 @@ export default function PartnerApply() {
   }
   return (
     <div className="pt pt-gf"><div className="pt-gf-w" id="pt-ap-main">
-      <div className="pt-gf-ban" aria-hidden="true"><div className="pt-gf-ban-tx"><small>DOOGO PARTNERS</small><b>경험을 클래스로,<br />첫걸음은 지원서부터</b></div><img src={X.PT_MS + "mascot-hero.webp"} alt="" width="880" height="760" /></div>
+      <div className="pt-gf-ban" aria-hidden="true"><div className="pt-gf-ban-tx"><small>DOOGO PARTNERS</small><b>경험을 클래스로,<br />첫걸음은 지원서부터</b></div><img className="pt-ph" src={X.PT_PH.hero} alt="" width="880" height="1100" /></div>
       {/* 2027-01 리브랜딩: 서두를 현직 경험 중심으로 (칸 이름 · 필수 · 서버 규칙은 그대로 · 예전 화면과 같은 글) */}
       <div className="pt-gf-card pt-gf-title"><h1>강사 · 클래스 입점 지원서</h1><p>현장에서 쌓아 온 경험과 기술을 DOOGO CLASS 온라인 클래스로 나눠 보세요. 강의 경험이 없는 현직자도 지원할 수 있어요. 기획 · 촬영 · 편집 · 상세페이지 · 판매 · 정산까지 함께해요. 적어 주신 내용은 담당자만 보고, 지원 검토 · 상담 연락에만 써요.</p>
         <ul className="pt-gf-meta"><li><Icon n="clock" c="xs" />약 5분</li><li><Icon n="layers" c="xs" />섹션 5개</li><li><Icon n="lock" c="xs" />담당자만 봐요</li></ul>

@@ -117,11 +117,24 @@
   const groupKey = (c) => (c && isGroup(c.group) ? c.group : (c && GROUP_OF[c.key]) || GROUP_DEF);
   /** 첫 화면 바로가기 8개 (대분류 · 그림 assets/vod/cat/<대분류>.webp) */
   const groupTiles = () => GROUPS.map((g) => ({ id: "vt-" + g.key, key: g.key, label: g.label.replace(/ · /g, "·"), href: "#/vod/c/" + g.key, img: "assets/vod/cat/" + g.key + ".webp", badge: "", on: true }));
+  /* 2027-01-02 실사 리브랜딩 (대표님: ‘카테고리가 8개보다 더 많은데 왼쪽 오른쪽에 아이콘으로 다 카테고리 직업군이 보이게 · 핸드폰은 슬라이드’)
+   *  첫 화면 아이콘 줄 = 보이는 세부 분야 전부 (그림 assets/vod/cat/<분야 key>.webp · 줄임 이름) — 강의 있는 분야를 앞에 두는 건 화면이 그릴 때 해요 */
+  const TILE_LABEL = { acting: "연기·방송", music: "음악·보컬", design: "디자인·영상", beauty: "미용·뷰티", food: "요리·외식", craft: "공예·기술", build: "건설·건축", electric: "전기·설비", auto: "자동차·정비", make: "제조·가공", ai: "AI·IT", biz: "부업·창업", commerce: "쇼핑몰", marketing: "마케팅", money: "재테크", realty: "부동산", self: "자기계발", study: "학습법", exam: "시험 준비", office: "회계·법률", travel: "관광·호텔", logistics: "물류·유통", cs: "고객 상담" };
+  const tileLabel = (c) => TILE_LABEL[c.key] || String(c.label || c.key).replace(/ · /g, "·");
+  /** 세부 분야 아이콘 줄 (꺼진 분야 · 대분류 key 빼고 · 분야 목록 순서 그대로) */
+  const catTiles = (cats) => (Array.isArray(cats) ? cats : CATS).filter((c) => isObj(c) && c.key && c.on !== false && !isGroup(c.key))
+    .map((c) => ({ id: "vt-" + c.key, key: c.key, label: tileLabel(c), href: "#/vod/c/" + c.key, img: "assets/vod/cat/" + c.key + ".webp", badge: "", on: true }));
+  /** 바로가기가 대분류 8개 그대로(마스터가 안 바꿈)일 때만 세부 분야 전부로 — 아니면 null(그대로 · 마스터가 고친 목록은 지키기) */
+  const tilesAll = (tiles, cats) => {
+    const t = Array.isArray(tiles) ? tiles : null;
+    const def = !t || (t.length === GKEYS.length && t.every((x, i) => isObj(x) && x.key === GKEYS[i] && x.on !== false && x.href === "#/vod/c/" + x.key));
+    return def ? catTiles(cats) : null;
+  };
   /** 바로가기 목록에 대분류 8개가 다 있으면 null(그대로) · 아니면 대분류 8개 (일회성 작업 · 예전 브라우저 데이터) */
   const tiles8 = (tiles) => { const ks = (Array.isArray(tiles) ? tiles : []).map((t) => t && t.key); return GKEYS.every((k) => ks.indexOf(k) >= 0) ? null : groupTiles(); };
   /** 분야의 소분류 중 보이는 것 */
   const subsOn = (c) => (c && Array.isArray(c.subs) ? c.subs.filter((s) => isObj(s) && s.on !== false && s.key && s.label) : []);
   /** 검색 설명에 넣을 소분류 이름 (보이는 것 앞에서 5개) */
   const subNames = (c, n) => subsOn(c).slice(0, n || 5).map((s) => s.label);
-  return { GROUPS, GKEYS, GROUP_OF, GROUP_DEF, CATS, RENAME, ORDER, RESERVED, upgrade, subsOn, subNames, keyOk, nm, isGroup, groupOf, groupKey, groupTiles, tiles8 };
+  return { GROUPS, GKEYS, GROUP_OF, GROUP_DEF, CATS, RENAME, ORDER, RESERVED, upgrade, subsOn, subNames, keyOk, nm, isGroup, groupOf, groupKey, groupTiles, tiles8, catTiles, tilesAll, TILE_LABEL };
 });

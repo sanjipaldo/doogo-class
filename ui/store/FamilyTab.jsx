@@ -9,7 +9,6 @@ import { Eg } from "../lib/motion.jsx";
 import { VOD, won } from "../lib/legacy.js";
 import { jump, faqOne, useFloat } from "./ptKit.jsx";
 
-const MS = "assets/partners/";
 /** 섹션 틀 (예전 ptSec 과 같은 모양) */
 function Sec({ id, eb, h, sub, cls, children }) {
   return <section className={"pt-sec" + (cls ? " " + cls : "")} id={id || undefined}><div className="vd-wrap"><div className="pt-sec-h" data-rv=""><small>{eb}</small><h2>{h}</h2>{sub ? <p>{sub}</p> : null}</div>{children}</div></section>;
@@ -25,7 +24,7 @@ function Mock({ k }) {
 }
 
 export default function Family() {
-  const X = VOD(), F = X.familyView(), flt = useFloat();
+  const X = VOD(), F = X.familyView(), flt = useFloat(), PH = X.PT_PH; // PH: 2027-01-02 실사 리브랜딩 실제 사람 사진
   const deck = (k, cls, label) => (F.deck[k] ? <a className={cls} href={F.deck[k]} target="_blank" rel="noopener"><Icon n="file" c="sm" /><span>{label + " 보기"}</span><Icon n="arrowUpRight" c="xs" /></a> : null);
   const top = F.grow[F.grow.length - 1];
   return (
@@ -43,10 +42,10 @@ export default function Family() {
             </div>
             <small className="pt-hero-note" data-rv=""><Icon n="check" c="xs" />가입비 · 유지비 0원 · 개인 · 사업자 모두 가능</small>
           </div>
-          <div className="pt-hero-vis" aria-hidden="true">
+          <div className="pt-hero-vis is-ph" aria-hidden="true">
             <span className="pt-orb" />
             <span className="pt-orb pt-orb2" />
-            <img className="pt-mascot fm-mascot" src={MS + "mascot-cheer.webp"} alt="" width="420" height="454" fetchPriority="high" />
+            <img className="pt-mascot fm-mascot pt-ph" src={PH.cheer} alt="" width="480" height="480" fetchPriority="high" />
             <span className="pt-prop pt-pr1"><Icon n="coins" c="sm" /></span>
             <span className="pt-prop pt-pr2"><Icon n="link" c="sm" /></span>
             <span className="pt-prop pt-pr3"><Icon n="sparkles" c="sm" /></span>
@@ -110,7 +109,7 @@ export default function Family() {
       </Sec>
       <section className="pt-faqs" id="fm-faq">
         <div className="vd-wrap pt-faq-w">
-          <img className="pt-faq-ms" data-rv="pop" src={MS + "mascot-faq.webp"} alt="" width="380" height="408" loading="lazy" />
+          <img className="pt-faq-ms pt-ph" data-rv="pop" src={PH.faq} alt="" width="440" height="440" loading="lazy" />
           <h2 className="pt-faq-h" data-rv="">자주 묻는 질문</h2>
           <div className="pt-faq" data-rv-kids="">{F.faq.map((x, i) => (
             <details key={x[0]} className="pt-faq-it" open={!i} onToggle={faqOne}>
@@ -133,7 +132,7 @@ export default function Family() {
         </div>
       </section>
       <a className={"pt-float fm-float" + (flt ? " on" : "")} href={X.opsKk().chat} target="_blank" rel="noopener" data-kk-ops="" aria-label="카카오톡으로 패밀리 합류 상담하기">
-        <img src={MS + "mascot-cheer.webp"} alt="" width="48" height="52" />
+        <img className="pt-ph" src={PH.cheer} alt="" width="48" height="48" />
         <span><small>내 채널 · 인맥이 수익으로</small><b>패밀리 합류 상담하기</b></span>
         <Icon n="arrowRight" c="sm" />
       </a>

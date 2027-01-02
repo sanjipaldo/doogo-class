@@ -153,9 +153,12 @@ module.exports = {
         });
       }
       // 2026-11-30 셀러훈 → 시바 데뷔(일회성 작업 2026-11-30-seller-to-shiba): 중국 구매대행(v14) 배너가 ‘돈벌어 시바!’ 새 문구로 다시 켜져요 — ‘귤’(v3) 배너 바로 뒤
-      const o = out.off, ok8 = (x) => !!x && x.slides.indexOf("v3") >= 0 && x.slides.indexOf("v14") === x.slides.indexOf("v3") + 1 && x.nw[0] === "v4" && x.nw[x.nw.length - 1] === "v14" && x.best.slice(0, 4).join() === "v14,v3,v4,v8";
+      // 2027-01-02 실사 리브랜딩 (대표님 ‘시바쌤 클래스 · 배너 숨기기’ · 일회성 2027-01-02-shiba-hide — 시험 DB 도 돌아요): v14 배너 · 클래스는 어디에도 없어요 ·
+      //   가장 많이 듣는 클래스는 v4(부알남) → v15 → v16(루덴스) 고정 (시험 DB 에 없는 v15 · v16 은 건너뛰고 예전 고정 v3 · v8 이 이어져요)
+      const all8 = (x) => x.slides.concat(x.nw, x.best);
+      const o = out.off, ok8 = (x) => !!x && x.slides.indexOf("v3") >= 0 && all8(x).indexOf("v14") < 0 && x.nw[0] === "v4" && x.best.slice(0, 3).join() === "v4,v3,v8";
       await run.check(ok8(o) && ok8(out.all) && JSON.stringify(o) === JSON.stringify(out.all),
-        "첫 화면: ‘귤 하나로 월매출 2억’ 배너 다음에 시바쌤(중국 구매대행) 배너 · 새로 올라온 클래스는 v4 먼저 · 중국 구매대행 맨 뒤 · 가장 많이 듣는 클래스 시바쌤 v14 → v3 · v4 · v8 (예전 화면 = React)", out, pub);
+        "첫 화면: ‘귤 하나로 월매출 2억’ 배너 · 시바쌤(v14) 배너 · 클래스는 숨김(2027-01-02) · 새로 올라온 클래스는 v4 먼저 · 가장 많이 듣는 클래스 v4(부알남) 먼저 → v3 · v8 (예전 화면 = React)", out, pub);
       // 8-2) 시바 → 시바쌤 · 강사진 순서 (2026-11-30 · 일회성 작업 2026-11-30-shiba-ssam-order):
       //      두고클래스 강사진(첫 화면 줄 · 강사진 메뉴) … 갓농부 → 시바쌤 → 부알남 · 두잉고 소개 강사 카드 문대표 → (초이) → 시바쌤 → 갓농부 → 부알남
       const NM = ["문대표", "초이", "갓농부", "시바쌤", "부알남"];
@@ -201,11 +204,11 @@ module.exports = {
         const v3 = await pg.evaluate(() => ({ two: /월매출 2억/.test(document.body.innerText), ten: /10\s?억/.test(document.body.innerText) }));
         o[mode] = { home, v4, v3 };
       }
-      const good = (x) => !!x && !x.home.ten && x.home.art === "farm:3,parcel:3,recruit:3" && x.home.logo && !x.home.sticker && x.v4.title && x.v4.p6 && x.v4.p12 && !x.v4.zero && x.v4.lessons === 21 && x.v3.two && !x.v3.ten &&
+      const good = (x) => !!x && !x.home.ten && x.home.art === "farm:3,recruit:3" && x.home.logo && !x.home.sticker && x.v4.title && x.v4.p6 && x.v4.p12 && !x.v4.zero && x.v4.lessons === 21 && x.v3.two && !x.v3.ten &&
         JSON.stringify(x.v4.parts) === JSON.stringify(["Part 1. 블로그 수익화의 기초 | 4개 · 26분 31초", "Part 2. 돈이 되는 키워드 | 4개 · 49분 20초", "Part 3. 상위노출 글쓰기 | 10개", "Part 4. 발행 이후와 첫 수익 | 3개"]) &&
         JSON.stringify(x.v4.rows) === JSON.stringify(["1-1. 수익화 첫걸음과 학습 순서 | 6분 48초", "1-2. 네이버 광고 수익과 검색 노출 원리 | 7분 21초", "1-3. 주제와 타깃 독자 정하기 | 5분 54초", "3-3. 상위 노출 글 분석 실습 | ", "4-3. 거절하기 어려운 제안 만들기 | "]) &&
         x.v4.pv === "1-1,1-2" && x.v4.sum === "파트 4개 · 클립 21개";
-      await run.check(good(o.off) && good(o.all), "갓농부 ‘월매출 2억’(10억 없음) · 부알남 블로그 수익화 공식(21강 = Part 1~4 · 1-1 번호 · ‘6분 48초’ · 파트 합계는 다 알 때만 · 1강 · 2강만 미리보기 · 6개월 390,000원 · 12개월 490,000원 · ‘0분’ 없음) · 첫 화면 3D 꾸밈 배너 3개(강사 모집 3D 크롬 로고 · 가상 강사 배너 없음) (예전 화면 = React)", o, pg);
+      await run.check(good(o.off) && good(o.all), "갓농부 ‘월매출 2억’(10억 없음) · 부알남 블로그 수익화 공식(21강 = Part 1~4 · 1-1 번호 · ‘6분 48초’ · 파트 합계는 다 알 때만 · 1강 · 2강만 미리보기 · 6개월 390,000원 · 12개월 490,000원 · ‘0분’ 없음) · 첫 화면 3D 꾸밈 배너 2개(갓농부 · 강사 모집 3D 크롬 로고 — 시바쌤 배너는 2027-01-02 숨김 · 가상 강사 배너 없음) (예전 화면 = React)", o, pg);
       await pg.context().close();
     }
     // 8-5) (2027-01-01 대표님 요청) 브랜드 줄 ‘세상의 모든 직업, 배움이 되다.’ 자리: 배너 위가 아니라 ‘배우고 싶은 직업과 기술’(찜 칩 칸) 바로 아래 · 강사진 바로 위

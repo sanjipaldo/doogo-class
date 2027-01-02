@@ -45,9 +45,10 @@ function CdSlide({ b, on, i, clone }) {
   );
 }
 
-/* ---------- 새해 인사 배너 (2027-01-01 · 1월 한 달 배너 맨 앞 · 예전 vod.js nySlide 와 같은 그림 · 글 VOD.nyInner) ---------- */
+/* ---------- 새해 인사 배너 (2027-01-01 · 1월 한 달 배너 맨 앞 · 예전 vod.js nySlide 와 같은 사진 · 글 VOD.nyInner)
+ *  2027-01-02 실사 리브랜딩: 누르는 곳 없음 — <a> 대신 <div>(is-static · 탭 키로 멈추지 않음) ---------- */
 function NySlide({ b, on, i, clone }) {
-  return <a className={"vd-slide vd-nysl" + (on ? " on" : "")} href={b.href} data-i={clone ? "" : i} tabIndex={on ? 0 : -1} aria-hidden={clone ? "true" : undefined} dangerouslySetInnerHTML={{ __html: VOD().nyInner(b) }} />;
+  return <div className={"vd-slide vd-nysl is-static" + (on ? " on" : "")} data-i={clone ? "" : i} role="group" aria-roledescription="배너" aria-label={(b.year || "") + " 새해 인사"} aria-hidden={clone ? "true" : undefined} dangerouslySetInnerHTML={{ __html: VOD().nyInner(b) }} />;
 }
 
 /* ---------- 브랜드 배너 (2027-01-02 · ‘세상의 모든 직업, 배움이 되다.’ · 새해 인사 · 정식 오픈 다음 · 예전 vod.js brandSlide 와 같은 글 · 그림 VOD.brandInner) ---------- */
@@ -148,15 +149,18 @@ function Hero({ bs }) {
   );
 }
 
-/* ---------- 카테고리 아이콘 (없으면 분야 알약) ---------- */
+/* ---------- 카테고리 아이콘 (없으면 분야 알약)
+ *  2027-01-02 실사 리브랜딩: 세부 분야 전부 한 줄 · PC 좌우 화살표 · 마우스로 끌기 · 휴대폰 손가락으로 밀기(2줄) · 강의 없는 분야(준비 중)는 뒤로 · 흐리게
+ *  (예전 vod.js tilesNav 와 같은 VOD.homeTiles) ---------- */
 function Tiles() {
-  const X = VOD(), tl = (X.V().tiles || []).filter((t) => t.on !== false && t.label && X.tileBiz(t));
+  const X = VOD(), tl = X.homeTiles ? X.homeTiles() : (X.V().tiles || []).filter((t) => t.on !== false && t.label && X.tileBiz(t));
   if (!tl.length) return <nav className="vd-pills" aria-label="분야" data-rv-kids=""><a className="vd-pill on" href="#/vod/c/all">전체</a>{X.cats().map((c) => <a key={c.key} className="vd-pill" href={"#/vod/c/" + c.key}>{c.label}</a>)}{X.bizOn("ebook") ? <a className="vd-pill" href="#/vod/c/all?tab=ebook">전자책</a> : null}{X.bizOn("live") ? <a className="vd-pill" href="#/vod/c/all?tab=premium">LIVE · 오프라인 강의</a> : null}</nav>;
-  return (
-    <nav className="vd-tiles" aria-label="카테고리 바로가기" style={{ "--n": Math.min(12, Math.max(6, tl.length)), "--c": Math.max(4, Math.ceil(tl.length / 2)) }}>{tl.map((t, i) => (
-      <a key={i} className="vd-tile" href={t.href || "#/vod/c/all"} style={{ "--d": (i * 0.035).toFixed(3) + "s" }}><span className="vd-tile-ic">{t.img ? <img {...imgP(t.img, "src")} alt="" width="56" height="56" draggable="false" /> : <Icon n="grid" />}{t.badge ? <em>{t.badge}</em> : null}</span><b>{t.label}</b></a>
+  const nav = (
+    <nav className="vd-tiles is-strip" id="vd-tiles" data-drag="" aria-label="직업 분야 바로가기" style={{ "--c": Math.max(4, Math.ceil(tl.length / 2)) }}>{tl.map((t, i) => (
+      <a key={t.id || i} className={"vd-tile" + (t.soon ? " is-soon" : "")} href={t.href || "#/vod/c/all"} style={{ "--d": (Math.min(i, 12) * 0.035).toFixed(3) + "s" }} title={t.soon ? "클래스 준비 중" : undefined}><span className="vd-tile-ic">{t.img ? <img {...imgP(t.img, "src")} alt="" width="56" height="56" draggable="false" loading={i > 9 ? "lazy" : undefined} /> : <Icon n="grid" />}{t.badge ? <em>{t.badge}</em> : null}</span><b>{t.label}</b>{t.soon ? <small>{X.TILE_SOON || "준비 중"}</small> : null}</a>
     ))}</nav>
   );
+  return <div className="vd-tbar"><TeachArrows id="vd-tiles" what="분야 보기" cls="vd-tnav" wrap={nav} /></div>;
 }
 
 /* ---------- 탐색 카드 3개 (2027-01-02 8개 대분류 MasterPlan §5 · 아이콘 바로가기 바로 아래 · 예전 vod.js exploreSec 와 같은 VOD.EXPLORE) ---------- */
@@ -165,20 +169,23 @@ function Explore() {
   if (!ex.length) return null;
   return (
     <nav className="vd-exp" aria-label="직업 탐색">{ex.map((x) => (
-      <a key={x.k} className="vd-exp-c" href={x.h}><span className="vd-exp-ic"><img src={X.tileImg(x.img)} alt="" width="44" height="44" loading="lazy" decoding="async" draggable="false" /></span><span className="vd-exp-t"><b>{x.t}</b><small>{x.d}</small></span><Icon n="chevRight" c="xs" /></a>
+      <a key={x.k} className={"vd-exp-c" + (x.ph ? " is-ph" : "")} href={x.h}><span className="vd-exp-ic"><img src={x.ph || X.tileImg(x.img)} alt="" width={x.ph ? 96 : 44} height={x.ph ? 96 : 44} loading="lazy" decoding="async" draggable="false" /></span><span className="vd-exp-t"><b>{x.t}</b><small>{x.d}</small></span><Icon n="chevRight" c="xs" /></a>
     ))}</nav>
   );
 }
 /* ---------- ‘어떤 직업을 배우고 싶으세요?’ 사진 카드 8개 (PC 4×2 · 휴대폰 2×4 · 예전 vod.js jobsSec 와 같은 VOD.groupTree · JOBS8)
- *  클래스가 없는 대분류는 ‘클래스 준비 중’ (흐리게 · 있는 것처럼 보이지 않게) ---------- */
+ *  클래스가 없는 대분류는 ‘클래스 준비 중’ (흐리게 · 있는 것처럼 보이지 않게)
+ *  2027-01-02 실사 리브랜딩: 클래스 있는 분야 먼저 4장 · ‘더보기’를 누르면 나머지(준비 중은 맨 뒤)가 펼쳐져요 ---------- */
 function Jobs8() {
-  const X = VOD(), gt = X.groupTree ? X.groupTree() : [], J = X.JOBS8 || { t: "어떤 직업을 배우고 싶으세요?", more: "전체 직업 찾아보기" };
+  const X = VOD(), gt = X.groupTree ? X.groupTree() : [], J = X.JOBS8 || { t: "어떤 직업을 배우고 싶으세요?", more: "전체 직업 찾아보기", show: 4, open: "더보기", close: "접기" }, [open, setOpen] = useState(false);
   if (!gt.length) return null;
+  const more = gt.length > (J.show || 4);
   return (
     <section className="vd-sec vd-j8s" aria-labelledby="vd-j8-h"><div className="vd-sec-h"><div className="vd-sec-t"><h2 id="vd-j8-h">{J.t}</h2></div><div className="vd-sec-r"><a className="vd-more" href="#/vod/c/jobs">{J.more}<Icon n="arrowRight" c="xs" /></a></div></div>
-      <div className="vd-j8">{gt.map((g) => (
+      <div className={"vd-j8" + (open ? " is-open" : "")} id="vd-j8-list">{gt.map((g) => (
         <a key={g.key} className={"vd-j8-c" + (g.n ? "" : " is-soon")} href={g.h}><img src={g.photo} alt="" width="800" height="604" loading="lazy" decoding="async" draggable="false" /><span className="vd-j8-t"><b>{g.label}</b><small>{g.n ? g.n + "개 클래스" : "클래스 준비 중"}</small></span></a>
-      ))}</div></section>
+      ))}</div>
+      {more ? <button type="button" className="vd-j8-more" data-v="j8more" aria-expanded={open ? "true" : "false"} aria-controls="vd-j8-list" onClick={() => setOpen(!open)}><span>{open ? J.close : J.open}</span><em>+{gt.length - (J.show || 4)}</em><Icon n="chevDown" c="xs" /></button> : null}</section>
   );
 }
 

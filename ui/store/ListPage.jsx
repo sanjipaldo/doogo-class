@@ -4,7 +4,7 @@
  *  · 오픈 예정 /vod/c/soon · BEST /vod/c/best · 새로 열린 /vod/c/new · 무료 특강 /vod/c/free · 없는 분야 · 검색 /vod/search?q=
  *  · 강사 클래스 모아 보기 /vod/c/teacher?t=<강사>(&k=종류) — 강사 페이지 ‘○○의 클래스 보기 →’ (2026-12-10)
  *  · 어떤 클래스를 어떤 순서로 보여 줄지는 예전 계산 그대로 (VOD.allView · listView) */
-import { useEffect, useLayoutEffect, useState } from "react";
+import { Fragment, useEffect, useLayoutEffect, useState } from "react";
 import Shell from "./Shell.jsx";
 import Card, { AnyCard } from "./Card.jsx";
 import { EmptyBox } from "./TeachersPage.jsx";
@@ -78,14 +78,15 @@ function Jobs() {
       <nav className="vd-tp-bc vd-all-bc" aria-label="위치"><a href="#/vod/c/all">전체 클래스</a><Icon n="chevRight" c="xs" /><span>{L.h}</span></nav>
       <header className="vd-jb-h"><small>{L.k}</small><h1 className="vd-h1">{L.h}</h1><p>{L.p}</p></header>
       <nav className="vd-jb-nav" aria-label="대분류 바로가기">{gt.map((g) => <a key={g.key} href={"#jb-" + g.key} data-jb={g.key}>{g.label}</a>)}</nav>
-      {gt.map((g) => (
-        <section key={g.key} className="vd-jb-g" id={"jb-" + g.key} aria-labelledby={"jb-h-" + g.key}>
+      {gt.map((g) => (<Fragment key={g.key}>
+        {g.soonFirst ? <h2 className="vd-jb-soonh">{X.SOON_CAP || "준비 중인 분야"}<small>현직 전문가와 함께 클래스를 준비하고 있어요</small></h2> : null}
+        <section className={"vd-jb-g" + (g.n ? "" : " is-soon")} id={"jb-" + g.key} aria-labelledby={"jb-h-" + g.key}>
           <a className="vd-jb-ph" href={g.h} tabIndex={-1} aria-hidden="true"><img src={g.photo} alt="" width="800" height="604" loading="lazy" decoding="async" draggable="false" /></a>
           <div className="vd-jb-tx"><h2 id={"jb-h-" + g.key}><a href={g.h}>{g.label}</a></h2><p>{g.desc}</p>{g.jobs.length ? <p className="vd-jb-jobs">{g.jobs.join(" · ")}</p> : null}
             {g.cats.length ? <nav className="vd-jb-subs" aria-label={g.label + " 세부 분야"}>{g.cats.map((c) => <a key={c.key} href={c.h} className={c.n ? undefined : "is-soon"}>{c.label}{c.n ? <i>{c.n}</i> : <small>준비 중</small>}</a>)}</nav> : null}
             <a className="vd-jb-all" href={g.h}>분야 전체 보기{g.n ? <> <b>{g.n}</b></> : <> <small>클래스 준비 중</small></>}<Icon n="arrowRight" c="xs" /></a></div>
         </section>
-      ))}
+      </Fragment>))}
     </div>
   );
 }

@@ -23,7 +23,7 @@ export function TcCard({ t, i, hit }) {
   const v = VOD().tcView(t, i);
   return (
     <div className="vd-tc" style={{ "--c": v.c }} data-tq={v.hay} data-tc={t.cats.join("|")} hidden={hit === false}>
-      <a className="vd-tc-main" href={v.href}><span className={"vd-tc-ph vd-tc-s" + (i % 4)}><i className="vd-tc-bg" aria-hidden="true" />{v.ph ? <img src={v.ph} alt="" loading="lazy" /> : <em>{(t.name || "D").slice(0, 1)}</em>}<span className="vd-tc-n">클래스 {t.ps.length}</span></span>
+      <a className="vd-tc-main" href={v.href}><span className={"vd-tc-ph vd-tc-s" + (i % 4)}><i className="vd-tc-bg" aria-hidden="true" />{v.ph ? <img src={v.ph} alt="" loading="lazy" /> : <em>{(t.name || "D").slice(0, 1)}</em>}{t.ps.length ? <span className="vd-tc-n">클래스 {t.ps.length}</span> : null}</span>
         <b>{t.name || ""}</b><small>{t.tag || t.cats.join(" · ")}</small><span className="vd-tc-cat">{t.field || t.cats.slice(0, 2).join(" · ")}</span></a>
       <span className="vd-tc-sns">{v.sns.map((x) => <a key={x[2]} href={x[0]} target="_blank" rel="noopener" aria-label={t.name + " " + x[2]}><Icon n={x[1]} c="xs" /></a>)}<a href={v.href} aria-label={t.name + " 강사 페이지"}><Icon n="arrowUpRight" c="xs" /></a></span>
     </div>
@@ -94,7 +94,7 @@ function Teacher({ slug, onLike }) {
           {sns.map((x) => <a key={x[2]} className="vd-tp-ib" href={x[0]} target="_blank" rel="noopener" aria-label={t.name + " " + x[2]} title={x[2]}><Icon n={x[1]} c="sm" /></a>)}</div>
         {stats.length ? <div className="vd-tp-st" data-rv="">{stats.map((x) => <button key={x[1]} type="button" data-v="tp-go" data-to={x[0]} onClick={() => go(x[0])}><b>{x[2]}</b><small>{x[1]}</small></button>)}</div> : null}
         <div className="vd-tp-mt" data-rv=""><p className="vd-tp-mq">{motto.map((x, k) => <span key={k}>{x}</span>)}</p>
-          <a className="vd-tp-cta" href={tv.cls}>{t.name + "의 클래스 보기"}<Icon n="arrowRight" c="sm" /></a></div>
+          {tv.cls ? <a className="vd-tp-cta" href={tv.cls}>{t.name + "의 클래스 보기"}<Icon n="arrowRight" c="sm" /></a> : null}</div>
       </div></div></section></div>
       <div className="vd-wrap vd-tp-body">
         <section className="vd-tp-sec vd-tp-about" id="tp-about"><div className="vd-tp-ab"><h2 className="vd-tp-h">강사 소개</h2>{bio ? <p className="vd-tp-bio">{bio}</p> : null}</div>

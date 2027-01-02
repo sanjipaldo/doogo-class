@@ -58,15 +58,17 @@ module.exports = {
         const cd = live(".vd-hero .vd-slide.vd-cdsl")[0], rc = live('.vd-hero a.vd-slide[href*="/vod/recruit"]')[0], slides = live(".vd-hero .vd-slide[data-i]");
         // 2027-01-01: 1월(한국 날짜)에는 새해 인사 배너(.vd-nysl)가 맨 앞 → 정식 오픈 배너는 그다음 (VOD.nyBanner() 가 그 달인지 알려 줘요)
         const ny = live(".vd-hero .vd-slide.vd-nysl")[0], nyWant = !!(window.VOD && window.VOD.nyBanner && window.VOD.nyBanner());
+        // 2027-01-02 8개 대분류: 브랜드 배너(‘세상의 모든 직업, 배움이 되다’ .vd-bdsl)가 늘 맨 앞 → 새해 인사 → 정식 오픈
+        const bd = live(".vd-hero .vd-slide.vd-bdsl")[0], lead = bd && slides[0] === bd ? 1 : 0;
         const want = window.VOD && window.VOD.cdBanner ? window.VOD.cdBanner() : null;
-        return { want: !!want, nyWant, nyFirst: !!ny && slides[0] === ny, nyTxt: ny ? ny.textContent.replace(/\s+/g, " ").trim().slice(0, 60) : "", cdPos: cd ? slides.indexOf(cd) : -1,
+        return { want: !!want, nyWant, bd: !!bd, lead, nyFirst: !!ny && slides[lead] === ny, nyTxt: ny ? ny.textContent.replace(/\s+/g, " ").trim().slice(0, 60) : "", cdPos: cd ? slides.indexOf(cd) : -1,
           cdTxt: cd ? cd.textContent.replace(/\s+/g, " ").trim().slice(0, 80) : "", cells: cd ? cd.querySelectorAll(".vd-cd-cells .vd-cd-u").length : 0, open: !!cd && cd.classList.contains("open"),
           rc: !!rc, yr: rc ? ((rc.querySelector(".vd-yr") || {}).textContent || "") : "", rcTxt: rc ? rc.textContent.replace(/\s+/g, " ").trim().slice(0, 80) : "", react: !!window.DC_REACT_PAGE };
       });
       await run.check(hero.rc && hero.yr === "2027" && /강사 공개 모집/.test(hero.rcTxt) && /지금 바로 지원하기/.test(hero.rcTxt) && !/포브스|Forbes|타이탄|TITAN|수상|최고|1위|보장/.test(hero.rcTxt) &&
         (hero.nyWant ? hero.nyFirst && /HAPPY NEW YEAR/.test(hero.nyTxt) && /새해 복 많이 받으세요/.test(hero.nyTxt) : !hero.nyTxt) &&
-        (hero.want ? hero.cdPos === (hero.nyWant ? 1 : 0) && (hero.open ? /정식 오픈했어요/.test(hero.cdTxt) : /정식 오픈까지/.test(hero.cdTxt) && hero.cells === 4) : hero.cdPos < 0) && hero.react === (mode === "all"),
-        tag + ": 첫 화면 — (1월엔 맨 앞 새해 인사 배너) → ‘정식 오픈까지 일 · 시간 · 분 · 초’ 카운트다운(오픈 뒤 ‘정식 오픈했어요’ · 14일 뒤 빠짐) · ‘2027(크게) 강사 공개 모집 · 지금 바로 지원하기’ 배너 (일회성 작업으로 바뀐 배너)", hero, page);
+        (hero.want ? hero.cdPos === hero.lead + (hero.nyWant ? 1 : 0) && (hero.open ? /정식 오픈했어요/.test(hero.cdTxt) : /정식 오픈까지/.test(hero.cdTxt) && hero.cells === 4) : hero.cdPos < 0) && hero.react === (mode === "all"),
+        tag + ": 첫 화면 — 브랜드 배너 다음 (1월엔 새해 인사 배너) → ‘정식 오픈까지 일 · 시간 · 분 · 초’ 카운트다운(오픈 뒤 ‘정식 오픈했어요’ · 14일 뒤 빠짐) · ‘2027(크게) 강사 공개 모집 · 지금 바로 지원하기’ 배너 (일회성 작업으로 바뀐 배너)", hero, page);
       if (hero.rc) {
         await page.evaluate(() => { const a = Array.from(document.querySelectorAll('.vd-hero a.vd-slide[href*="/vod/recruit"]')).find((x) => x.getAttribute("aria-hidden") !== "true"); if (a) a.click(); });
         await page.waitForFunction(() => /\/vod\/recruit/.test(location.pathname + location.hash) && !!document.querySelector("form[data-rc-form]"), null, { timeout: 10000 }).catch(() => {});

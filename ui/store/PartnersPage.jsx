@@ -51,7 +51,8 @@ export default function PartnersPage({ n, moved }) {
 
 /** 파트너스 (강사 입점) — 예전 ptBody */
 function Partners() {
-  const X = VOD(), { ts, p0, kinds, fields } = X.partnersView(), CTA = X.PT_CTA; // 모집 분야 · 지원 버튼 이름 (2027-01 · 예전 화면과 같은 값)
+  const X = VOD(), { ts, p0, kinds, fields } = X.partnersView(), CTA = X.PT_CTA, PH = X.PT_PH; // PH: 2027-01-02 실사 리브랜딩 실제 사람 사진 (예전 화면과 같은 VOD.PT_PH)
+  // 모집 분야 · 지원 버튼 이름 (2027-01 · 예전 화면과 같은 값)
   const phT = (t) => t.ph || X.insPhoto(t.iid), vcTx = (t) => t.tag || ((t.ps || [])[0] || {}).title || "";
   // 떠 있는 지원 상자: 첫 화면 · 마지막 안내 · 바닥 중 하나라도 보이면 숨겨요
   const flt = useFloat();
@@ -71,10 +72,10 @@ function Partners() {
               </div>
               <small className="pt-hero-note" data-rv=""><Icon n="clock" c="xs" />지원서 작성 3분 · 강의 경험이 없어도 괜찮아요</small>
             </div>
-            <div className="pt-hero-vis" aria-hidden="true">
+            <div className="pt-hero-vis is-ph" aria-hidden="true">
               <span className="pt-orb" />
               <span className="pt-orb pt-orb2" />
-              <img className="pt-mascot" src="assets/partners/mascot-hero.webp" alt="" width="880" height="760" fetchPriority="high" />
+              <img className="pt-mascot pt-ph" src={PH.hero} alt="" width="880" height="1100" fetchPriority="high" />
               <span className="pt-prop pt-pr1"><Icon n="coins" c="sm" /></span>
               <span className="pt-prop pt-pr2"><Icon n="play" c="sm" /></span>
               <span className="pt-prop pt-pr3"><Icon n="sparkles" c="sm" /></span>
@@ -102,7 +103,7 @@ function Partners() {
               <Icon n="chevRight" c="sm" />
             </a>)}</div></> : null}
             <div className="pt-cheer">
-              <img className="pt-cheer-img" data-rv="pop" src="assets/partners/mascot-cheer.webp" alt="" width="420" height="454" loading="lazy" />
+              <img className="pt-cheer-img pt-ph" data-rv="pop" src={PH.cheer} alt="" width="480" height="480" loading="lazy" />
               <Eg as="h2">처음이라 막막해도 괜찮아요.<br /><span data-accent="">두고 파트너스</span>가 끝까지 함께해요.</Eg>
               <span className="pt-cheer-pill" data-rv="">현장의 경험이면 충분해요</span>
             </div>
@@ -235,7 +236,7 @@ function Partners() {
         </section>
         <section className="pt-faqs" id="pt-faq">
           <div className="vd-wrap pt-faq-w">
-            <img className="pt-faq-ms" data-rv="pop" src="assets/partners/mascot-faq.webp" alt="" width="380" height="408" loading="lazy" />
+            <img className="pt-faq-ms pt-ph" data-rv="pop" src={PH.faq} alt="" width="440" height="440" loading="lazy" />
             <h2 className="pt-faq-h" data-rv="">자주 묻는 질문</h2>
             <div className="pt-faq" data-rv-kids="">
               <details className="pt-faq-it" open onToggle={faqOne}>
@@ -279,7 +280,7 @@ function Partners() {
           </div>
         </section>
         <a className={"pt-float" + (flt ? " on" : "")} href="#/vod/partners/apply" aria-label={CTA}>
-          <img src="assets/partners/mascot-hero.webp" alt="" width="48" height="42" />
+          <img className="pt-ph" src={PH.av} alt="" width="48" height="48" />
           <span><small>당신의 경험을, 세상의 배움으로</small><b>{CTA}</b></span>
           <Icon n="arrowRight" c="sm" />
         </a>

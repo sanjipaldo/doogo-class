@@ -724,6 +724,32 @@ div.vd-co-bank { padding: 16px 18px; }
 .vd-auth-note { display: block; max-width: 440px; font-size: 12px; line-height: 1.6; color: var(--on3); text-align: center; }
 .vd-auth-note .icon { vertical-align: -2px; margin-right: 4px; }
 .vd-auth-note a { color: var(--on1); text-decoration: underline; }
+/* 2027-01-02 실사 리브랜딩: 로그인 · 가입 실제 사람 사진 칸 (.has-vis)
+ *  PC(1024px~) = 사진 칸 | 카드 가 한 장처럼 붙어요 (사진은 카드 높이에 맞춰 꽉) · 그보다 좁으면 카드 위 낮은 사진 띠 */
+.vd-auth-vis { position: relative; overflow: hidden; width: min(440px, 100%); height: 176px; border-radius: 8px; background: #15171b; color: #fff; isolation: isolate; }
+.vd-auth-vis > img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: 50% 30%; z-index: -2; }
+.vd-auth-vis::before { content: ""; position: absolute; inset: 0; z-index: -1; background: linear-gradient(180deg, rgba(12, 13, 16, .72) 0%, rgba(12, 13, 16, .18) 58%, rgba(12, 13, 16, 0) 100%); }
+.vd-auth-vis-t { position: absolute; left: 20px; right: 20px; top: 18px; display: grid; gap: 6px; } /* 사진 위쪽은 빈 어두운 배경이라 글씨를 위에 · 얼굴은 아래에 그대로 보여요 */
+.vd-auth-vis-t small { font-size: 11px; font-weight: 800; letter-spacing: .16em; color: #ff5c7a; }
+.vd-auth-vis-t b { font-size: 19px; line-height: 1.36; font-weight: 800; letter-spacing: -.04em; }
+.vd-auth-vis-t b em { font-style: normal; color: #ff5c7a; }
+.vd-auth-vis-t ul { display: none; margin: 0; padding: 0; list-style: none; }
+@media (min-width: 1024px) {
+  .vd-auth.has-vis { grid-template-columns: 420px 440px; grid-template-areas: "vis card" "faq faq" "note note"; justify-content: center; column-gap: 0; row-gap: 16px; padding-top: 48px; }
+  .vd-auth.has-vis > .vd-auth-vis { grid-area: vis; align-self: stretch; justify-self: stretch; width: auto; height: auto; min-height: 560px; border-radius: 8px 0 0 8px; }
+  .vd-auth.has-vis > .vd-auth-card { grid-area: card; border-radius: 0 8px 8px 0; }
+  .vd-auth.has-vis > .vd-auth-faq { grid-area: faq; justify-self: center; }
+  .vd-auth.has-vis > .vd-auth-note { grid-area: note; justify-self: center; }
+  .vd-auth-vis > img { object-position: 50% 50%; }
+  .vd-auth-vis::before { background: linear-gradient(180deg, rgba(12, 13, 16, .55) 0%, rgba(12, 13, 16, 0) 42%, rgba(12, 13, 16, 0) 78%, rgba(12, 13, 16, .45) 100%); }
+  .vd-auth-vis-t { left: 36px; right: 36px; top: 44px; gap: 10px; }
+  .vd-auth-vis-t small { font-size: 12px; }
+  .vd-auth-vis-t b { font-size: 27px; line-height: 1.34; }
+  .vd-auth-vis-t ul { display: grid; gap: 7px; margin-top: 6px; }
+  .vd-auth-vis-t li { display: flex; align-items: center; gap: 8px; font-size: 14px; font-weight: 600; color: rgba(255, 255, 255, .88); letter-spacing: -.02em; }
+  .vd-auth-vis-t li .icon { flex: none; width: 18px; height: 18px; padding: 3px; border-radius: 50%; background: var(--vd-pri, #fc1c49); color: #fff; box-sizing: border-box; }
+}
+@media (max-width: 640px) { .vd-auth-vis { height: 168px; } .vd-auth-vis-t { left: 18px; right: 18px; top: 16px; } .vd-auth-vis-t b { font-size: 17px; } }
 
 /* ---------- 마이페이지 (패스트캠퍼스 me/home: 왼쪽 프로필 상자 + 묶음 메뉴 / 오른쪽 홈 블록) ---------- */
 .vd-my { padding: 40px 0 72px; }
@@ -4195,6 +4221,27 @@ a.vd-fln:not(.is-after):hover { border-color: #e2c050; }
 .pt-partners .pt-float small { color: var(--on3); }
 .pt-partners .pt-float b { color: var(--vd-pri); }
 .pt-partners .pt-float > .icon { color: var(--vd-pri); }
+/* ===== 2027-01-02 실사 리브랜딩: 파트너스 · 패밀리 · 지원서 캐릭터 → 실제 사람 사진 (.pt-ph) =====
+ *  히어로 = 흰 테두리 둥근 사진 카드(4:5 · 흔들림 없음 · 둥근 3D 소품은 숨기고 알약 3개는 그대로)
+ *  응원 · 질문 = 동그란 얼굴 사진 · 떠 있는 버튼 = 작은 동그란 얼굴 · 지원서 띠 = 오른쪽 동그란 사진 */
+.pt-hero-vis.is-ph .pt-prop { display: none; }
+.pt-mascot.pt-ph { width: min(380px, 76%); aspect-ratio: 4 / 5; height: auto; object-fit: cover; border-radius: 28px; border: 6px solid #fff; background: #1d1e22; filter: none; box-shadow: 0 34px 60px rgba(110, 0, 22, .26), 0 0 0 1px rgba(23, 27, 31, .04); animation: pt-pop .9s cubic-bezier(.34, 1.56, .64, 1) .15s both; }
+.pt-mascot.fm-mascot.pt-ph { width: min(340px, 70%); aspect-ratio: 1; }
+.pt-partners .pt-mascot.pt-ph, .fm-hero .pt-mascot.pt-ph { filter: none; }
+.pt-cheer-img.pt-ph { width: 132px; height: 132px; border-radius: 50%; object-fit: cover; object-position: 50% 30%; border: 5px solid #fff; filter: none; box-shadow: 0 14px 30px rgba(255, 0, 55, .18), 0 0 0 1.5px #ffd3de; }
+.vd.mo .pt-cheer-img.pt-ph[data-rv="pop"].is-in { animation: none; }
+.pt-faq-ms.pt-ph { width: 112px; height: 112px; border-radius: 50%; object-fit: cover; object-position: 50% 30%; border: 4px solid #fff; filter: none; box-shadow: 0 12px 26px rgba(255, 0, 55, .16), 0 0 0 1.5px #ffd3de; }
+.vd.mo .pt-faq-ms.pt-ph[data-rv="pop"].is-in { animation: none; }
+.pt-float img.pt-ph { width: 46px; height: 46px; border-radius: 50%; object-fit: cover; object-position: 50% 28%; border: 2px solid #fff; box-shadow: 0 0 0 1.5px #ffd3de; animation: none; }
+.pt-gf-ban img.pt-ph, .pt-gf-ban-done img.pt-ph { top: 50%; right: 30px; bottom: auto; width: 136px; height: 136px; border-radius: 50%; object-fit: cover; object-position: 50% 22%; border: 4px solid rgba(255, 255, 255, .92); filter: none; box-shadow: 0 14px 30px rgba(120, 0, 30, .28); transform: translateY(-50%); animation: none; }
+@media (max-width: 640px) {
+  .pt-mascot.pt-ph { width: min(270px, 72%); border-radius: 22px; border-width: 5px; }
+  .pt-mascot.fm-mascot.pt-ph { width: min(230px, 62%); }
+  .pt-cheer-img.pt-ph { width: 104px; height: 104px; }
+  .pt-faq-ms.pt-ph { width: 88px; height: 88px; }
+  .pt-float img.pt-ph { width: 38px; height: 38px; }
+  .pt-gf-ban img.pt-ph, .pt-gf-ban-done img.pt-ph { right: 16px; width: 92px; height: 92px; border-width: 3px; }
+}
 /* 진행 과정 아래: 소개서는 지원서를 보내면 메일로 보내 드린다는 한 줄 */
 .pt-deck-note { display: flex; align-items: center; justify-content: center; gap: 8px; margin: 18px auto 0 !important; max-width: 640px; padding: 12px 16px; border-radius: 12px; background: #fff1f4; color: var(--on2); font-size: 14.5px; line-height: 1.55; text-align: center; }
 .pt-deck-note .icon { flex: none; color: var(--vd-pri); }
@@ -5108,9 +5155,9 @@ a.vd-fln:not(.is-after):hover { border-color: #e2c050; }
 
 /* 전체 메뉴 맨 위 (2026-11-08): ‘전체 메뉴’ 글자 대신 두고클래스 로고(누르면 스토어 첫 화면) + 검색 제목 문구 ‘배움이 기회가 되는 곳, 두고클래스’ (vod.js drHead · STORE_TAG) */
 .vd-modal-drawer .vd-modal-h { padding: 14px 12px 14px 20px; }
-.vd-dr-logo { display: grid; justify-items: start; gap: 7px; min-width: 0; padding: 2px 0; color: #1d1e22 !important; text-decoration: none !important; }
-.vd-dr-logo .vd-logo-img { height: 20px; width: auto; }
-.vd-dr-logo small { font-size: 12.5px; font-weight: 500; line-height: 1.3; color: #8b8f99; letter-spacing: -0.02em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
+.vd-dr-logo { min-width: 0; padding: 2px 0; color: #1d1e22 !important; text-decoration: none !important; }
+/* 2027-01-02 실사 리브랜딩: 글씨 줄은 머리 로고와 같은 .vd-logo-tag (로고 폭에 딱 · 크기는 아래 로고 블록 --lh 22px) */
+.vd-modal-drawer .vd-dr-logo { --lh: 22px; }
 .vd-dr-logo:focus-visible { outline: 2px solid var(--vd-pri); outline-offset: 3px; border-radius: 4px; }
 
 /* ---------- 카드 썸네일 아래 (2026-11-19 · 탈잉 · Class101 처럼 — 휴대폰에서 비어 보이지 않게) ----------
@@ -5727,40 +5774,40 @@ body:has(.vd-fbar.on) .xm-snowbtn { bottom: 100px; }
 .vd-slide.vd-cdsl.open .vd-slide-t p .vd-cd-more { display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; }
 @media (prefers-reduced-motion: reduce) { .vd-slide.vd-cdsl.open.on .vd-cd-conf i { animation: none; } }
 
-/* ===== 새해 인사 배너 (2027-01-01 · 1월 한 달 첫 화면 배너 맨 앞) — 해 뜨는 하늘 그림(SVG .vd-ny-art) 위 가운데 글
- * 금색 HAPPY NEW YEAR · 크림 → 금색 큰 연도 · 새해 복 많이 받으세요 · 감사 두 줄 · 구성원 일동 드림 (다른 회사 그림 · 로고 없음)
- * 크기는 배너 폭 기준(container) — PC 836px · 휴대폰 ~350px (휴대폰은 감사 두 줄을 줄여요) */
-.vd-slide.vd-nysl { container-type: inline-size; justify-content: center; align-items: flex-start; background: #050816; color: #fff !important; text-align: center; }
-.vd-ny-art { position: absolute; inset: 0; z-index: 0; display: block; width: 100%; height: 100%; }
-.vd-ny-t { position: relative; z-index: 2; display: grid; justify-items: center; gap: clamp(1px, .55cqw, 5px); padding: clamp(14px, 4.6cqw, 40px) 6% 0; }
-.vd-ny-t small { font-family: Georgia, "Times New Roman", serif; font-size: clamp(9.5px, 1.6cqw, 14px); font-weight: 700; letter-spacing: .42em; margin-right: -.42em; color: #f3d48a; }
-.vd-ny-t b { font-family: Georgia, "Times New Roman", serif; font-size: clamp(40px, 11cqw, 94px); line-height: 1; font-weight: 700; letter-spacing: .03em; background: linear-gradient(180deg, #fffaf0 20%, #f6dc9c 64%, #d9a54c); -webkit-background-clip: text; background-clip: text; color: transparent; filter: drop-shadow(0 6px 22px rgba(255, 186, 92, .35)); }
-.vd-ny-t strong { font-size: clamp(15px, 3.3cqw, 28px); font-weight: 800; letter-spacing: -.03em; color: #fff; text-shadow: 0 2px 14px rgba(0, 0, 0, .4); }
-.vd-ny-t i { display: block; width: clamp(24px, 5.4cqw, 46px); height: 1px; margin: clamp(2px, .7cqw, 6px) 0; background: linear-gradient(90deg, transparent, #f3d48a, transparent); }
-.vd-ny-t p { font-size: clamp(11px, 1.55cqw, 13.5px); line-height: 1.65; font-weight: 500; color: rgba(255, 255, 255, .88); text-shadow: 0 1px 8px rgba(0, 0, 0, .45); }
-.vd-ny-t em { margin-top: clamp(0px, .4cqw, 4px); font-style: normal; font-size: clamp(10px, 1.3cqw, 12px); font-weight: 600; color: rgba(255, 238, 205, .82); text-shadow: 0 1px 8px rgba(0, 0, 0, .45); }
+/* ===== 새해 인사 배너 (2027-01-01 · 1월 한 달 첫 화면 배너 맨 앞 · vod.js nyInner · React NySlide)
+ * 2027-01-02 실사 리브랜딩: 실제 해돋이 사진(PC 해가 오른쪽 · 휴대폰 해가 오른쪽 위 — <picture>) + 왼쪽(휴대폰은 아래) 어둡게 · 큰 글씨
+ * 금색 HAPPY NEW YEAR · 크림 → 금색 큰 연도 · 새해 복 많이 받으세요 · 세 가지 다짐 알약 · 감사 두 줄 · 구성원 일동 드림 · 누르는 곳 없음(div · is-static)
+ * 크기는 배너 폭 기준(container) — PC 836px · 휴대폰 ~350px (휴대폰은 감사 두 줄 · 서명을 줄여요) */
+.vd-slide.vd-nysl { container-type: inline-size; align-items: center; background: #0a0f24; color: #fff !important; cursor: default; }
+.vd-ny-bg { position: absolute; inset: 0; z-index: 0; display: block; overflow: hidden; pointer-events: none; }
+.vd-ny-bg img { width: 100%; height: 100%; object-fit: cover; object-position: right center; display: block; user-select: none; -webkit-user-drag: none; }
+.vd-slide.vd-nysl::before { content: ""; position: absolute; inset: 0; z-index: 1; pointer-events: none; background: linear-gradient(90deg, rgba(5, 8, 22, .9) 0%, rgba(5, 8, 22, .66) 36%, rgba(5, 8, 22, 0) 64%); }
+.vd-ny-t { position: relative; z-index: 2; display: grid; justify-items: start; align-content: center; gap: clamp(3px, .9cqw, 8px); max-width: 60%; padding: 0 clamp(18px, 5.6cqw, 48px); text-align: left; }
+.vd-ny-t small { font-family: Georgia, "Times New Roman", serif; font-size: clamp(10.5px, 1.75cqw, 15px); font-weight: 700; letter-spacing: .36em; color: #f3d48a; }
+.vd-ny-t b { margin-left: -.03em; font-family: Georgia, "Times New Roman", serif; font-size: clamp(46px, 11.4cqw, 96px); line-height: .96; font-weight: 700; letter-spacing: .02em; background: linear-gradient(180deg, #fffaf0 18%, #f6dc9c 62%, #d9a54c); -webkit-background-clip: text; background-clip: text; color: transparent; filter: drop-shadow(0 6px 22px rgba(255, 186, 92, .35)); }
+.vd-ny-t strong { font-size: clamp(21px, 4.6cqw, 39px); line-height: 1.2; font-weight: 800; letter-spacing: -.045em; color: #fff; text-shadow: 0 2px 16px rgba(0, 0, 0, .45); }
+.vd-ny-kw { display: flex; flex-wrap: wrap; gap: clamp(4px, .8cqw, 7px); margin-top: clamp(1px, .4cqw, 4px); }
+.vd-ny-kw i { font-style: normal; padding: .34em .85em; border-radius: 999px; border: 1px solid rgba(243, 212, 138, .55); background: rgba(243, 212, 138, .14); color: #ffe7b0; font-size: clamp(11px, 1.7cqw, 14.5px); font-weight: 700; letter-spacing: -.02em; white-space: nowrap; }
+.vd-ny-t p { margin-top: clamp(1px, .4cqw, 4px); font-size: clamp(12px, 1.8cqw, 15.5px); line-height: 1.6; font-weight: 500; letter-spacing: -.025em; color: rgba(255, 255, 255, .9); text-shadow: 0 1px 8px rgba(0, 0, 0, .5); }
+.vd-ny-t em { font-style: normal; font-size: clamp(11px, 1.55cqw, 13.5px); font-weight: 700; color: rgba(255, 232, 190, .92); text-shadow: 0 1px 8px rgba(0, 0, 0, .5); }
 .vd-slide.vd-nysl.on .vd-ny-t > * { animation: vd-rise .9s cubic-bezier(.2, .8, .2, 1) both; }
 .vd-slide.vd-nysl.on .vd-ny-t > :nth-child(2) { animation-delay: .08s; }
 .vd-slide.vd-nysl.on .vd-ny-t > :nth-child(3), .vd-slide.vd-nysl.on .vd-ny-t > :nth-child(4) { animation-delay: .18s; }
 .vd-slide.vd-nysl.on .vd-ny-t > :nth-child(n + 5) { animation-delay: .28s; }
-.vd-slide.vd-nysl.on .vd-ny-sun { animation: vd-ny-sun 2.6s cubic-bezier(.2, .8, .2, 1) both; }
-.vd-slide.vd-nysl.on .vd-ny-stars { animation: vd-ny-tw 3.6s ease-in-out 1s infinite alternate; }
-@keyframes vd-ny-sun { from { opacity: .35; translate: 0 40px; } }
-@keyframes vd-ny-tw { to { opacity: .55; } }
+.vd-slide.vd-nysl.on .vd-ny-bg img { animation: vd-ny-zoom 9s ease-out both; }
+@keyframes vd-ny-zoom { from { transform: scale(1.07); } }
 @media (max-width: 639px) {
-  .vd-slide.vd-nysl { align-items: flex-start; }
-  .vd-ny-t { padding-top: 16px; gap: 2px; }
-  .vd-ny-t i, .vd-ny-t p { display: none; }
-  .vd-ny-t em { margin-top: 4px; }
+  .vd-slide.vd-nysl { align-items: flex-end; }
+  .vd-slide.vd-nysl::before { background: linear-gradient(0deg, rgba(5, 8, 22, .9) 0%, rgba(5, 8, 22, .58) 50%, rgba(5, 8, 22, 0) 80%); }
+  .vd-ny-t { max-width: 100%; gap: 3px; padding: 0 18px 18px; }
+  .vd-ny-t small { font-size: 10.5px; letter-spacing: .3em; }
+  .vd-ny-t b { font-size: 46px; }
+  .vd-ny-t strong { font-size: 21px; }
+  .vd-ny-kw { gap: 4px; margin-top: 3px; }
+  .vd-ny-kw i { font-size: 11px; }
+  .vd-ny-t p, .vd-ny-t em { display: none; }
 }
-/* PC · 태블릿: ‘구성원 일동 드림’은 해 아래 어두운 산 위(배너 맨 아래 가운데)로 — 감사 두 줄 밑에 두면 떠오르는 해와 겹쳐 안 보였어요 (2027-01-01 화면 사진 확인)
- * 글 칸을 배너 높이만큼 늘리고(줄 간격은 위에서부터 그대로) 서명만 아래에 붙여요 · 휴대폰은 감사 두 줄이 없어 글 바로 밑 그대로 */
-@media (min-width: 640px) {
-  .vd-ny-t { align-self: stretch; align-content: start; padding-top: clamp(14px, 4cqw, 36px); }
-  .vd-ny-t b { font-size: clamp(40px, 10cqw, 88px); }
-  .vd-ny-t em { position: absolute; left: 0; right: 0; bottom: clamp(8px, 2.4cqw, 22px); margin: 0; }
-}
-@media (prefers-reduced-motion: reduce) { .vd-slide.vd-nysl.on .vd-ny-t > *, .vd-slide.vd-nysl.on .vd-ny-sun, .vd-slide.vd-nysl.on .vd-ny-stars { animation: none; } }
+@media (prefers-reduced-motion: reduce) { .vd-slide.vd-nysl.on .vd-ny-t > *, .vd-slide.vd-nysl.on .vd-ny-bg img { animation: none; } }
 .dc-xmas .vd-slide.vd-nysl::after { content: none; }
 
 /* ===== 첫 화면 브랜드 줄 (2027-01-01 · 대표님 방향성 문서 ‘세상의 모든 직업, 배움이 되다.’) — 큰 제목은 HTML 글자(h1) · 두 버튼
@@ -5811,6 +5858,36 @@ body:has(.vd-fbar.on) .xm-snowbtn { bottom: 100px; }
 }
 @media (prefers-reduced-motion: reduce) { .vd-slide.vd-bdsl:hover .vd-bd-more { transform: none; } }
 .dc-xmas .vd-slide.vd-bdsl::after { content: none; }
+
+/* ===== 메인 배너 글씨 키우기 (2027-01-02 실사 리브랜딩 · 대표님 요청 ‘지금 메인 배너 전체적으로 글씨가 다 조그맣고’) — 모든 배너 한곳에서
+ *  PC 제목 36 → 42px · 설명 17 → 18.5px · 작은 띠 13 → 14px / 휴대폰 제목 19 → 22px · 설명 12 → 13px (배너 종류별 크기도 같은 비율로) */
+.vd-slide-t small { font-size: 14px; }
+.vd-slide-t b { font-size: 42px; line-height: 1.26; }
+.vd-slide-t p { font-size: 18.5px; }
+.vd-slide.art-recruit .vd-slide-t b { font-size: clamp(24px, 4.5cqw, 38px); }
+.vd-slide.art-recruit .vd-slide-t p { font-size: clamp(13px, 2.1cqw, 17.5px); }
+.vd-slide.vd-cdsl .vd-slide-t b { font-size: clamp(22px, 5.1cqw, 44px); }
+.vd-slide.vd-cdsl .vd-slide-t p { font-size: clamp(13px, 2.2cqw, 18.5px); }
+.vd-slide.vd-cdsl.open .vd-slide-t b { font-size: clamp(21px, 4.8cqw, 42px); }
+.vd-slide.vd-bdsl .vd-slide-t b { font-size: clamp(24px, 6.2cqw, 53px); }
+.vd-slide.vd-bdsl .vd-slide-t p { font-size: clamp(13px, 2.15cqw, 18.5px); }
+.vd-bd-more { font-size: clamp(13px, 2cqw, 16.5px); }
+@media (max-width: 1023px) {
+  .vd-slide-t b { font-size: 34px; }
+  .vd-slide-t p { font-size: 16px; }
+}
+@media (max-width: 639px) {
+  .vd-slide-t small { font-size: 11.5px; }
+  .vd-slide-t b { font-size: 22px; line-height: 1.28; }
+  .vd-slide-t p { font-size: 13px; }
+  .vd-slide.art-recruit .vd-slide-t b { font-size: 21px; }
+  .vd-slide.art-recruit .vd-slide-t p { font-size: 12.5px; }
+  .vd-slide.vd-cdsl.open .vd-slide-t b { font-size: 19.5px; }
+  .vd-slide.vd-cdsl.open .vd-slide-t p { font-size: 12.5px; }
+  .vd-slide.vd-bdsl .vd-slide-t b { font-size: 23px; }
+  .vd-slide.vd-bdsl .vd-slide-t p { font-size: 12.5px; }
+  .vd-bd-more { font-size: 12.5px; }
+}
 
 /* ===== 강사 참여 칸 (2027-01-02 · 홈 섹션 k: "join" · 강사진 바로 뒤 · vod.js joinBand · React Join) — 방향성 문서 §5.3 ‘당신의 경험이 누군가의 새로운 시작이 됩니다.’
  *  어두운 둥근 카드 · 빨간 빛 · 오른쪽 3D 마이크 · 카메라(강사 모집 배너 그림) · 버튼 둘: 강사 지원하기(빨강) · 두고 파트너스 알아보기(흰 테두리) */
@@ -5886,11 +5963,15 @@ body:has(.vd-fbar.on) .xm-snowbtn { bottom: 100px; }
  * 8개 대분류 (2027-01-02 · DOOGOCLASS 2027 8 Category MasterPlan) — 로고 아래 한 줄 · 홈 탐색 카드 3 · ‘어떤 직업을 배우고 싶으세요?’ 사진 카드 8
  *  대분류 화면(/vod/c/<대분류>) 설명 · 알약 · 전체 직업 찾아보기(/vod/c/jobs) · PC 메가 메뉴(눌러서 고르기) · 휴대폰 아코디언 · 빈 분야 ‘준비 중’
  * ===================================================================== */
-/* 로고 아래 한 줄 ‘세상의 모든 직업, 배움이 되다’ (vod.js logoHead · React Header) */
-.vd-logo:has(.vd-logo-tag) { flex-direction: column; align-items: flex-start; justify-content: center; gap: 3px; text-decoration: none; }
-.vd-logo-tag { display: block; font-size: 11px; line-height: 1; font-weight: 600; color: #747678; letter-spacing: -.02em; white-space: nowrap; }
-@media (max-width: 639px) { .vd-logo:has(.vd-logo-tag) { gap: 2px; } .vd-logo-tag { font-size: 9.5px; letter-spacing: -.03em; } }
-@media (max-width: 360px) { .vd-logo-tag { display: none; } }
+/* 로고 아래 한 줄 ‘세상의 모든 직업, 배움이 되다’ (vod.js logoHead · logoTag · React Header · LogoTag)
+ *  2027-01-02 실사 리브랜딩 (대표님: ‘간격 · 대칭이 안 맞아’): 글씨 줄 폭 = 로고 폭 (SVG textLength 로 로고 잉크 폭에 딱) · 로고 가운데 = 글씨 가운데
+ *  --lh = 로고 높이 한 곳에서 정하면 글씨 크기(로고 높이의 약 0.59배) · 간격(0.2배)이 같이 따라가요 · 로고 그림 가로세로 6005:777 = 7.7285 */
+.vd-logo:has(.vd-logo-tag), .vd-dr-logo { --lh: 20px; display: flex; flex-direction: column; align-items: flex-start; justify-content: center; gap: calc(var(--lh) * .2); text-decoration: none; }
+.vd-logo:has(.vd-logo-tag) .vd-logo-img, .vd-dr-logo .vd-logo-img { height: var(--lh); width: calc(var(--lh) * 7.7285); }
+.vd-logo-tag { display: block; flex: none; width: calc(var(--lh) * 7.7285); height: calc(var(--lh) * .62); overflow: visible; fill: #5f6368; }
+.vd-logo-tag text { font-size: 76px; font-weight: 600; font-family: inherit; }
+@media (max-width: 639px) { .vd-logo:has(.vd-logo-tag) { --lh: 16px; } }
+@media (max-width: 360px) { .vd-logo:has(.vd-logo-tag) { --lh: 14px; } .vd-logo .vd-logo-tag { display: none; } }
 
 /* 홈: 바로 탐색 카드 3개 (직업 알아보기 · 실전 기술 배우기 · 새로운 커리어 준비하기) — 분야 아이콘 줄 바로 아래 */
 .vd-exp { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; margin-top: 26px; }
@@ -5903,6 +5984,12 @@ body:has(.vd-fbar.on) .xm-snowbtn { bottom: 100px; }
 .vd-exp-t small { font-size: 13px; font-weight: 500; color: var(--on3, #8b8f99); letter-spacing: -.02em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .vd-exp-c > .icon:last-child { flex: none; width: 16px; height: 16px; color: var(--on3, #8b8f99); }
 @media (max-width: 1023px) { .vd-exp { grid-template-columns: 1fr; gap: 8px; margin-top: 20px; } .vd-exp-c { min-height: 64px; padding: 10px 14px 10px 10px; } .vd-exp-ic { width: 42px; height: 42px; } .vd-exp-ic img { width: 38px; height: 38px; } }
+/* 2027-01-02 실사 리브랜딩: 안내 카드 = 실제 사람 사진 (is-ph · 둥근 사진 칸이 카드 왼쪽을 꽉 채움) */
+.vd-exp-c.is-ph { gap: 16px; min-height: 92px; padding: 10px 16px 10px 10px; }
+.vd-exp-c.is-ph .vd-exp-ic { width: 72px; height: 72px; border-radius: 12px; overflow: hidden; background: #eef0f3; }
+.vd-exp-c.is-ph .vd-exp-ic img { width: 100%; height: 100%; object-fit: cover; transition: transform .35s ease; }
+.vd-exp-c.is-ph:hover .vd-exp-ic img { transform: scale(1.06); }
+@media (max-width: 1023px) { .vd-exp-c.is-ph { min-height: 76px; padding: 8px 14px 8px 8px; gap: 14px; } .vd-exp-c.is-ph .vd-exp-ic { width: 60px; height: 60px; border-radius: 10px; } .vd-exp-c.is-ph .vd-exp-ic img { width: 100%; height: 100%; } }
 
 /* 홈: ‘어떤 직업을 배우고 싶으세요?’ 사진 카드 8개 (PC 4 × 2 · 휴대폰 2 × 4) — 클래스가 없는 분야는 ‘클래스 준비 중’ · 흐리게 */
 .vd-j8 { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px; }
@@ -5916,7 +6003,55 @@ body:has(.vd-fbar.on) .xm-snowbtn { bottom: 100px; }
 .vd-j8-c.is-soon img { filter: saturate(.55); }
 .vd-j8-c.is-soon .vd-j8-t small { color: rgba(255, 255, 255, .7); }
 @media (max-width: 639px) { .vd-j8 { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; } .vd-j8-c { border-radius: 12px; } .vd-j8-t { left: 11px; right: 11px; bottom: 9px; } .vd-j8-t b { font-size: 15px; } .vd-j8-t small { font-size: 11.5px; } }
-@media (prefers-reduced-motion: reduce) { .vd-j8-c img, .vd-exp-c { transition: none; } .vd-j8-c:hover img { transform: none; } }
+@media (prefers-reduced-motion: reduce) { .vd-j8-c img, .vd-exp-c, .vd-exp-c.is-ph .vd-exp-ic img { transition: none; } .vd-j8-c:hover img, .vd-exp-c.is-ph:hover .vd-exp-ic img { transform: none; } }
+/* 2027-01-02 실사 리브랜딩: 사진 카드 4장만 · ‘더보기’를 누르면 펼쳐져요 (클래스 있는 분야 먼저 · 준비 중은 맨 뒤) */
+.vd-j8:not(.is-open) > .vd-j8-c:nth-child(n+5) { display: none; }
+.vd-j8-more { display: flex; align-items: center; justify-content: center; gap: 6px; width: 100%; max-width: 360px; height: 48px; margin: 16px auto 0; padding: 0 20px; border: 1px solid #dfe2e6; border-radius: 999px; background: #fff; color: #171b1f; font: inherit; font-size: 15px; font-weight: 700; letter-spacing: -.02em; cursor: pointer; transition: border-color .15s, background .15s; }
+.vd-j8-more em { font-style: normal; font-size: 13px; font-weight: 700; color: var(--vd-red, #fc1c49); }
+.vd-j8-more svg { transition: transform .2s ease; }
+.vd-j8-more[aria-expanded="true"] svg { transform: rotate(180deg); }
+.vd-j8-more[aria-expanded="true"] em { display: none; }
+.vd-j8-more:hover { border-color: #171b1f; }
+.vd-j8-more:focus-visible { outline: 2px solid var(--vd-red, #fc1c49); outline-offset: 2px; }
+@media (max-width: 639px) { .vd-j8-more { max-width: none; height: 46px; margin-top: 12px; font-size: 14.5px; } }
+/* 준비 중인 분야는 아래로 모아 작은 제목 ‘준비 중인 분야’ 아래에 (휴대폰 전체 메뉴 · PC 펼침 메뉴 · 직업 찾아보기) */
+.vd-dr-sec > p.vd-dr-cap { margin: 10px 12px 2px !important; padding: 12px 0 4px; border-top: 1px dashed #e3e6ea; font-size: 12px !important; font-weight: 700; color: #9a9ea4 !important; letter-spacing: -.01em; }
+.vd-dr-acc.is-soon .vd-dr-at > span { color: #6b7076; }
+.vd-dr-acc.is-soon .vd-dr-ic img { opacity: .72; filter: saturate(.6); }
+.vd-mg-capsoon { margin-top: 14px !important; padding-top: 12px; border-top: 1px dashed #e3e6ea; }
+
+/* 2027-01-02 실사 리브랜딩: 아이콘 줄 = 세부 분야 전부 한 줄 (PC 좌우 화살표 · 마우스로 끌기 · 휴대폰 손가락으로 밀기 2줄) · 강의 없는 분야는 뒤 · 흐리게 */
+.vd-tbar { position: relative; margin-top: 34px; }
+.vd-tiles.is-strip { display: flex; gap: 4px; margin: 0; padding: 6px 2px 8px; overflow-x: auto; overscroll-behavior-x: contain; scroll-snap-type: x proximity; scrollbar-width: none; cursor: grab; }
+.vd-tiles.is-strip::-webkit-scrollbar { display: none; }
+.vd-tiles.is-strip[data-dragging] { scroll-snap-type: none; cursor: grabbing; user-select: none; }
+.vd-tiles.is-strip .vd-tile { flex: 0 0 106px; scroll-snap-align: start; }
+.vd-tile small { margin-top: -6px; font-size: 11.5px; font-weight: 600; line-height: 1.2; letter-spacing: -.02em; color: #a3a7ad; }
+.vd-tile.is-soon .vd-tile-ic { background: #f6f7f9; }
+.vd-tile.is-soon .vd-tile-ic img { opacity: .55; filter: saturate(.45); }
+.vd-tile.is-soon b { color: #8b9096; }
+.vd-tnav { position: absolute; top: 44px; z-index: 3; display: grid; place-items: center; width: 42px; height: 42px; margin-top: -21px; padding: 0; border: 1px solid #e3e6ea; border-radius: 50%; background: #fff; color: #171b1f; box-shadow: 0 6px 16px rgba(17, 17, 26, .12); cursor: pointer; transition: opacity .2s, transform .2s, border-color .15s; }
+.vd-tnav.prev { left: -21px; }
+.vd-tnav.next { right: -21px; }
+.vd-tnav:hover { border-color: #171b1f; transform: scale(1.06); }
+.vd-tnav:focus-visible { outline: 2px solid #2563eb; outline-offset: 2px; }
+.vd-tnav:disabled { opacity: 0; pointer-events: none; }
+@media (max-width: 1023px) {
+  .vd-tnav { display: none; }
+  .vd-tiles.is-strip { margin: 0 -24px; padding: 4px 24px 6px; cursor: auto; }
+  .vd-tiles.is-strip .vd-tile { flex-basis: 88px; }
+}
+@media (max-width: 639px) {
+  .vd-tbar { margin-top: 22px; }
+  /* 휴대폰: 두 줄로 옆으로 밀기 — 세로로 먼저 채워서 첫 화면에 강의 있는 분야가 모이게 · 다음 칸이 살짝 보여 밀 수 있다는 걸 알려요 */
+  .vd-tiles.is-strip { display: grid; grid-auto-flow: column; grid-template-columns: none; grid-template-rows: repeat(2, auto); grid-auto-columns: 74px; gap: 14px 2px; margin: 0 -16px; padding: 4px 16px 6px; }
+  .vd-tiles.is-strip .vd-tile { flex: none; }
+  .vd-tile small { margin-top: -4px; font-size: 10.5px; }
+}
+.vd-jb-soonh { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 10px; margin: 34px 0 0; padding: 22px 0 6px; border-top: 2px solid #171b1f; font-size: 20px; font-weight: 800; letter-spacing: -.04em; color: #171b1f; }
+.vd-jb-soonh small { font-size: 13.5px; font-weight: 500; color: #8a8f95; letter-spacing: -.02em; }
+.vd-jb-g.is-soon .vd-jb-ph img { filter: saturate(.55); }
+@media (max-width: 639px) { .vd-jb-soonh { font-size: 18px; margin-top: 24px; padding-top: 18px; } }
 
 /* 대분류 화면: 한 줄 설명 · 대분류 알약(8) · 세부 분야 알약 */
 .vd-all-desc { margin: 6px 0 0; font-size: 15px; line-height: 1.6; color: var(--on2, #4d5159); letter-spacing: -.02em; }
@@ -5992,3 +6127,41 @@ button.vd-mg-cat { width: 100%; border: 0; background: none; font: inherit; font
 .vd-dr-it.vd-dr-more { color: var(--vd-pri, #ff0037) !important; font-weight: 700; }
 .vd-dr-it.vd-dr-more > span::after { content: " ›"; }
 .vd-dr-at, .vd-dr-it { min-height: 44px; }
+
+/* ===== 2027-01-02 실사 리브랜딩: 바닥(푸터) 검정 바탕 + 빨강 포인트 (대표님 요청 ‘타이탄 클래스 푸터 느낌’) =====
+ *  틀(흐르는 큰 글씨 · 로그인 바로가기 · 바로가기 3칸 · ‘도움이 필요하신가요?’ 상자 · 사업자 정보 · 약관 줄)은 그대로, 색만 바꿔요
+ *  칸 제목 밑 짧은 빨강 막대 · 상자 위 빨강 줄 · 버튼은 브랜드 빨강 / 카카오 노랑 그대로 — 예전 화면 · React(Shell.jsx) 같은 클래스라 한 번에 */
+.vd-gf { background: #0e0f12; color: rgba(255, 255, 255, .72); }
+.vd-gf-mq { border-bottom: 1px solid rgba(255, 255, 255, .08); padding-bottom: 22px; }
+.vd-gf-mq-t span.o { -webkit-text-stroke: 2px rgba(255, 255, 255, .5); }
+.vd-gf-mq-t i { color: rgba(255, 255, 255, .45); }
+.vd-gf .vd-gf-top { border-bottom-color: rgba(255, 255, 255, .1); padding-top: 48px; }
+.vd-gf-brand p { color: rgba(255, 255, 255, .62); }
+.vd-gf-login > small { color: rgba(255, 255, 255, .5); }
+.vd-gf .vd-gf-lg { background: rgba(255, 255, 255, .05); box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .1); color: #fff; }
+.vd-gf .vd-gf-lg:hover { box-shadow: inset 0 0 0 1px var(--vd-pri); background: rgba(255, 255, 255, .08); }
+.vd-gf .vd-gf-lg em, .vd-gf .vd-gf-lg > .icon:last-child { color: rgba(255, 255, 255, .5); }
+.vd-gf .vd-gf-lg:hover > .icon:last-child { color: #ff4d6d; }
+.vd-gf .vd-gf-lg-ic { background: rgba(252, 28, 73, .16); color: #ff4d6d; }
+.vd-gf .vd-gf-col { gap: 11px; }
+.vd-gf .vd-gf-col b { color: #fff; font-size: 15px; margin-bottom: 8px; }
+.vd-gf .vd-gf-col b::after { content: ""; display: block; width: 18px; height: 3px; margin-top: 10px; border-radius: 2px; background: var(--vd-pri); }
+.vd-gf .vd-gf-col a, .vd-gf .vd-gf-col button { color: rgba(255, 255, 255, .62) !important; transition: color .15s ease; }
+.vd-gf .vd-gf-col a:hover, .vd-gf .vd-gf-col button:hover { color: #fff !important; }
+.vd-gf .vd-gf-help { position: relative; overflow: hidden; border-radius: 12px; background: #17181d; box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .08); padding: 26px 24px 24px; }
+.vd-gf .vd-gf-help::before { content: ""; position: absolute; left: 0; right: 0; top: 0; height: 3px; background: var(--vd-pri); }
+.vd-gf .vd-gf-help > b { color: #fff; font-size: 19px; }
+.vd-gf .vd-gf-help > p { color: rgba(255, 255, 255, .62); }
+.vd-gf .vd-gf-cs { border-top-color: rgba(255, 255, 255, .1); }
+.vd-gf .vd-gf-cs b, .vd-gf .vd-gf-cs b a { color: #fff; }
+.vd-gf .vd-gf-cs small { color: rgba(255, 255, 255, .5); }
+.vd-gf .vd-gf-biz { color: rgba(255, 255, 255, .5); }
+.vd-gf .vd-gf-biz strong { color: #fff; }
+.vd-gf .vd-gf-biz dt { color: rgba(255, 255, 255, .36); }
+.vd-gf .vd-gf-copy { color: rgba(255, 255, 255, .36); }
+.vd-gf .vd-gf-lnote { color: rgba(255, 255, 255, .42) !important; }
+.vd-gf .vd-gf-lnote a { color: rgba(255, 255, 255, .62) !important; }
+.vd-gf .vd-gf-links a, .vd-gf .vd-gf-links button { color: rgba(255, 255, 255, .68) !important; }
+.vd-gf .vd-gf-links a:hover, .vd-gf .vd-gf-links button:hover { color: #fff !important; }
+.vd-gf .vd-gf-links strong { color: #fff; }
+.vd-gf a:focus-visible, .vd-gf button:focus-visible { outline: 2px solid #ff4d6d; outline-offset: 2px; }

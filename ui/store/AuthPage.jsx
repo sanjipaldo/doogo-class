@@ -76,7 +76,9 @@ function Auth({ signup, n }) {
   const ready = (e) => { const f = e.currentTarget; X.authReady(f); };
   const agreeAll = (e) => { const f = e.currentTarget.closest("form"); if (!f) return; f.agree.checked = e.currentTarget.checked; f.mkt.checked = e.currentTarget.checked; X.authReady(f); };
   return (
-    <div className="vd-auth"><div className="vd-auth-card" ref={cardRef} data-svc={dg ? "dg" : "vod"}>
+    <div className="vd-auth has-vis">{/* 2027-01-02 실사 리브랜딩: 왼쪽(휴대폰은 위) 실제 사람 사진 칸 — 예전 화면과 같은 VOD.authVisInner */}
+      <aside className="vd-auth-vis" aria-hidden="true" dangerouslySetInnerHTML={{ __html: X.authVisInner() }} />
+      <div className="vd-auth-card" ref={cardRef} data-svc={dg ? "dg" : "vod"}>
       <div className="lg-svc" role="tablist" aria-label="로그인할 곳 고르기"><a role="tab" className={"lg-svc-dg" + (dg ? " on" : "")} href={"#/vod/" + page + "?tab=dg"} data-v="svc" data-k="dg" aria-selected={String(dg)} onClick={sw("dg")}><b>두잉고</b><small>기수 수강생 · 강사 강의실</small></a><a role="tab" className={"lg-svc-vod" + (dg ? "" : " on")} href={"#/vod/" + page} data-v="svc" data-k="vod" aria-selected={String(!dg)} onClick={sw("vod")}><b>두고클래스</b><small>VOD 구매 회원 · 이메일 로그인</small></a></div>
       <div className="vd-svc-pane" data-pane="dg" hidden={!dg}>{dg ? <DgPane /> : null}</div>
       <div className="vd-svc-pane" data-pane="vod" hidden={dg}>{LOGO}

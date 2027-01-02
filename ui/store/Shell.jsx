@@ -8,6 +8,11 @@ import Modal from "../lib/Modal.jsx";
 import { VOD, DB, storeRoute, go, toast } from "../lib/legacy.js";
 
 const LOGO_SRC = "assets/brand/doogo-class-word.svg";
+/** 로고 아래 한 줄 — 로고 폭과 똑같이 (2027-01-02 실사 리브랜딩 · 예전 vod.js logoTag 와 같은 VOD.LOGO_TAG_BOX · 글자 길이를 SVG textLength 로 맞춰요) */
+export function LogoTag() {
+  const X = VOD(), B = X.LOGO_TAG_BOX || { vb: "0 0 1000 80", x: 5, y: 64, len: 989 };
+  return <svg className="vd-logo-tag" viewBox={B.vb} aria-hidden="true" focusable="false"><text x={B.x} y={B.y} textLength={B.len} lengthAdjust="spacing">{X.LOGO_TAG || "세상의 모든 직업, 배움이 되다"}</text></svg>;
+}
 const BOOK = '<path d="M12 7v14"/><path d="M3 18a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1h5a4 4 0 0 1 4 4 4 4 0 0 1 4-4h5a1 1 0 0 1 1 1v13a1 1 0 0 1-1 1h-6a3 3 0 0 0-3 3 3 3 0 0 0-3-3z"/>';
 const KAKAO = '<path fill="currentColor" d="M12 3.6c-5.1 0-9.2 3.2-9.2 7.2 0 2.6 1.7 4.8 4.3 6.1l-.9 3.3c-.1.3.3.6.6.4l3.9-2.6c.4 0 .9.1 1.3.1 5.1 0 9.2-3.2 9.2-7.2S17.1 3.6 12 3.6z"/>';
 const SW_DG = '<circle cx="9" cy="8" r="3.2"/><path d="M3.5 19c.6-3.2 2.8-5 5.5-5s4.9 1.8 5.5 5"/><circle cx="17" cy="9" r="2.4"/><path d="M15.6 14.2c2.4.2 4.2 1.8 4.7 4.8"/>';
@@ -89,7 +94,7 @@ function Mega({ cat, onPick }) {
   const goLink = (h, ic, t, d) => <a key={h} className="vd-mg-go" href={h}><Icon n={ic} c="sm" /><span><b>{t}</b>{d ? <small>{d}</small> : null}</span></a>;
   return (
     <div className="vd-mega" id="vd-mega" role="region" aria-label="전체 카테고리"><div className="vd-wrap vd-mg-in">
-      <nav className="vd-mg-cats" aria-label="대분류"><p className="vd-mg-cap">직업 · 기술별</p>{row("all", "전체 클래스", ls.length)}{gt.map((g) => row(g.key, g.label, g.n))}
+      <nav className="vd-mg-cats" aria-label="대분류"><p className="vd-mg-cap">직업 · 기술별</p>{row("all", "전체 클래스", ls.length)}{gt.map((g) => (g.soonFirst ? [<p key={"cap-" + g.key} className="vd-mg-cap vd-mg-capsoon">{X.SOON_CAP || "준비 중인 분야"}</p>, row(g.key, g.label, g.n)] : row(g.key, g.label, g.n)))}
         <a className="vd-mg-cat vd-mg-jobsa" href="#/vod/c/jobs"><span className="vd-mg-ci"><Icon n="search" c="sm" /></span><span>전체 직업 찾아보기</span><Icon n="arrowRight" c="xs" /></a></nav>
       <MegaMain k={k} />
       <aside className="vd-mg-side"><p className="vd-mg-cap">바로가기</p>{goLink("#/vod/c/soon", "bell", "오픈 예정 클래스", "알림 신청하면 오픈 할인")}{goLink("#/vod/teachers", "users", "전문가 · 강사진", "현직 전문가 강사님들")}{goLink("#/doinggo", "calendar", "기수제 클래스 (두잉고)", "")}{X.bizOn("flive") ? goLink("#/vod/c/all?tab=flive", "video", "무료 LIVE", "") : null}{goLink("#/vod/my/classes", "monitorPlay", "내 강의실", "")}{goLink("#/vod/about", "store", "두고클래스 소개", "")}
@@ -128,8 +133,9 @@ function DrIc({ x }) {
 /** 분야 아코디언 한 칸 (2027 메뉴 개편 — 예전 vod.js drAcc 와 같은 모양): 큰 줄(그림 · 이름 · 클래스 수 또는 ‘준비 중’ · 화살표) → 펼치면 ‘전체 보기’ + 소분류 */
 function DrAcc({ x, open, onFlip }) {
   const c = x.acc, id = "vd-dra-" + c.key;
-  return (
-    <div className="vd-dr-acc">
+  return (<>
+    {c.cap ? <p className="vd-dr-cap">{c.cap}</p> : null}
+    <div className={"vd-dr-acc" + (c.n ? "" : " is-soon")}>
       <button type="button" className="vd-dr-it vd-dr-at" data-v="dracc" aria-expanded={open ? "true" : "false"} aria-controls={id} onClick={() => onFlip(open ? null : c.key)}>
         <DrIc x={x} /><span>{x.t}</span>{c.n ? <em className="vd-dr-n">{c.n}</em> : <em className="vd-dr-soon">준비 중</em>}<Icon n="chevRight" c="xs" /></button>
       <div className="vd-dr-sub" id={id} hidden={!open}>
@@ -137,7 +143,7 @@ function DrAcc({ x, open, onFlip }) {
         {c.subs.map((sb) => <a key={sb.key} href={sb.h} data-v="close"><span>{sb.label}</span>{sb.n ? <em>{sb.n}</em> : c.all ? <small>준비 중</small> : null}</a>)}
       </div>
     </div>
-  );
+  </>);
 }
 /** 전체 메뉴 (예전처럼 옆에서 나오는 판) — 무엇을 보여 줄지는 예전 화면과 같은 VOD.drawerSecs (2027 메뉴 개편: 5개 영역 · 직업 · 기술별 클래스 아코디언)
  *  맨 위는 두고클래스 로고(누르면 스토어 첫 화면) + 검색 제목 문구 VOD.STORE_TAG (예전 drHead) · at="cat" 이면 ‘직업 · 기술별 클래스’ 자리로 (아래 메뉴 ‘카테고리’) */
@@ -152,7 +158,7 @@ function Drawer({ m, onClose, at }) {
     : x.kk ? <a key={x.h} className="vd-dr-it" href={x.h} target="_blank" rel="noopener" data-kk-ops=""><DrIc x={x} /><span>{x.t}</span></a>
     : <a key={x.h} className={"vd-dr-it" + (x.more ? " vd-dr-more" : "")} href={x.h} data-v="close"><DrIc x={x} /><span>{x.t}</span></a>);
   return (
-    <Modal title="전체 메뉴" cls="vd-modal-drawer" onClose={onClose} head={<a className="vd-dr-logo" href="#/vod" data-v="close"><img className="vd-logo-img" src={LOGO_SRC} alt="DOOGO CLASS" /><small>{X.STORE_TAG}</small></a>}>
+    <Modal title="전체 메뉴" cls="vd-modal-drawer" onClose={onClose} head={<a className="vd-dr-logo" href="#/vod" data-v="close" aria-label={"DOOGO CLASS 홈 — " + (X.LOGO_TAG || "세상의 모든 직업, 배움이 되다")}><img className="vd-logo-img" src={LOGO_SRC} alt="DOOGO CLASS" /><LogoTag /></a>}>
       <div className="vd-drawer" ref={boxRef}>
         <SearchForm cls="vd-search vd-dr-search" value={undefined} onDone={onClose} />
         {m ? <a className="vd-dr-me" href="#/vod/my/classes" data-v="close"><MeAv m={m} lg /><div><b>{m.name} 님</b><small>내 강의실 바로가기</small></div><Icon n="chevRight" c="sm" /></a> : <a className="vd-btn vd-btn-p vd-btn-xl" href="#/vod/login" data-v="close">로그인 · 회원가입</a>}
@@ -193,8 +199,8 @@ function Header({ nav, open }) {
   };
   return (
     <header ref={topRef} className={"vd-top" + (mega !== null ? " mg-on" : "")}><div className="vd-wrap vd-top-in">
-      {/* 로고 아래 한 줄 (2027-01-02 · ‘세상의 모든 직업, 배움이 되다’ · 예전 vod.js logoHead 와 같은 VOD.LOGO_TAG) */}
-      <a className="vd-logo" href="#/vod" aria-label={"DOOGO CLASS 홈 — " + (X.LOGO_TAG || "세상의 모든 직업, 배움이 되다")}><img fetchPriority="high" className="vd-logo-img" src={LOGO_SRC} alt="DOOGO CLASS" /><span className="vd-logo-tag">{X.LOGO_TAG || "세상의 모든 직업, 배움이 되다"}</span></a><SiteSwitch on="vod" />
+      {/* 로고 아래 한 줄 (2027-01-02 · ‘세상의 모든 직업, 배움이 되다’ · 예전 vod.js logoHead 와 같은 VOD.LOGO_TAG · 로고 폭에 딱 맞춤 LogoTag) */}
+      <a className="vd-logo" href="#/vod" aria-label={"DOOGO CLASS 홈 — " + (X.LOGO_TAG || "세상의 모든 직업, 배움이 되다")}><img fetchPriority="high" className="vd-logo-img" src={LOGO_SRC} alt="DOOGO CLASS" /><LogoTag /></a><SiteSwitch on="vod" />
       <SearchForm cls="vd-search" value={r.path[0] === "search" ? r.qs.get("q") || "" : ""} />
       <div className="vd-top-r">
         {/* 파트너스 지원 (탈잉 ‘튜터 지원’처럼 · 2026-11-15) — 패밀리는 수강생도 보는 스토어에서 숨겨요 (/vod/family 주소로만) */}
