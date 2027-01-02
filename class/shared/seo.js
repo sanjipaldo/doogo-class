@@ -3,7 +3,7 @@
  *  · 제목 = "<검색 제목> | 두고클래스" (첫 화면 · 소개만 따로) — 주소의 경로만 보고 정해요 (서버는 ?tab= · ?q= 를 보지 않아서 화면도 같게)
  *  · 클래스 상세 = "<클래스 제목> | <강사 이름> | 두고클래스" · 설명은 productDesc (서버 · 화면 같은 식)
  *  · 약관 · 마이페이지 · 결제 · 강의실 · 로그인은 여기서 정하지 않아요 (storePage 가 null — 각자)
- *  · look(찾아보기): { cat(key) → 분야 이름 · teacher(id) → { name, field, tagline } }
+ *  · look(찾아보기): { cat(key) → 분야 이름 · group(key) → 대분류 { label, subs, n } · teacher(id) → { name, field, tagline } }
  *      값이 undefined 면 없는 것(→ ‘페이지 없음’) · null 이면 목록을 몰라요(→ 이름 없이, 검색 제외) */
 (function (root, factory) {
   if (typeof module === "object" && module.exports) module.exports = factory();
@@ -20,9 +20,9 @@
   };
   const NF = "페이지를 찾을 수 없어요";
   // 화면 이름 (화면 제목 h1 과 같은 말 · 분야는 ‘<분야> 클래스’ · 강사는 ‘<이름> 강사’)
-  const PAGE = { all: "전체 클래스", search: "클래스 검색", teachers: "강사진", teacher: "강사 소개", about: "두고클래스 소개", partners: "두고 파트너스", apply: "두고 파트너스 지원서", recruit: "2027 강사 공개 모집" };
+  const PAGE = { all: "전체 클래스", jobs: "전체 직업 찾아보기", search: "클래스 검색", teachers: "강사진", teacher: "강사 소개", about: "두고클래스 소개", partners: "두고 파트너스", apply: "두고 파트너스 지원서", recruit: "2027 강사 공개 모집" };
   // 검색 제목 — 화면 이름과 다를 때만 (마스터플랜 9.2 표)
-  const TITLE = { all: "전체 온라인 클래스", teachers: "현직 전문가 강사진", partners: "현직 전문가·강사 입점 지원", apply: "강사·클래스 입점 지원서" };
+  const TITLE = { all: "전체 온라인 클래스", jobs: "직업별 온라인 클래스 찾아보기", teachers: "현직 전문가 강사진", partners: "현직 전문가·강사 입점 지원", apply: "강사·클래스 입점 지원서" };
   // 모아 보기 목록 (#/vod/c/<키>) — 전체 클래스를 고른 것이라 검색에는 넣지 않아요 (idx false)
   const LIST = { soon: "오픈 예정 클래스", best: "BEST 클래스", new: "새로 열린 클래스", free: "무료 특강", teacher: "강사별 클래스" };
   // 스토어(/vod/…) 안에서 화면이 아는 첫 칸 — 이 밖의 /vod/<x> 는 ‘페이지 없음’
@@ -31,6 +31,7 @@
   const DESC = {
     all: "두고클래스에서 지금 만날 수 있는 온라인 클래스를 한곳에서 보세요. 현직 전문가에게 다양한 직업과 기술, 실무를 배워요.",
     list: "두고클래스의 온라인 클래스를 모아 보는 화면이에요.",
+    jobs: "문화·예술부터 IT·디지털, 전문직·서비스까지 8개 분야의 직업과 기술을 한눈에 살펴보세요. 현직 전문가에게 배우고 싶은 분야를 골라 보세요.",
     search: "두고클래스에서 배우고 싶은 직업과 기술, 클래스를 찾아보세요.",
     teachers: "현장에서 쌓은 경험을 나누는 두고클래스 강사진을 만나 보세요. 강사님을 누르면 그 강사님이 여는 클래스만 모아 볼 수 있어요.",
     about: "모든 직업에는 배울 가치가 있고, 모든 경험에는 가르칠 가치가 있습니다. 두고클래스는 다양한 분야의 현직 전문가에게 직업과 기술, 실무를 배울 수 있는 온라인 VOD 교육 플랫폼입니다.",
@@ -74,6 +75,11 @@
     if (a === "c") {
       if (!b || b === "all") return page("all", PAGE.all, full(TITLE.all), DESC.all, "/vod/c/all");
       if (LIST[b]) return page("list", LIST[b], full(LIST[b]), DESC.list, "/vod/c/" + b, false);
+      // 전체 직업 찾아보기 (2027-01-02 · 8개 대분류) — 8개 분야 안내 화면이라 검색에 넣어요
+      if (b === "jobs") return page("jobs", PAGE.jobs, full(TITLE.jobs), DESC.jobs, "/vod/c/jobs");
+      // 대분류 (문화 · 예술 … 전문직 · 서비스 — shared/cats.js GROUPS): 분야마다 다른 제목 · 설명(세부 분야 이름) · 판매 중 클래스가 없으면 검색 제외
+      const gr = typeof look.group === "function" ? look.group(b) : null;
+      if (gr && gr.label) return page("group", gr.label + " 클래스", full(gr.label + " 온라인 강의·클래스"), catDesc(gr.label, gr.subs), "/vod/c/" + encodeURIComponent(b), gr.n > 0);
       const lb = typeof look.cat === "function" ? look.cat(b) : null;
       if (lb === undefined) return nf();
       if (!lb) return page("all", PAGE.all, full(TITLE.all), DESC.all, "/vod/c/all", false);

@@ -4250,3 +4250,8 @@ button.a-user-btn:focus-visible { outline: 2px solid #f2304e; outline-offset: 2p
   .sl-form-b { padding-bottom: 0; }
   .sl-form-b .a-btn { width: 100%; justify-content: center; }
 }
+
+/* 카테고리 관리: 분야마다 대분류 고르기 (2027-01-02 · 8개 대분류) */
+.vdc-grp { display: inline-flex; align-items: center; gap: 6px; margin-top: 6px; font-size: 12px; font-weight: 600; color: var(--a-muted, #6b7280); }
+.vdc-grp select.a-input { min-width: 140px; height: 30px; padding: 0 28px 0 10px; font-size: 13px; }
+.vdc-add-cat .vdc-grp { margin-top: 0; }

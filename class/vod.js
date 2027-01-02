@@ -428,7 +428,8 @@
   // (2026-12-13) 커리어 · 자기계발(career) 아이콘 자리는 자기개발(self) — 분야를 꺼서 꺼진 분야로 가는 아이콘을 두지 않아요 (seedV26 · 일회성 작업 career-off 와 같은 자리)
   const tileImg = (k) => "assets/vod/cat/" + k + ".webp";
   const tileRow = (t) => ({ id: "vt-" + t[0], key: t[0], label: t[1], href: t[2], img: tileImg(t[0]), badge: t[3] || "", on: true });
-  const seedTiles = () => TILES.map(tileRow);
+  // 2027-01-02 8개 대분류: 첫 화면 바로가기 = 대분류 8개(shared/cats.js groupTiles) — 없으면(예전 시험 화면) 예전 12개
+  const seedTiles = () => (window.DC_CATS && window.DC_CATS.groupTiles ? window.DC_CATS.groupTiles() : TILES.map(tileRow));
   function seedV10(v) { if (!Array.isArray(v.tiles)) v.tiles = seedTiles(); if (!Array.isArray(v.banners) || v.banners.some((b) => b.id === "vb-img1")) return; v.banners.splice(Math.min(1, v.banners.length), 0, { id: "vb-img1", kind: "img", pc: "assets/vod/banner-class-pc.jpg", m: "assets/vod/banner-class-m.jpg", alt: "두잉고 VOD 강의실 — 영상 보면서 적고, 자료는 바로 받기", href: "#/vod/about", pid: "", newTab: false, fit: "cover", bg: "#141418", from: "", to: "", on: true }); }
   /* v11: 전자책 · 수강 선물 PDF (비어 있던 파일만 채워요 — 마스터가 올린 파일은 그대로) */
   function seedV11(v) {
@@ -721,6 +722,15 @@
     if (!Array.isArray(v.cats) || !window.DC_CATS) return;
     v.cats = window.DC_CATS.upgrade(v.cats).list;
   }
+  /* v28 (2027-01-02 · 8개 대분류 MasterPlan · 대표님 승인): 분야마다 대분류(c.group) · 새 세부 분야 11개 · 첫 화면 바로가기 = 대분류 8개 — 예전 브라우저 데이터
+   *  (운영 데이터는 서버 일회성 작업 2027-01-02-cats-8g(api/_lib/oneoff.js cats8g)가 같은 규칙으로 같은 일을 하고 v28 표시를 남겨요)
+   *  분야 key · 강의 분야(p.cat · p.sub) 그대로 · 예전 바로가기 목록은 tilesOld 에 남겨요 */
+  function seedV28(v) {
+    const C = window.DC_CATS; if (!C) return;
+    if (Array.isArray(v.cats)) v.cats = C.upgrade(v.cats).list;
+    const t8 = C.tiles8(v.tiles);
+    if (t8) { if (Array.isArray(v.tiles) && !Array.isArray(v.tilesOld)) v.tilesOld = v.tiles; v.tiles = t8; }
+  }
   function sellerHoon() {
     // 2026-11-30 셀러훈 → 시바쌤 (중국 구매대행 셀러 · 마진 40% 이상 소싱 · 아무도 모르는 소싱 비법 · 초보 입문 코스 — 서버 일회성 작업 seller-to-shiba · shiba-ssam · shiba-copy 와 같은 값 · 구호 ‘늦긴 뭐가 늦어, 시바!’는 그대로 · 매출 숫자 문구는 쓰지 않아요)
     return ids({ id: "v14", status: "on", type: "vod", title: "중국 구매대행, 상품 찾기부터 첫 판매까지", sub: "타오바오 · 1688 소싱 · 스마트스토어 등록 · 배송 · CS까지 한 번에", cat: "commerce", iid: "", creator: "시바쌤", creatorPhoto: "assets/home/shiba-profile.webp",
@@ -744,7 +754,7 @@
     if (!DB.freeOf) return;
     V().products.forEach((p) => { if (!p.fromFree) return; const f = DB.freeOf(p.fromFree); if (f && f.liveAt && p.eventAt !== f.liveAt) { p.eventAt = f.liveAt; save(); } });
   }
-  function V() { const d = DB.data, fresh = !d.vod || !Array.isArray(d.vod.products), keep = fresh && d.vod && typeof d.vod === "object" ? d.vod : null; if (fresh) { d.vod = seed(); DB.save(); } else if (d.vod.ver !== 4) { migrate(d.vod); DB.save(); } if (!d.vod.v8) { d.vod.v8 = 1; seedV8(d.vod); DB.save(); } if (!d.vod.v9) { d.vod.v9 = 1; seedV9(d.vod); DB.save(); } if (!d.vod.v10) { d.vod.v10 = 1; seedV10(d.vod); DB.save(); } if (!d.vod.v11) { d.vod.v11 = 1; seedV11(d.vod); DB.save(); } if (!d.vod.v12) { d.vod.v12 = 1; seedV12(d.vod); DB.save(); } if (!d.vod.v13) { d.vod.v13 = 1; seedV13(d.vod); DB.save(); } if (!d.vod.v14) { d.vod.v14 = 1; seedV14(d.vod); DB.save(); } if (!d.vod.v15) { d.vod.v15 = 1; seedV15(d.vod); DB.save(); } if (!d.vod.v16) { d.vod.v16 = 1; seedV16(d.vod); DB.save(); } if (!d.vod.v17) { d.vod.v17 = 1; seedV17(d.vod); DB.save(); } if (!d.vod.v18) { d.vod.v18 = 1; seedV18(d.vod); DB.save(); } if (!d.vod.v19) { d.vod.v19 = 1; seedV19(d.vod); DB.save(); } if (!d.vod.v20) { d.vod.v20 = 1; seedV20(d.vod); DB.save(); } if (!d.vod.v21) { d.vod.v21 = 1; seedV21(d.vod); DB.save(); } if (!d.vod.v22) { d.vod.v22 = 1; seedV22(d.vod); DB.save(); } if (!d.vod.v23) { d.vod.v23 = 1; seedV23(d.vod); DB.save(); } if (!d.vod.v24 && !SRV()) { d.vod.v24 = 1; seedV24(d.vod); DB.save(); } if (!d.vod.v25 && !SRV()) { d.vod.v25 = 1; seedV25(d.vod); DB.save(); } if (!d.vod.v26 && !SRV()) { d.vod.v26 = 1; seedV26(d.vod); DB.save(); } if (!d.vod.v27 && !SRV()) { d.vod.v27 = 1; seedV27(d.vod); DB.save(); } if (fresh && SRV()) srvClean(d.vod, keep); if (SRV()) srvShape(d.vod); return d.vod; }
+  function V() { const d = DB.data, fresh = !d.vod || !Array.isArray(d.vod.products), keep = fresh && d.vod && typeof d.vod === "object" ? d.vod : null; if (fresh) { d.vod = seed(); DB.save(); } else if (d.vod.ver !== 4) { migrate(d.vod); DB.save(); } if (!d.vod.v8) { d.vod.v8 = 1; seedV8(d.vod); DB.save(); } if (!d.vod.v9) { d.vod.v9 = 1; seedV9(d.vod); DB.save(); } if (!d.vod.v10) { d.vod.v10 = 1; seedV10(d.vod); DB.save(); } if (!d.vod.v11) { d.vod.v11 = 1; seedV11(d.vod); DB.save(); } if (!d.vod.v12) { d.vod.v12 = 1; seedV12(d.vod); DB.save(); } if (!d.vod.v13) { d.vod.v13 = 1; seedV13(d.vod); DB.save(); } if (!d.vod.v14) { d.vod.v14 = 1; seedV14(d.vod); DB.save(); } if (!d.vod.v15) { d.vod.v15 = 1; seedV15(d.vod); DB.save(); } if (!d.vod.v16) { d.vod.v16 = 1; seedV16(d.vod); DB.save(); } if (!d.vod.v17) { d.vod.v17 = 1; seedV17(d.vod); DB.save(); } if (!d.vod.v18) { d.vod.v18 = 1; seedV18(d.vod); DB.save(); } if (!d.vod.v19) { d.vod.v19 = 1; seedV19(d.vod); DB.save(); } if (!d.vod.v20) { d.vod.v20 = 1; seedV20(d.vod); DB.save(); } if (!d.vod.v21) { d.vod.v21 = 1; seedV21(d.vod); DB.save(); } if (!d.vod.v22) { d.vod.v22 = 1; seedV22(d.vod); DB.save(); } if (!d.vod.v23) { d.vod.v23 = 1; seedV23(d.vod); DB.save(); } if (!d.vod.v24 && !SRV()) { d.vod.v24 = 1; seedV24(d.vod); DB.save(); } if (!d.vod.v25 && !SRV()) { d.vod.v25 = 1; seedV25(d.vod); DB.save(); } if (!d.vod.v26 && !SRV()) { d.vod.v26 = 1; seedV26(d.vod); DB.save(); } if (!d.vod.v27 && !SRV()) { d.vod.v27 = 1; seedV27(d.vod); DB.save(); } if (!d.vod.v28 && !SRV()) { d.vod.v28 = 1; seedV28(d.vod); DB.save(); } if (fresh && SRV()) srvClean(d.vod, keep); if (SRV()) srvShape(d.vod); return d.vod; }
   /** 정식 서버: 회원 · 주문 · 후기 등은 따로 와서(볼 수 있는 것만) 비어 있을 수 있어요 → 빈 목록으로 */
   function srvShape(v) {
     if (!Array.isArray(v.members)) v.members = []; if (!Array.isArray(v.orders)) v.orders = []; if (!Array.isArray(v.reviews)) v.reviews = []; if (!Array.isArray(v.pledges)) v.pledges = []; if (!Array.isArray(v.inquiries)) v.inquiries = []; if (!Array.isArray(v.payouts)) v.payouts = [];
@@ -763,6 +773,16 @@
   const save = () => DB.save();
   const cats = () => V().cats.filter((c) => c.on !== false);
   const catOf = (k) => V().cats.find((c) => c.key === k) || { key: k, label: k, icon: "layers" };
+  /* 8개 대분류 (2027-01-02 · shared/cats.js GROUPS) — 대분류 › 세부 분야(cats) › 소분류(subs)
+   *  대분류 주소 #/vod/c/<대분류 key> · 세부 분야는 c.group(마스터가 고른 값) → 기본 매핑 순서로 대분류를 찾아요 · 강의는 p.cat 그대로 */
+  const DCG = () => window.DC_CATS || null;
+  const isGrp = (k) => !!(DCG() && DCG().isGroup && DCG().isGroup(k));
+  const grpOf = (k) => (DCG() && DCG().groupOf ? DCG().groupOf(k) : null);
+  const grpKey = (c) => (DCG() && DCG().groupKey ? DCG().groupKey(c) : "");
+  /** 그 대분류에 든 켜진 세부 분야 (마스터가 정한 분야 순서) */
+  const grpCats = (g) => cats().filter((c) => grpKey(c) === g);
+  /** 대분류 사진 (첫 화면 사진 카드 · PC 메가 메뉴) — assets/vod/job/<대분류>.webp 800×604 */
+  const grpPhoto = (g) => "assets/vod/job/" + g + ".webp";
   /** 클래스에 보이는 카테고리 이름 — catLabel(이 클래스에만 쓰는 이름 · 2026-12-10 강사님 요청 v16 ‘AI 업무자동화’)이 있으면 그 이름
    *  카테고리 묶음 · 필터 · 목록 주소 · 추천은 cat 그대로예요 (같은 ‘AI · 콘텐츠’ 묶음에 그대로 보여요) */
   const catLb = (p) => String((p && p.catLabel) || "").trim() || catOf(p && p.cat).label;
@@ -1498,27 +1518,27 @@
     const d = today(); if (!isDay(d) || d.slice(5, 7) !== "01") return null;
     return { id: "vb-ny", kind: "ny", year: d.slice(0, 4), href: "#/vod/c/all" };
   }
-  /* 브랜드 배너 (2027-01-02 · 대표님 요청 ‘랜딩페이지도 지금 있는 기업 방향성으로’ · 방향성 문서 §4 ‘첫 배너에 브랜드 철학과 탐색 CTA’)
-   *  · 어두운 무대(#101114) + 빨간 빛 · 왼쪽 HTML 글자 ‘세상의 모든 직업, 배움이 되다.’ (그림에 글자를 넣지 않아요 — 검색 · 화면 읽기 프로그램이 읽어요)
-   *  · 오른쪽: 여러 직업 3D 아이콘 9개(미용 · 연기 · 음악 · 요리 · 공예 · 디자인 · AI · 비즈니스 · 마케팅) — 돈 · 동전 그림은 쓰지 않아요
-   *  · 누르면 전체 클래스 · 새해 인사 · 정식 오픈 배너 바로 뒤(그 둘이 끝나면 맨 앞) · 늘 보여요
+  /* 브랜드 배너 (2027-01-02 · 8개 대분류 개편 MasterPlan §홈 1 · 대표님 승인) — 첫 화면 배너 맨 앞
+   *  · 어두운 바탕(#08090c) + 여러 직업 현장 사진(건설 · 미용 · 개발 · 그림 — 직접 만든 사진 · 빨간 빛) · 글은 HTML 글자(그림에 글자를 넣지 않아요 — 검색 · 화면 읽기 프로그램이 읽어요)
+   *  · PC · 휴대폰 사진을 따로(brand-hero-pc 1600×711 · brand-hero-m 900×514 · <picture>) · 누르면 ‘전체 직업 찾아보기’(#/vod/c/jobs)
    *  · 마스터 › 스토어 팝업 › ‘브랜드 배너’ 스위치(popup.brand · 처음엔 켜짐)로 꺼요 · React 는 HomePage.jsx 가 같은 글 · 그림(brandInner) */
   function brandBanner() {
     const raw = V().popup, s = raw && typeof raw === "object" ? raw : {};
-    return s.brand === false ? null : { id: "vb-brand", kind: "brand", href: "#/vod/c/all" };
+    return s.brand === false ? null : { id: "vb-brand", kind: "brand", href: "#/vod/c/jobs" };
   }
-  const BRAND_ICONS = ["beauty", "acting", "music", "food", "craft", "design", "ai", "biz", "marketing"];
+  const BRAND_HERO = { k: "DOOGO CLASS", h: ["세상의 모든 직업,", "배움", "이 되다."], p: ["직업에는 귀천이 없습니다.", "현직 전문가에게 배우고, 나만의 미래를 선택하세요."], cta: "직업 탐색하기", pc: "assets/vod/brand-hero-pc.webp", m: "assets/vod/brand-hero-m.webp" };
   /** 브랜드 배너 안쪽 (예전 화면 · React 같이 써요) */
   function brandInner() {
-    return '<div class="vd-slide-t"><small>' + BRAND.k + "</small><b>" + esc(BRAND.h[0].trim()) + "<br><em>" + esc(BRAND.h[1]) + "</em>" + esc(BRAND.h[2]) + '</b><p>현직 전문가에게 배우는 온라인 클래스 <span class="vd-bd-more">클래스 둘러보기 ' + icon("arrowRight", "xs") + "</span></p></div>" +
-      '<span class="vd-bd-art" aria-hidden="true"><i class="vd-bd-glow"></i><span class="vd-bd-g">' + BRAND_ICONS.map((k, n) => '<img src="assets/vod/cat/' + k + '.webp" alt="" width="96" height="96" draggable="false" decoding="async" style="--n:' + n + '">').join("") + "</span></span>";
+    const B = BRAND_HERO;
+    return '<picture class="vd-bd-bg" aria-hidden="true"><source media="(max-width: 639px)" srcset="' + B.m + '" width="900" height="514"><img src="' + B.pc + '" alt="" width="1600" height="711" draggable="false" decoding="async" fetchpriority="high"></picture>' +
+      '<div class="vd-slide-t"><small>' + B.k + "</small><b>" + esc(B.h[0]) + "<br><em>" + esc(B.h[1]) + "</em>" + esc(B.h[2]) + "</b><p>" + esc(B.p[0]) + "<br>" + esc(B.p[1]) + '</p><span class="vd-bd-more">' + esc(B.cta) + " " + icon("arrowRight", "xs") + "</span></div>";
   }
   function brandSlide(b, i, clone) {
     const on = i === ui.slide;
     return '<a class="vd-slide vd-bdsl' + (on ? " on" : "") + '" href="' + esc(b.href) + '" data-i="' + (clone ? "" : i) + '" tabindex="' + (on ? 0 : -1) + '"' + (clone ? ' aria-hidden="true"' : "") + ">" + brandInner() + "</a>";
   }
-  // 배너 순서: 새해 인사 → 정식 오픈 → 브랜드(세상의 모든 직업, 배움이 되다) → 마스터가 정한 배너
-  const heroBanners = () => [nyBanner(), cdBanner(), brandBanner()].filter(Boolean).concat(liveBanners());
+  // 배너 순서: 브랜드(세상의 모든 직업, 배움이 되다 — 늘 맨 앞) → 새해 인사 → 정식 오픈 → 마스터가 정한 배너
+  const heroBanners = () => [brandBanner(), nyBanner(), cdBanner()].filter(Boolean).concat(liveBanners());
   // 별: 늘 같은 자리 (그릴 때마다 바뀌지 않게 정해진 수열)
   const NY_STARS = (() => { let s = 11, o = ""; const r = () => (s = (s * 9301 + 49297) % 233280) / 233280; for (let k = 0; k < 54; k++) o += '<circle cx="' + Math.round(r() * 1200) + '" cy="' + Math.round(8 + r() * 214) + '" r="' + (0.6 + r() * 1.4).toFixed(1) + '" opacity="' + (0.3 + r() * 0.65).toFixed(2) + '"/>'; return o; })();
   const NY_ART = '<svg class="vd-ny-art" viewBox="0 0 1200 420" preserveAspectRatio="xMidYMax slice" aria-hidden="true" focusable="false"><defs>' +
@@ -1946,7 +1966,7 @@
       '<i class="vd-art-go" aria-hidden="true">' + icon("arrowUpRight", "xs") + "</i></span>";
   }
 
-  window.VOD = { popCheck, popCfg, POP_DEF, POP_RC, popSlides, cdBanner, heroBanners, cdLeft, cdDayLabel, cdOpenDay, CD_CONF_HTML, CD_UNITS, CD_KEEP, nyBanner, nyInner, brandBanner, brandInner, BRAND_ICONS, heroYear, DG_POP_DEF,storeAs, STORE_AS, crossIns, BANKS, bankName, acctFields, acctRead, extPh, phOf, RATE_KEYS, rateAt, rateDef, rateKeyOf, rateKeyOfP, keyOfOrder, shareVal, TAX_MODES, taxMode, PG_FEE_DEF, payKeyOf, pgRate, pgFeeOf, settleFeePct, settleFeeOf, insBase, RS_DEF, rsRules, rsRateOf, rsCode, rsProduct, rsOf, rsUrl, rsFor, buyersOf, vodOrdersOf, vodAccess, findBuyer, enterDg, dgOpen, dgCard, pctDone, prog, last4, V, save, CATS, TYPE, cats, catOf, catLb, typeOf, isEvent, products, product, priceOf, pctOf, monthOf, lessons, totalMin, durTxt, reviewsOf, ratingOf, paidOrders, soldOf, seatsLeft, shareOf, accessTxt, metaOf, fmtEvent, thumbArt, insPhoto, owns, bankInfo, seed, nickOf, likeCount, pledgesOf, couponOf, couponTxt, couponCond, demoCp, shareBody, shareKakao, shareCopy, shareShort, shortMake, shortHave, shortUrl, shortErr, shortOn, ACC, TOPICS };
+  window.VOD = { popCheck, popCfg, POP_DEF, POP_RC, popSlides, cdBanner, heroBanners, cdLeft, cdDayLabel, cdOpenDay, CD_CONF_HTML, CD_UNITS, CD_KEEP, nyBanner, nyInner, brandBanner, brandInner, BRAND_HERO, heroYear, DG_POP_DEF,storeAs, STORE_AS, crossIns, BANKS, bankName, acctFields, acctRead, extPh, phOf, RATE_KEYS, rateAt, rateDef, rateKeyOf, rateKeyOfP, keyOfOrder, shareVal, TAX_MODES, taxMode, PG_FEE_DEF, payKeyOf, pgRate, pgFeeOf, settleFeePct, settleFeeOf, insBase, RS_DEF, rsRules, rsRateOf, rsCode, rsProduct, rsOf, rsUrl, rsFor, buyersOf, vodOrdersOf, vodAccess, findBuyer, enterDg, dgOpen, dgCard, pctDone, prog, last4, V, save, CATS, TYPE, cats, catOf, catLb, typeOf, isEvent, products, product, priceOf, pctOf, monthOf, lessons, totalMin, durTxt, reviewsOf, ratingOf, paidOrders, soldOf, seatsLeft, shareOf, accessTxt, metaOf, fmtEvent, thumbArt, insPhoto, owns, bankInfo, seed, nickOf, likeCount, pledgesOf, couponOf, couponTxt, couponCond, demoCp, shareBody, shareKakao, shareCopy, shareShort, shortMake, shortHave, shortUrl, shortErr, shortOn, ACC, TOPICS };
 
   /* ================= 두잉고 강의 묶음 (전체 클래스) ================= */
   // 무료강의 = 무료 VOD + 두잉고 강사 무료 LIVE(#/free) · 프리미엄강의 = LIVE · 오프라인 상품 + 두잉고 기수 강의(#/p) · VOD강의 = 유료 VOD · 전자책
@@ -1991,6 +2011,10 @@
   //  2026-12-28 대표님 요청: 탈잉(‘바뀔 수 있어, 탈잉!’)처럼 짧고 힘 있게 — 과장 · 수익 약속 없이
   // 2027-01-01 대표님 방향성 문서: 제목 ‘두고클래스 DOOGO CLASS | 세상의 모든 직업, 배움이 되다’ (index.html <title> 과 같게) · 전체 메뉴 로고 아래 문구는 슬로건
   const STORE_TITLE = "두고클래스 DOOGO CLASS | 세상의 모든 직업, 배움이 되다", STORE_TAG = "세상의 모든 직업, 배움이 되다.", SITE_NAME = "두고클래스 DOOGO CLASS";
+  /* 머리 로고 아래 한 줄 (2027-01-02 대표님 요청 ‘DOOGOCLASS 하단에 세상의 모든 직업, 배움이 되다’) — 마침표 없이 작게
+   *  PC 11px · 휴대폰 9.5px (vod.css .vd-logo-tag) · 전체 메뉴 위에도 같은 줄(STORE_TAG) · React 는 Shell.jsx 가 같은 값(LOGO_TAG) */
+  const LOGO_TAG = "세상의 모든 직업, 배움이 되다";
+  const logoHead = () => logoTop + '<span class="vd-logo-tag">' + esc(LOGO_TAG) + "</span>";
   // 두잉고 | DOOGO CLASS 바꾸기: 둥근 알약 + 미끄러지는 손잡이 (지난번에 있던 쪽에서 지금 쪽으로 움직여요)
   const SW_KEY = "doinggo:site-sw";
   const SW_DG = '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="3.2"/><path d="M3.5 19c.6-3.2 2.8-5 5.5-5s4.9 1.8 5.5 5"/><circle cx="17" cy="9" r="2.4"/><path d="M15.6 14.2c2.4.2 4.2 1.8 4.7 4.8"/></svg>';
@@ -2026,7 +2050,7 @@
   function header(nav) {
     const m = me(), r = route();
     return '<header class="vd-top"><div class="vd-wrap vd-top-in">' +
-      '<a class="vd-logo" href="#/vod" aria-label="DOOGO CLASS 홈">' + logoTop + "</a>" + siteSw("vod") +
+      '<a class="vd-logo" href="#/vod" aria-label="DOOGO CLASS 홈 — 세상의 모든 직업, 배움이 되다">' + logoHead() + "</a>" + siteSw("vod") +
       '<form class="vd-search" data-vd-search role="search"><input name="q" type="search" placeholder="어떤 직업이나 기술이 궁금하세요?" value="' + esc(r.path[0] === "search" ? r.qs.get("q") || "" : "") + '" aria-label="클래스 검색" autocomplete="off"><button type="submit" aria-label="검색">' + icon("search", "sm") + "</button></form>" +
       '<div class="vd-top-r">' +
         // 파트너스 지원 (탈잉 ‘튜터 지원’처럼 · 2026-11-15): 링크 아래 작은 말풍선 ‘파트너 강사로 지원하기’ — 그 화면에서는 말풍선 없이
@@ -2230,8 +2254,40 @@
     const rs = homeRails().filter((r) => r.on && (!r.biz || bizOn(r.biz)));
     let at = rs.findIndex((r) => r.k === "topics" && (V().topics || []).length);
     at = at >= 0 ? at + 1 : rs.findIndex((r) => r.k === "teach");
-    rs.splice(at >= 0 ? at : rs.length, 0, { k: "brand", on: true });
+    // 2027-01-02 8개 대분류 MasterPlan §5: 키워드 칸 바로 뒤에 ‘어떤 직업을 배우고 싶으세요?’ 사진 카드 8개(jobs) → 브랜드 줄 → 강사진 …
+    rs.splice(at >= 0 ? at : rs.length, 0, { k: "jobs", on: true }, { k: "brand", on: true });
     return rs;
+  }
+  /* 첫 화면 탐색 카드 3개 (2027-01-02 MasterPlan §5 · 아이콘 바로가기 바로 아래 · 작은 카드) — React 는 HomePage.jsx Explore 가 같은 EXPLORE */
+  const EXPLORE = [
+    { k: "jobs", t: "직업 알아보기", d: "다양한 직업의 현장을 만나보세요.", h: "#/vod/c/jobs", img: "teachers" },
+    { k: "skill", t: "실전 기술 배우기", d: "현직 전문가에게 실무를 배웁니다.", h: "#/vod/c/all?tab=vod", img: "vod" },
+    { k: "career", t: "새로운 커리어 준비하기", d: "새로운 배움으로 다음 진로를 준비하세요.", h: "#/vod/c/education-growth", img: "self" }
+  ];
+  const exploreSec = () => '<nav class="vd-exp" aria-label="직업 탐색">' + EXPLORE.map((x) => '<a class="vd-exp-c" href="' + esc(x.h) + '"><span class="vd-exp-ic"><img src="' + tileImg(x.img) + '" alt="" width="44" height="44" loading="lazy" decoding="async" draggable="false"></span><span class="vd-exp-t"><b>' + esc(x.t) + "</b><small>" + esc(x.d) + "</small></span>" + icon("chevRight", "xs") + "</a>").join("") + "</nav>";
+  /* ‘어떤 직업을 배우고 싶으세요?’ 사진 카드 8개 (PC 4×2 · 휴대폰 2×4) — 클래스가 없는 대분류는 ‘클래스 준비 중’(흐리게 · 있는 것처럼 보이지 않게)
+   *  React 는 HomePage.jsx Jobs8 이 같은 groupTree · JOBS8 글 */
+  const JOBS8 = { t: "어떤 직업을 배우고 싶으세요?", more: "전체 직업 찾아보기" };
+  const jobsCard = (g) => '<a class="vd-j8-c' + (g.n ? "" : " is-soon") + '" href="' + esc(g.h) + '"><img src="' + esc(g.photo) + '" alt="" width="800" height="604" loading="lazy" decoding="async" draggable="false"><span class="vd-j8-t"><b>' + esc(g.label) + "</b><small>" + (g.n ? g.n + "개 클래스" : "클래스 준비 중") + "</small></span></a>";
+  function jobsSec() {
+    const gt = groupTree(); if (!gt.length) return "";
+    return '<section class="vd-sec vd-j8s" aria-labelledby="vd-j8-h"><div class="vd-sec-h"><div class="vd-sec-t"><h2 id="vd-j8-h">' + esc(JOBS8.t) + '</h2></div><div class="vd-sec-r"><a class="vd-more" href="#/vod/c/jobs">' + esc(JOBS8.more) + icon("arrowRight", "xs") + "</a></div></div>" +
+      '<div class="vd-j8">' + gt.map(jobsCard).join("") + "</div></section>";
+  }
+  /* 전체 직업 찾아보기 (#/vod/c/jobs · 2027-01-02) — 8개 대분류마다 사진 · 한 줄 설명 · 대표 직업 · 세부 분야(실제 클래스 수 · 없으면 ‘준비 중’) · ‘분야 전체 보기’
+   *  검색 제목 · 설명은 shared/seo.js PAGE.jobs · React 는 ListPage.jsx Jobs */
+  const JOBS_LEAD = { k: "JOBS", h: "전체 직업 찾아보기", p: "8개 분야의 직업과 기술을 한눈에 살펴보고, 배우고 싶은 분야를 골라 보세요." };
+  function pageJobs() {
+    const gt = groupTree();
+    const sub = (c) => '<a href="' + esc(c.h) + '"' + (c.n ? "" : ' class="is-soon"') + ">" + esc(c.label) + (c.n ? "<i>" + c.n + "</i>" : "<small>준비 중</small>") + "</a>";
+    const row = (g) => '<section class="vd-jb-g" id="jb-' + esc(g.key) + '" aria-labelledby="jb-h-' + esc(g.key) + '"><a class="vd-jb-ph" href="' + esc(g.h) + '" tabindex="-1" aria-hidden="true"><img src="' + esc(g.photo) + '" alt="" width="800" height="604" loading="lazy" decoding="async" draggable="false"></a>' +
+      '<div class="vd-jb-tx"><h2 id="jb-h-' + esc(g.key) + '"><a href="' + esc(g.h) + '">' + esc(g.label) + "</a></h2><p>" + esc(g.desc) + "</p>" + (g.jobs.length ? '<p class="vd-jb-jobs">' + g.jobs.map(esc).join(" · ") + "</p>" : "") +
+      (g.cats.length ? '<nav class="vd-jb-subs" aria-label="' + esc(g.label) + ' 세부 분야">' + g.cats.map(sub).join("") + "</nav>" : "") +
+      '<a class="vd-jb-all" href="' + esc(g.h) + '">분야 전체 보기' + (g.n ? " <b>" + g.n + "</b>" : " <small>클래스 준비 중</small>") + icon("arrowRight", "xs") + "</a></div></section>";
+    return shell("all", '<div class="vd-wrap vd-jobs"><nav class="vd-tp-bc vd-all-bc" aria-label="위치"><a href="#/vod/c/all">전체 클래스</a>' + icon("chevRight", "xs") + "<span>" + esc(JOBS_LEAD.h) + "</span></nav>" +
+      '<header class="vd-jb-h"><small>' + esc(JOBS_LEAD.k) + '</small><h1 class="vd-h1">' + esc(JOBS_LEAD.h) + "</h1><p>" + esc(JOBS_LEAD.p) + "</p></header>" +
+      '<nav class="vd-jb-nav" aria-label="대분류 바로가기">' + gt.map((g) => '<a href="#jb-' + esc(g.key) + '" data-jb="' + esc(g.key) + '">' + esc(g.label) + "</a>").join("") + "</nav>" +
+      gt.map(row).join("") + "</div>", "all");
   }
   function railAuto(k) {
     if (k === "best") return listed().filter((p) => typeOf(p) === "vod" && priceOf(p) > 0).sort((a, b) => soldOf(b) - soldOf(a)).map((p) => ({ href: "#/vod/p/" + p.id, p }));
@@ -2329,8 +2385,8 @@
     const tl = (V().tiles || []).filter((t) => t.on !== false && t.label && tileBiz(t));
     const tiles = '<nav class="vd-tiles" aria-label="카테고리 바로가기" style="--n:' + Math.min(12, Math.max(6, tl.length)) + ";--c:" + Math.max(4, Math.ceil(tl.length / 2)) + '">' + tl.map((t, i) => '<a class="vd-tile" href="' + esc(t.href || "#/vod/c/all") + '" style="--d:' + (i * 0.035).toFixed(3) + 's"><span class="vd-tile-ic">' + (t.img ? "<img " + imgAttr(t.img, "src") + ' alt="" width="56" height="56" draggable="false">' : icon("grid")) + (t.badge ? "<em>" + esc(t.badge) + "</em>" : "") + "</span><b>" + esc(t.label) + "</b></a>").join("") + "</nav>";
     const pills = tl.length ? tiles : '<nav class="vd-pills" aria-label="분야" data-rv-kids><a class="vd-pill on" href="#/vod/c/all">전체</a>' + cats().map((c) => '<a class="vd-pill" href="#/vod/c/' + esc(c.key) + '">' + esc(c.label) + "</a>").join("") + '' + (bizOn("ebook") ? '<a class="vd-pill" href="#/vod/c/all?tab=ebook">전자책</a>' : "") + (bizOn("live") ? '<a class="vd-pill" href="#/vod/c/all?tab=premium">LIVE · 오프라인 강의</a>' : "") + "</nav>";
-    return shell("home", hero + '<div class="vd-wrap">' + pills +
-      homeBlocks().map((r) => (r.k === "brand" ? brandBand() : r.k === "join" ? joinBand(r) : r.k === "why" ? whyBand(r) : r.k === "cat" ? catSec(r) : r.k === "topics" ? topicsSec(r) : r.k === "teach" ? teachers(r) : rail("vd-r-" + (r.k === "best" ? "now" : r.k), r.tag, r.color, r.t, r.more, railItems(r), r.rank ? { rank: true } : null))).join("") +
+    return shell("home", hero + '<div class="vd-wrap">' + pills + exploreSec() +
+      homeBlocks().map((r) => (r.k === "brand" ? brandBand() : r.k === "jobs" ? jobsSec() : r.k === "join" ? joinBand(r) : r.k === "why" ? whyBand(r) : r.k === "cat" ? catSec(r) : r.k === "topics" ? topicsSec(r) : r.k === "teach" ? teachers(r) : rail("vd-r-" + (r.k === "best" ? "now" : r.k), r.tag, r.color, r.t, r.more, railItems(r), r.rank ? { rank: true } : null))).join("") +
       "</div>", "home");
   }
   function topicsSec(r) {
@@ -2626,10 +2682,13 @@
   const allAvail = (want) => ["vod", "ebook", "flive", "eb", "premium", "free"].filter((k) => (!GBIZ[k] || bizOn(GBIZ[k])) && (k !== "eb" || want === "eb" || ebItems().length));
   /** 전체 클래스 화면(#/vod/c/all · 분야는 #/vod/c/<분야> · 종류 탭 없이)에 보이는 클래스 수 — allView 의 total 과 같은 셈 (2026-12-13 대표님 요청)
    *  홈 ‘분야별’ 탭 아래 ‘전체보기’ 숫자가 누르면 가는 화면의 개수와 같게 (오픈 예정은 그 화면에 없어 세지 않아요) */
-  const allPageN = (ck) => { const cat = ck && cats().some((c) => c.key === ck) ? ck : ""; return allAvail(null).reduce((n, k) => n + gItems(k).filter((x) => !cat || (!x.ext && x.p.cat === cat)).length, 0); };
-  // 전체 클래스 · 분야 화면에 쓰는 값 (예전 화면 · React 화면 ui/store/ListPage.jsx 같이 씀) — secs: 종류별 [키, 카드 목록]
+  //  2027-01-02: 대분류 key 면 그 대분류에 든 세부 분야 강의를 모두 세요
+  const allPageN = (ck) => { const cat = ck && cats().some((c) => c.key === ck) ? ck : "", gk = !cat && isGrp(ck) ? grpCats(ck).map((c) => c.key) : null; return allAvail(null).reduce((n, k) => n + gItems(k).filter((x) => (gk ? !x.ext && gk.indexOf(x.p.cat) >= 0 : !cat || (!x.ext && x.p.cat === cat))).length, 0); };
+  // 전체 클래스 · 대분류 · 분야 화면에 쓰는 값 (예전 화면 · React 화면 ui/store/ListPage.jsx 같이 씀) — secs: 종류별 [키, 카드 목록]
+  //  2027-01-02 8개 대분류: ck 가 대분류 key 면 gk(대분류 화면) · 분야면 cat · 둘 다 grp(속한 대분류) · gcats(그 대분류의 세부 분야) · lb(화면 제목)
   function allView(ck) {
     const qs = route().qs, cat = ck && cats().some((c) => c.key === ck) ? ck : "", want = qs.get("tab");
+    const gk = !cat && isGrp(ck) ? ck : "", grp = gk || (cat ? grpKey(catOf(cat)) : ""), G = grp ? grpOf(grp) : null, gl = G ? G.label : "", gcats = grp ? grpCats(grp).map((c) => ({ key: c.key, label: c.label })) : [], gset = gcats.map((c) => c.key);
     const avail = allAvail(want);
     const tab = avail.indexOf(want) >= 0 ? want : "all", keys = tab === "all" ? avail : [tab], s = qs.get("sort") || "pop";
     const off = !!(want && GSEC[want] && avail.indexOf(want) < 0);
@@ -2637,26 +2696,34 @@
     const C = window.DC_CATS, subs = cat && C ? C.subsOn(catOf(cat)).map((x) => ({ key: x.key, label: x.label })) : [];
     const sub = subs.some((x) => x.key === qs.get("sub")) ? qs.get("sub") : "", subL = sub ? subs.find((x) => x.key === sub).label : "";
     let total = 0;
-    const secs = keys.map((k) => { let it = gItems(k); if (cat) it = it.filter((x) => !x.ext && x.p.cat === cat && (!sub || x.p.subCat === sub)); if (tab !== "all") it = sortItems(it, s); total += it.length; return [k, it]; });
-    return { cat, want, avail, tab, keys, s, off, secs, total, subs, sub, subL };
+    const secs = keys.map((k) => { let it = gItems(k); if (cat) it = it.filter((x) => !x.ext && x.p.cat === cat && (!sub || x.p.subCat === sub)); else if (gk) it = it.filter((x) => !x.ext && gset.indexOf(x.p.cat) >= 0); if (tab !== "all") it = sortItems(it, s); total += it.length; return [k, it]; });
+    const lb = subL || (cat ? catOf(cat).label : gl), pk = cat || gk;
+    return { cat, grp, gk, gl, gdesc: G ? G.desc : "", gcats, lb, pk, want, avail, tab, keys, s, off, secs, total, subs, sub, subL };
   }
+  /** 대분류 알약 줄 (8개 고정 · 예전 화면) — 전체 · 문화 · 예술 … */
+  const grpPills = (v) => { const C = DCG(); if (!C || !C.GROUPS) return ""; return '<nav class="vd-pills vd-gpills" aria-label="대분류"><a class="vd-pill' + (v.grp ? "" : " on") + '" href="' + allUrl(v.tab, "") + '">전체</a>' + C.GROUPS.map((g) => '<a class="vd-pill' + (g.key === v.grp ? " on" : "") + '" href="' + allUrl(v.tab, g.key) + '"' + (g.key === v.grp ? ' aria-current="true"' : "") + ">" + esc(g.label) + "</a>").join("") + "</nav>"; };
+  /** 대분류 안 세부 분야 알약 줄 — 대분류를 골랐고 세부 분야가 있을 때만 */
+  const catPills = (v) => (v.grp && v.gcats.length ? '<nav class="vd-pills vd-cpills" aria-label="세부 분야"><a class="vd-pill' + (v.cat ? "" : " on") + '" href="' + allUrl(v.tab, v.grp) + '">' + esc(v.gl) + " 전체</a>" + v.gcats.map((c) => '<a class="vd-pill' + (c.key === v.cat ? " on" : "") + '" href="' + allUrl(v.tab, c.key) + '">' + esc(c.label) + "</a>").join("") + "</nav>" : "");
   /** 분야 안 소분류 알약 줄 (예전 화면) — 분야를 골랐고 보이는 소분류가 있을 때만 */
   const subPills = (v) => (v.cat && v.subs.length ? '<nav class="vd-pills vd-subpills" aria-label="소분류"><a class="vd-pill' + (v.sub ? "" : " on") + '" href="' + allUrl(v.tab, v.cat) + '">' + esc(catOf(v.cat).label) + " 전체</a>" + v.subs.map((x) => '<a class="vd-pill' + (x.key === v.sub ? " on" : "") + '" href="' + allUrl(v.tab, v.cat, "", x.key) + '">' + esc(x.label) + "</a>").join("") + "</nav>" : "");
   function pageAll(ck) {
-    const v = allView(ck), { cat, want, avail, tab, s, off, secs, total, sub, subL } = v, TABN = ALL_TABN, url = (t, c, srt) => allUrl(t, c, srt, c ? sub : "");
+    const v = allView(ck), { cat, gk, grp, gl, lb, pk, want, avail, tab, s, off, secs, total, sub, subL } = v, TABN = ALL_TABN, url = (t, c, srt) => allUrl(t, c, srt, c && cat ? sub : "");
     const offNote = off ? '<div class="vd-biz-off">' + icon("bell", "sm") + "<div><b>" + GSEC[want][0] + "는 지금 준비 중이에요</b><p>지금 DOOGO CLASS는 VOD" + (bizOn("ebook") ? " · 전자책" : "") + " 클래스로 만나요. 열리면 가장 먼저 알려 드릴게요.</p></div></div>" : "";
     const body = secs.map(([k, it]) => {
       const sid = "vd-g-" + k;
-      if (!it.length) return tab === "all" ? "" : emptyBox(GSEC[k][2], (cat ? catOf(cat).label + " 분야에는 아직 " + GSEC[k][0] + "가 없어요" : "지금 열린 강의가 없어요"), "다른 분야를 보거나 오픈 예정 클래스에서 알림을 받아 보세요.", '<a class="vd-btn vd-btn-o" href="' + url(tab, "") + '">전체 분야 보기</a><a class="vd-btn vd-btn-o" href="#/vod/c/soon">오픈 예정 보기</a>');
-      return '<section class="vd-gsec"><div class="vd-gsec-h"><span class="vd-tag vd-tag-' + GSEC[k][3] + '">' + GSEC[k][1] + "</span><h2>" + (cat ? esc(catOf(cat).label) + " · " : "") + GSEC[k][0] + '</h2><span class="vd-gsec-n">' + it.length + "개</span>" + (tab === "all" ? '<a class="vd-more" href="' + url(k, cat) + '">전체보기' + icon("chevRight", "xs") + "</a>" : "") + "</div>" +
+      if (!it.length) return tab === "all" ? "" : emptyBox(GSEC[k][2], (pk ? lb + " 분야에는 아직 " + GSEC[k][0] + "가 없어요" : "지금 열린 강의가 없어요"), "다른 분야를 보거나 오픈 예정 클래스에서 알림을 받아 보세요.", '<a class="vd-btn vd-btn-o" href="' + url(tab, "") + '">전체 분야 보기</a><a class="vd-btn vd-btn-o" href="#/vod/c/soon">오픈 예정 보기</a>');
+      return '<section class="vd-gsec"><div class="vd-gsec-h"><span class="vd-tag vd-tag-' + GSEC[k][3] + '">' + GSEC[k][1] + "</span><h2>" + (pk ? esc(lb) + " · " : "") + GSEC[k][0] + '</h2><span class="vd-gsec-n">' + it.length + "개</span>" + (tab === "all" ? '<a class="vd-more" href="' + url(k, pk) + '">전체보기' + icon("chevRight", "xs") + "</a>" : "") + "</div>" +
         '<div class="' + (tab === "all" ? "vd-row" : "vd-grid") + '" id="' + sid + '">' + it.map((x) => anyCard(x)).join("") + "</div>" + (tab === "all" && it.length > 3 ? pager(sid) : "") + "</section>"; }).join("");
-    // 클래스가 없는 분야 · 소분류 = ‘클래스 준비 중’ (2027 메뉴 개편 — 가짜 클래스 · 숫자 없이)
-    const empty = !total && tab === "all" ? emptyBox("sparkles", (cat ? esc(subL || catOf(cat).label) + " 클래스 준비 중" : "지금 열린 강의가 없어요"), cat ? "현직 전문가와 함께 클래스를 준비하고 있어요. 곧 열릴 클래스는 ‘오픈 예정’에서 볼 수 있어요." : "곧 열릴 클래스는 ‘오픈 예정’에서 알림을 받아 볼 수 있어요.", '<a class="vd-btn vd-btn-p" href="#/vod/c/soon">오픈 예정 보기</a><a class="vd-btn vd-btn-o" href="#/vod/c/all">전체 클래스 보기</a>') : "";
-    const title = cat ? esc(subL || catOf(cat).label) + " <small>" + total + "개</small>" : tab === "all" ? "전체 클래스" : GSEC[tab][0];
-    return shell(tab === "all" || cat ? "all" : tab, '<div class="vd-wrap vd-all">' + (cat ? '<nav class="vd-tp-bc vd-all-bc" aria-label="위치"><a href="' + url(tab, "") + '">전체 클래스</a>' + icon("chevRight", "xs") + (sub ? '<a href="' + allUrl(tab, cat) + '">' + esc(catOf(cat).label) + "</a>" + icon("chevRight", "xs") + "<span>" + esc(subL) + "</span>" : "<span>" + esc(catOf(cat).label) + "</span>") + "</nav>" : "") + '<h1 class="vd-h1">' + title + "</h1>" + offNote +
-      '<nav class="vd-gtabs" aria-label="강의 종류"><a href="' + url("all", cat) + '" class="' + (tab === "all" ? "on" : "") + '">전체</a>' + avail.map((k) => '<a href="' + url(k, cat) + '" class="' + (tab === k ? "on" : "") + '">' + TABN[k] + "</a>").join("") + "</nav>" +
-      '<nav class="vd-pills" aria-label="분야"><a class="vd-pill' + (cat ? "" : " on") + '" href="' + url(tab, "") + '">전체</a>' + cats().map((c) => '<a class="vd-pill' + (c.key === cat ? " on" : "") + '" href="' + allUrl(tab, c.key) + '">' + esc(c.label) + "</a>").join("") + "</nav>" + subPills(v) +
-      (tab !== "all" ? '<div class="vd-sorts">' + SORTS.map((x) => '<a class="' + (s === x[0] ? "on" : "") + '" href="' + url(tab, cat, x[0]) + '">' + x[1] + "</a>").join("") + "</div>" : "") +
+    // 클래스가 없는 대분류 · 분야 · 소분류 = ‘클래스 준비 중’ (2027 메뉴 개편 — 가짜 클래스 · 숫자 · ‘알려 드릴게요’ 없이)
+    const empty = !total && tab === "all" ? emptyBox("sparkles", (pk ? esc(lb) + " 클래스 준비 중" : "지금 열린 강의가 없어요"), pk ? "현직 전문가와 함께 클래스를 준비하고 있어요. 곧 열릴 클래스는 ‘오픈 예정’에서 볼 수 있어요." : "곧 열릴 클래스는 ‘오픈 예정’에서 볼 수 있어요.", '<a class="vd-btn vd-btn-p" href="#/vod/c/soon">오픈 예정 보기</a><a class="vd-btn vd-btn-o" href="#/vod/c/all">전체 클래스 보기</a>') : "";
+    const title = pk ? esc(lb) + " <small>" + total + "개</small>" : tab === "all" ? "전체 클래스" : GSEC[tab][0];
+    // 위치: 전체 클래스 › 대분류 › 세부 분야 › 소분류
+    const bc = pk ? '<nav class="vd-tp-bc vd-all-bc" aria-label="위치"><a href="' + url(tab, "") + '">전체 클래스</a>' + icon("chevRight", "xs") +
+      (gk ? "<span>" + esc(gl) + "</span>" : (grp ? '<a href="' + allUrl(tab, grp) + '">' + esc(gl) + "</a>" + icon("chevRight", "xs") : "") + (sub ? '<a href="' + allUrl(tab, cat) + '">' + esc(catOf(cat).label) + "</a>" + icon("chevRight", "xs") + "<span>" + esc(subL) + "</span>" : "<span>" + esc(catOf(cat).label) + "</span>")) + "</nav>" : "";
+    return shell(tab === "all" || pk ? "all" : tab, '<div class="vd-wrap vd-all">' + bc + '<h1 class="vd-h1">' + title + "</h1>" + (gk && v.gdesc ? '<p class="vd-all-desc">' + esc(v.gdesc) + "</p>" : "") + offNote +
+      '<nav class="vd-gtabs" aria-label="강의 종류"><a href="' + url("all", pk) + '" class="' + (tab === "all" ? "on" : "") + '">전체</a>' + avail.map((k) => '<a href="' + url(k, pk) + '" class="' + (tab === k ? "on" : "") + '">' + TABN[k] + "</a>").join("") + "</nav>" +
+      grpPills(v) + catPills(v) + subPills(v) +
+      (tab !== "all" ? '<div class="vd-sorts">' + SORTS.map((x) => '<a class="' + (s === x[0] ? "on" : "") + '" href="' + url(tab, pk, x[0]) + '">' + x[1] + "</a>").join("") + "</div>" : "") +
       body + empty + "</div>", "all");
   }
   /* ---------- 오픈 예정 · 분야 · 검색 ---------- */
@@ -2697,11 +2764,12 @@
   function listPage(key, q) {
     const { list, title, nav, sub, known, s, base, tch, kinds, kd } = listView(key, q), sorts = SORTS, tk = key === "teacher";
     return shell(nav, '<div class="vd-wrap vd-list">' +
-      (q != null ? '<form class="vd-search vd-search-lg" data-vd-search><input name="q" type="search" value="' + esc(q) + '" placeholder="클래스 · 강사 · 직업 · 기술로 찾기" aria-label="클래스 검색"><button type="submit" aria-label="검색">' + icon("search", "sm") + "</button></form>" : "") +
+      (q != null ? '<form class="vd-search vd-search-lg" data-vd-search><input name="q" type="search" value="' + esc(q) + '" placeholder="어떤 직업이나 기술이 궁금하세요?" aria-label="클래스 검색"><button type="submit" aria-label="검색">' + icon("search", "sm") + "</button></form>" : "") +
       // 강사 클래스 모아 보기: 위치 줄(강사진 › 강사 › 클래스)
       (tch ? '<nav class="vd-tp-bc vd-all-bc" aria-label="위치"><a href="#/vod/teachers">강사진</a>' + icon("chevRight", "xs") + '<a href="' + esc(tch.href) + '">' + esc(tch.name) + "</a>" + icon("chevRight", "xs") + "<span>클래스</span></nav>" : "") +
       '<div class="vd-list-h"><div><h1 class="vd-h1">' + esc(title) + " <small>" + list.length + "개</small></h1>" + (sub ? "<p>" + esc(sub) + "</p>" : "") + "</div></div>" +
-      (q == null && key !== "soon" && !tk ? '<nav class="vd-pills" aria-label="분야"><a class="vd-pill" href="#/vod/c/all">전체</a>' + cats().map((c) => '<a class="vd-pill' + (c.key === key ? " on" : "") + '" href="#/vod/c/' + esc(c.key) + '">' + esc(c.label) + "</a>").join("") + "</nav>" : "") +
+      // 2027-01-02: 분야 알약 줄은 8개 대분류 (빈 세부 분야가 줄줄이 보이지 않게 · React ListPage 와 같음)
+      (q == null && key !== "soon" && !tk ? '<nav class="vd-pills" aria-label="대분류"><a class="vd-pill" href="#/vod/c/all">전체</a>' + ((DCG() && DCG().GROUPS) || []).map((g) => '<a class="vd-pill" href="#/vod/c/' + esc(g.key) + '">' + esc(g.label) + "</a>").join("") + "</nav>" : "") +
       (kinds.length > 2 ? '<nav class="vd-pills" aria-label="종류">' + kinds.map((x) => '<a class="vd-pill' + (x[0] === kd ? " on" : "") + '" href="' + esc(x[3]) + '">' + x[1] + " " + x[2] + "</a>").join("") + "</nav>" : "") +
       (key !== "soon" && (!tk || tch) ? '<div class="vd-sorts">' + sorts.map((x) => '<a class="' + (s === x[0] ? "on" : "") + '" href="' + base + "sort=" + x[0] + '">' + x[1] + "</a>").join("") + "</div>" : "") +
       (list.length ? '<div class="vd-grid">' + list.map((p) => card(p)).join("") + "</div>" : tk ? emptyBox("users", "찾는 강사님이 없어요", "지금 DOOGO CLASS에서 강의하는 강사님을 확인해 보세요.", '<a class="vd-btn vd-btn-p" href="#/vod/teachers">강사진 보기</a>') : known ? emptyBox("sparkles", esc(title) + " 클래스를 준비하고 있어요", "곧 열릴 클래스는 ‘오픈 예정’에서 알림을 받아 볼 수 있어요.", '<a class="vd-btn vd-btn-p" href="#/vod/c/soon">오픈 예정 보기</a><a class="vd-btn vd-btn-o" href="#/vod/c/all">전체 클래스 보기</a>') : emptyBox("search", q != null && q.trim() ? "‘" + esc(q.trim()) + "’에 대한 결과가 없어요." : "찾는 클래스가 없어요", "다른 단어로 찾아보거나 분야부터 골라 보세요.", '<a class="vd-btn vd-btn-o" href="#/vod/c/all">전체 클래스 보기</a>')) +
@@ -5253,6 +5321,8 @@
       cat: (V().cats || []).length ? (k) => { const c = cats().find((x) => x.key === k); return c ? String(c.label || c.key) : undefined; } : null,
       // 분야 검색 정보 (2027 메뉴 개편 · 서버 pagemeta catMeta 와 같게): 마스터 검색 제목 · 설명 · 보이는 소분류 · 판매 중 클래스 수(0 → 검색 제외)
       catMeta: (k) => { const c = cats().find((x) => x.key === k); if (!c) return null; const C = window.DC_CATS; return { seoTitle: c.seoTitle || "", seoDesc: c.seoDesc || "", subs: (C ? C.subsOn(c) : []).map((x) => x.label), n: listed().filter((p) => p.cat === k).length }; },
+      // 대분류 (2027-01-02 · 서버 pagemeta groupMeta 와 같게): 이름 · 세부 분야 이름 · 판매 중 클래스 수(0 → 검색 제외)
+      group: (V().cats || []).length ? (g) => { if (!isGrp(g)) return null; const cs = grpCats(g), ks = cs.map((c) => c.key); return { label: grpOf(g).label, subs: cs.map((c) => c.label), n: listed().filter((p) => ks.indexOf(p.cat) >= 0).length }; } : null,
       teacher: (V().products || []).length ? (s) => { const t = teacherList().find((x) => x.iid === tFromSlug(s)); return t ? { name: t.name, field: window.DC_SEO.teacherField(t.ps, lb), tagline: t.tag } : undefined; } : null
     };
   }
@@ -5316,7 +5386,7 @@
     else if (a === "recruit") html = pageRecruit();
     else if (a === "partners") html = b === "apply" ? pagePartnerApply() : pagePartners();
     else if (a === "family") html = pageFamilyLp();
-    else if (a === "c") html = !b || b === "all" || cats().some((x) => x.key === b) ? pageAll(b === "all" ? "" : b) : catGone(b) ? pageNotFound() : listPage(b);
+    else if (a === "c") html = b === "jobs" ? pageJobs() : !b || b === "all" || isGrp(b) || cats().some((x) => x.key === b) ? pageAll(b === "all" ? "" : b) : catGone(b) ? pageNotFound() : listPage(b);
     else if (a === "teachers") html = b ? pageTeacher(decodeURIComponent(b)) : pageTeachers();
     else if (a === "dg") html = pageDg();
     else if (a === "search") html = listPage(null, r.qs.get("q") || "");
@@ -5480,6 +5550,13 @@
       return { key: c.key, label: c.label, h: base, img: MG_IMG[c.key] ? c.key : "etc", n: inC.length, subs };
     });
   }
+  /** 8개 대분류 나무 (2027-01-02 · 고정 순서) — 대분류마다 세부 분야(catTree 한 줄씩) · 판매 중인 클래스 수 합 · 사진 · 한 줄 설명 · 대표 직업
+   *  휴대폰 전체 메뉴 아코디언 · PC 펼침 메뉴 · 첫 화면 사진 카드 · 직업 찾아보기 화면이 같이 써요 (React 도 window.VOD.groupTree) */
+  function groupTree() {
+    const C = DCG(); if (!C || !C.GROUPS) return [];
+    const tr = catTree();
+    return C.GROUPS.map((g) => { const cs = tr.filter((c) => grpKey(catOf(c.key)) === g.key); return { key: g.key, label: g.label, desc: g.desc, jobs: (g.jobs || []).slice(), h: "#/vod/c/" + g.key, img: g.key, photo: grpPhoto(g.key), n: cs.reduce((s, c) => s + c.n, 0), keys: cs.map((c) => c.key), cats: cs }; });
+  }
   /* 전체 메뉴 5개 영역 (2027 메뉴 개편 · 대표님 요청 2027-01-02 · DOOGOCLASS_2027_Mobile_Menu_Renewal):
    *  클래스 탐색 · 직업 · 기술별 클래스(아코디언 — 누르면 ‘전체 보기’ + 소분류) · 마이페이지 · DOOGO CLASS · 고객지원
    *  · 전자책 · 무료 클래스 · 무료 LIVE · LIVE · 오프라인은 마스터가 켠 판매 종류일 때만(bizOn — 실제로 연결된 기능만)
@@ -5493,7 +5570,9 @@
         .concat(bizOn("flive") ? [I("#/vod/c/all?tab=flive", "무료 LIVE", { img: "live" })] : [])
         .concat(bizOn("live") ? [I("#/vod/c/all?tab=premium", "LIVE · 오프라인 클래스", { img: "live" })] : [])
         .concat([I("#/vod/c/soon", "오픈 예정 클래스", { img: "soon" }), I("#/doinggo", "기수제 클래스 (두잉고)", { img: "doinggo" }), I("#/vod/teachers", "전문가 · 강사진", { img: "teachers" })]), "exp"],
-      ["직업 · 기술별 클래스", catTree().map((c) => I(c.h, c.label, { img: c.img, acc: c })), "cat"],
+      // 2027-01-02 8개 대분류: 대분류 8개 아코디언(펼치면 ‘분야 전체 보기’ + 세부 분야) → 맨 아래 ‘전체 직업 찾아보기’
+      ["직업 · 기술별 클래스", groupTree().map((g) => I(g.h, g.label, { img: g.img, acc: { key: g.key, label: g.label, h: g.h, n: g.n, all: "분야 전체 보기", subs: g.cats.map((c) => ({ key: c.key, label: c.label, h: c.h, n: c.n })) } }))
+        .concat([I("#/vod/c/jobs", "전체 직업 찾아보기", { img: "all", more: 1 })]), "cat"],
       ["마이페이지", [I("#/vod/my/classes", "내 강의실", { img: "myclass" }), I("#/vod/my/likes", "찜한 클래스 · 관심 분야", { img: "likes" }), I("#/vod/my/coupons", "쿠폰 · 포인트", { img: "coupon" }), I("#/vod/my/orders", "주문 · 결제 내역", { img: "orders" }), I("#/vod/my/account", "내 정보 관리", { img: "etc" })], "my"],
       ["DOOGO CLASS", [I("#/vod/about", "두고클래스 소개", { img: "about" }), I("#/vod/partners", "강사 지원 (두고 파트너스)", { img: "partners" }), I("#/center", "강사 · 코치 센터", { img: "center" })], "dc"],
       ["고객지원", [I("#/vod/my/help", "고객센터 · 1:1 문의", { img: "help" }), I(opsKk().chat, "카카오톡 상담", { img: "chat", kk: 1 })]
@@ -5507,12 +5586,13 @@
     return '<div class="vd-dr-acc"><button type="button" class="vd-dr-it vd-dr-at" data-v="dracc" aria-expanded="false" aria-controls="' + esc(id) + '">' + drIc(x) + "<span>" + esc(x.t) + "</span>" +
         (c.n ? '<em class="vd-dr-n">' + c.n + "</em>" : '<em class="vd-dr-soon">준비 중</em>') + icon("chevRight", "xs") + "</button>" +
       '<div class="vd-dr-sub" id="' + esc(id) + '" hidden>' +
-        '<a class="vd-dr-sa" href="' + esc(c.h) + '" data-v="close"><span>' + esc(c.label) + " 전체 보기</span>" + (c.n ? "<em>" + c.n + "</em>" : "<small>클래스 준비 중</small>") + "</a>" +
-        c.subs.map((s) => '<a href="' + esc(s.h) + '" data-v="close"><span>' + esc(s.label) + "</span>" + (s.n ? "<em>" + s.n + "</em>" : "") + "</a>").join("") +
+        '<a class="vd-dr-sa" href="' + esc(c.h) + '" data-v="close"><span>' + esc(c.all || c.label + " 전체 보기") + "</span>" + (c.n ? "<em>" + c.n + "</em>" : "<small>클래스 준비 중</small>") + "</a>" +
+        // 세부 분야 · 소분류: 클래스가 있으면 수 · 없으면 ‘준비 중’(대분류 아코디언만 — 소분류 줄은 예전처럼 빈칸)
+        c.subs.map((s) => '<a href="' + esc(s.h) + '" data-v="close"><span>' + esc(s.label) + "</span>" + (s.n ? "<em>" + s.n + "</em>" : c.all ? "<small>준비 중</small>" : "") + "</a>").join("") +
       "</div></div>";
   };
   const drIt = (x) => (x.acc ? drAcc(x) : x.out ? '<button type="button" class="vd-dr-it" data-v="logout">' + drIc(x) + "<span>" + esc(x.t) + "</span></button>"
-    : '<a class="vd-dr-it" href="' + esc(x.h) + '"' + (x.kk ? ' target="_blank" rel="noopener" data-kk-ops' : ' data-v="close"') + ">" + drIc(x) + "<span>" + esc(x.t) + "</span></a>");
+    : '<a class="vd-dr-it' + (x.more ? " vd-dr-more" : "") + '" href="' + esc(x.h) + '"' + (x.kk ? ' target="_blank" rel="noopener" data-kk-ops' : ' data-v="close"') + ">" + drIc(x) + "<span>" + esc(x.t) + "</span></a>");
   /** 아코디언 펼치기 · 접기 (한 번에 하나) — 예전 화면 · React 전체 메뉴 같이 씀 */
   function drAccFlip(btn) {
     const open = btn.getAttribute("aria-expanded") !== "true", box = btn.closest(".vd-drawer") || document;
@@ -5531,7 +5611,7 @@
   function drawer(at) {
     const m = me();
     modal("전체 메뉴", '<div class="vd-drawer">' +
-      '<form class="vd-search vd-dr-search" data-vd-search role="search"><input name="q" type="search" placeholder="어떤 직업이나 기술을 배우고 싶으세요?" aria-label="클래스 검색" autocomplete="off"><button type="submit" aria-label="검색">' + icon("search", "sm") + "</button></form>" + (m ? '<a class="vd-dr-me" href="#/vod/my/classes" data-v="close">' + avHtml(m, true) + "<div><b>" + esc(m.name) + " 님</b><small>내 강의실 바로가기</small></div>" + icon("chevRight", "sm") + "</a>" : '<a class="vd-btn vd-btn-p vd-btn-xl" href="#/vod/login" data-v="close">로그인 · 회원가입</a>') +
+      '<form class="vd-search vd-dr-search" data-vd-search role="search"><input name="q" type="search" placeholder="어떤 직업이나 기술이 궁금하세요?" aria-label="클래스 검색" autocomplete="off"><button type="submit" aria-label="검색">' + icon("search", "sm") + "</button></form>" + (m ? '<a class="vd-dr-me" href="#/vod/my/classes" data-v="close">' + avHtml(m, true) + "<div><b>" + esc(m.name) + " 님</b><small>내 강의실 바로가기</small></div>" + icon("chevRight", "sm") + "</a>" : '<a class="vd-btn vd-btn-p vd-btn-xl" href="#/vod/login" data-v="close">로그인 · 회원가입</a>') +
       drawerSecs(m).map((s) => '<div class="vd-dr-sec" data-sec="' + s[2] + '"><p>' + esc(s[0]) + "</p>" + s[1].map(drIt).join("") + "</div>").join("") + "</div>", "vd-modal-drawer", drHead());
     if (at) drawerAt(at);
   }
@@ -5541,29 +5621,42 @@
      휴대폰 · 좁은 화면(1023px 이하)은 지금처럼 아래 ‘메뉴’ 버튼의 전체 메뉴를 써요. */
   // 3D 그림이 있는 분야 (2027 새 분야 6개 포함)
   const MG_IMG = { all: 1, beauty: 1, acting: 1, music: 1, food: 1, craft: 1, design: 1, biz: 1, commerce: 1, marketing: 1, ai: 1, money: 1, career: 1, self: 1 };
-  const mgIc = (k, ic) => (MG_IMG[k] ? '<img src="' + tileImg(k) + '" alt="" loading="lazy">' : icon(ic || "layers", "sm"));
+  const mgIc = (k, ic) => (MG_IMG[k] || isGrp(k) ? '<img src="' + tileImg(k) + '" alt="" loading="lazy">' : icon(ic || "layers", "sm"));
   const mgKind = (p) => (isFreeEv(p) ? "flive" : isEvent(p) ? "premium" : typeOf(p) === "ebook" || isBook(p) ? "ebook" : priceOf(p) === 0 ? "free" : "vod");
   const MG_KINDS = [["vod", "VOD 강의", "monitorPlay"], ["ebook", "전자책 · 종이책", "book"], ["premium", "LIVE · 오프라인", "calendar"], ["flive", "무료 LIVE", "video"], ["free", "무료강의", "sparkles"]];
-  function megaMain(k) {
-    const all = !k || k === "all", c = all ? null : catOf(k), ls = listed().filter((p) => all || p.cat === k), base = "#/vod/c/" + (all ? "all" : encodeURIComponent(k));
-    const soon = V().products.filter((p) => p.status === "soon" && bizShow(p) && (all || p.cat === k)).length;
-    const kinds = MG_KINDS.map((x) => [x, ls.filter((p) => mgKind(p) === x[0]).length]).filter((x) => x[1]);
-    const top = sortList(ls, "pop").slice(0, 6), nd = all ? null : catTree().find((x) => x.key === k);
-    const item = (p) => '<a class="vd-mg-it" href="#/vod/p/' + esc(p.id) + '"><span class="vd-mg-th">' + thumbArt(p) + '</span><span class="vd-mg-tx"><b>' + esc(p.title) + "</b><small>" + esc(p.creator || "") + (p.creator ? " · " : "") + esc(TYPE[typeOf(p)][0]) + "</small></span></a>";
-    return '<div class="vd-mg-main" aria-live="polite"><div class="vd-mg-h"><div><small>' + (all ? "DOOGO CLASS" : "분야별 클래스") + "</small><b>" + (all ? "전체 클래스" : esc(c.label)) + "</b>" + (ls.length ? "<em>" + ls.length + "개 클래스</em>" : "") + "</div>" +
-        '<a class="vd-mg-more" href="' + base + '">' + (all ? "전체 클래스" : esc(c.label)) + " 전체보기" + icon("arrowRight", "xs") + "</a></div>" +
-      // 소분류 바로가기 (2027 메뉴 개편 — 휴대폰 아코디언과 같은 catTree · 클래스가 있는 소분류만 숫자)
-      (nd && nd.subs.length ? '<nav class="vd-mg-subs" aria-label="' + esc(c.label) + ' 소분류">' + nd.subs.map((x) => '<a href="' + esc(x.h) + '">' + esc(x.label) + (x.n ? "<i>" + x.n + "</i>" : "") + "</a>").join("") + "</nav>" : "") +
-      (kinds.length || soon ? '<div class="vd-mg-kinds">' + kinds.map((x) => '<a href="' + base + "?tab=" + x[0][0] + '">' + icon(x[0][2], "xs") + x[0][1] + "<i>" + x[1] + "</i></a>").join("") + (soon ? '<a href="#/vod/c/soon">' + icon("bell", "xs") + "오픈 예정<i>" + soon + "</i></a>" : "") + "</div>" : "") +
-      (top.length ? '<p class="vd-mg-sub">' + (all ? "지금 많이 듣는 클래스" : "이 분야 인기 클래스") + '</p><div class="vd-mg-list">' + top.map(item).join("") + "</div>"
-        : '<div class="vd-mg-empty">' + icon("sparkles", "sm") + "<div><b>" + (all ? "클래스를 준비하고 있어요" : esc(c.label) + " 클래스 준비 중") + "</b><p>" + (all ? "곧 열릴 클래스는 ‘오픈 예정’에서 알림을 받아 볼 수 있어요." : "현직 전문가와 함께 클래스를 준비하고 있어요. 곧 열릴 클래스는 ‘오픈 예정’에서 볼 수 있어요.") + "</p></div></div>") + "</div>";
+  /* PC 펼침 메뉴 가운데 (2027-01-02 8개 대분류 MasterPlan §6)
+   *  · 전체 클래스: 제목 · 종류 바로가기(실제 수) · ‘어떤 직업을 배우고 싶으세요?’ 사진 카드 8개(4×2 · 누르면 대분류 화면) · 지금 많이 듣는 클래스
+   *  · 대분류: 제목 · 작은 사진 배너(한 줄 설명) · ‘분야 전체 보기’ · 세부 분야(실제 수 · 없으면 ‘준비 중’) · 종류 바로가기 · 인기 클래스 또는 ‘클래스 준비 중’
+   *  · 알림 기능이 따로 없으니 ‘알려 드릴게요’ 문구 · 알림 버튼은 두지 않아요 */
+  function megaView(k) {
+    const all = !k || k === "all", g = all ? null : groupTree().find((x) => x.key === k) || null, keys = g ? g.keys : null;
+    const ls = listed().filter((p) => all || (keys && keys.indexOf(p.cat) >= 0)), base = "#/vod/c/" + (all ? "all" : encodeURIComponent(k));
+    const soon = V().products.filter((p) => p.status === "soon" && bizShow(p) && (all || (keys && keys.indexOf(p.cat) >= 0))).length;
+    const kinds = MG_KINDS.map((x) => ({ k: x[0], t: x[1], ic: x[2], n: ls.filter((p) => mgKind(p) === x[0]).length, h: base + "?tab=" + x[0] })).filter((x) => x.n);
+    return { all, g, key: all ? "all" : k, label: all ? "전체 클래스" : g ? g.label : "", desc: g ? g.desc : "", photo: g ? g.photo : "", base, n: ls.length, soon, kinds, top: sortList(ls, "pop").slice(0, 6), cats: g ? g.cats : [], groups: all ? groupTree() : [] };
   }
+  function megaMain(k) {
+    const v = megaView(k);
+    const item = (p) => '<a class="vd-mg-it" href="#/vod/p/' + esc(p.id) + '"><span class="vd-mg-th">' + thumbArt(p) + '</span><span class="vd-mg-tx"><b>' + esc(p.title) + "</b><small>" + esc(p.creator || "") + (p.creator ? " · " : "") + esc(TYPE[typeOf(p)][0]) + "</small></span></a>";
+    const jobs = v.groups.length ? '<p class="vd-mg-sub vd-mg-jobsl">어떤 직업을 배우고 싶으세요?</p><div class="vd-mg-jobs">' + v.groups.map((g) => '<a class="vd-mg-job" href="' + esc(g.h) + '"><img src="' + esc(g.photo) + '" alt="" width="800" height="604" loading="lazy" decoding="async" draggable="false"><span><b>' + esc(g.label) + "</b><small>" + (g.n ? g.n + "개 클래스" : "클래스 준비 중") + "</small></span></a>").join("") + "</div>" : "";
+    const ban = v.g ? '<a class="vd-mg-ban" href="' + esc(v.base) + '"><img src="' + esc(v.photo) + '" alt="" width="800" height="604" loading="lazy" decoding="async" draggable="false"><span><b>' + esc(v.label) + "</b><small>" + esc(v.desc) + "</small></span></a>" : "";
+    const cs = v.g && v.cats.length ? '<nav class="vd-mg-subs" aria-label="' + esc(v.label) + ' 세부 분야">' + v.cats.map((c) => '<a href="' + esc(c.h) + '">' + esc(c.label) + (c.n ? "<i>" + c.n + "</i>" : '<i class="vd-mg-soon">준비 중</i>') + "</a>").join("") + "</nav>" : "";
+    return '<div class="vd-mg-main" aria-live="polite"><div class="vd-mg-h"><div><small>' + (v.all ? "DOOGO CLASS" : "직업 · 기술별 클래스") + "</small><b>" + esc(v.label) + "</b>" + (v.n ? "<em>" + v.n + "개 클래스</em>" : v.all ? "" : "<em>클래스 준비 중</em>") + "</div>" +
+        '<a class="vd-mg-more" href="' + v.base + '">' + (v.all ? "전체 클래스 전체보기" : "분야 전체 보기") + icon("arrowRight", "xs") + "</a></div>" + ban + cs +
+      (v.kinds.length || v.soon ? '<div class="vd-mg-kinds">' + v.kinds.map((x) => '<a href="' + x.h + '">' + icon(x.ic, "xs") + x.t + "<i>" + x.n + "</i></a>").join("") + (v.soon ? '<a href="#/vod/c/soon">' + icon("bell", "xs") + "오픈 예정<i>" + v.soon + "</i></a>" : "") + "</div>" : "") + jobs +
+      (v.top.length ? '<p class="vd-mg-sub">' + (v.all ? "지금 많이 듣는 클래스" : "이 분야 인기 클래스") + '</p><div class="vd-mg-list">' + v.top.map(item).join("") + "</div>"
+        : '<div class="vd-mg-empty">' + icon("sparkles", "sm") + "<div><b>" + (v.all ? "클래스를 준비하고 있어요" : esc(v.label) + " 클래스 준비 중") + "</b><p>" + (v.all ? "곧 열릴 클래스는 ‘오픈 예정’에서 볼 수 있어요." : "현직 전문가와 함께 클래스를 준비하고 있어요. 곧 열릴 클래스는 ‘오픈 예정’에서 볼 수 있어요.") + "</p></div></div>") + "</div>";
+  }
+  /** 펼침 메뉴를 열 때 고를 칸 — 대분류 화면이면 그 대분류 · 세부 분야 화면이면 속한 대분류 · 나머지는 전체 */
+  const megaStart = () => { const rp = route().path, b = rp[0] === "c" ? rp[1] : ""; return isGrp(b) ? b : b && cats().some((x) => x.key === b) ? grpKey(catOf(b)) || "all" : "all"; };
   function megaHtml() {
-    const cs = cats(), k = ui.megaCat && (ui.megaCat === "all" || cs.some((c) => c.key === ui.megaCat)) ? ui.megaCat : "all", ls = listed();
-    const row = (key, label, ic, n) => '<a class="vd-mg-cat' + (key === k ? " on" : "") + '" href="#/vod/c/' + (key === "all" ? "all" : encodeURIComponent(key)) + '" data-mg-cat="' + esc(key) + '"><span class="vd-mg-ci">' + mgIc(key, ic) + "</span><span>" + label + "</span>" + (n ? "<em>" + n + "</em>" : key === "all" ? "" : '<i class="vd-mg-soon">준비 중</i>') + icon("chevRight", "xs") + "</a>";
+    const gt = groupTree(), k = ui.megaCat && (ui.megaCat === "all" || gt.some((g) => g.key === ui.megaCat)) ? ui.megaCat : "all", ls = listed();
+    // 왼쪽: 누르면 가운데만 바뀌는 버튼(마우스를 지나가도 바뀌지 않아요) · 맨 아래 ‘전체 직업 찾아보기’는 화면 이동
+    const row = (key, label, n) => '<button type="button" class="vd-mg-cat' + (key === k ? " on" : "") + '" data-mg-cat="' + esc(key) + '" aria-pressed="' + (key === k) + '"><span class="vd-mg-ci">' + mgIc(key, "layers") + "</span><span>" + label + "</span>" + (n ? "<em>" + n + "</em>" : "") + icon("chevRight", "xs") + "</button>";
     const go = (h, ic, t, d) => '<a class="vd-mg-go" href="' + h + '">' + icon(ic, "sm") + "<span><b>" + t + "</b>" + (d ? "<small>" + d + "</small>" : "") + "</span></a>";
     return '<div class="vd-mega" id="vd-mega" role="region" aria-label="전체 카테고리"><div class="vd-wrap vd-mg-in">' +
-      '<nav class="vd-mg-cats" aria-label="분야"><p class="vd-mg-cap">분야</p>' + row("all", "전체 클래스", "layers", ls.length) + cs.map((c) => row(c.key, esc(c.label), c.icon, ls.filter((p) => p.cat === c.key).length)).join("") + "</nav>" +
+      '<nav class="vd-mg-cats" aria-label="대분류"><p class="vd-mg-cap">직업 · 기술별</p>' + row("all", "전체 클래스", ls.length) + gt.map((g) => row(g.key, esc(g.label), g.n)).join("") +
+        '<a class="vd-mg-cat vd-mg-jobsa" href="#/vod/c/jobs"><span class="vd-mg-ci">' + icon("search", "sm") + "</span><span>전체 직업 찾아보기</span>" + icon("arrowRight", "xs") + "</a></nav>" +
       megaMain(k) +
       '<aside class="vd-mg-side"><p class="vd-mg-cap">바로가기</p>' + go("#/vod/c/soon", "bell", "오픈 예정 클래스", "알림 신청하면 오픈 할인") + go("#/vod/teachers", "users", "전문가 · 강사진", "현직 전문가 강사님들") + go("#/doinggo", "calendar", "기수제 클래스 (두잉고)", "") + (bizOn("flive") ? go("#/vod/c/all?tab=flive", "video", "무료 LIVE", "") : "") + go("#/vod/my/classes", "monitorPlay", "내 강의실", "") + go("#/vod/about", "store", "두고클래스 소개", "") +
         '<a class="vd-mg-pt" href="#/vod/partners"><small>DOOGO PARTNERS</small><b>내 노하우로<br>클래스를 열어 보세요</b><span>강사 지원 (두고 파트너스)' + icon("arrowRight", "xs") + "</span></a></aside>" +
@@ -5581,7 +5674,7 @@
     if (!ui.mega || ui.megaCat === k) return;
     ui.megaCat = k;
     const m = document.querySelector("#vd-mega .vd-mg-main"); if (m) m.outerHTML = megaMain(k);
-    document.querySelectorAll("#vd-mega [data-mg-cat]").forEach((x) => x.classList.toggle("on", x.dataset.mgCat === k));
+    document.querySelectorAll("#vd-mega [data-mg-cat]").forEach((x) => { x.classList.toggle("on", x.dataset.mgCat === k); x.setAttribute("aria-pressed", String(x.dataset.mgCat === k)); });
   }
   const keepScroll = () => { const y = window.scrollY; render(); window.scrollTo(0, y); };
   // 주문 취소 · 환불 때 쓴 쿠폰 · 포인트를 돌려준다 (마스터 화면도 같이 씀)
@@ -5685,7 +5778,7 @@
     if (v === "pause") { ui.paused = !ui.paused; clearInterval(ui.timer); if (!ui.paused) ui.timer = setInterval(() => slide(1), HERO_MS); t.innerHTML = ui.paused ? icon("play", "xs") : PAUSE; t.setAttribute("aria-label", ui.paused ? "자동 넘김 켜기" : "자동 넘김 멈추기"); return; }
     if (v === "drawer") { drawer(t.dataset.at || ""); return; }
     if (v === "dracc") { drAccFlip(t); return; }
-    if (v === "mega") { if (window.innerWidth < 1024) { drawer(); return; } if (!ui.mega) { const rp = route().path; ui.megaCat = rp[0] === "c" && cats().some((x) => x.key === rp[1]) ? rp[1] : "all"; } megaSet(!ui.mega); if (ui.mega) { const f = document.querySelector("#vd-mega .vd-mg-cat.on"); if (f && e.detail === 0) f.focus(); } return; }
+    if (v === "mega") { if (window.innerWidth < 1024) { drawer(); return; } if (!ui.mega) ui.megaCat = megaStart(); megaSet(!ui.mega); if (ui.mega) { const f = document.querySelector("#vd-mega .vd-mg-cat.on"); if (f && e.detail === 0) f.focus(); } return; }
     if (v === "acct") { if (m) modal("내 계정", acctBody(m), "vd-modal-acct"); else ROUTE.hash = "#/vod/login"; return; }
     if (v === "ab-mq") { ui.abPaused = !ui.abPaused; const mq = document.querySelector(".ab-mq"), tr = mq && mq.querySelector(".ab-mq-track"); if (mq) mq.classList.toggle("paused", ui.abPaused); if (tr) tr.style.animationPlayState = ui.abPaused ? "paused" : "running"; t.textContent = ui.abPaused ? "움직임 다시 켜기" : "움직임 멈추기"; t.setAttribute("aria-pressed", String(ui.abPaused)); return; }
     if (v === "hcat") { ui.hcat = t.dataset.k; const box = document.getElementById("vd-hcat"); if (box) { box.innerHTML = catSecBody(); hydrate(box); wireRails(); wireCounts(); } return; }
@@ -5781,12 +5874,9 @@
     const inTop = e.target.closest(".vd-top"); megaSet(false);
     if (!inTop && !e.target.closest("#modal-root")) { e.preventDefault(); e.stopPropagation(); }
   }, true);
-  { let t = 0;
-    document.addEventListener("mouseover", (e) => { if (!ui.mega) return; const c = e.target.closest && e.target.closest("[data-mg-cat]"); if (!c) return; clearTimeout(t); t = setTimeout(() => megaPick(c.dataset.mgCat), 80); });
-    // 분야 칸을 비스듬히 지나쳐 가운데로 갈 때 엉뚱한 분야로 바뀌지 않게 — 칸을 벗어나면 기다리던 전환을 취소
-    document.addEventListener("mouseout", (e) => { const c = e.target.closest && e.target.closest("[data-mg-cat]"); if (c && !c.contains(e.relatedTarget)) clearTimeout(t); });
-    document.addEventListener("focusin", (e) => { const c = ui.mega && e.target.closest && e.target.closest("[data-mg-cat]"); if (c) megaPick(c.dataset.mgCat); });
-    window.addEventListener("resize", () => { if (ui.mega && window.innerWidth < 1024) megaSet(false); }); }
+  // 2027-01-02 8개 대분류 MasterPlan §6.2: 왼쪽 대분류는 ‘눌러서’ 골라요 (마우스가 지나가거나 Tab 으로 지나가도 가운데가 흔들리지 않게 — 예전 마우스 올림 · 포커스 전환은 뺐어요)
+  document.addEventListener("click", (e) => { const c = ui.mega && isActive() && e.target.closest && e.target.closest("#vd-mega button[data-mg-cat]"); if (c) megaPick(c.dataset.mgCat); });
+  window.addEventListener("resize", () => { if (ui.mega && window.innerWidth < 1024) megaSet(false); });
   document.addEventListener("input", (e) => {
     if (!isActive()) return;
     const f = e.target.closest && e.target.closest("[data-vd-pledge]"); if (f) { plPaint(f); return; }
@@ -6158,7 +6248,7 @@
   // 약관 탭 줄이 휴대폰 폭을 넘으면 지금 탭이 보이게 가운데로 (2026-12-16 · 4번째 ‘계정 삭제’ 탭이 오른쪽 밖에 숨던 것) — React LegalPage.jsx 도 같게
   function lgTabFocus() { const n = root.querySelector(".vd-lg-tabs"), on = n && n.querySelector("a.on"); if (!on || n.scrollWidth <= n.clientWidth + 1) return; const nr = n.getBoundingClientRect(), or = on.getBoundingClientRect(); if (or.left < nr.left || or.right > nr.right) n.scrollLeft += or.left - nr.left - (nr.width - or.width) / 2; }
   // React 화면(ui/store/…)이 쓰는 계산 · 데이터 — 화면 그리기는 React 가 해요 (Next.js 전환 4-4 · 화면을 다 옮기면 공용 모듈로)
-  Object.assign(window.VOD, { applyMeta, seoOf, pageNotFound, nfNow, me, myData,MYNAV, MYT, BADGES, myTopics, setTopics, streakOf, myCoupons, DOWK, today, now, liked, likersOf, saleEndOf, y365, aboutTxt, placeShort, shipFeeTxt, fmtLive, fmtOpen, cardInfo, xcardInfo, NAV, opsKk, cats, listed, sortList, mgKind, MG_KINDS, MG_IMG, tileImg, drawerSecs, heroOf, heroPh, heroWire, heroSnd, heroPause, heroToggle, tStart, bestOf, rvPlN, likeNum, STORE_TITLE, STORE_TAG, SITE_NAME, BRAND, JOIN, headView, openTag, slideOpen, OPEN_DAYS, hiParts, pcPerks, askRow, cmtHtml, plgView, plPct, plHint, plKeep, SW_KEY, ss, ls, KEY_TOPIC, devTopics, isMyPath: isMy, likeFlip, topicFlip, logoutAll, legalDoc, LEGAL_TABS, acctCounts: (m) => ({ d: myData(m), cps: myCoupons(m.id).filter((x) => x.st === "ok").length }), likeTxt, crPhoto: phOf, liveBanners, avOf: (nick) => ({ c: AV_C[hash(String(nick)) % AV_C.length], t: String(nick).split(" ").pop().slice(0, 1) }), lSec, shipStOf, claimOf, SHIP_ST, CHIP, ownOrder, download, stars, doCoupon, doInquiry, doAcct, kakaoLink, kakaoUnlink, kakaoPic, kakaoPicOff, kpicOn, avPic, myDevices, devId, DEV_MAX,
+  Object.assign(window.VOD, { applyMeta, seoOf, pageNotFound, nfNow, me, myData,MYNAV, MYT, BADGES, myTopics, setTopics, streakOf, myCoupons, DOWK, today, now, liked, likersOf, saleEndOf, y365, aboutTxt, placeShort, shipFeeTxt, fmtLive, fmtOpen, cardInfo, xcardInfo, NAV, opsKk, cats, listed, sortList, mgKind, MG_KINDS, MG_IMG, tileImg, drawerSecs, heroOf, heroPh, heroWire, heroSnd, heroPause, heroToggle, tStart, bestOf, rvPlN, likeNum, STORE_TITLE, STORE_TAG, LOGO_TAG, SITE_NAME, BRAND, JOIN, headView, openTag, slideOpen, OPEN_DAYS, hiParts, pcPerks, askRow, cmtHtml, plgView, plPct, plHint, plKeep, SW_KEY, ss, ls, KEY_TOPIC, devTopics, isMyPath: isMy, likeFlip, topicFlip, logoutAll, legalDoc, LEGAL_TABS, acctCounts: (m) => ({ d: myData(m), cps: myCoupons(m.id).filter((x) => x.st === "ok").length }), likeTxt, crPhoto: phOf, liveBanners, avOf: (nick) => ({ c: AV_C[hash(String(nick)) % AV_C.length], t: String(nick).split(" ").pop().slice(0, 1) }), lSec, shipStOf, claimOf, SHIP_ST, CHIP, ownOrder, download, stars, doCoupon, doInquiry, doAcct, kakaoLink, kakaoUnlink, kakaoPic, kakaoPicOff, kpicOn, avPic, myDevices, devId, DEV_MAX,
     // React 화면이 처음 그리기 전에 한 번: 예전 VodApp.mount 와 같은 일 (결제 · 로그인 설정 받기 → 카카오 · 결제에서 돌아온 것 처리 · 봇 막기)
     //  — 설정(CFG)을 받기 전에는 쿠폰 받기 · 결제가 서버를 거치지 않는 시안 방식으로 처리돼요 (4-4 시험에서 찾음 · 11/4 마스터 환불 버그와 같은 종류)
     reactBoot: () => loadCfg().then(() => { kkReturn(); pgReturn(); tsMount(); }),
@@ -6189,7 +6279,7 @@
     // 2027 강사 공개 모집 지원서 (React RecruitPage.jsx 가 같은 질문 · 확인 · 보내기 · 메일을 써요)
     RC_URL, RC_TITLE, RC_Q, RC_GENDER, RC_AGREE, RC_XFER, RC_NEXT, RC_PERKS, RC_ART, rcDraft, rcSaveDraft, rcIssues, rcSubmit, rcMail, rcMailPayload, rcBirthOk, rcMailOf,
     // 소개 화면: 슬라이드 몇 번째 · 흐르는 줄 멈춤 (다른 화면에 다녀와도 남아요 — 예전 화면과 같은 값)
-    abUi: (o) => { if (o && o.slide !== undefined) ui.abSlide = o.slide; if (o && o.paused !== undefined) ui.abPaused = o.paused; return { slide: ui.abSlide || 0, paused: !!ui.abPaused }; }, allView, listView, ALL_TABN, allUrl, SORTS, GSEC, catTree, railInfo, railStep, railEnds, dragWire,
+    abUi: (o) => { if (o && o.slide !== undefined) ui.abSlide = o.slide; if (o && o.paused !== undefined) ui.abPaused = o.paused; return { slide: ui.abSlide || 0, paused: !!ui.abPaused }; }, allView, listView, ALL_TABN, allUrl, SORTS, GSEC, catTree, groupTree, megaView, megaStart, isGrp, grpOf, grpKey, grpCats, grpPhoto, EXPLORE, JOBS8, JOBS_LEAD, railInfo, railStep, railEnds, dragWire,
     // 강사진 검색어 · 분야 (다시 그려도 · 다른 화면에 다녀와도 남아요 — 예전 화면과 같은 값)
     tpg: (q, c) => { if (q !== undefined) tpgQ = q; if (c !== undefined) tpgC = c; return { q: tpgQ, c: tpgC }; } });
   /** 결제 설정(vod-config)이 화면을 그린 뒤에 오면 결제 화면을 다시 그려요 — 결제 수단 목록이 설정(토스 키 · 결제수단)에 따라 달라서

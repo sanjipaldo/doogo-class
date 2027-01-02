@@ -209,6 +209,7 @@ module.exports = {
       await pg.context().close();
     }
     // 8-5) (2027-01-01 대표님 요청) 브랜드 줄 ‘세상의 모든 직업, 배움이 되다.’ 자리: 배너 위가 아니라 ‘배우고 싶은 직업과 기술’(찜 칩 칸) 바로 아래 · 강사진 바로 위
+    //      (2027-01-02 8개 대분류 MasterPlan §5.4 — 키워드 칸과 브랜드 줄 사이에 ‘어떤 직업을 배우고 싶으세요?’ 사진 카드 8개가 들어가요)
     //      PC · 휴대폰 · 예전 화면 = React · 제목(h1)은 한 개 그대로 (React 화면의 로봇용 숨은 안내 글 .seo-static 안 h1 은 빼고 세요 — 원래 있던 것)
     {
       const o = {};
@@ -221,17 +222,19 @@ module.exports = {
           o[vp.w + ":" + mode] = await pg.evaluate(() => {
             const q = (s) => document.querySelector(s), b = q(".vd-brand"), tp = q(".vd-topics"), tc = q(".vd-teach"), hr = q(".vd-hero");
             const after = (a, c) => !!a && !!c && !!(a.compareDocumentPosition(c) & Node.DOCUMENT_POSITION_FOLLOWING);
-            const sibs = b ? [b.previousElementSibling, b.nextElementSibling].map((e) => (e ? e.className.split(" ").filter((c) => /^vd-(topics|teach|sec)$/.test(c)).join(".") : "")) : [];
+            const sibs = b ? [b.previousElementSibling, b.nextElementSibling].map((e) => (e ? e.className.split(" ").filter((c) => /^vd-(topics|teach|sec|j8s)$/.test(c)).join(".") : "")) : [];
+            // 2027-01-02 8개 대분류 MasterPlan §5.1 · §5.4: 키워드 칸 → ‘어떤 직업을 배우고 싶으세요?’ 사진 카드 8개(.vd-j8s) → 브랜드 줄 → 강사진
+            const j8 = q(".vd-j8s"), j8ok = !!j8 && !!b && j8.nextElementSibling === b && !!j8.previousElementSibling && j8.previousElementSibling.classList.contains("vd-topics");
             const r = b && b.getBoundingClientRect(), w = b && b.closest(".vd-wrap");
-            return { has: !!b, n: document.querySelectorAll(".vd-brand").length, h1: Array.from(document.querySelectorAll("h1")).filter((e) => !e.closest(".seo-static")).length, heroFirst: after(hr, b), topicsFirst: after(tp, b), teachAfter: after(b, tc), sibs,
+            return { has: !!b, n: document.querySelectorAll(".vd-brand").length, h1: Array.from(document.querySelectorAll("h1")).filter((e) => !e.closest(".seo-static")).length, heroFirst: after(hr, b), topicsFirst: after(tp, b), teachAfter: after(b, tc), sibs, j8ok,
               inWrap: !!w, fitsW: !!r && r.left >= 0 && r.right <= innerWidth + 1, txt: b ? /세상의 모든 직업,\s*배움이 되다/.test(b.textContent) : false };
           });
         }
         await pg.context().close();
       }
-      const good = (x) => !!x && x.has && x.n === 1 && x.h1 === 1 && x.heroFirst && x.topicsFirst && x.teachAfter && x.inWrap && x.fitsW && x.txt && /topics/.test(x.sibs[0]) && /teach/.test(x.sibs[1]);
+      const good = (x) => !!x && x.has && x.n === 1 && x.h1 === 1 && x.heroFirst && x.topicsFirst && x.teachAfter && x.inWrap && x.fitsW && x.txt && /j8s/.test(x.sibs[0]) && x.j8ok && /teach/.test(x.sibs[1]);
       await run.check(Object.keys(o).length === 4 && Object.values(o).every(good),
-        "첫 화면 브랜드 줄 자리: 배너 위가 아니라 ‘배우고 싶은 직업과 기술’ 바로 아래 · 강사진 바로 위 (PC 1280 · 휴대폰 412 · 예전 화면 = React · 한 번만 · 제목 h1 한 개 · 화면 폭 안)", o);
+        "첫 화면 브랜드 줄 자리: 배너 위가 아니라 ‘배우고 싶은 직업과 기술’ → ‘어떤 직업을 배우고 싶으세요?’ 사진 카드 8개 바로 아래 · 강사진 바로 위 (PC 1280 · 휴대폰 412 · 예전 화면 = React · 한 번만 · 제목 h1 한 개 · 화면 폭 안)", o);
     }
     // 8-3) 마스터 › 강사 플랫폼 관리 ‘두잉고 소개 강사 카드 순서’ (2026-11-30 · 대표님 ‘두잉고 카드 순서도 마스터에서’):
     //      두잉고 소개와 같은 줄 · 화살표로 옮기면 바로 저장 → 두잉고 소개에 그대로 · 숨긴 강사(시험 DB 의 초이 · 소개 목록 OFF)는 저장된 자리 그대로 ·

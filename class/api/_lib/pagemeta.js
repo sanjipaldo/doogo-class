@@ -216,6 +216,7 @@ function storeHome(html, vod) {
  * 제목 · 없는 주소 규칙은 화면과 같은 shared/seo.js · 설명은 화면에 있는 말과 새 방향 문구(‘세상의 모든 직업, 배움이 되다’)로 — 수입 · 취업 약속 없이
  * 없는 분야 · 강사 · 스토어 주소는 404(‘페이지를 찾을 수 없어요’), 클래스가 없는 분야 · 모아 보기 · 검색 화면은 검색에서만 빼요 */
 const SEO = require("../../shared/seo");
+const DCC = require("../../shared/cats"); // 8개 대분류 (2027-01-02)
 const PR = require("../../shared/price");
 const STORE_DESC = SEO.DESC; // 설명 글은 화면(vod.js · React)과 같은 shared/seo.js 한 곳에서
 const typeKey = (p) => (p && TYPE_TXT[p.type] ? p.type : "vod");
@@ -263,8 +264,11 @@ function storeCtx(vod, now) {
   //  · 클래스 목록이 아예 없으면(데이터 없음) 강사를 ‘모름’(null — 이름 없이 검색 제외)으로 — 잘못된 ‘페이지 없음’을 막아요 (화면 seoLook 과 같게)
   // 분야 검색 정보 (2027 메뉴 개편 · shared/seo.js storePage): 마스터가 적은 검색 제목 · 설명 · 보이는 소분류 이름 · 판매 중 클래스 수(0 이면 검색 제외)
   const catMeta = (k) => { const c = cats && cats.find((x) => x.key === k); if (!c) return null; return { seoTitle: flat(c.seoTitle), seoDesc: flat(c.seoDesc), subs: (Array.isArray(c.subs) ? c.subs : []).filter((x) => x && x.label && x.on !== false).map((x) => flat(x.label)), n: ps.filter((p) => p.cat === k && on(p, false)).length }; };
-  const look = { cat: catLabel, catMeta, teacher: ps.length ? (s) => { const t = teacher(s); return t ? { name: t.name, field: SEO.teacherField(t.ps, catLabel), tagline: flat((t.ps.find((p) => p.tagline) || {}).tagline) } : undefined; } : null };
-  return { ps, on, cats, catLabel, teacher, teachers, look };
+  // 대분류 (2027-01-02 · 8개 대분류 — 화면 vod.js seoLook group 과 같게): 이름 · 보이는 세부 분야 이름 · 판매 중 클래스 수 (0 → 검색 제외 · 사이트맵에서 빼요)
+  const grpCats = (g) => (cats || []).filter((c) => DCC.groupKey(c) === g);
+  const groupMeta = (g) => { const G = DCC.GROUPS.find((x) => x.key === g); if (!G || !cats) return null; const cs = grpCats(g), keys = cs.map((c) => c.key); return { label: G.label, desc: G.desc, subs: cs.map((c) => flat(c.label || c.key)), keys, n: ps.filter((p) => keys.indexOf(p.cat) >= 0 && on(p, false)).length }; };
+  const look = { cat: catLabel, catMeta, group: groupMeta, teacher: ps.length ? (s) => { const t = teacher(s); return t ? { name: t.name, field: SEO.teacherField(t.ps, catLabel), tagline: flat((t.ps.find((p) => p.tagline) || {}).tagline) } : undefined; } : null };
+  return { ps, on, cats, catLabel, teacher, teachers, look, groupMeta };
 }
 const classItem = (p) => '<li><a href="' + ORIGIN + "/vod/p/" + encodeURIComponent(p.id) + '">' + esc(flat(p.title)) + "</a> · " + esc(TYPE_TXT[typeKey(p)]) + (flat(p.creator) ? " · " + esc(flat(p.creator)) : "") + (p.status === "soon" ? " · 오픈 예정" : "") + "</li>";
 const classList = (list) => (list.length ? "        <ul>" + list.slice(0, 80).map(classItem).join("") + "</ul>\n" : "");
@@ -301,6 +305,11 @@ function storePage(html, vod, pathname, now, out) {
   const catLinks = () => (full.length ? "        <p>분야: " + full.map((c) => '<a href="' + ORIGIN + "/vod/c/" + encodeURIComponent(c.key) + '">' + esc(flat(c.label || c.key)) + "</a>").join(" · ") + "</p>\n" : "");
   if (sp.key === "all" && a === "c") body = classList(C.ps.filter((p) => C.on(p, false))) + catLinks();
   else if (sp.key === "cat") { const list = C.ps.filter((p) => p.cat === b && C.on(p, false)); body = classList(list) + catLinks(); if (!list.length) idx = false; }
+  else if (sp.key === "group") { const g = C.groupMeta(b) || { keys: [] }, list = C.ps.filter((p) => g.keys.indexOf(p.cat) >= 0 && C.on(p, false)); body = (g.desc ? para(g.desc) : "") + classList(list) + catLinks(); if (!list.length) idx = false; }
+  else if (sp.key === "jobs") {
+    // 8개 대분류 목록 — 클래스가 있는 분야만 링크 · 없는 분야는 이름 + ‘클래스 준비 중’ (없는 것을 있는 것처럼 보이지 않게)
+    body = "        <ul>" + DCC.GROUPS.map((G) => { const g = C.groupMeta(G.key); const n = g ? g.n : 0; return "<li>" + (n ? '<a href="' + ORIGIN + "/vod/c/" + G.key + '">' + esc(G.label) + "</a> · 클래스 " + n + "개" : esc(G.label) + " · 클래스 준비 중") + " — " + esc(G.desc) + "</li>"; }).join("") + "</ul>\n";
+  }
   else if (sp.key === "teachers") {
     const ts = C.teachers();
     body = ts.length ? "        <ul>" + ts.map((t) => '<li><a href="' + ORIGIN + "/vod/teachers/" + encodeURIComponent(t.iid) + '">' + esc(t.name) + "</a> · 클래스 " + t.ps.length + "개</li>").join("") + "</ul>\n" : "";
@@ -411,6 +420,8 @@ function sitemapXml(base, vod, insDocs, contents, now) {
   // 분야(판매 중인 클래스가 있는 분야만) · 강사 페이지(보이는 클래스가 있는 강사만) — 리브랜딩 P0 · 화면에 보이는 것과 같은 기준
   const C = storeCtx(vod, now || Date.now());
   (C.cats || []).forEach((c) => { if (C.ps.some((p) => p.cat === c.key && C.on(p, false))) add(ORIGIN + "/vod/c/" + encodeURIComponent(c.key), "weekly", "0.6"); });
+  // 대분류 (2027-01-02): 전체 직업 찾아보기는 늘 · 대분류는 판매 중인 클래스가 있을 때만
+  if (C.cats) { add(ORIGIN + "/vod/c/jobs", "weekly", "0.6"); DCC.GROUPS.forEach((G) => { const g = C.groupMeta(G.key); if (g && g.n) add(ORIGIN + "/vod/c/" + G.key, "weekly", "0.6"); }); }
   C.teachers().forEach((t) => add(ORIGIN + "/vod/teachers/" + encodeURIComponent(t.iid), "weekly", "0.6"));
   const act = (insDocs || []).filter((x) => x && x.id && x.status === "active" && !x.homeOff && /^[a-z0-9_-]{1,40}$/i.test(x.id) && contents && contents[x.id] && contents[x.id].brand); // homeOff 강사의 소개 · 무료강의 주소는 빼요
   if (act.length) {

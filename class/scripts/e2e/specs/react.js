@@ -391,7 +391,9 @@ module.exports = {
         if (pager) await step(out, () => pager.click(), 900);
         await step(out, () => pg.click(".vd-gtabs a[href='#/vod/c/all?tab=vod']"), 400);
         await step(out, () => pg.click(".vd-sorts a[href$='sort=low']"), 400);
-        await step(out, () => pg.click(".vd-pills a[href='#/vod/c/commerce?tab=vod']"), 400);
+        // 2027-01-02 8개 대분류: 전체 클래스의 알약 줄은 대분류 8개(전체 + 8) — 세부 분야(쇼핑몰 · 커머스)는 대분류 ‘비즈니스 · 창업’ 안에서 골라요
+        await step(out, () => pg.click(".vd-gpills a[href='#/vod/c/business-startup?tab=vod']"), 400);
+        await step(out, () => pg.click(".vd-cpills a[href='#/vod/c/commerce?tab=vod']"), 400);
         await step(out, () => pg.click(".vd-tp-bc a"), 400);
         await step(out, async () => { await pg.fill(".vd-top form.vd-search input[name=q]", "쇼핑"); await pg.press(".vd-top form.vd-search input[name=q]", "Enter"); }, 500);
         await step(out, async () => { await pg.fill(".vd-list form.vd-search-lg input[name=q]", "zzqq"); await pg.press(".vd-list form.vd-search-lg input[name=q]", "Enter"); }, 500);

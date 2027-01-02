@@ -2340,12 +2340,13 @@ body[data-mode="vod"]:has(.vd-player) { background: #0c0c0c; }
   .vd-tile { flex: 0 0 84px; }
 }
 @media (max-width: 639px) {
-  .vd-tiles { display: grid; grid-auto-flow: row; grid-template-columns: repeat(var(--c, 6), 78px); gap: 14px 4px; margin: 22px -16px 0; padding: 4px 16px 6px; scroll-snap-type: x proximity; }
+  .vd-tiles { display: grid; grid-auto-flow: row; grid-template-columns: repeat(var(--c, 6), minmax(64px, 1fr)); gap: 14px 4px; margin: 22px -16px 0; padding: 4px 16px 6px; scroll-snap-type: x proximity; }
   .vd-tile { scroll-snap-align: start; gap: 7px; }
   .vd-tile-ic { width: 60px; height: 60px; border-radius: 19px; }
   .vd-tile-ic img { width: 44px; height: 44px; }
   .vd-tile b { font-size: 12px; }
   .vd-tile-ic em { font-size: 9px; right: -6px; }
+  /* 2027-01-02 8개 대분류: 아이콘 8개 = 4칸 × 2줄이 화면 폭에 고르게(왼쪽 쏠림 없이) · 칸이 많으면 예전처럼 옆으로 넘겨요 */
 }
 @media (prefers-reduced-motion: reduce) { .vd-tile { animation: none; } .vd-tile-ic, .vd-tile-ic img { transition: none; } }
 
@@ -5786,29 +5787,29 @@ body:has(.vd-fbar.on) .xm-snowbtn { bottom: 100px; }
   .vd-brand-cta .vd-btn { flex: 1; height: 42px; padding: 0 10px; font-size: 13.5px; }
 }
 
-/* ===== 브랜드 배너 (2027-01-02 · 대표님 요청 ‘랜딩페이지도 기업 방향성으로’ · vod.js brandSlide · React BrandSlide) — 새해 인사 · 정식 오픈 다음 자리
- *  어두운 무대(#101114) + 빨간 빛 · 왼쪽 HTML 글자 · 오른쪽 빨간 원 위 직업 3D 아이콘 9개(3 × 3) · 크기는 배너 폭 기준(container) — PC 836px · 휴대폰 ~350px */
-.vd-slide.vd-bdsl { container-type: inline-size; color: #fff !important; background: radial-gradient(44% 88% at 79% 50%, rgba(255, 0, 55, .38), transparent 70%), radial-gradient(36% 60% at 0% 100%, rgba(255, 0, 55, .12), transparent 72%), linear-gradient(115deg, #0b0c10, #101114 56%, #1c0a10); }
-.vd-slide.vd-bdsl::before { content: ""; position: absolute; inset: 0; z-index: 0; pointer-events: none; background-image: radial-gradient(rgba(255, 255, 255, .5) 1px, transparent 1.5px); background-size: 24px 24px; -webkit-mask-image: linear-gradient(90deg, transparent 34%, #000 74%, transparent); mask-image: linear-gradient(90deg, transparent 34%, #000 74%, transparent); opacity: .14; }
-.vd-slide.vd-bdsl .vd-slide-t { max-width: 54%; }
+/* ===== 브랜드 배너 (2027-01-02 · 8개 대분류 MasterPlan §4.1 · vod.js brandInner · React BrandSlide) — 첫 화면 배너 맨 앞
+ *  배경은 사진(PC 1600×711 · 휴대폰 900×514 따로 — <picture>) · 글자는 이미지가 아닌 HTML(검색 · 읽어 주기 · 번역) · 왼쪽 어둡게 그러데이션
+ *  크기는 배너 폭 기준(container) — PC 836px · 휴대폰 ~350px */
+.vd-slide.vd-bdsl { container-type: inline-size; color: #fff !important; background: #08090c; }
+.vd-bd-bg { position: absolute; inset: 0; z-index: 0; display: block; pointer-events: none; }
+.vd-bd-bg img { width: 100%; height: 100%; object-fit: cover; object-position: right center; display: block; user-select: none; -webkit-user-drag: none; }
+.vd-slide.vd-bdsl::before { content: ""; position: absolute; inset: 0; z-index: 1; pointer-events: none; background: linear-gradient(90deg, rgba(6, 7, 10, .92) 0%, rgba(6, 7, 10, .72) 30%, rgba(6, 7, 10, 0) 58%); }
+.vd-slide.vd-bdsl .vd-slide-t { max-width: 52%; gap: 12px; }
 .vd-slide.vd-bdsl .vd-slide-t small { background: #ff0037; color: #fff; letter-spacing: .08em; }
-.vd-slide.vd-bdsl .vd-slide-t b { font-size: clamp(21px, 5cqw, 42px); line-height: 1.24; font-weight: 800; letter-spacing: -.045em; color: #fff; }
+.vd-slide.vd-bdsl .vd-slide-t b { font-size: clamp(22px, 5.4cqw, 46px); line-height: 1.22; font-weight: 800; letter-spacing: -.045em; color: #fff; }
 .vd-slide.vd-bdsl .vd-slide-t b em { font-style: normal; color: #ff2d58; }
-.vd-slide.vd-bdsl .vd-slide-t p { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; font-size: clamp(12px, 1.9cqw, 16px); font-weight: 600; color: rgba(255, 255, 255, .8); opacity: 1; }
-.vd-bd-more { display: inline-flex; align-items: center; gap: 6px; padding: .5em .9em .5em 1.05em; border-radius: 999px; background: #ff0037; color: #fff; font-weight: 700; white-space: nowrap; box-shadow: 0 8px 22px rgba(255, 0, 55, .35); }
-.vd-bd-art { position: absolute; z-index: 1; right: 5.5%; top: 50%; translate: 0 -50%; width: min(36cqw, 330px); aspect-ratio: 1; pointer-events: none; }
-.vd-bd-glow { position: absolute; inset: 9%; border-radius: 50%; background: radial-gradient(circle at 34% 28%, #ff5f80, #ff0037 56%, #a8002a); box-shadow: 0 0 0 clamp(6px, 1.4cqw, 14px) rgba(255, 0, 55, .16), 0 26px 60px rgba(255, 0, 55, .38); }
-.vd-bd-g { position: absolute; inset: 0; display: grid; grid-template-columns: repeat(3, 1fr); grid-template-rows: repeat(3, 1fr); place-items: center; }
-.vd-bd-g img { width: 82%; height: auto; user-select: none; -webkit-user-drag: none; filter: drop-shadow(0 8px 14px rgba(0, 0, 0, .35)); }
-.vd-slide.vd-bdsl.on .vd-bd-g img { animation: vd-bd-in .6s cubic-bezier(.3, 1.4, .5, 1) both; animation-delay: calc(.1s + var(--n, 0) * .05s); }
-@keyframes vd-bd-in { from { opacity: 0; transform: translateY(14px) scale(.6); } }
+.vd-slide.vd-bdsl .vd-slide-t p { display: block; font-size: clamp(12px, 1.9cqw, 16px); line-height: 1.6; font-weight: 500; color: rgba(255, 255, 255, .82); opacity: 1; letter-spacing: -.02em; }
+.vd-bd-more { justify-self: start; display: inline-flex; align-items: center; gap: 6px; margin-top: 2px; padding: .55em 1em .55em 1.15em; border-radius: 999px; background: #ff0037; color: #fff; font-size: clamp(12px, 1.8cqw, 15px); font-weight: 700; white-space: nowrap; box-shadow: 0 8px 22px rgba(255, 0, 55, .35); transition: transform .15s; }
+.vd-slide.vd-bdsl:hover .vd-bd-more { transform: translateX(2px); }
 @media (max-width: 639px) {
-  .vd-slide.vd-bdsl .vd-slide-t { max-width: 62%; }
-  .vd-slide.vd-bdsl .vd-slide-t b { font-size: 20px; }
-  .vd-slide.vd-bdsl .vd-slide-t p { font-size: 11.5px; gap: 6px; }
-  .vd-bd-art { top: 12px; right: 12px; translate: none; width: 34cqw; }
+  .vd-slide.vd-bdsl::before { background: linear-gradient(0deg, rgba(6, 7, 10, .9) 0%, rgba(6, 7, 10, .62) 46%, rgba(6, 7, 10, .05) 80%); }
+  .vd-bd-bg img { object-position: center top; }
+  .vd-slide.vd-bdsl .vd-slide-t { max-width: 88%; gap: 7px; }
+  .vd-slide.vd-bdsl .vd-slide-t b { font-size: 21px; }
+  .vd-slide.vd-bdsl .vd-slide-t p { font-size: 11.5px; line-height: 1.5; }
+  .vd-bd-more { font-size: 12px; }
 }
-@media (prefers-reduced-motion: reduce) { .vd-slide.vd-bdsl.on .vd-bd-g img { animation: none; } }
+@media (prefers-reduced-motion: reduce) { .vd-slide.vd-bdsl:hover .vd-bd-more { transform: none; } }
 .dc-xmas .vd-slide.vd-bdsl::after { content: none; }
 
 /* ===== 강사 참여 칸 (2027-01-02 · 홈 섹션 k: "join" · 강사진 바로 뒤 · vod.js joinBand · React Join) — 방향성 문서 §5.3 ‘당신의 경험이 누군가의 새로운 시작이 됩니다.’
@@ -5879,3 +5880,115 @@ body:has(.vd-fbar.on) .xm-snowbtn { bottom: 100px; }
   .vd-ov.vd-ov-open::after, .vd-badge.vd-b-open::after { animation: none; opacity: 0; }
   .vd-slide.on .vd-slide-open { animation: vd-open-pop .4s ease .1s both; }
 }
+
+
+/* =====================================================================
+ * 8개 대분류 (2027-01-02 · DOOGOCLASS 2027 8 Category MasterPlan) — 로고 아래 한 줄 · 홈 탐색 카드 3 · ‘어떤 직업을 배우고 싶으세요?’ 사진 카드 8
+ *  대분류 화면(/vod/c/<대분류>) 설명 · 알약 · 전체 직업 찾아보기(/vod/c/jobs) · PC 메가 메뉴(눌러서 고르기) · 휴대폰 아코디언 · 빈 분야 ‘준비 중’
+ * ===================================================================== */
+/* 로고 아래 한 줄 ‘세상의 모든 직업, 배움이 되다’ (vod.js logoHead · React Header) */
+.vd-logo:has(.vd-logo-tag) { flex-direction: column; align-items: flex-start; justify-content: center; gap: 3px; text-decoration: none; }
+.vd-logo-tag { display: block; font-size: 11px; line-height: 1; font-weight: 600; color: #747678; letter-spacing: -.02em; white-space: nowrap; }
+@media (max-width: 639px) { .vd-logo:has(.vd-logo-tag) { gap: 2px; } .vd-logo-tag { font-size: 9.5px; letter-spacing: -.03em; } }
+@media (max-width: 360px) { .vd-logo-tag { display: none; } }
+
+/* 홈: 바로 탐색 카드 3개 (직업 알아보기 · 실전 기술 배우기 · 새로운 커리어 준비하기) — 분야 아이콘 줄 바로 아래 */
+.vd-exp { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; margin-top: 26px; }
+.vd-exp-c { display: flex; align-items: center; gap: 14px; min-height: 76px; padding: 14px 16px 14px 14px; border: 1px solid var(--ln10, #eceef1); border-radius: 14px; background: #fff; color: var(--on1, #1d1e22) !important; text-decoration: none !important; transition: border-color .15s, box-shadow .15s, transform .15s; }
+.vd-exp-c:hover, .vd-exp-c:focus-visible { border-color: #ffd0da; box-shadow: 0 8px 22px rgba(17, 17, 17, .07); transform: translateY(-1px); }
+.vd-exp-ic { flex: none; display: grid; place-items: center; width: 48px; height: 48px; border-radius: 12px; background: #fff3f5; }
+.vd-exp-ic img { width: 44px; height: 44px; object-fit: contain; }
+.vd-exp-t { flex: 1; min-width: 0; display: grid; gap: 3px; }
+.vd-exp-t b { font-size: 15.5px; font-weight: 800; letter-spacing: -.035em; }
+.vd-exp-t small { font-size: 13px; font-weight: 500; color: var(--on3, #8b8f99); letter-spacing: -.02em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.vd-exp-c > .icon:last-child { flex: none; width: 16px; height: 16px; color: var(--on3, #8b8f99); }
+@media (max-width: 1023px) { .vd-exp { grid-template-columns: 1fr; gap: 8px; margin-top: 20px; } .vd-exp-c { min-height: 64px; padding: 10px 14px 10px 10px; } .vd-exp-ic { width: 42px; height: 42px; } .vd-exp-ic img { width: 38px; height: 38px; } }
+
+/* 홈: ‘어떤 직업을 배우고 싶으세요?’ 사진 카드 8개 (PC 4 × 2 · 휴대폰 2 × 4) — 클래스가 없는 분야는 ‘클래스 준비 중’ · 흐리게 */
+.vd-j8 { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px; }
+.vd-j8-c { position: relative; display: block; aspect-ratio: 4 / 3; border-radius: 14px; overflow: hidden; background: #eef0f3; color: #fff !important; text-decoration: none !important; isolation: isolate; }
+.vd-j8-c img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; transition: transform .35s ease; }
+.vd-j8-c::after { content: ""; position: absolute; inset: 0; z-index: 1; background: linear-gradient(180deg, rgba(0, 0, 0, 0) 38%, rgba(0, 0, 0, .72)); }
+.vd-j8-c:hover img, .vd-j8-c:focus-visible img { transform: scale(1.04); }
+.vd-j8-t { position: absolute; left: 14px; right: 14px; bottom: 12px; z-index: 2; display: grid; gap: 2px; }
+.vd-j8-t b { font-size: 17px; font-weight: 800; letter-spacing: -.04em; text-shadow: 0 1px 8px rgba(0, 0, 0, .35); }
+.vd-j8-t small { font-size: 12.5px; font-weight: 600; color: rgba(255, 255, 255, .86); }
+.vd-j8-c.is-soon img { filter: saturate(.55); }
+.vd-j8-c.is-soon .vd-j8-t small { color: rgba(255, 255, 255, .7); }
+@media (max-width: 639px) { .vd-j8 { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; } .vd-j8-c { border-radius: 12px; } .vd-j8-t { left: 11px; right: 11px; bottom: 9px; } .vd-j8-t b { font-size: 15px; } .vd-j8-t small { font-size: 11.5px; } }
+@media (prefers-reduced-motion: reduce) { .vd-j8-c img, .vd-exp-c { transition: none; } .vd-j8-c:hover img { transform: none; } }
+
+/* 대분류 화면: 한 줄 설명 · 대분류 알약(8) · 세부 분야 알약 */
+.vd-all-desc { margin: 6px 0 0; font-size: 15px; line-height: 1.6; color: var(--on2, #4d5159); letter-spacing: -.02em; }
+.vd-gpills, .vd-cpills { margin-top: 14px; }
+.vd-cpills a .vd-soon-s, .vd-gpills a small { margin-left: 4px; font-size: 11px; font-weight: 600; color: #8b8f99; }
+
+/* 전체 직업 찾아보기 (/vod/c/jobs) — 8개 분야 한눈에: 사진 · 이름 · 설명 · 대표 직업 · 세부 분야 · 분야 전체 보기 */
+.vd-jobs { padding: 40px 0 56px; } /* 위 여백은 전체 클래스 · 대분류 화면(.vd-all)과 같게 */
+.vd-jb-h { display: grid; gap: 8px; margin: 18px 0 20px; }
+.vd-jb-h small { font-size: 12px; font-weight: 800; letter-spacing: .08em; color: var(--vd-pri, #ff0037); }
+.vd-jb-h .vd-h1 { margin: 0; }
+.vd-jb-h p { margin: 0; font-size: 15px; line-height: 1.6; color: var(--on2, #4d5159); letter-spacing: -.02em; }
+.vd-jb-nav { position: sticky; top: var(--vd-top, 117px); z-index: 5; display: flex; gap: 6px; margin: 0 0 18px; padding: 10px 0; overflow-x: auto; scrollbar-width: none; background: #fff; }
+.vd-jb-nav::-webkit-scrollbar { display: none; }
+.vd-jb-nav a { flex: none; display: inline-flex; align-items: center; height: 36px; padding: 0 14px; border: 1px solid var(--ln10, #eceef1); border-radius: 999px; font-size: 14px; font-weight: 700; color: var(--on1, #1d1e22) !important; text-decoration: none !important; white-space: nowrap; }
+.vd-jb-nav a:hover, .vd-jb-nav a:focus-visible { border-color: var(--vd-pri, #ff0037); color: var(--vd-pri, #ff0037) !important; }
+.vd-jb-g { display: grid; grid-template-columns: 300px minmax(0, 1fr); gap: 24px; align-items: start; padding: 22px 0; border-top: 1px solid var(--ln10, #eceef1); scroll-margin-top: calc(var(--vd-top, 117px) + 60px); }
+.vd-jb-ph { display: block; aspect-ratio: 4 / 3; border-radius: 14px; overflow: hidden; background: #eef0f3; }
+.vd-jb-ph img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.vd-jb-tx { display: grid; gap: 10px; min-width: 0; }
+.vd-jb-tx h2 { margin: 0; font-size: 22px; font-weight: 800; letter-spacing: -.04em; }
+.vd-jb-tx h2 a { color: var(--on1, #1d1e22) !important; text-decoration: none !important; }
+.vd-jb-tx h2 a:hover { color: var(--vd-pri, #ff0037) !important; }
+.vd-jb-tx > p { margin: 0; font-size: 14.5px; line-height: 1.6; color: var(--on2, #4d5159); }
+.vd-jb-tx > p.vd-jb-jobs { font-size: 13.5px; color: var(--on3, #8b8f99); }
+.vd-jb-subs { display: flex; flex-wrap: wrap; gap: 6px; }
+.vd-jb-subs a { display: inline-flex; align-items: center; gap: 5px; height: 34px; padding: 0 12px; border-radius: 8px; background: #f5f6f8; font-size: 13.5px; font-weight: 600; color: var(--on1, #1d1e22) !important; text-decoration: none !important; }
+.vd-jb-subs a:hover, .vd-jb-subs a:focus-visible { background: #fff0f3; color: var(--vd-pri, #ff0037) !important; }
+.vd-jb-subs a i { font-style: normal; font-size: 12px; font-weight: 800; color: var(--vd-pri, #ff0037); }
+.vd-jb-subs a.is-soon { color: #6b6f78 !important; }
+.vd-jb-subs a small { font-size: 11px; font-weight: 600; color: #9a9ea7; }
+.vd-jb-all { justify-self: start; display: inline-flex; align-items: center; gap: 6px; margin-top: 2px; font-size: 14px; font-weight: 800; color: var(--vd-pri, #ff0037) !important; text-decoration: none !important; }
+.vd-jb-all b { padding: 1px 7px; border-radius: 999px; background: #fff0f3; font-size: 12px; }
+.vd-jb-all small { font-size: 12px; font-weight: 600; color: #8b8f99; }
+@media (max-width: 767px) {
+  .vd-jb-nav { top: var(--vd-top, 101px); margin: 0 -16px 12px; padding: 8px 16px; }
+  .vd-jb-g { grid-template-columns: 1fr; gap: 12px; padding: 18px 0; }
+  .vd-jb-ph { aspect-ratio: 16 / 9; }
+  .vd-jb-tx h2 { font-size: 20px; }
+}
+@media (max-width: 639px) { .vd-jobs { padding-top: 24px; } } /* 휴대폰 위 여백도 .vd-all 과 같게 */
+
+/* PC 메가 메뉴 (MasterPlan §6): 왼쪽 줄은 button(눌러서 고르기) · 가운데 작은 사진 배너 · 세부 분야 · 직업 사진 카드 8 */
+button.vd-mg-cat { width: 100%; border: 0; background: none; font: inherit; font-size: 15px; font-weight: 600; text-align: left; cursor: pointer; -webkit-appearance: none; appearance: none; }
+.vd-mg-cat.on { background: #fff0f3; color: var(--vd-pri, #ff0037); }
+.vd-mg-cat.on em { color: var(--vd-pri, #ff0037); }
+.vd-mg-cat .vd-mg-ci img { width: 100%; height: 100%; object-fit: contain; }
+.vd-mg-cat.vd-mg-jobsa { margin-top: 8px; border-top: 1px solid var(--ln10, #eceef1); border-radius: 0 0 8px 8px; padding-top: 4px; height: 50px; color: var(--on1, #1d1e22); }
+.vd-mg-cat.vd-mg-jobsa > .icon:last-child { opacity: 1; color: var(--on3, #8b8f99); }
+.vd-mg-cat.vd-mg-jobsa:hover > .icon:last-child { color: var(--vd-pri, #ff0037); }
+.vd-mg-ban { position: relative; display: flex; align-items: center; height: 112px; margin-top: 14px; padding: 0 22px; border-radius: 12px; overflow: hidden; color: #fff !important; text-decoration: none !important; background: #111; isolation: isolate; }
+.vd-mg-ban img { position: absolute; inset: 0; z-index: -2; width: 100%; height: 100%; object-fit: cover; object-position: center 40%; }
+.vd-mg-ban::before { content: ""; position: absolute; inset: 0; z-index: -1; background: linear-gradient(90deg, rgba(0, 0, 0, .72), rgba(0, 0, 0, .25) 70%, rgba(0, 0, 0, .05)); }
+.vd-mg-ban span { display: grid; gap: 4px; }
+.vd-mg-ban b { font-size: 19px; font-weight: 800; letter-spacing: -.04em; }
+.vd-mg-ban small { font-size: 13px; font-weight: 500; color: rgba(255, 255, 255, .86); }
+.vd-mg-subs .vd-mg-soon { padding: 0 6px; border-radius: 999px; background: #f1f2f4; color: #8b8f99; font: 600 11px/1.6 var(--vd-font); font-style: normal; }
+.vd-mg-jobsl { margin-top: 18px !important; }
+.vd-mg-jobs { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; margin-top: 10px; }
+.vd-mg-job { position: relative; display: block; aspect-ratio: 16 / 10; border-radius: 10px; overflow: hidden; background: #eef0f3; color: #fff !important; text-decoration: none !important; isolation: isolate; }
+.vd-mg-job img { position: absolute; inset: 0; z-index: -2; width: 100%; height: 100%; object-fit: cover; transition: transform .3s; }
+.vd-mg-job::before { content: ""; position: absolute; inset: 0; z-index: -1; background: linear-gradient(180deg, rgba(0, 0, 0, 0) 30%, rgba(0, 0, 0, .7)); }
+.vd-mg-job:hover img, .vd-mg-job:focus-visible img { transform: scale(1.05); }
+.vd-mg-job span { position: absolute; left: 10px; right: 10px; bottom: 8px; display: grid; gap: 1px; }
+.vd-mg-job b { font-size: 13.5px; font-weight: 800; letter-spacing: -.035em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.vd-mg-job small { font-size: 11px; font-weight: 600; color: rgba(255, 255, 255, .82); }
+@media (max-width: 1199px) { .vd-mg-jobs { gap: 8px; } .vd-mg-job b { font-size: 12.5px; } }
+@media (prefers-reduced-motion: reduce) { .vd-mg-job img { transition: none; } .vd-mg-job:hover img { transform: none; } }
+
+/* 휴대폰 전체 메뉴: 세부 분야 ‘준비 중’ · ‘전체 직업 찾아보기 >’ 줄 · 누르기 쉬운 44px */
+.vd-dr-sub > a { min-height: 44px; }
+.vd-dr-sub > a > small { font: 600 11.5px/1 var(--vd-font); color: #9a9ea7; }
+.vd-dr-it.vd-dr-more { color: var(--vd-pri, #ff0037) !important; font-weight: 700; }
+.vd-dr-it.vd-dr-more > span::after { content: " ›"; }
+.vd-dr-at, .vd-dr-it { min-height: 44px; }

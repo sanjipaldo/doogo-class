@@ -6225,12 +6225,12 @@ const hookDeposit = (oid, secret) => hook({ createdAt: new Date().toISOString(),
         /list = kd \? t\.ps\.filter\(kf\[kd\]\) : t\.ps\.slice\(\);/.test(vs) && /const kf = \{ cls: \(p\) => !tpRd\(p\), ebook: \(p\) => typeOf\(p\) === "ebook", book: isBook \}/.test(vs) &&
         /: tch \? tch\.base : "#\/vod\/c\/" \+ key \+ "\?";\n\s*return \{ list, title, nav, sub, known, s, base, tch, kinds, kd \};/.test(vs) &&
         /\(tch \? '<nav class="vd-tp-bc vd-all-bc" aria-label="위치"><a href="#\/vod\/teachers">강사진<\/a>' \+ icon\("chevRight", "xs"\) \+ '<a href="' \+ esc\(tch\.href\) \+ '">' \+ esc\(tch\.name\) \+ "<\/a>" \+ icon\("chevRight", "xs"\) \+ "<span>클래스<\/span><\/nav>" : ""\)/.test(vs) &&
-        /\(q == null && key !== "soon" && !tk \? '<nav class="vd-pills" aria-label="분야">/.test(vs) && /\(kinds\.length > 2 \? '<nav class="vd-pills" aria-label="종류">'/.test(vs) && /"<p>" \+ esc\(sub\) \+ "<\/p>"/.test(vs) &&
+        /\(q == null && key !== "soon" && !tk \? '<nav class="vd-pills" aria-label="대분류">/.test(vs) && /\(kinds\.length > 2 \? '<nav class="vd-pills" aria-label="종류">'/.test(vs) && /"<p>" \+ esc\(sub\) \+ "<\/p>"/.test(vs) &&
         /const X = VOD\(\), \{ list, title, sub, known, s, base, tch, kinds, kd \} = X\.listView\(k, q\), tk = k === "teacher";/.test(lp) &&
         /\{tch \? <nav className="vd-tp-bc vd-all-bc" aria-label="위치"><a href="#\/vod\/teachers">강사진<\/a><Icon n="chevRight" c="xs" \/><a href=\{tch\.href\}>\{tch\.name\}<\/a><Icon n="chevRight" c="xs" \/><span>클래스<\/span><\/nav> : null\}/.test(lp) &&
-        /\{q == null && k !== "soon" && !tk \? <nav className="vd-pills" aria-label="분야">/.test(lp) && /\{kinds\.length > 2 \? <nav className="vd-pills" aria-label="종류">/.test(lp) &&
+        /\{q == null && k !== "soon" && !tk \? <nav className="vd-pills" aria-label="대분류">/.test(lp) && /\{kinds\.length > 2 \? <nav className="vd-pills" aria-label="종류">/.test(lp) &&
         SC.match("/vod/c/teacher") === "vod-list" && SC.match("/vod/teachers/moon") === "vod-teachers",
-        "강사 클래스 모아 보기(/vod/c/teacher?t=<강사>&k=<종류>): 강사 페이지와 같은 목록(판매 중 · 오픈 예정 · 강의 · 전자책 · 종이책) · 위치 줄 강사진 › 강사 › 클래스 · 종류가 둘 이상이면 종류 알약 · 정렬 · 없는 강사면 ‘찾는 강사님이 없어요’ · 메뉴는 강사진 (예전 화면 = React · 서버 화면 규칙 그대로)");
+        "강사 클래스 모아 보기(/vod/c/teacher?t=<강사>&k=<종류>): 강사 페이지와 같은 목록(판매 중 · 오픈 예정 · 강의 · 전자책 · 종이책) · 위치 줄 강사진 › 강사 › 클래스 · 종류가 둘 이상이면 종류 알약 · 분야 알약은 8개 대분류(2027-01-02) · 정렬 · 없는 강사면 ‘찾는 강사님이 없어요’ · 메뉴는 강사진 (예전 화면 = React · 서버 화면 규칙 그대로)");
       ok(/^\.vd \.vd-tp-info h1 \{ font-size: 60px;/m.test(css) && /^\.vd-tp-k \{ font-size: 14px;/m.test(css) && /^\.vd-tp-tag \{ font-size: 21px;/m.test(css) && /^\.vd-tp-st b \{ font-size: 30px;/m.test(css) && /^\.vd-tp-st small \{ order: -1; font-size: 14px;/m.test(css) &&
         /^\.vd-tp-mt \{ display: grid;[^}]*border-top: 1px solid rgba\(255, 255, 255, \.14\); \}/m.test(css) && /^\.vd-tp-mq \{ font-size: 30px; font-weight: 800;[^}]*word-break: keep-all; \}/m.test(css) && /^\.vd-tp-mq span \+ span \{ color: var\(--c\); \}/m.test(css) &&
         /^\.vd-tp-cta \{ display: inline-flex;[^}]*background: var\(--c\); color: #111;/m.test(css) && /minmax\(0, 460px\) minmax\(0, 1fr\); gap: 0 32px; padding-right: 40px; \} \.vd \.vd-tp-info h1 \{ font-size: 52px; \} \.vd-tp-mq \{ font-size: 25px; \}/.test(css) &&
@@ -6275,8 +6275,9 @@ const hookDeposit = (oid, secret) => hook({ createdAt: new Date().toISOString(),
     // 2027 메뉴 개편: 분야 줄은 catTree()(휴대폰 아코디언 · PC 펼침 메뉴가 같이 쓰는 분야 목록)에서 — catTree 부터 drawerSecs 끝까지 잘라 돌려요
     const i0 = vs.indexOf("  function drawerSecs(m) {"), iT = vs.indexOf("  function catTree() {"), i1 = i0 < 0 ? -1 : vs.indexOf("\n  }\n", i0), mgM = vs.match(/  const MG_IMG = \{[^\n]*\};\n/), box = {};
     require("vm").runInNewContext((i0 < 0 || i1 < 0 || iT < 0 || iT > i0 ? "" : vs.slice(iT, i1 + 4)) + (mgM ? mgM[0] : "") +
-      "const window = {}; const listed = () => []; const bizOn = () => true; const cats = () => [{ key: 'biz', label: '부업 · 창업', icon: 'store' }, { key: 'zz', label: '새 분야', icon: 'layers' }]; const opsKk = () => ({ chat: 'https://pf.kakao.com/_x/chat' });" +
-      "this.r = { out: drawerSecs(null), inn: drawerSecs({ id: 'u1' }) };", box);
+      // 8개 대분류 (2027-01-02): 직업 · 기술별 줄은 groupTree()(대분류 8개 · 그 안에 세부 분야 아코디언) + ‘전체 직업 찾아보기’ — cats.js 를 그대로 넣어 돌려요
+      "const window = { DC_CATS: DCC }; const DCG = () => window.DC_CATS; const grpKey = (c) => DCC.groupKey(c); const grpPhoto = (g) => 'assets/vod/job/' + g + '.webp'; const listed = () => []; const bizOn = () => true; const cats = () => [{ key: 'biz', label: '부업 · 창업', icon: 'store' }, { key: 'zz', label: '새 분야', icon: 'layers' }]; const catOf = (k) => cats().find((c) => c.key === k) || { key: k }; const opsKk = () => ({ chat: 'https://pf.kakao.com/_x/chat' });" +
+      "this.r = { out: drawerSecs(null), inn: drawerSecs({ id: 'u1' }) };", Object.assign(box, { DCC: require(path.join(ROOT, "shared/cats.js")) }));
     const R = box.r || { out: [], inn: [] }, all = [].concat(...R.inn.map((s) => s[1])), keys = all.map((x) => x.img);
     const webpWH = (b) => { if (b.length < 30 || b.toString("ascii", 0, 4) !== "RIFF" || b.toString("ascii", 8, 12) !== "WEBP") return null; const t = b.toString("ascii", 12, 16);
       if (t === "VP8X") return [1 + b.readUIntLE(24, 3), 1 + b.readUIntLE(27, 3)]; if (t === "VP8L") { const n = b.readUInt32LE(21); return [1 + (n & 0x3fff), 1 + ((n >>> 14) & 0x3fff)]; }
@@ -6284,11 +6285,13 @@ const hookDeposit = (oid, secret) => hook({ createdAt: new Date().toISOString(),
     const NEW = ["home", "teachers", "myclass", "likes", "coupon", "orders", "help", "about", "partners", "doinggo", "center", "chat", "logout", "etc"];
     const bad = keys.concat(NEW).filter((k, n, a) => a.indexOf(k) === n).filter((k) => { const f = path.join(ROOT, "assets/vod/cat/" + k + ".webp"); if (!fs.existsSync(f)) return true; const b = fs.readFileSync(f), wh = webpWH(b); return !wh || wh[0] !== 256 || wh[1] !== 256 || b.length > 30000; });
     ok(i0 > 0 && R.inn.length === 5 && all.length >= 20 && all.every((x) => !!x.img && !x.ic && !x.tone) && !bad.length &&
-      NEW.filter((k) => k !== "etc").every((k) => keys.indexOf(k) >= 0) && all.find((x) => x.t === "새 분야").img === "etc" && all.find((x) => x.t === "부업 · 창업").img === "biz" &&
+      NEW.filter((k) => k !== "etc").every((k) => keys.indexOf(k) >= 0) && box.DCC.GKEYS.every((g) => { const x = all.find((y) => y.acc && y.acc.key === g); return x && x.img === g && x.acc.all === "분야 전체 보기"; }) &&
+      all.find((x) => x.acc && x.acc.key === "business-startup").acc.subs.some((x) => x.key === "biz" && x.label === "부업 · 창업") && all.find((x) => x.acc && x.acc.key === "professional-service").acc.subs.some((x) => x.key === "zz") &&
+      all.some((x) => x.h === "#/vod/c/jobs" && x.t === "전체 직업 찾아보기" && x.more && x.img === "all") &&
       all.find((x) => x.out).img === "logout" && !R.out.some((s) => s[1].some((x) => x.out)) && all.find((x) => x.kk).img === "chat" && !/tone: "|ic: "/.test(vs.slice(i0, i1)) &&
       /const drIc = \(x\) => '<i class="vd-dr-ic ' \+ \(x\.img \? "is-3d" : "t-" \+ x\.tone\) \+ '" aria-hidden="true">' \+ \(x\.img \? '<img src="' \+ tileImg\(x\.img\) \+ '" alt="" loading="lazy">'/.test(vs) &&
       /\{x\.img \? <img src=\{VOD\(\)\.tileImg\(x\.img\)\} alt="" loading="lazy" \/> : <Icon n=\{x\.ic\} c="sm" \/>\}/.test(sh) && /X\.drawerSecs\(m\)\.map/.test(sh),
-      "전체 메뉴: 모든 줄이 3D 그림(img · assets/vod/cat · 256×256 WebP · 30KB 아래) — 돈되는 클래스 · 강사진 · 내 강의실 · 찜 · 쿠폰 · 주문 · 고객센터 · 소개 · 파트너스 · 두잉고 · 강사센터 · 카톡 상담 · 로그아웃 · 마스터가 새로 만든 분야(etc) · 2D 색 칩 없음 (예전 화면 = React 같은 drawerSecs)", bad);
+      "전체 메뉴: 모든 줄이 3D 그림(img · assets/vod/cat · 256×256 WebP · 30KB 아래) — 8개 대분류(대분류 key 그림 · ‘분야 전체 보기’ · 세부 분야 아코디언 · 마스터가 새로 만든 분야는 전문직 · 서비스 안) · 전체 직업 찾아보기 · 돈되는 클래스 · 강사진 · 내 강의실 · 찜 · 쿠폰 · 주문 · 고객센터 · 소개 · 파트너스 · 두잉고 · 강사센터 · 카톡 상담 · 로그아웃 · 마스터가 새로 만든 분야(etc) · 2D 색 칩 없음 (예전 화면 = React 같은 drawerSecs)", bad);
   }
   // ---------- 일회성 작업 (2026-12-10 · 대표님 요청): 문대표 강사 페이지 값 · 썸네일 그림 비우기 — 시험 데이터는 가짜 ----------
   {
@@ -6397,16 +6400,23 @@ const hookDeposit = (oid, secret) => hook({ createdAt: new Date().toISOString(),
     const GI = { vod: [I("commerce"), I("commerce"), I("self"), I("ai")], ebook: [I("self")], flive: [I("biz"), { ext: true, href: "https://example.com/free" }], eb: [], premium: [I("commerce")], free: [I("ai")] };
     const abox = { GBIZ: gbM ? require("vm").runInNewContext("(" + gbM[1] + ")") : {}, ON: { ebook: true, live: false, free: false, flive: true }, QS: "", ebItems: () => [], gItems: (k) => GI[k] || [], cats: () => CS, GSEC: { flive: ["무료 LIVE"], eb: ["얼리버드"], free: ["무료강의"], vod: ["VOD"], ebook: ["전자책"], premium: ["프리미엄"] } };
     abox.bizOn = (k) => !!abox.ON[k]; abox.route = () => ({ qs: new URLSearchParams(abox.QS) }); abox.sortItems = (it) => it; abox.window = {}; abox.catOf = (k) => CS.find((c) => c.key === k) || null; // 2027 메뉴 개편: allView 가 소분류(window.DC_CATS)를 봐요 — 여기서는 없음
+    // 8개 대분류 (2027-01-02): 대분류 주소(#/vod/c/<대분류>)의 숫자 = 그 대분류 안 세부 분야 강의 수 합 — cats.js 의 대분류 규칙 그대로
+    const DCC8 = require(path.join(ROOT, "shared/cats.js"));
+    Object.assign(abox, { DCG: () => DCC8, isGrp: (k) => DCC8.isGroup(k), grpOf: (k) => DCC8.groupOf(k), grpKey: (c) => DCC8.groupKey(c), grpCats: (g) => CS.filter((c) => DCC8.groupKey(c) === g) });
     require("vm").runInNewContext((a0 > 0 && a1 > a0 ? vs.slice(a0, a1) : "") + "; this.r = { allAvail, allPageN, allView };", abox);
     const A = abox.r || {}, AV = (ck, qs) => { abox.QS = qs || ""; const t = A.allView ? A.allView(ck).total : -1; abox.QS = ""; return t; };
     const n0 = A.allPageN ? [A.allPageN(""), A.allPageN("commerce"), A.allPageN("self"), A.allPageN("career")] : [];
     abox.QS = "tab=vod"; const nTab = A.allPageN ? A.allPageN("") : -1; abox.QS = "";
+    const nG = A.allPageN ? ["business-startup", "education-growth", "it-digital", "arts-culture"].map((g) => A.allPageN(g)) : [];
+    const sumG = (g) => CS.filter((c) => DCC8.groupKey(c) === g).reduce((n, c) => n + A.allPageN(c.key), 0);
+    ok(nG.length === 4 && nG[0] === sumG("business-startup") && nG[1] === sumG("education-growth") && nG[2] === sumG("it-digital") && nG[3] === 0 && nG[0] + nG[1] + nG[2] > 0,
+      "대분류 ‘전체보기’ 숫자 = 그 대분류 안 세부 분야 강의 수의 합 (비즈니스 · 창업 = 부업 · 커머스 … · 빈 대분류는 0 · 바깥 링크는 빼요)", nG);
     ok(a0 > 0 && a1 > a0 && !!gbM && A.allAvail && A.allAvail(null).join() === "vod,ebook,flive" && A.allAvail("eb").join() === "vod,ebook,flive,eb" &&
       n0.join() === "7,2,2,7" && AV("") === 7 && AV("commerce") === 2 && AV("self") === 2 && AV("", "tab=vod") === 4 && nTab === 7 && /    const avail = allAvail\(want\);\n/.test(vs),
       "‘전체보기’ 숫자: 전체 클래스 화면(#/vod/c/all)과 같은 셈 — 켜진 종류(VOD · 전자책 · 무료 LIVE …)의 강의 수 · 분야면 그 분야만(바깥 링크 빼고) · 오픈 예정은 그 화면에 없어 빼요 · 지금 주소의 ?tab= 과 상관없이 · 화면(allView)도 같은 종류 목록(allAvail)", n0);
     // 7) ‘커리어 · 자기계발’ 끄기 (2026-12-13 대표님 요청) — 처음 값 · 바로가기 아이콘 자리 · 예전 브라우저 데이터(seedV26) · 운영 일회성 작업 2026-12-13-career-off
     const t0 = vs.indexOf("  const TILES = ["), t1 = vs.indexOf("  function seedV10(v) {"), q0 = vs.indexOf("  function seedV26(v) {"), q1 = vs.indexOf("  function sellerHoon() {");
-    const tbox = vmS.createContext({});
+    const tbox = vmS.createContext({ window: {} }); // 8개 대분류(2027-01-02): seedTiles 는 cats.js 가 있으면 대분류 8칸 — 여기서는 없음(예전 12칸 규칙 시험)
     vmS.runInContext((t0 > 0 && t1 > t0 ? vs.slice(t0, t1) : "") + (q0 > 0 && q1 > q0 ? vs.slice(q0, q1) : "") + "; this.r = { TILES, seedTiles, tileRow, seedV26 };", tbox);
     const TB = tbox.r || {}, tk = (ts) => (ts || []).filter((t) => t.on !== false).map((t) => t.key).join();
     const ST = { id: "vt-self", key: "self", label: "자기개발", href: "#/vod/c/self", img: "assets/vod/cat/self.webp", badge: "", on: true };
@@ -7479,18 +7489,18 @@ const hookDeposit = (oid, secret) => hook({ createdAt: new Date().toISOString(),
     const cdA = cdMk({ on: true }, "2026-12-29T03:00:00Z"), cA = cdA.cdBanner(), hA = cdA.heroBanners();
     const cdB0 = cdMk({ on: true }, "2026-12-31T14:59:59Z"), cdB = cdMk({ on: true }, "2026-12-31T15:00:00Z"), cdC = cdMk({ on: true }, "2027-01-14T14:59:59Z"), cdD = cdMk({ on: true }, "2027-01-14T15:00:00Z");
     const cdE = cdMk({ on: true, cd: false }, "2026-12-29T03:00:00Z"), cdF = cdMk({ launch: "2027-01-04" }, "2027-01-03T14:00:00Z");
-    ok(LN === "2027-01-01" && cA && cA.id === "vb-cd" && cA.kind === "cd" && cA.day === "2027-01-01" && cA.at === Date.parse("2026-12-31T15:00:00Z") && cA.href === "#/vod/c/all" && hA.length === 4 && hA[0].id === "vb-cd" && hA[1].id === "vb-brand" && hA[2].id === "vb1" &&
+    ok(LN === "2027-01-01" && cA && cA.id === "vb-cd" && cA.kind === "cd" && cA.day === "2027-01-01" && cA.at === Date.parse("2026-12-31T15:00:00Z") && cA.href === "#/vod/c/all" && hA.length === 4 && hA[0].id === "vb-brand" && hA[1].id === "vb-cd" && hA[2].id === "vb1" &&
       cdA.cdLeft(cA.at).join() === "2,12,0,0" && cdA.cdDayLabel("2027-01-01") === "1월 1일 (금)" && cdA.cdOpenDay("2027-01-01") === "2027년 1월 1일" && cdA.CD_KEEP === 14 &&
-      cdB0.cdLeft(cdB0.cdBanner().at).join() === "0,0,0,1" && ids(cdB0) === "vb-cd,vb-brand,vb1,vb3" &&
-      cdB.cdBanner() && cdB.cdLeft(cdB.cdBanner().at).join() === "0,0,0,0" && ids(cdB) === "vb-ny,vb-cd,vb-brand,vb1,vb3" && cdC.cdBanner() && cdD.cdBanner() === null && ids(cdD) === "vb-ny,vb-brand,vb1,vb3" &&
+      cdB0.cdLeft(cdB0.cdBanner().at).join() === "0,0,0,1" && ids(cdB0) === "vb-brand,vb-cd,vb1,vb3" &&
+      cdB.cdBanner() && cdB.cdLeft(cdB.cdBanner().at).join() === "0,0,0,0" && ids(cdB) === "vb-brand,vb-ny,vb-cd,vb1,vb3" && cdC.cdBanner() && cdD.cdBanner() === null && ids(cdD) === "vb-brand,vb-ny,vb1,vb3" &&
       cdE.cdBanner() === null && cdE.heroBanners().length === 3 && cdMk({ on: true, cd: false, brand: false }, "2026-12-29T03:00:00Z").heroBanners().length === 2 && cdF.cdBanner().at === Date.parse("2027-01-03T15:00:00Z") && cdF.cdLeft(cdF.cdBanner().at).join() === "0,1,0,0",
-      "정식 오픈 배너: 기본 오픈 날 = 2027-01-01 (금) 0시(한국) · 12/29 12시(한국) → 2일 12시간 남음 · 12/31 23:59:59 → 1초 · 1/1 0시 = 0초(‘정식 오픈했어요’ · 새해 인사 배너가 그 앞) · 오픈 14일째(1/14) 23:59 까지 보이고 그다음 빠짐 · 마스터가 끄면(popup.cd=false) 없음 · 런칭 날짜를 바꾸면 그 0시로 · 2027-01-02 브랜드 배너(vb-brand)가 정식 오픈 다음 · 마스터 배너 앞", { ln: LN, a: cA && cdA.cdLeft(cA.at), b: ids(cdB), f: cdF.cdBanner() });
+      "정식 오픈 배너: 기본 오픈 날 = 2027-01-01 (금) 0시(한국) · 12/29 12시(한국) → 2일 12시간 남음 · 12/31 23:59:59 → 1초 · 1/1 0시 = 0초(‘정식 오픈했어요’ · 새해 인사 배너가 그 앞) · 오픈 14일째(1/14) 23:59 까지 보이고 그다음 빠짐 · 마스터가 끄면(popup.cd=false) 없음 · 런칭 날짜를 바꾸면 그 0시로 · 2027-01-02 8개 대분류: 브랜드 첫 배너(vb-brand ‘세상의 모든 직업, 배움이 되다.’)가 맨 앞 · 그다음 새해 · 정식 오픈 · 마스터 배너", { ln: LN, a: cA && cdA.cdLeft(cA.at), b: ids(cdB), f: cdF.cdBanner() });
     {
       const nyA = cdMk({ on: true }, "2026-12-31T15:00:00Z").nyBanner(), nyZ = cdMk({ on: true }, "2027-01-31T14:59:59Z").nyBanner(), nyF = cdMk({ on: true }, "2027-01-31T15:00:00Z").nyBanner();
       const nyOff = cdMk({ on: true, ny: false }, "2027-01-01T03:00:00Z"), ny28 = cdMk({ on: true }, "2028-01-10T03:00:00Z"), nyN = cdMk({ on: true }, "2027-01-01T03:00:00Z");
       const h27 = nyN.nyInner(nyA || {}), hX = nyN.nyInner({ year: "<b>" });
       ok(nyA && nyA.id === "vb-ny" && nyA.kind === "ny" && nyA.year === "2027" && nyA.href === "#/vod/c/all" && !!nyZ && nyF === null && cdA.nyBanner() === null &&
-        nyOff.nyBanner() === null && ids(nyOff) === "vb-cd,vb-brand,vb1,vb3" && ny28.nyBanner().year === "2028" && ny28.cdBanner() === null && ids(ny28) === "vb-ny,vb-brand,vb1,vb3" &&
+        nyOff.nyBanner() === null && ids(nyOff) === "vb-brand,vb-cd,vb1,vb3" && ny28.nyBanner().year === "2028" && ny28.cdBanner() === null && ids(ny28) === "vb-brand,vb-ny,vb1,vb3" &&
         /^<svg class="vd-ny-art" viewBox="0 0 1200 420"[^>]* aria-hidden="true"/.test(h27) && /<small>HAPPY NEW YEAR<\/small><b>2027<\/b><strong>새해 복 많이 받으세요<\/strong>/.test(h27) &&
         /2027년에도 누군가의 경험이 당신의 새로운 시작이 되도록/.test(h27) && /<em>두고클래스 구성원 일동 드림<\/em>/.test(h27) && !NO_CLAIM.test(h27) && !/<img|https?:\/\//.test(h27) &&
         h27 === nyN.nyInner(nyA || {}) && /<b>&lt;b&gt;<\/b>/.test(hX) && /&lt;b&gt;년에도/.test(hX),
@@ -7503,8 +7513,8 @@ const hookDeposit = (oid, secret) => hook({ createdAt: new Date().toISOString(),
       // 2027-01-01: 오픈 뒤 = ‘GRAND OPEN · 2027.01.01 / 2027년 1월 1일, 두고클래스가 정식 오픈했어요 / 세상의 모든 직업, 배움이 되다.’ + OPEN 도장 · 색종이
       /'<span class="vd-cd-conf" aria-hidden="true">' \+ CD_CONF_HTML \+ '<\/span><div class="vd-slide-t"><small>GRAND OPEN · ' \+ esc\(day\.replace\(\/-\/g, "\."\)\) \+ "<\/small><b>" \+ esc\(cdOpenDay\(day\)\) \+ ",<br>두고클래스가 <em>정식 오픈<\/em>했어요<\/b><p>세상의 모든 직업, 배움이 되다\. <span class=\\"vd-cd-more\\">지금 둘러보세요 " \+ icon\("arrowRight", "xs"\) \+ "<\/span><\/p><\/div>"/.test(vjR) &&
       /'<span class="vd-cd-open" aria-hidden="true"><b>OPEN<\/b><small>' \+ esc\(cdDayLabel\(day\)\)/.test(vjR) && /<small>OPEN COUNTDOWN<\/small><b>두고클래스<br>정식 오픈까지<\/b>/.test(vjR) &&
-      /if \(b\.kind === "ny"\) return nySlide\(b, i, clone\);\s*if \(b\.kind === "cd"\) return cdSlide\(b, i, clone\);/.test(vjR) && /const heroBanners = \(\) => \[nyBanner\(\), cdBanner\(\), brandBanner\(\)\]\.filter\(Boolean\)\.concat\(liveBanners\(\)\);/.test(vjR) &&
-      /window\.VOD = \{ popCheck, popCfg, POP_DEF, POP_RC, popSlides, cdBanner, heroBanners, cdLeft, cdDayLabel, cdOpenDay, CD_CONF_HTML, CD_UNITS, CD_KEEP, nyBanner, nyInner, brandBanner, brandInner, BRAND_ICONS, heroYear,/.test(vjR) &&
+      /if \(b\.kind === "ny"\) return nySlide\(b, i, clone\);\s*if \(b\.kind === "cd"\) return cdSlide\(b, i, clone\);/.test(vjR) && /const heroBanners = \(\) => \[brandBanner\(\), nyBanner\(\), cdBanner\(\)\]\.filter\(Boolean\)\.concat\(liveBanners\(\)\);/.test(vjR) &&
+      /window\.VOD = \{ popCheck, popCfg, POP_DEF, POP_RC, popSlides, cdBanner, heroBanners, cdLeft, cdDayLabel, cdOpenDay, CD_CONF_HTML, CD_UNITS, CD_KEEP, nyBanner, nyInner, brandBanner, brandInner, BRAND_HERO, heroYear,/.test(vjR) &&
       /function CdSlide\(\{ b, on, i, clone \}\)/.test(hpR) && /const bs = X\.heroBanners \? X\.heroBanners\(\) : X\.liveBanners\(\);/.test(hpR) && /if \(b\.kind === "cd"\) return <CdSlide/.test(hpR) && /X\.cdLeft\(b\.at\)/.test(hpR) && /data-i=\{clone \? "" : i\} data-cdat=\{b\.at\} data-cdday=\{b\.day\}/.test(hpR) &&
       /<b>\{X\.cdOpenDay\(b\.day\)\},<br \/>두고클래스가 <em>정식 오픈<\/em>했어요<\/b><p>세상의 모든 직업, 배움이 되다\. <span className="vd-cd-more">지금 둘러보세요 <Icon n="arrowRight" c="xs" \/><\/span><\/p>/.test(hpR) && /X\.CD_CONF_HTML/.test(hpR) &&
       /\.vd-slide\.vd-cdsl\.open \.vd-slide-t p \.vd-cd-more \{ display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; \}/.test(csR) &&
@@ -7513,7 +7523,7 @@ const hookDeposit = (oid, secret) => hook({ createdAt: new Date().toISOString(),
       /\.vd-slide\.vd-nysl \{/.test(csR) && /\.vd-ny-art \{/.test(csR) && /\.vd-ny-t \{/.test(csR) && /@media \(prefers-reduced-motion: reduce\) \{ \.vd-slide\.vd-cdsl\.open\.on \.vd-cd-conf i \{ animation: none; \} \}/.test(csR) &&
       /@media \(prefers-reduced-motion: reduce\) \{ \.vd-slide\.vd-nysl\.on \.vd-ny-t > \*, \.vd-slide\.vd-nysl\.on \.vd-ny-sun, \.vd-slide\.vd-nysl\.on \.vd-ny-stars \{ animation: none; \} \}/.test(csR) &&
       /case "vda-pop-ny": \{ const v = VD\(\); v\.popup = Object\.assign\(\{\}, v\.popup \|\| \{\}\); v\.popup\.ny = v\.popup\.ny === false;/.test(adR) && /sw\("vda-pop-ny", s\.ny !== false, "새해 인사 배너 보이기"\)/.test(adR) && /첫 화면 배너 · 정식 오픈"/.test(adR),
-      "첫 화면: 새해 인사(1월) → 정식 오픈 → 마스터 배너 순서의 맨 앞 가상 배너(heroBanners) — 마스터 배너 목록 · 순서(liveBanners)는 그대로 · 1초마다 숫자만 고치고 0이 되면 그 배너만 ‘2027년 1월 1일, 두고클래스가 정식 오픈했어요’(GRAND OPEN · OPEN 도장 · 색종이 · ‘움직임 줄이기’면 안 움직임)로 · 화면을 다시 그리면 타이머 정리 · React(HomePage.jsx CdSlide · NySlide)도 같은 글 · 그림 · 마스터 › 스토어 팝업 ‘새해 인사’ · ‘정식 오픈’ 스위치");
+      "첫 화면: 브랜드 첫 배너(2027-01-02 · 8개 대분류) → 새해 인사(1월) → 정식 오픈 → 마스터 배너 순서의 맨 앞 가상 배너(heroBanners) — 마스터 배너 목록 · 순서(liveBanners)는 그대로 · 1초마다 숫자만 고치고 0이 되면 그 배너만 ‘2027년 1월 1일, 두고클래스가 정식 오픈했어요’(GRAND OPEN · OPEN 도장 · 색종이 · ‘움직임 줄이기’면 안 움직임)로 · 화면을 다시 그리면 타이머 정리 · React(HomePage.jsx CdSlide · NySlide)도 같은 글 · 그림 · 마스터 › 스토어 팝업 ‘새해 인사’ · ‘정식 오픈’ 스위치");
     // 3) 첫 화면 ‘강사 모집’ 배너 → ‘2027 강사 공개 모집’ (누르면 지원서) — 2027 을 크게 · 아래 빨간 알약 ‘지금 바로 지원하기’
     const hyR = Function("esc", (vjR.match(/const heroYear = [^\n]*/) || [""])[0] + "\nreturn heroYear;")((s) => s);
     const sb3 = (vjR.match(/\{ id: "vb3", [^\n]*\}/) || [""])[0];
@@ -7928,8 +7938,8 @@ const hookDeposit = (oid, secret) => hook({ createdAt: new Date().toISOString(),
       "첫 화면 브랜드 줄: ‘DOOGO CLASS · 세상의 모든 직업, 배움이 되다.’ + 설명 + ‘클래스 둘러보기 · 강사진 보기’ (예전 화면 brandBand = React Brand · 같은 글 VOD.BRAND · 페이지 제목 h1) · 자리는 배너 위가 아니라 homeBlocks 의 brand 칸 (2027-01-01 ‘배우고 싶은 직업과 기술’ 아래 · 강사진 위)");
     const hbB = cutB(vjB, "  function homeBlocks() {", "\n  }\n");
     ok(/rs\.findIndex\(\(r\) => r\.k === "topics" && \(V\(\)\.topics \|\| \[\]\)\.length\)/.test(hbB) && /at >= 0 \? at \+ 1 : rs\.findIndex\(\(r\) => r\.k === "teach"\)/.test(hbB) &&
-      /rs\.splice\(at >= 0 \? at : rs\.length, 0, \{ k: "brand", on: true \}\)/.test(hbB) && /, homeBlocks, /.test(vjB) && /\.vd-brand-mid \.vd-brand-in \{ padding-top: 80px; \}/.test(fs.readFileSync(path.join(ROOT, "vod.css"), "utf8")),
-      "브랜드 줄 자리 (2027-01-01 대표님 요청): 찜 칩 칸(배우고 싶은 직업과 기술)이 보이면 그 바로 뒤 · 없으면 강사진 바로 앞 · 둘 다 없으면 맨 끝 (마스터가 섹션 순서를 바꿔도 따라감) · 섹션 사이 간격");
+      /rs\.splice\(at >= 0 \? at : rs\.length, 0, \{ k: "jobs", on: true \}, \{ k: "brand", on: true \}\)/.test(hbB) && /, homeBlocks, /.test(vjB) && /\.vd-brand-mid \.vd-brand-in \{ padding-top: 80px; \}/.test(fs.readFileSync(path.join(ROOT, "vod.css"), "utf8")),
+      "브랜드 줄 자리 (2027-01-01 대표님 요청 · 2027-01-02 8개 대분류: 그 앞에 ‘어떤 직업을 배우고 싶으세요?’ 사진 카드 8개): 찜 칩 칸(배우고 싶은 직업과 기술)이 보이면 그 바로 뒤 · 없으면 강사진 바로 앞 · 둘 다 없으면 맨 끝 (마스터가 섹션 순서를 바꿔도 따라감) · 섹션 사이 간격");
     ok(railT("best") === "추천|지금 시작할 수 있는 클래스" && railT("cat") === "분야별|관심 있는 분야를 찾아보세요" && railT("new") === "NEW|새로 열린 클래스" && railT("free") === "|무료로 먼저 배워보기" &&
       railT("why") === "DOOGO CLASS VOD|배움이 이어지는 나만의 강의실" && railT("topics") === "|배우고 싶은 직업과 기술" && !/인기|돈 되는|돈되는/.test(railB) &&
       /<p data-rv="fade">현장에서 쌓은 경험을 나누는 전문가<\/p>/.test(vjB) && /<p data-rv="fade">현장에서 쌓은 경험을 나누는 전문가<\/p>/.test(hpB),
@@ -7940,26 +7950,28 @@ const hookDeposit = (oid, secret) => hook({ createdAt: new Date().toISOString(),
       /docTitle: SEO\.productTitle\(p\)/.test(pmB) && ((S) => S.productTitle({ title: " 블로그 \n 공식 ", creator: "부알남" }) === "블로그 공식 | 부알남 | 두고클래스" && S.productTitle({ title: "혼자" }) === "혼자 | 두고클래스" && S.HOME.t === "두고클래스 DOOGO CLASS | 세상의 모든 직업, 배움이 되다" &&
         ixB.includes('<meta name="description" content="' + S.HOME.desc + '"'))(require(path.join(ROOT, "shared/seo.js"))) &&
       // 머리 검색 · 휴대폰 전체 메뉴 검색(role="search" 두 곳) 모두 새 문구 (2027-01-01 e2e react 가 전체 메뉴 검색 칸에서 예전 문구를 찾아냄)
-      //  · 2027 메뉴 개편: 휴대폰 전체 메뉴 검색은 ‘어떤 직업이나 기술을 배우고 싶으세요?’(대표님 캡처) · 머리 검색은 그대로
-      ((s) => s.length === 2 && s.some((x) => /placeholder="어떤 직업이나 기술이 궁금하세요\?"/.test(x)) && s.some((x) => /vd-dr-search[\s\S]*placeholder="어떤 직업이나 기술을 배우고 싶으세요\?"/.test(x)))(vjB.match(/<form class="vd-search[^"]*" data-vd-search role="search"><input [^>]*placeholder="[^"]*"/g) || []) &&
-      !/부업을 배워 볼까요/.test(vjB) && /placeholder=\{ph \|\| "어떤 직업이나 기술이 궁금하세요\?"\}/.test(shB) && /ph="어떤 직업이나 기술을 배우고 싶으세요\?"/.test(shB) && /const TITLE = "두고클래스 DOOGO CLASS \| 세상의 모든 직업, 배움이 되다";/.test(hpB) &&
+      //  · 2027-01-02 8개 대분류 MasterPlan: 머리 · 휴대폰 전체 메뉴 · 목록 화면 검색 모두 ‘어떤 직업이나 기술이 궁금하세요?’ 한 문구
+      ((s) => s.length === 2 && s.every((x) => /placeholder="어떤 직업이나 기술이 궁금하세요\?"/.test(x)) && s.some((x) => /vd-dr-search/.test(x)))(vjB.match(/<form class="vd-search[^"]*" data-vd-search role="search"><input [^>]*placeholder="[^"]*"/g) || []) &&
+      !/부업을 배워 볼까요/.test(vjB) && /placeholder=\{ph \|\| "어떤 직업이나 기술이 궁금하세요\?"\}/.test(shB) && !/ph="어떤 직업이나 기술을 배우고 싶으세요\?"/.test(shB) && !/기술을 배우고 싶으세요\?"/.test(vjB) && /const TITLE = "두고클래스 DOOGO CLASS \| 세상의 모든 직업, 배움이 되다";/.test(hpB) &&
       !/돈 되는|돈되는/.test(homeB + brandB) && !/돈 되는 클래스|돈되는 클래스/.test(vjB),
-      "검색 제목 · 탭 제목 ‘두고클래스 DOOGO CLASS | 세상의 모든 직업, 배움이 되다’ (index.html = 예전 화면 = React = 공용 규칙 HOME · 상세는 ‘클래스 | 강사 | 두고클래스’) · 검색창 머리 ‘어떤 직업이나 기술이 궁금하세요?’ · 휴대폰 전체 메뉴 ‘어떤 직업이나 기술을 배우고 싶으세요?’ · 첫 화면에 ‘돈 되는’ 문구 없음");
+      "검색 제목 · 탭 제목 ‘두고클래스 DOOGO CLASS | 세상의 모든 직업, 배움이 되다’ (index.html = 예전 화면 = React = 공용 규칙 HOME · 상세는 ‘클래스 | 강사 | 두고클래스’) · 검색창 머리 · 휴대폰 전체 메뉴 모두 ‘어떤 직업이나 기술이 궁금하세요?’ · 첫 화면에 ‘돈 되는’ 문구 없음");
     // 7-2) 랜딩페이지를 기업 방향성으로 (2027-01-02 대표님 ‘부업의 강의보다는 세상의 모든 직업, 배움이 되다’) — 첫 화면 브랜드 배너 + 강사 참여 칸 · 예전 화면 = React
     {
       const bnB = cutB(vjB, "  function brandBanner() {", "  const heroBanners = "), jnB = cutB(vjB, "  const JOIN = ", "  function pageHome() {"), cssB = fs.readFileSync(path.join(ROOT, "vod.css"), "utf8");
       const adB = fs.readFileSync(path.join(ROOT, "admin.js"), "utf8"), msB = fs.readFileSync(path.join(ROOT, "../ui/center/MasterStore.jsx"), "utf8");
-      const bbMk = (popup) => { const sb = { V: () => ({ popup }) }; vmB.createContext(sb); vmB.runInContext(cutB(vjB, "  function brandBanner() {", "  const BRAND_ICONS") + "\n;this.f = brandBanner;", sb); return sb.f(); };
-      ok(/const heroBanners = \(\) => \[nyBanner\(\), cdBanner\(\), brandBanner\(\)\]\.filter\(Boolean\)\.concat\(liveBanners\(\)\);/.test(vjB) &&
-        JSON.stringify(bbMk(undefined)) === '{"id":"vb-brand","kind":"brand","href":"#/vod/c/all"}' && !!bbMk({ brand: true }) && bbMk({ brand: false }) === null && !!bbMk("x") &&
-        /if \(b\.kind === "brand"\) return brandSlide\(b, i, clone\);/.test(homeB) && /BRAND\.h\[0\]\.trim\(\)/.test(bnB) && /현직 전문가에게 배우는 온라인 클래스/.test(bnB) &&
-        ((m) => !!m && JSON.parse(m[1]).join() === "beauty,acting,music,food,craft,design,ai,biz,marketing")(bnB.match(/const BRAND_ICONS = (\[[^\]]*\]);/)) &&
-        ["beauty", "acting", "music", "food", "craft", "design", "ai", "biz", "marketing"].every((k) => fs.existsSync(path.join(ROOT, "assets/vod/cat/" + k + ".webp"))) &&
-        /brandBanner, brandInner, BRAND_ICONS/.test(vjB) && /function BrandSlide\(/.test(hpB) && /VOD\(\)\.brandInner\(\)/.test(hpB) && /b\.kind === "brand"/.test(hpB) &&
-        /\.vd-slide\.vd-bdsl \{ container-type: inline-size;/.test(cssB) && /\.dc-xmas \.vd-slide\.vd-bdsl::after \{ content: none; \}/.test(cssB) && /prefers-reduced-motion: reduce\) \{ \.vd-slide\.vd-bdsl\.on \.vd-bd-g img \{ animation: none; \}/.test(cssB) &&
+      const bbMk = (popup) => { const sb = { V: () => ({ popup }) }; vmB.createContext(sb); vmB.runInContext(cutB(vjB, "  function brandBanner() {", "  const BRAND_HERO") + "\n;this.f = brandBanner;", sb); return sb.f(); };
+      ok(/const heroBanners = \(\) => \[brandBanner\(\), nyBanner\(\), cdBanner\(\)\]\.filter\(Boolean\)\.concat\(liveBanners\(\)\);/.test(vjB) &&
+        JSON.stringify(bbMk(undefined)) === '{"id":"vb-brand","kind":"brand","href":"#/vod/c/jobs"}' && !!bbMk({ brand: true }) && bbMk({ brand: false }) === null && !!bbMk("x") &&
+        /if \(b\.kind === "brand"\) return brandSlide\(b, i, clone\);/.test(homeB) && ((m) => { if (!m) return false; const H = Function("return " + m[1])(); return H.h.join("") === "세상의 모든 직업,배움이 되다." && H.p.join("|") === "직업에는 귀천이 없습니다.|현직 전문가에게 배우고, 나만의 미래를 선택하세요." && H.cta === "직업 탐색하기" && H.k === "DOOGO CLASS" &&
+          [H.pc, H.m].every((f) => fs.existsSync(path.join(ROOT, f))); })(bnB.match(/const BRAND_HERO = (\{[^\n]*\});/)) &&
+        /'<picture class="vd-bd-bg" aria-hidden="true"><source media="\(max-width: 639px\)" srcset="' \+ B\.m \+ '" width="900" height="514"><img src="' \+ B\.pc \+ '" alt="" width="1600" height="711"/.test(bnB) &&
+        /"<\/small><b>" \+ esc\(B\.h\[0\]\) \+ "<br><em>" \+ esc\(B\.h\[1\]\) \+ "<\/em>" \+ esc\(B\.h\[2\]\) \+ "<\/b><p>" \+ esc\(B\.p\[0\]\) \+ "<br>" \+ esc\(B\.p\[1\]\) \+ '<\/p><span class="vd-bd-more">'/.test(bnB) &&
+        /brandBanner, brandInner, BRAND_HERO/.test(vjB) && /function BrandSlide\(/.test(hpB) && /VOD\(\)\.brandInner\(\)/.test(hpB) && /b\.kind === "brand"/.test(hpB) &&
+        /\.vd-slide\.vd-bdsl \{ container-type: inline-size;/.test(cssB) && /\.dc-xmas \.vd-slide\.vd-bdsl::after \{ content: none; \}/.test(cssB) && /prefers-reduced-motion: reduce\) \{ \.vd-slide\.vd-bdsl:hover \.vd-bd-more \{ transform: none; \}/.test(cssB) &&
+        /\.vd-bd-bg img \{ width: 100%; height: 100%; object-fit: cover;/.test(cssB) && !/\.vd-bd-art|\.vd-bd-g /.test(cssB) &&
         /row\("첫 화면 배너 · 브랜드", s\.brand === false/.test(adB) && /sw\("vda-pop-brand", s\.brand !== false/.test(adB) && /case "vda-pop-brand": \{ const v = VD\(\); v\.popup = Object\.assign\(\{\}, v\.popup \|\| \{\}\); v\.popup\.brand = v\.popup\.brand === false;/.test(adB) &&
         !/부업|돈 되는|수익/.test(bnB),
-        "첫 화면 브랜드 배너: ‘세상의 모든 직업, 배움이 되다.’ · 현직 전문가에게 배우는 온라인 클래스 · 직업 3D 아이콘 9개(파일 있음) · 누르면 전체 클래스 · 새해 인사 · 정식 오픈 다음(그 둘이 끝나면 맨 앞) · 마스터 › 스토어 팝업 ‘브랜드’ 스위치(popup.brand, 처음엔 켜짐) · 예전 화면 = React · 트리 장식 없음 · 움직임 줄이기 존중 · 부업 · 돈 문구 없음");
+        "첫 화면 브랜드 배너(2027-01-02 8개 대분류): HTML 글자 ‘세상의 모든 직업, / 배움이 되다.’(‘배움’ 빨강) · ‘직업에는 귀천이 없습니다. / 현직 전문가에게 배우고, 나만의 미래를 선택하세요.’ · ‘직업 탐색하기’ 버튼 · PC · 휴대폰 사진 따로(<picture> · 파일 있음) · 누르면 전체 직업 찾아보기 · 늘 맨 앞 · 마스터 › 스토어 팝업 ‘브랜드’ 스위치(popup.brand, 처음엔 켜짐) · 예전 화면 = React · 트리 장식 없음 · 움직임 줄이기 존중 · 부업 · 돈 문구 없음");
       ok(/\{ k: "join", tag: "강사 참여", color: "red", t: \["당신의 경험이 ", "누군가의 새로운 시작", "이 됩니다\."\], more: "#\/vod\/recruit",/.test(railB) &&
         railB.indexOf('{ k: "join"') > railB.indexOf('{ k: "teach"') && /r\.k === "join" \? joinBand\(r\)/.test(homeB) && /r\.k === "join" \? <Join key=\{r\.k\} r=\{r\} \/>/.test(hpB) &&
         /a: \["강사 지원하기", "#\/vod\/recruit"\], b: \["두고 파트너스 알아보기", "#\/vod\/partners"\]/.test(jnB) && /강의 경험이 없는 현직자도 지원할 수 있어요\./.test(jnB) && /SITE_NAME, BRAND, JOIN, headView/.test(vjB) &&
@@ -8805,8 +8817,8 @@ const hookDeposit = (oid, secret) => hook({ createdAt: new Date().toISOString(),
       Object.keys(t4Z.writes).length === 0 && /저장된 칩 목록 없음/.test(t4Z.result.topics) && Object.keys(t5Z.writes).length === 0 && /90개 한도/.test(t5Z.result.topics) && Object.keys(t6Z.writes).length === 0,
       "일회성 작업 topics-jobs: 저장된 칩 맨 앞에 없는 것만 9개까지 · 기존 칩 순서 · 찜 수 · 다른 칸 그대로 · 두 번째는 그대로 · 칩 목록 없음 / 90개 넘음 / 데이터 없음은 건드리지 않아요", [t1Z.result.topics, t3Z.result.topics]);
     const opsZ = OOz.OPS.map((o) => o.id), lastZ = OOz.OPS[OOz.OPS.length - 1], iZ = opsZ.indexOf("2027-01-01-topics-jobs");
-    ok(iZ > 0 && OOz.OPS[iZ].run === OOz.topicsJobs && !!OOz.OPS[iZ].note && opsZ[iZ + 1] === "2027-01-02-vod-tier2" && OOz.OPS[iZ + 1].run === OOz.vodTier2 && !!OOz.OPS[iZ + 1].note && lastZ.id === "2027-01-02-cats-2027" && lastZ.run === OOz.cats2027 && !!lastZ.note && new Set(opsZ).size === opsZ.length,
-      "일회성 작업 목록: 2027-01-01-topics-jobs 다음 2027-01-02-vod-tier2 · 맨 끝 2027-01-02-cats-2027(2027 메뉴 개편 분야 12개) (이름 겹침 없음 · 배포 때 한 번만 · 실행 전 배포 백업)");
+    ok(iZ > 0 && OOz.OPS[iZ].run === OOz.topicsJobs && !!OOz.OPS[iZ].note && opsZ[iZ + 1] === "2027-01-02-vod-tier2" && OOz.OPS[iZ + 1].run === OOz.vodTier2 && !!OOz.OPS[iZ + 1].note && lastZ.id === "2027-01-02-cats-8g" && lastZ.run === OOz.cats8g && !!lastZ.note && opsZ[opsZ.length - 2] === "2027-01-02-cats-2027" && OOz.OPS[opsZ.length - 2].run === OOz.cats2027 && new Set(opsZ).size === opsZ.length,
+      "일회성 작업 목록: 2027-01-01-topics-jobs 다음 2027-01-02-vod-tier2 · 그다음 2027-01-02-cats-2027(2027 메뉴 개편 분야 12개) · 맨 끝 2027-01-02-cats-8g(8개 대분류 · 분야마다 대분류 · 바로가기 8칸 · 예전 바로가기는 tilesOld 로 보관) (이름 겹침 없음 · 배포 때 한 번만 · 실행 전 배포 백업)");
     // 일회성 작업 2027-01-02-vod-tier2 (대표님 ‘슈퍼얼리버드 / 얼리버드 2가지만’ · ‘진짜 가격이 6개월 짜리 가격이 나오게’): 얼리버드 단계가 있는 클래스를 새 가격 규칙으로 — 지금 보이는 금액 · 남은 자리 그대로
     const nowV2 = Date.parse("2027-01-02T12:00:00+09:00");
     const pV2 = () => ({ id: "v4", type: "vod", status: "on", iid: "tB", creator: "시험강사", title: "시험 클래스", price: 990000, sale: 590000, saleEnd: "", accessDays: 365,
@@ -8855,6 +8867,46 @@ const hookDeposit = (oid, secret) => hook({ createdAt: new Date().toISOString(),
     const ordT = (rails) => PMr.storeCtx(vodT(rails), nowT).teachers().map((t) => t.iid).join(",");
     ok(ordT(undefined) === "moon,tB,tC,tD" && ordT([{ k: "teach", picks: ["tD", "없는강사", 3] }]) === "tD,moon,tB,tC" && ordT([{ k: "teach" }]) === "moon,tB,tC,tD",
       "검색 로봇용 강사 목록 순서 = 화면 강사진 순서 (문대표 먼저 · 클래스 많은 순 · 기본 수강생 수 · 첫 화면 강사진에서 고른 강사가 맨 앞 · 없는 강사 · 잘못된 값은 건너뜀)", [ordT(undefined), ordT([{ k: "teach", picks: ["tD"] }])]);
+    // 8개 대분류 (2027-01-02 · DOOGOCLASS_2027_8_Category_UI_MasterPlan) — 공용 데이터 cats.js 한 곳 · 분야 key · 주소 · 강의 그대로 · 되돌리기(tilesOld) · 빈 대분류는 ‘클래스 준비 중’ + 검색 제외
+    {
+      const G8 = require(path.join(ROOT, "shared/cats.js")), JG = JSON.stringify;
+      const MAP8 = { "arts-culture": "acting,music,design", "beauty-life": "beauty,food", "skills-industry": "craft,build,electric,auto,make", "it-digital": "ai", "business-startup": "biz,commerce,marketing", "real-estate-finance": "money,realty", "education-growth": "self,study,exam,career", "professional-service": "office,travel,logistics,cs" };
+      ok(G8.GKEYS.join() === Object.keys(MAP8).join() && G8.GROUPS.map((g) => g.label).join("|") === "문화 · 예술|뷰티 · 라이프|기술 · 산업|IT · 디지털|비즈니스 · 창업|부동산 · 금융|교육 · 자기계발|전문직 · 서비스" &&
+        G8.GROUPS.every((g) => g.desc && Array.isArray(g.jobs) && g.jobs.length) && G8.GKEYS.every((g) => G8.CATS.filter((c) => G8.groupKey(c) === g).map((c) => c.key).join() === MAP8[g]) &&
+        G8.CATS.every((c) => G8.isGroup(G8.GROUP_OF[c.key])) && G8.RESERVED.join() === G8.GKEYS.concat("jobs").join() && G8.GKEYS.every((g) => G8.CATS.every((c) => c.key !== g)) &&
+        G8.groupKey({ key: "zz" }) === "professional-service" && G8.groupKey({ key: "money", group: "arts-culture" }) === "arts-culture" && G8.groupKey({ key: "money", group: "nope" }) === "real-estate-finance" &&
+        G8.GKEYS.every((g) => fs.existsSync(path.join(ROOT, "assets/vod/job/" + g + ".webp")) && fs.existsSync(path.join(ROOT, "assets/vod/cat/" + g + ".webp"))),
+        "8개 대분류 매핑(cats.js 한 곳 · 고정 순서): 문화 · 예술(연기 · 음악 · 디자인) · 뷰티 · 라이프(미용 · 요리) · 기술 · 산업(공예 + 건설 · 전기 · 자동차 · 제조) · IT · 디지털(AI) · 비즈니스 · 창업(부업 · 커머스 · 마케팅) · 부동산 · 금융(재테크 · 부동산) · 교육 · 자기계발(자기개발 · 공부 · 시험 · 꺼진 커리어) · 전문직 · 서비스(사무 · 여행 · 물류 · 상담) · 마스터가 고른 대분류가 먼저 · 모르는 분야는 전문직 · 서비스 · 대분류 key · jobs 는 분야 key 로 안 겹침 · 사진 · 아이콘 파일 있음");
+      const old8 = [{ key: "ai", label: "AI · 콘텐츠", on: true }, { key: "biz", label: "부업 · 창업", on: true }, { key: "zz", label: "마스터가 만든 분야", on: true }, { key: "money", label: "재테크", on: true, group: "arts-culture" }];
+      const up8 = G8.upgrade(JSON.parse(JG(old8))), up8b = G8.upgrade(JSON.parse(JG(up8.list))), k8 = up8.list.map((c) => c.key);
+      ok(old8.every((c) => k8.indexOf(c.key) >= 0) && up8.list.every((c) => G8.isGroup(c.group)) && up8.list.find((c) => c.key === "zz").group === "professional-service" && up8.list.find((c) => c.key === "zz").label === "마스터가 만든 분야" &&
+        up8.list.find((c) => c.key === "money").group === "arts-culture" && up8.list.find((c) => c.key === "biz").group === "business-startup" && ["build", "realty", "study", "office", "cs"].every((k) => k8.indexOf(k) >= 0) &&
+        JG(up8b.list) === JG(up8.list) && up8b.log.length === 0,
+        "예전 분야 데이터 옮기기(upgrade): 있던 분야 key · 이름(마스터가 만든 분야 포함) 그대로 · 분야마다 대분류 · 마스터가 고른 대분류는 지킴 · 새 세부 분야 추가 · 두 번 돌려도 같음", up8.list.map((c) => c.key + ">" + c.group));
+      const OO8 = require(path.join(ROOT, "api/_lib/oneoff.js")), tl8 = [{ id: "t1", key: "ai" }, { id: "t2", key: "biz" }];
+      const db8 = { meta: { other: 1, vod: { cats: JSON.parse(JG(old8)), tiles: tl8, products: [{ id: "q1", cat: "ai" }, { id: "q2", cat: "zz" }] } } }, get8 = (k) => (db8[k] == null ? db8[k] : JSON.parse(JG(db8[k])));
+      const r8 = OO8.cats8g(get8), m8 = r8.writes.meta || { vod: {} }; db8.meta = m8; const r8b = OO8.cats8g(get8);
+      ok(m8.other === 1 && m8.vod.v28 === 1 && m8.vod.cats.length === up8.list.length && m8.vod.cats.every((c) => G8.isGroup(c.group)) && JG(m8.vod.products) === JG([{ id: "q1", cat: "ai" }, { id: "q2", cat: "zz" }]) && r8.result.productsSame === true &&
+        JG(m8.vod.tilesOld) === JG(tl8) && m8.vod.tiles.map((t) => t.key).join() === G8.GKEYS.join() && m8.vod.tiles.every((t) => t.href === "#/vod/c/" + t.key && t.img === "assets/vod/cat/" + t.key + ".webp") &&
+        Object.keys(r8b.writes).length === 0 && r8b.result.skipped === "바꿀 것 없음" && OO8.cats8g(() => undefined).result.skipped === "두고클래스 데이터 없음" && OO8.OPS.filter((o) => o.id === "2027-01-02-cats-8g").length === 1,
+        "일회성 2027-01-02-cats-8g: 분야마다 대분류 · 새 세부 분야(강의 없음) · 첫 화면 바로가기 = 대분류 8칸 · 예전 바로가기는 tilesOld 로 보관(되돌리기) · 강의 분야 · 다른 값 그대로 · 두 번째 배포 땐 ‘바꿀 것 없음’", r8.result);
+      const v8 = { settings: {}, biz: {}, cats: G8.upgrade([{ key: "ai", label: "AI", on: true }, { key: "biz", label: "부업 · 창업", on: true }]).list, products: [pT("g1", "tA", "시험A", 10), Object.assign(pT("g2", "tA", "시험A", 10), { cat: "biz" })] };
+      const H8 = '<!doctype html><html><head><title>x</title><meta name="description" content="d"><link rel="canonical" href="https://www.doogoclass.com/"></head><body><div class="seo-static"><main></main></div><div id="root"></div></body></html>';
+      const sp8 = (p) => { const h = PMr.storePage(H8, v8, p, nowT, {}) || ""; return { t: (h.match(/<title>([^<]*)<\/title>/) || [])[1], no: /noindex/.test(h), can: (h.match(/<link rel="canonical" href="([^"]*)"/) || [])[1], h }; };
+      const a8 = sp8("/vod/c/it-digital"), b8 = sp8("/vod/c/arts-culture"), j8 = sp8("/vod/c/jobs"), c8 = sp8("/vod/c/ai"), s8 = sp8("/vod/c/business-startup");
+      const lc8 = (PMr.sitemapXml("<urlset></urlset>", v8, [], {}, nowT).match(/<loc>[^<]*\/vod\/c\/[^<]*<\/loc>/g) || []).map((x) => x.slice(5, -6).replace("https://www.doogoclass.com", "")).sort().join();
+      ok(a8.t === "IT · 디지털 온라인 강의·클래스 | 두고클래스" && !a8.no && a8.can === "https://www.doogoclass.com/vod/c/it-digital" && s8.t === "비즈니스 · 창업 온라인 강의·클래스 | 두고클래스" && !s8.no &&
+        b8.t === "문화 · 예술 온라인 강의·클래스 | 두고클래스" && b8.no && j8.t === "직업별 온라인 클래스 찾아보기 | 두고클래스" && !j8.no && /문화 · 예술 · 클래스 준비 중/.test(j8.h) && /\/vod\/c\/it-digital">IT · 디지털<\/a> · 클래스 1개/.test(j8.h) && !/\/vod\/c\/arts-culture"/.test(j8.h) &&
+        /AI/.test(c8.t) && !c8.no && lc8 === "/vod/c/ai,/vod/c/biz,/vod/c/business-startup,/vod/c/it-digital,/vod/c/jobs" &&
+        /group: \(V\(\)\.cats \|\| \[\]\)\.length \? \(g\) => \{ if \(!isGrp\(g\)\) return null;/.test(fs.readFileSync(path.join(ROOT, "vod.js"), "utf8")),
+        "대분류 검색(서버 · 화면 같은 shared/seo.js): 대분류마다 다른 제목 ‘<대분류> 온라인 강의·클래스’ · 대표 주소 /vod/c/<대분류> · 클래스 없는 대분류는 검색 제외(noindex) · 사이트맵엔 클래스 있는 대분류 + 전체 직업 찾아보기만 · 전체 직업 찾아보기는 빈 대분류를 ‘클래스 준비 중’(링크 없음) · 예전 분야 주소(/vod/c/ai) 그대로", { a: a8.t, b: b8.no, j: j8.t, lc: lc8 });
+      const shG = fs.readFileSync(path.join(ROOT, "../ui/store/Shell.jsx"), "utf8"), mgG = shG.slice(shG.indexOf("function MegaMain("), shG.indexOf("function Header("));
+      ok(/<button key=\{key\} type="button" className=\{"vd-mg-cat" \+ \(key === k \? " on" : ""\)\} data-mg-cat=\{key\} aria-pressed=\{key === k \? "true" : "false"\} onClick=\{\(\) => onPick\(key\)\}>/.test(shG) && mgG.length > 100 && !/onMouseEnter|onMouseOver|onFocus=/.test(mgG) &&
+        /href="#\/vod\/c\/jobs"><span className="vd-mg-ci"><Icon n="search" c="sm" \/><\/span><span>전체 직업 찾아보기<\/span>/.test(shG) && /<i className="vd-mg-soon">준비 중<\/i>/.test(shG) && !/알려 ?드릴게요/.test(mgG) &&
+        /if \(e\.key === "Escape"\) \{ setMega\(null\); const b = document\.querySelector\("\.vd-allcat"\); if \(b\) b\.focus\(\); \}/.test(shG) && /setMega\(X\.megaStart \? X\.megaStart\(\) : "all"\)/.test(shG) &&
+        /<span className="vd-logo-tag">/.test(shG) && /\.vd-logo-tag \{/.test(fs.readFileSync(path.join(ROOT, "vod.css"), "utf8")),
+        "PC 펼침 메뉴(React · 예전 화면 같은 VOD.megaView): 왼쪽 8개 대분류 = 누르는 버튼(aria-pressed · 마우스만 올려서는 안 바뀜) · ‘전체 직업 찾아보기’ · 빈 세부 분야 ‘준비 중’ · ‘알려 드릴게요’ 없음 · Esc 로 닫고 ‘전체 카테고리’ 버튼으로 돌아감 · 대분류 화면에선 그 대분류부터 · 로고 아래 ‘세상의 모든 직업, 배움이 되다’");
+    }
   }
   console.log("\n결과: " + pass + "개 통과 · " + failN + "개 실패");
   fs.rmSync(TMP, { recursive: true, force: true });

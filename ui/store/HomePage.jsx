@@ -1,7 +1,7 @@
 "use client";
 /* 스토어 홈 (/vod) — 예전 vod.js pageHome 을 React 로 (Next.js 전환 · 스토어 공개 화면)
  *  배너(끝에서 처음으로 같은 방향으로 이어져요 · 10초마다(VOD.HERO_MS · 2026-11-30 예전 5초의 2배) · 멈춤 · 휴대폰 밀기) → 카테고리 아이콘(없으면 분야 알약)
- *  → 홈 화면 섹션 (마스터 › 홈 꾸미기 순서 · 켜기): BEST · 학습 시스템 · 전자책 · 분야별 탭 · NEW · 무료 LIVE · 얼리버드 · 프리미엄 · 무료 · 오픈 예정 · 배우고 싶은 직업과 기술 · 강사진 · 강사 참여(2027-01-02)
+ *  → 탐색 카드 3개(2027-01-02) → 홈 화면 섹션 (마스터 › 홈 꾸미기 순서 · 켜기 · 키워드 칸 뒤에 직업 사진 카드 8개): BEST · 학습 시스템 · 전자책 · 분야별 탭 · NEW · 무료 LIVE · 얼리버드 · 프리미엄 · 무료 · 오픈 예정 · 배우고 싶은 직업과 기술 · 강사진 · 강사 참여(2027-01-02)
  *  · 어떤 배너 · 섹션 · 클래스를 어떤 순서로 보여 줄지는 예전 계산 그대로 (VOD.liveBanners · homeRails · railItems · catTabs · teachHome)
  *  · 배너 몇 번째 · 멈춤 · 고른 분야 탭은 예전처럼 다른 화면에 다녀와도 남아요 (VOD.homeUi)
  *  · 검색 · 공유 미리보기는 서버가 예전처럼 넣어요 (app/(react)/layout.js → pagemeta) */
@@ -159,6 +159,29 @@ function Tiles() {
   );
 }
 
+/* ---------- 탐색 카드 3개 (2027-01-02 8개 대분류 MasterPlan §5 · 아이콘 바로가기 바로 아래 · 예전 vod.js exploreSec 와 같은 VOD.EXPLORE) ---------- */
+function Explore() {
+  const X = VOD(), ex = X.EXPLORE || [];
+  if (!ex.length) return null;
+  return (
+    <nav className="vd-exp" aria-label="직업 탐색">{ex.map((x) => (
+      <a key={x.k} className="vd-exp-c" href={x.h}><span className="vd-exp-ic"><img src={X.tileImg(x.img)} alt="" width="44" height="44" loading="lazy" decoding="async" draggable="false" /></span><span className="vd-exp-t"><b>{x.t}</b><small>{x.d}</small></span><Icon n="chevRight" c="xs" /></a>
+    ))}</nav>
+  );
+}
+/* ---------- ‘어떤 직업을 배우고 싶으세요?’ 사진 카드 8개 (PC 4×2 · 휴대폰 2×4 · 예전 vod.js jobsSec 와 같은 VOD.groupTree · JOBS8)
+ *  클래스가 없는 대분류는 ‘클래스 준비 중’ (흐리게 · 있는 것처럼 보이지 않게) ---------- */
+function Jobs8() {
+  const X = VOD(), gt = X.groupTree ? X.groupTree() : [], J = X.JOBS8 || { t: "어떤 직업을 배우고 싶으세요?", more: "전체 직업 찾아보기" };
+  if (!gt.length) return null;
+  return (
+    <section className="vd-sec vd-j8s" aria-labelledby="vd-j8-h"><div className="vd-sec-h"><div className="vd-sec-t"><h2 id="vd-j8-h">{J.t}</h2></div><div className="vd-sec-r"><a className="vd-more" href="#/vod/c/jobs">{J.more}<Icon n="arrowRight" c="xs" /></a></div></div>
+      <div className="vd-j8">{gt.map((g) => (
+        <a key={g.key} className={"vd-j8-c" + (g.n ? "" : " is-soon")} href={g.h}><img src={g.photo} alt="" width="800" height="604" loading="lazy" decoding="async" draggable="false" /><span className="vd-j8-t"><b>{g.label}</b><small>{g.n ? g.n + "개 클래스" : "클래스 준비 중"}</small></span></a>
+      ))}</div></section>
+  );
+}
+
 /* ---------- 섹션들 ---------- */
 const Tag = ({ r }) => (r.tag ? <span className={"vd-tag vd-tag-" + TAGC[r.color]} data-rv="fade">{r.tag}</span> : null);
 function Rail({ r, items, onLike }) {
@@ -227,8 +250,8 @@ export default function HomePage({ n, moved }) {
   return (
     <Shell nav="home" tab="home" n={n}>
       <Hero bs={bs} />
-      <div className="vd-wrap"><Tiles />
-        {(X.homeBlocks ? X.homeBlocks() : X.homeRails().filter((r) => r.on && (!r.biz || X.bizOn(r.biz)))).map((r) => (r.k === "brand" ? <Brand key={r.k} /> : r.k === "join" ? <Join key={r.k} r={r} /> : r.k === "why" ? <Why key={r.k} r={r} /> : r.k === "cat" ? <CatSec key={r.k} r={r} onLike={onLike} /> : r.k === "topics" ? <Topics key={r.k} r={r} onTopic={onTopic} /> : r.k === "teach" ? <Teach key={r.k} r={r} /> : <Rail key={r.k} r={r} items={X.railItems(r)} onLike={onLike} />))}
+      <div className="vd-wrap"><Tiles /><Explore />
+        {(X.homeBlocks ? X.homeBlocks() : X.homeRails().filter((r) => r.on && (!r.biz || X.bizOn(r.biz)))).map((r) => (r.k === "brand" ? <Brand key={r.k} /> : r.k === "jobs" ? <Jobs8 key={r.k} /> : r.k === "join" ? <Join key={r.k} r={r} /> : r.k === "why" ? <Why key={r.k} r={r} /> : r.k === "cat" ? <CatSec key={r.k} r={r} onLike={onLike} /> : r.k === "topics" ? <Topics key={r.k} r={r} onTopic={onTopic} /> : r.k === "teach" ? <Teach key={r.k} r={r} /> : <Rail key={r.k} r={r} items={X.railItems(r)} onLike={onLike} />))}
       </div>
     </Shell>
   );

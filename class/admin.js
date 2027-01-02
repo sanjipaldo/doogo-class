@@ -6521,12 +6521,15 @@
       if (l.value.trim()) c.label = l.value.trim().slice(0, 16);
       c.on = !!(f["caton-" + i] && f["caton-" + i].checked);
       if (f["cseot-" + i]) { c.seoTitle = f["cseot-" + i].value.trim().slice(0, 60); c.seoDesc = f["cseod-" + i].value.trim().slice(0, 160); }
+      const G = window.DC_CATS, gs = f["cgrp-" + i]; if (gs && G && G.isGroup(gs.value)) c.group = gs.value; // 대분류 (8개 고정 · 2027-01-02)
       (c.subs || []).forEach((x, j) => { const sl = f["sub-" + i + "-" + j]; if (!sl) return; if (sl.value.trim()) x.label = sl.value.trim().slice(0, 16); x.on = !!(f["subon-" + i + "-" + j] && f["subon-" + i + "-" + j].checked); });
     });
   }
   // 새 key: 영문 소문자로 시작 · 영문 · 숫자 · - 만 (주소에 그대로 쓰여요) — 비우면 자동
   const vcKeyOk = (k) => /^[a-z][a-z0-9-]{1,23}$/.test(k);
   const vcAuto = (pre, used) => { let k; do { k = pre + Math.random().toString(36).slice(2, 7); } while (used.indexOf(k) >= 0); return k; };
+  // 대분류 고르기 (2027-01-02 · 8개 대분류 MasterPlan §8): 8개 대분류는 고정(shared/cats.js GROUPS) · 마스터는 세부 분야가 어느 대분류에 들어갈지만 골라요
+  const vcGrpSel = (nm, c, lb) => { const G = window.DC_CATS; if (!G || !G.GROUPS) return ""; const cur = c ? G.groupKey(c) : G.GROUP_DEF; return '<label class="vdc-grp"><span>대분류</span><select class="a-input" name="' + nm + '" aria-label="' + esc(lb || "새 분야") + ' 대분류">' + G.GROUPS.map((g) => '<option value="' + g.key + '"' + (g.key === cur ? " selected" : "") + ">" + esc(g.label) + "</option>").join("") + "</select></label>"; };
   function vdCatCard(v) {
     const cs = v.cats || [], n = cs.length, open = ui.vcOpen || (ui.vcOpen = {});
     // 스토어 메뉴에 실제로 보이는 강의 수 — 스토어와 같은 규칙(VOD.catTree: 판매 중 · 켜 둔 판매 영역 · 숨긴 강사 · 지난 행사 빼기)이라 휴대폰 메뉴 숫자와 같아요
@@ -6538,7 +6541,7 @@
       return '<div class="vdc-cat' + (c.on === false ? " off" : "") + '"><div class="vdc-row">' +
         '<span class="vdc-no">' + (i + 1) + "</span>" +
         '<span class="vdc-ic">' + (img ? '<img src="' + esc(VX().tileImg(c.key)) + '" alt="">' : icon(c.icon || "layers", "sm")) + "</span>" +
-        '<div class="vdc-nm"><input class="a-input" name="cat-' + i + '" value="' + esc(c.label) + '" maxlength="16" aria-label="분야 이름"><small class="a-memo">주소 /vod/c/' + esc(c.key) + "</small></div>" +
+        '<div class="vdc-nm"><input class="a-input" name="cat-' + i + '" value="' + esc(c.label) + '" maxlength="16" aria-label="분야 이름"><small class="a-memo">주소 /vod/c/' + esc(c.key) + "</small>" + vcGrpSel("cgrp-" + i, c, c.label) + "</div>" +
         '<div class="vdc-n"><b>' + ps.length + "개</b><small>연결 강의" + (ps.length ? " · 판매 중 " + on : "") + "</small>" + (ps.length ? '<small class="vdc-shown">스토어 메뉴 ' + shownN(c.key) + "개</small>" : "") + "</div>" +
         '<label class="a-check"><input type="checkbox" name="caton-' + i + '"' + (c.on !== false ? " checked" : "") + "><span>보이기</span></label>" +
         '<div class="vdc-a">' + mv("vdc-mv", i, null, -1, i === 0, "위로") + mv("vdc-mv", i, null, 1, i === n - 1, "아래로") +
@@ -6556,9 +6559,9 @@
             '<div class="a-field"><label>검색 설명 <small>(선택 · 160자)</small></label><input class="a-input" name="cseod-' + i + '" value="' + esc(c.seoDesc || "") + '" maxlength="160" placeholder="비우면 분야 이름 · 소분류로 자동" aria-label="' + esc(c.label) + ' 검색 설명"></div></div>' +
         "</details></div>";
     };
-    return '<section class="a-card vdc-card"><div class="a-card-head"><h2>카테고리 관리</h2><span class="a-muted">직업 · 기술별 분야와 소분류예요. 휴대폰 전체 메뉴 · PC 펼침 메뉴 · 분야 페이지 · 클래스 편집이 모두 이 목록을 같이 써요. 분야 주소(key)는 바뀌지 않아요.</span></div>' +
+    return '<section class="a-card vdc-card"><div class="a-card-head"><h2>카테고리 관리</h2><span class="a-muted">8개 대분류 › 세부 분야 › 소분류예요. 분야마다 대분류를 골라 주세요(대분류 8개는 고정). 휴대폰 전체 메뉴 · PC 펼침 메뉴 · 분야 페이지 · 클래스 편집이 모두 이 목록을 같이 써요. 분야 주소(key)는 바뀌지 않아요.</span></div>' +
       '<form id="vda-cat-form" class="a-form" novalidate><div class="vdc-list">' + cs.map(row).join("") + "</div>" +
-      '<div class="vdc-add vdc-add-cat"><input class="a-input" name="catnew" maxlength="16" placeholder="새 분야 이름 (예: 반려동물 · 펫)" aria-label="새 분야 이름"><input class="a-input" name="catnewkey" maxlength="24" placeholder="주소 이름 (영문 · 선택)" aria-label="주소 이름 (영문)">' + btn(icon("plus", "sm") + "분야 추가", "vdc-add", "a-btn-ghost") + "</div>" +
+      '<div class="vdc-add vdc-add-cat"><input class="a-input" name="catnew" maxlength="16" placeholder="새 분야 이름 (예: 반려동물 · 펫)" aria-label="새 분야 이름"><input class="a-input" name="catnewkey" maxlength="24" placeholder="주소 이름 (영문 · 선택)" aria-label="주소 이름 (영문)">' + vcGrpSel("catnewgrp", null, "새 분야") + btn(icon("plus", "sm") + "분야 추가", "vdc-add", "a-btn-ghost") + "</div>" +
       '<p class="a-muted vdc-note">강의가 연결된 분야 · 소분류는 지울 수 없어요(강의 · 결제 · 수강은 그대로 두기 위해). 먼저 강의의 분야를 옮기거나 ‘보이기’를 꺼 주세요. 강의가 없는 분야는 스토어에 ‘클래스 준비 중’으로 보이고 검색에는 나오지 않아요. ‘스토어 메뉴’ 숫자는 지금 손님에게 보이는 강의 수예요(꺼 둔 판매 영역 · 숨긴 강사 · 지난 행사는 빠져요).</p>' +
       '<div class="a-form-actions"><button class="a-btn a-btn-primary" type="submit">카테고리 저장</button></div></form></section>';
   }
@@ -7672,11 +7675,12 @@
       // 카테고리 관리 (2027 메뉴 개편) — 누르기 전에 적어 둔 이름 · 보이기를 먼저 담아요(vcSync)
       case "vdc-mv": { vcSync(); const i = Number(d.i), j = i + Number(d.dir), cs = v.cats; if (j < 0 || j >= cs.length) break; const t = cs[i]; cs[i] = cs[j]; cs[j] = t; commit("분야 순서를 바꿨어요."); break; }
       case "vdc-smv": { vcSync(); const c = v.cats[Number(d.i)], ss = c && c.subs; if (!ss) break; const i = Number(d.j), j = i + Number(d.dir); if (j < 0 || j >= ss.length) break; const t = ss[i]; ss[i] = ss[j]; ss[j] = t; (ui.vcOpen || (ui.vcOpen = {}))[c.key] = 1; commit("소분류 순서를 바꿨어요."); break; }
-      case "vdc-add": { vcSync(); const f = document.getElementById("vda-cat-form"), lb = f && f.catnew.value.trim().slice(0, 16), kk = f && f.catnewkey.value.trim().toLowerCase(), used = v.cats.map((x) => x.key).concat(["all", "soon", "best", "new", "free", "teacher", "search"]);
+      case "vdc-add": { vcSync(); const f = document.getElementById("vda-cat-form"), lb = f && f.catnew.value.trim().slice(0, 16), kk = f && f.catnewkey.value.trim().toLowerCase(), used = v.cats.map((x) => x.key).concat(["all", "soon", "best", "new", "free", "teacher", "search"], (window.DC_CATS && window.DC_CATS.RESERVED) || []), gv = f && f.catnewgrp && f.catnewgrp.value; // 대분류 key · jobs 주소와 겹치지 않게
         if (!lb) { toast("새 분야 이름을 적어 주세요."); break; }
         if (v.cats.some((x) => x.label.replace(/\s/g, "") === lb.replace(/\s/g, ""))) { toast("같은 이름의 분야가 이미 있어요."); break; }
         if (kk && (!vcKeyOk(kk) || used.indexOf(kk) >= 0)) { toast("주소 이름은 영문 소문자로 시작하는 2~24자(영문 · 숫자 · -)이고 겹치지 않아야 해요."); break; }
-        v.cats.push({ key: kk || vcAuto("c", used), label: lb, icon: "layers", color: "#111111", on: true, subs: [] }); commit("‘" + lb + "’ 분야를 추가했어요."); break; }
+        const G8 = window.DC_CATS, grp = G8 && G8.isGroup(gv) ? gv : (G8 && G8.GROUP_DEF) || undefined;
+        v.cats.push({ key: kk || vcAuto("c", used), label: lb, icon: "layers", color: "#111111", on: true, subs: [], group: grp }); commit("‘" + lb + "’ 분야를 추가했어요." + (G8 && grp ? " (대분류 " + G8.groupOf(grp).label + ")" : "")); break; }
       case "vdc-sadd": { vcSync(); const f = document.getElementById("vda-cat-form"), c = v.cats[Number(d.i)], inp = f && f["subnew-" + d.i], lb = inp && inp.value.trim().slice(0, 16); if (!c) break;
         if (!lb) { toast("새 소분류 이름을 적어 주세요."); break; }
         c.subs = c.subs || []; if (c.subs.some((x) => x.label.replace(/\s/g, "") === lb.replace(/\s/g, ""))) { toast("같은 이름의 소분류가 이미 있어요."); break; }
