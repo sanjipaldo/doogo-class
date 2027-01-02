@@ -967,6 +967,7 @@ CLASS_SQLITE=/tmp/class.db MASTER_PASSWORD=test node scripts/dev-server.js 4400 
 - **앱 아이콘** (`mobile/scripts/app-icons.js` · `BG = "#FF0037"` · `INK = "#FFFFFF"`): 아래 ‘블랙 그래픽’의 검정 바탕 + 빨간 글자 → **브랜드 빨강 바탕 + 흰 DOOGO / CLASS**(글자 폭 · 안전 원 그대로). 안드로이드 mipmap 전부 · 겹침 아이콘 바탕색 · iOS 1024 · Play 512 · capacitor 원본 다시 만듦. vod-test 가 바탕 #FF0037 · 흰 글자를 확인해요.
 - **그대로 둔 것**: Play 그래픽 이미지 · 공유 이미지(검정 사진 바탕 · 흐릿한 사람들 — 가운데 로고 상자는 원래 빨강 + 흰 글자) · 사이트 아이콘(파비콘 · 홈 화면 · `web-icons.js` 흰 바탕 + 빨간 글자).
 - **폰에 반영하려면**: 새 AAB 를 만들어 Play Console 에 올려야 폰의 앱 아이콘이 바뀌어요. 스토어 등록정보의 512 아이콘은 Play Console ‘기본 스토어 등록정보’에서 `mobile/store/play/icon-512.png` 로 바로 바꿀 수 있어요.
+- **새 AAB v17 (2027-01-02 · 대표님 ‘새 AAB 만들기’)**: main `9cf0846` 운영 배포 때 Actions app-build 실행 17(push)이 저절로 돌아 세 가지(시험용 APK · 출시용 AAB · iOS 시뮬레이터) 모두 성공 — 새로 돌리지 않고 이 판을 써요. versionCode 17 · versionName 1.0 · 패키지 com.doogoclass.app · minSdk 24 · targetSdk 36 · 업로드 키 서명 `jar verified`(CN=DOOGO CLASS Upload Key) · ‘Firebase 설정: 들어 있음’ · 광고 ID(AD_ID) 권한 없음 · 16KB 페이지 정렬 OK. 빌드는 아이콘을 다시 만들지 않고(`npx cap sync android` 만) 커밋된 아이콘을 써요 — `9cf0846` 의 `ic_launcher_background` #FF0037 · xxxhdpi 아이콘 빨간 바탕 + 흰 DOOGO / CLASS 확인. 받는 곳: 실행 17 › Artifacts › `doogoclass-android-release-aab`(2027-02-01까지) → 압축 풀면 `doogoclass-v17.aab`. 이 세션 망에서는 Actions 파일 저장소(blob.core.windows.net)가 막혀 AAB 를 직접 내려받아 보지는 못했어요(로그 · 커밋으로 확인). Play 스토어 등록정보: 512 아이콘 `mobile/store/play/icon-512.png`(빨간 바탕) · 그래픽 이미지 `mobile/store/play/feature-1024x500.png`(블랙 사진 바탕 — 대표님 ‘지금 그대로 두기’).
 
 ## 블랙 그래픽 — Play 그래픽 이미지 · 공유 이미지 · 앱 아이콘 (2027-01-02 · 대표님 요청)
 
